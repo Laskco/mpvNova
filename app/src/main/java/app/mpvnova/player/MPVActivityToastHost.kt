@@ -11,6 +11,7 @@ import android.widget.TextView
 internal fun currentToastUptimeMs(): Long = SystemClock.uptimeMillis()
 
 internal fun MPVActivity.rehostActivePlayerToast() {
+    if (activityIsDestroying || !isBindingInitialized) return
     val state = playerToastState ?: return
     if (state.remainingMs() <= 0L) {
         clearPlayerToastState(state)
@@ -18,6 +19,10 @@ internal fun MPVActivity.rehostActivePlayerToast() {
     }
     renderPlayerToast(state, cancel = true, animate = false)
     schedulePlayerToastHide(state)
+}
+
+internal fun MPVActivity.clearActivePlayerToast() {
+    playerToastState?.let(::clearPlayerToastState)
 }
 
 internal fun MPVActivity.renderPlayerToast(state: PlayerToastState, cancel: Boolean, animate: Boolean) {

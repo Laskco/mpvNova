@@ -17,12 +17,23 @@ internal fun MPVActivity.pickDecoder() {
         decoderPickerDialog = it
     }
     lateinit var dialog: AlertDialog
+    var showedHi10pBlockedToast = false
     impl.onItemClick = { idx ->
-        sessionDecoderMode = rawItems[idx].second
-        gpuNextFallbackState.reset()
-        player.applyDecoderMode(rawItems[idx].second)
-        updateDecoderButton()
-        dialog.dismiss()
+        val selectedMode = rawItems[idx].second
+        if (isHi10pFallbackOverridingDecoderMode(selectedMode)) {
+            showedHi10pBlockedToast = true
+            showHi10pFallbackDecoderSwitchToast()
+        } else {
+            if (showedHi10pBlockedToast) {
+                showedHi10pBlockedToast = false
+                clearActivePlayerToast()
+            }
+            sessionDecoderMode = selectedMode
+            gpuNextFallbackState.reset()
+            player.applyDecoderMode(selectedMode)
+            updateDecoderButton()
+            dialog.dismiss()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -65,11 +76,29 @@ internal fun MPVActivity.cycleDecoderMode() {
         modes.add(1, MPVView.DECODER_MODE_HW_PLUS)
     val currentMode = currentDecoderUiMode()
     val currentIndex = modes.indexOf(currentMode).takeIf { it >= 0 } ?: 0
-    val nextMode = modes[(currentIndex + 1) % modes.size]
+    val immediateNext = modes[(currentIndex + 1) % modes.size]
+    val nextMode = (1..modes.size)
+        .map { offset -> modes[(currentIndex + offset) % modes.size] }
+        .firstOrNull { !isHi10pFallbackOverridingDecoderMode(it) }
+    if (nextMode == null) {
+        showHi10pFallbackDecoderSwitchToast()
+        return
+    }
+    if (nextMode != immediateNext) {
+        showHi10pFallbackDecoderSwitchToast()
+    }
     sessionDecoderMode = nextMode
     gpuNextFallbackState.reset()
     player.applyDecoderMode(nextMode)
     updateDecoderButton()
+}
+
+private fun MPVActivity.showHi10pFallbackDecoderSwitchToast() {
+    showToast(
+        getString(R.string.hi10p_fallback_decoder_switch_title),
+        getString(R.string.hi10p_fallback_decoder_switch_detail),
+        cancel = true,
+    )
 }
 
 internal fun MPVActivity.cycleSpeed() {

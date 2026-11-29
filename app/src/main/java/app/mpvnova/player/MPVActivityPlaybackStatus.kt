@@ -131,21 +131,28 @@ private fun MPVActivity.currentAutoSafeDecoderBadge(
     return hardwareDecoderBadge(badge, activeHwdec, hardwareRejected)
 }
 
-private fun MPVActivity.shouldApplyShieldHi10pFallback(currentMode: String): Boolean {
-    return autoDecoderFallback && !gpuNextFallbackState.rendererFallbackApplied &&
+private val HI10P_FALLBACK_OVERRIDDEN_DECODER_MODES = setOf(
+    MPVView.DECODER_MODE_HW,
+    MPVView.DECODER_MODE_HW_PLUS,
+    MPVView.DECODER_MODE_AUTO_SAFE,
+    // gpu-next sessions read as G-NEXT (copy). MediaCodec rejects
+    // 10-bit H.264 there too, so Hi10P still needs the tuned
+    // fallback — otherwise lavc silently software-decodes with
+    // standard tuning and the user's fallback choice never applies.
+    MPVView.DECODER_MODE_GNEXT,
+    MPVView.DECODER_MODE_GNEXT_DIRECT,
+)
+
+internal fun MPVActivity.isHi10pFallbackOverridingDecoderMode(mode: String): Boolean {
+    return autoDecoderFallback &&
         isHi10pFallbackDeviceEnabled() &&
         player.isHi10pH264Video() &&
-        (
-            currentMode == MPVView.DECODER_MODE_HW ||
-                currentMode == MPVView.DECODER_MODE_HW_PLUS ||
-                currentMode == MPVView.DECODER_MODE_AUTO_SAFE ||
-                // gpu-next sessions read as G-NEXT (copy). MediaCodec rejects
-                // 10-bit H.264 there too, so Hi10P still needs the tuned
-                // fallback — otherwise lavc silently software-decodes with
-                // standard tuning and the user's fallback choice never applies.
-                currentMode == MPVView.DECODER_MODE_GNEXT ||
-                currentMode == MPVView.DECODER_MODE_GNEXT_DIRECT
-        )
+        mode in HI10P_FALLBACK_OVERRIDDEN_DECODER_MODES
+}
+
+private fun MPVActivity.shouldApplyShieldHi10pFallback(currentMode: String): Boolean {
+    return !gpuNextFallbackState.rendererFallbackApplied &&
+        isHi10pFallbackOverridingDecoderMode(currentMode)
 }
 
 private const val SHIELD_FALLBACK_RESUME_TIMEOUT_MS = 2_500L

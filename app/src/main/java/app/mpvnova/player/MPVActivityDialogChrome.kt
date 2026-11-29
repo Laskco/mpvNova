@@ -66,9 +66,13 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: AlertDialog) {
     playerDialogStack.remove(dialog)
     playerDialogStack.removeAll { !it.isShowing }
     topPlayerDialog = playerDialogStack.lastOrNull { it.isShowing }
-    if (playerDialogStack.isNotEmpty() || drawerReopenPending || trackPanelChildTransition) return
+    if (playerDialogStack.isNotEmpty() || drawerReopenPending || trackPanelChildTransition) {
+        if (playerDialogStack.isNotEmpty()) rehostActivePlayerToast()
+        return
+    }
 
     restorePlayerChromeSnapshotIfIdle()
+    rehostActivePlayerToast()
 }
 
 internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {

@@ -414,7 +414,9 @@
     <string name="pref_decoder_auto_fallback_title">Automatic decoder fallback</string>
     <string name="pref_decoder_auto_fallback_summary">Let mpvNova temporarily override your preferred decoder for known trouble cases.</string>
     <string name="pref_hi10p_fallback_title">Hi10P fallback on this device</string>
-    <string name="pref_hi10p_fallback_summary">Automatically use G-NEXT SW for Hi10P H.264 when automatic decoder fallback is on. Manual decoder selection is always available. Defaults on for NVIDIA Shield and off for other devices.</string>
+    <string name="pref_hi10p_fallback_summary">Automatically use G-NEXT SW for Hi10P H.264 when automatic decoder fallback is on. Turn off to switch to hardware or auto decoders on Hi10P video. Defaults on for NVIDIA Shield and off for other devices.</string>
+    <string name="hi10p_fallback_decoder_switch_title">Hi10P fallback active</string>
+    <string name="hi10p_fallback_decoder_switch_detail">Turn off Hi10P fallback to switch to hardware or auto decoders on Hi10P video.</string>
     <string name="pref_mpeg2_software_fallback_title">MPEG2 / Xvid software fallback on this device</string>
     <string name="pref_mpeg2_software_fallback_summary">Use G-NEXT software decoding for MPEG2 and MPEG4 (Xvid/DivX) video to avoid hardware decoder freezes and broken timestamps after seeking. Defaults on for NVIDIA Shield and off for other devices.</string>
     <string name="pref_shield_decoder_fallback_title">Hi10P fallback tuning</string>
