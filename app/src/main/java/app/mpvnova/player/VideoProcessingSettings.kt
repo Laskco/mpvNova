@@ -141,7 +141,7 @@ internal fun MPVView.applyFastDecodePreference(enabled: Boolean) {
         "shield_decoder_fallback",
         MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
     ).toShieldDecoderFallback()
-    val preservesShieldCopyTuning = isShieldH10pFallbackModeActive() &&
+    val preservesShieldCopyTuning = isHi10pFallbackModeActive() &&
         shieldFallback != MPVView.SHIELD_DECODER_FALLBACK_DEFAULT
 
     setRuntimeOption("vd-lavc-fast", if (enabled) "yes" else "no")

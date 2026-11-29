@@ -13,7 +13,7 @@ internal val MPVView.currentDecoderMode: String
             else -> hwdecActive.trim().lowercase()
         }
         return when {
-            isShieldH10pFallbackModeActive() -> MPVView.DECODER_MODE_SHIELD_H10P
+            isHi10pFallbackModeActive() -> MPVView.DECODER_MODE_SHIELD_H10P
             requestedHwdec == MPV_VIEW_HWDEC_AUTO_SAFE -> MPVView.DECODER_MODE_AUTO_SAFE
             requestedVo.startsWith(MPV_VIEW_VO_GPU_NEXT) &&
                 requestedHwdec == MPV_VIEW_HWDEC_MEDIACODEC -> MPVView.DECODER_MODE_GNEXT_DIRECT

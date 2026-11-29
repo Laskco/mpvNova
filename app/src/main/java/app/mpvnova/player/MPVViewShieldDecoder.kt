@@ -55,10 +55,7 @@ internal fun MPVView.isAlreadyRunningHi10pDefaultSoftwareFallback(fallback: Stri
 }
 
 // New builds request hwdec=no directly. Keep the legacy copy-tuning check so
-// an already-running session from the old path still highlights Shield Hi10P.
-internal fun MPVView.isShieldH10pFallbackModeActive(): Boolean =
-    isNvidiaShieldDevice() && isHi10pFallbackModeActive()
-
+// an already-running session from the old path still highlights G-NEXT SW.
 internal fun MPVView.isHi10pFallbackModeActive(): Boolean {
     if (!isHi10pH264Video() || !isUsingGpuNextVo()) {
         return false
