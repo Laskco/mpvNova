@@ -34,7 +34,7 @@ internal fun MPVActivity.openScreensaverPanel() {
     }
     view.screensaverDoneBtn.setOnClickListener { dialog.dismiss() }
     showWidePlayerDialog(dialog, SCREENSAVER_DIALOG_LAYOUT)
-    val selected = ScreensaverMode.entries.indexOf(screensaverMode)
+    val selected = ScreensaverMode.entries.indexOf(screensaver.mode)
     view.screensaverModeRows.post { view.screensaverModeRows.getChildAt(selected)?.requestFocus() }
 }
 
@@ -43,7 +43,7 @@ private fun MPVActivity.buildScreensaverModeRows(view: DialogScreensaverBinding)
     val checks = mutableListOf<Pair<ScreensaverMode, ImageView>>()
     for (mode in ScreensaverMode.entries) {
         val row = inflateScreensaverRow(
-            container, screensaverModeTitle(mode), screensaverModeDetail(mode), screensaverMode == mode
+            container, screensaverModeTitle(mode), screensaverModeDetail(mode), screensaver.mode == mode
         )
         checks += mode to row.findViewById(R.id.optionCheck)
         row.setOnClickListener {
@@ -57,7 +57,7 @@ private fun MPVActivity.buildScreensaverModeRows(view: DialogScreensaverBinding)
 private fun MPVActivity.buildScreensaverTimeoutRows(view: DialogScreensaverBinding) {
     val container = view.screensaverTimeoutRows
     container.removeAllViews()
-    val currentSec = (screensaverTimeoutMs / MILLIS_PER_SECOND_LONG).toInt()
+    val currentSec = screensaver.timeoutSeconds
     val isPreset = currentSec in SCREENSAVER_CHOICES_SEC
     val checks = mutableListOf<Pair<Int, ImageView>>()
     lateinit var customCheck: ImageView
@@ -85,7 +85,7 @@ private fun MPVActivity.buildScreensaverTimeoutRows(view: DialogScreensaverBindi
 // rebuilds the idle-time rows so the custom value shows as selected.
 private fun MPVActivity.pickCustomScreensaverTime(view: DialogScreensaverBinding) {
     val input = DialogScreensaverTimeInputBinding.inflate(layoutInflater)
-    initScreensaverTimeInput(input, (screensaverTimeoutMs / MILLIS_PER_SECOND_LONG).toInt())
+    initScreensaverTimeInput(input, screensaver.timeoutSeconds)
     val dialog = AlertDialog.Builder(this).setView(input.root).create()
     input.timeCancelBtn.setOnClickListener { dialog.dismiss() }
     input.timeOkBtn.setOnClickListener {

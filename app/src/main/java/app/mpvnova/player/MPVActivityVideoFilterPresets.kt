@@ -16,17 +16,17 @@ internal fun MPVActivity.pickVideoFilterPreset() {
         titleRes = R.string.video_filter_presets_title,
         summaryRes = R.string.video_filter_presets_summary,
         choices = choices,
-        selectedValue = videoFilterPresetId,
+        selectedValue = videoAdjustments.videoFilterPresetId,
     ) { value ->
         VideoFilterPreset.fromPref(value)?.let(::setVideoFilterPreset)
     }
 }
 
 internal fun MPVActivity.setVideoFilterPreset(preset: VideoFilterPreset) {
-    videoFilterPresetId = preset.prefValue
+    videoAdjustments.videoFilterPresetId = preset.prefValue
     VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
         val value = preset.valueFor(spec)
-        setRememberedVideoAdjustmentState(spec, remember = true, value = value)
+        videoAdjustments.setRemembered(spec, remember = true, value = value)
         mpvSetPropertyInt(spec.property, value)
     }
     writeVideoFilterPreset(
@@ -47,6 +47,6 @@ internal fun writeVideoFilterPreset(prefs: SharedPreferences, preset: VideoFilte
 }
 
 internal fun MPVActivity.videoFilterPresetLabel(): String {
-    val preset = VideoFilterPreset.fromPref(videoFilterPresetId)
+    val preset = VideoFilterPreset.fromPref(videoAdjustments.videoFilterPresetId)
     return if (preset != null) getString(preset.titleRes) else getString(R.string.video_filter_preset_custom)
 }

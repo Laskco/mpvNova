@@ -26,14 +26,13 @@ internal fun MPVActivity.syncSkipButtonHighlight() {
 
 /** Show the Skip button for [seg]; idempotent while already shown for the same segment. */
 internal fun MPVActivity.showSkipButton(seg: SkipSegment) {
-    val previousKey = currentSkipButtonSegment?.key()
+    val previousKey = skipSegments.currentButtonSegment?.key()
     val segKey = seg.key()
-    currentSkipButtonSegment = seg
+    skipSegments.currentButtonSegment = seg
     if (previousKey == segKey && skipButtonVisible) return
     if (previousKey != segKey) {
         cancelSkipButtonAutoHide()
-        dismissedSkipSegmentKeys.remove(segKey)
-        autoHiddenSkipSegmentKeys.remove(segKey)
+        skipSegments.clearPromptDismissals(segKey)
         val label = skipSegmentLabel(seg.type)
         binding.skipSegmentBtnText.setTextIfChanged(label)
         val desc = getString(R.string.skip_button_label, label)
@@ -45,10 +44,10 @@ internal fun MPVActivity.showSkipButton(seg: SkipSegment) {
 }
 
 internal fun MPVActivity.hideSkipButton() {
-    if (currentSkipButtonSegment == null && skipButtonAutoHideDelayMs == null) return
+    if (skipSegments.currentButtonSegment == null && skipSegments.autoHideDelayMs == null) return
     cancelSkipButtonAutoHide()
-    if (currentSkipButtonSegment == null) return
-    currentSkipButtonSegment = null
+    if (skipSegments.currentButtonSegment == null) return
+    skipSegments.currentButtonSegment = null
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
     binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
@@ -56,17 +55,16 @@ internal fun MPVActivity.hideSkipButton() {
 
 /** OK / tap on the Skip button: skip the active segment. */
 internal fun MPVActivity.skipFromButton() {
-    val seg = currentSkipButtonSegment ?: return
-    autoSkippedSegmentKeys.add(seg.key())
-    rewoundSkipSegmentKeys.remove(seg.key())
+    val seg = skipSegments.currentButtonSegment ?: return
+    skipSegments.markSkipped(seg.key())
     performSegmentSkip(seg)
     hideSkipButton()
 }
 
 /** Dismiss the prompt without skipping; mark handled so it doesn't immediately re-pop. */
 internal fun MPVActivity.dismissSkipButton() {
-    val seg = currentSkipButtonSegment ?: return
-    dismissedSkipSegmentKeys.add(seg.key())
+    val seg = skipSegments.currentButtonSegment ?: return
+    skipSegments.dismissedKeys.add(seg.key())
     cancelSkipButtonAutoHide()
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
@@ -74,10 +72,10 @@ internal fun MPVActivity.dismissSkipButton() {
 }
 
 internal fun MPVActivity.autoHideSkipButton() {
-    skipButtonAutoHideDelayMs = null
+    skipSegments.autoHideDelayMs = null
     binding.skipSegmentCountdown.clearCountdown()
-    val seg = currentSkipButtonSegment ?: return
-    autoHiddenSkipSegmentKeys.add(seg.key())
+    val seg = skipSegments.currentButtonSegment ?: return
+    skipSegments.autoHiddenKeys.add(seg.key())
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
     binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
@@ -88,22 +86,18 @@ internal fun MPVActivity.bindSkipButton() {
 }
 
 internal fun MPVActivity.cancelSkipButtonAutoHide() {
-    eventUiHandler.removeCallbacks(skipButtonAutoHideRunnable)
-    skipButtonAutoHideDelayMs = null
+    skipSegments.cancelAutoHide(eventUiHandler)
     binding.skipSegmentCountdown.clearCountdown()
 }
 
 internal fun MPVActivity.refreshSkipButtonVisibility() {
-    val seg = currentSkipButtonSegment ?: return
+    val seg = skipSegments.currentButtonSegment ?: return
     if (overlayChrome.hasOpenDialog) {
         cancelSkipButtonAutoHide()
         binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
     } else {
         val controlsVisible = binding.controls.visibility == View.VISIBLE
-        val key = seg.key()
-        val shouldShow = (key !in autoSkippedSegmentKeys || key in rewoundSkipSegmentKeys) &&
-            (controlsVisible ||
-                (key !in dismissedSkipSegmentKeys && key !in autoHiddenSkipSegmentKeys))
+        val shouldShow = skipSegments.shouldShowButtonFor(seg.key(), controlsVisible)
 
         if (!shouldShow) {
             cancelSkipButtonAutoHide()
@@ -114,26 +108,22 @@ internal fun MPVActivity.refreshSkipButtonVisibility() {
             binding.skipSegmentBtn.setVisibilityIfChanged(View.VISIBLE)
             updateSkipButtonPlacement()
             syncSkipButtonHighlight()
-            val autoHideMs = skipButtonDisplayMode.autoHideMs
+            val autoHideMs = skipSegments.buttonDisplayMode.autoHideMs
             if (controlsVisible || autoHideMs == null) {
                 cancelSkipButtonAutoHide()
-            } else if (skipButtonAutoHideDelayMs != autoHideMs) {
+            } else if (skipSegments.autoHideDelayMs != autoHideMs) {
                 cancelSkipButtonAutoHide()
-                skipButtonAutoHideDelayMs = autoHideMs
                 val hideAtMs = SystemClock.uptimeMillis() + autoHideMs
                 binding.skipSegmentCountdown.startCountdown(hideAtMs, autoHideMs)
-                eventUiHandler.postAtTime(skipButtonAutoHideRunnable, hideAtMs)
+                skipSegments.scheduleAutoHide(eventUiHandler, autoHideMs, hideAtMs)
             }
         }
     }
 }
 
 internal fun MPVActivity.updateSkipButtonPlacement() {
-    currentSkipButtonSegment?.let { seg ->
-        if (
-            seg.key() in autoSkippedSegmentKeys &&
-            seg.key() !in rewoundSkipSegmentKeys
-        ) {
+    skipSegments.currentButtonSegment?.let { seg ->
+        if (skipSegments.isHandledWithoutRewind(seg.key())) {
             binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
         }
     }

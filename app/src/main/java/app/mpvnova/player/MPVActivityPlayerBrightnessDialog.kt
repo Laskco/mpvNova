@@ -4,15 +4,18 @@ import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
 internal fun MPVActivity.openPlayerBrightnessPicker(restoreState: StateRestoreCallback): Boolean {
-    val previousActive = playerScreenBrightnessActive
-    val previousRemember = rememberPlayerScreenBrightness
-    val previousPercent = playerScreenBrightnessPercent
-    val initialPercent = if (playerScreenBrightnessActive) {
-        playerScreenBrightnessPercent
+    val previousActive = videoAdjustments.playerScreenBrightnessActive
+    val previousRemember = videoAdjustments.rememberPlayerScreenBrightness
+    val previousPercent = videoAdjustments.playerScreenBrightnessPercent
+    val initialPercent = if (videoAdjustments.playerScreenBrightnessActive) {
+        videoAdjustments.playerScreenBrightnessPercent
     } else {
         defaultPlayerScreenBrightnessPercent()
     }
-    val picker = dialogCache.playerBrightnessDialog?.reset(initialPercent, rememberPlayerScreenBrightness)
+    val picker = dialogCache.playerBrightnessDialog?.reset(
+        initialPercent,
+        videoAdjustments.rememberPlayerScreenBrightness,
+    )
         ?: VideoAdjustmentDialog(
             config = VideoAdjustmentDialogConfig(
                 titleRes = R.string.video_brightness,
@@ -22,7 +25,7 @@ internal fun MPVActivity.openPlayerBrightnessPicker(restoreState: StateRestoreCa
                 valueFormatRes = R.string.format_fixed_number
             ),
             initialValue = initialPercent,
-            initialRemember = rememberPlayerScreenBrightness,
+            initialRemember = videoAdjustments.rememberPlayerScreenBrightness,
             onPreview = ::previewPlayerScreenBrightness
         ).also { dialogCache.playerBrightnessDialog = it }
     var accepted = false
@@ -51,8 +54,8 @@ internal fun MPVActivity.openPlayerBrightnessPicker(restoreState: StateRestoreCa
 }
 
 private fun MPVActivity.previewPlayerScreenBrightness(percent: Int) {
-    playerScreenBrightnessActive = true
-    playerScreenBrightnessPercent = percent
+    videoAdjustments.playerScreenBrightnessActive = true
+    videoAdjustments.playerScreenBrightnessPercent = percent
     applyPlayerScreenBrightnessPreference()
 }
 
@@ -61,9 +64,9 @@ private fun MPVActivity.commitPlayerScreenBrightness(percent: Int, remember: Boo
         MIN_PLAYER_SCREEN_BRIGHTNESS_PERCENT,
         MAX_PLAYER_SCREEN_BRIGHTNESS_PERCENT
     )
-    rememberPlayerScreenBrightness = remember
-    playerScreenBrightnessPercent = normalizedPercent
-    playerScreenBrightnessActive = remember ||
+    videoAdjustments.rememberPlayerScreenBrightness = remember
+    videoAdjustments.playerScreenBrightnessPercent = normalizedPercent
+    videoAdjustments.playerScreenBrightnessActive = remember ||
         normalizedPercent < MAX_PLAYER_SCREEN_BRIGHTNESS_PERCENT
     getDefaultSharedPreferences(applicationContext).edit().apply {
         putBoolean("remember_player_screen_brightness", remember)
@@ -82,9 +85,9 @@ private fun MPVActivity.restorePlayerScreenBrightness(
     remember: Boolean,
     percent: Int
 ) {
-    playerScreenBrightnessActive = active
-    rememberPlayerScreenBrightness = remember
-    playerScreenBrightnessPercent = percent
+    videoAdjustments.playerScreenBrightnessActive = active
+    videoAdjustments.rememberPlayerScreenBrightness = remember
+    videoAdjustments.playerScreenBrightnessPercent = percent
     applyPlayerScreenBrightnessPreference()
 }
 

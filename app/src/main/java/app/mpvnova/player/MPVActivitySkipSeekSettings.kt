@@ -37,7 +37,7 @@ internal fun MPVActivity.pickSkipMode(
             id = mode.prefValue,
             title = skipSegmentsModeLabel(mode),
             detail = skipSegmentsModeSummary(mode),
-            selected = mode == segmentSkipModes[kind],
+            selected = mode == skipSegments.modes[kind],
         )
     }
     val picker = OptionPickerDialog(
@@ -62,7 +62,7 @@ internal fun MPVActivity.pickSkipButtonDisplay(onDismiss: () -> Unit) {
             id = mode.prefValue,
             title = skipButtonDisplayModeLabel(mode),
             detail = skipButtonDisplayModeSummary(mode),
-            selected = mode == skipButtonDisplayMode,
+            selected = mode == skipSegments.buttonDisplayMode,
         )
     }
     val picker = OptionPickerDialog(
@@ -80,8 +80,8 @@ internal fun MPVActivity.pickSkipButtonDisplay(onDismiss: () -> Unit) {
 }
 
 internal fun MPVActivity.setSkipMode(kind: SkipSegmentKind, mode: SkipSegmentsMode) {
-    segmentSkipModes = segmentSkipModes + (kind to mode)
-    syncHasActiveSkipSegments()
+    skipSegments.modes = skipSegments.modes + (kind to mode)
+    skipSegments.syncHasActiveSegments()
     hideSkipButton()
     PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString(kind.preferenceKey, mode.prefValue).apply()
@@ -89,8 +89,8 @@ internal fun MPVActivity.setSkipMode(kind: SkipSegmentKind, mode: SkipSegmentsMo
 }
 
 internal fun MPVActivity.setSkipButtonDisplayMode(mode: SkipButtonDisplayMode) {
-    skipButtonDisplayMode = mode
-    autoHiddenSkipSegmentKeys.clear()
+    skipSegments.buttonDisplayMode = mode
+    skipSegments.autoHiddenKeys.clear()
     PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString("skip_button_display", mode.prefValue).apply()
     refreshSkipButtonVisibility()

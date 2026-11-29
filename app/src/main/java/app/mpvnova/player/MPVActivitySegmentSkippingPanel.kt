@@ -14,7 +14,7 @@ internal fun MPVActivity.openSegmentSkippingPanel() {
         row.optionTitleText.maxLines = 2
         row.optionCheck.visibility = View.GONE
         fun updateValue() {
-            row.optionDetailText.text = skipSegmentsModeLabel(segmentSkipModes.getValue(kind))
+            row.optionDetailText.text = skipSegmentsModeLabel(skipSegments.modes.getValue(kind))
         }
         updateValue()
         row.root.setOnClickListener {
@@ -28,11 +28,11 @@ internal fun MPVActivity.openSegmentSkippingPanel() {
     val durationRow = DialogSettingOptionItemBinding.inflate(layoutInflater, view.segmentRows, false)
     durationRow.optionTitleText.setText(R.string.pref_skip_button_display_title)
     durationRow.optionTitleText.maxLines = 2
-    durationRow.optionDetailText.text = skipButtonDisplayModeLabel(skipButtonDisplayMode)
+    durationRow.optionDetailText.text = skipButtonDisplayModeLabel(skipSegments.buttonDisplayMode)
     durationRow.optionCheck.visibility = View.GONE
     durationRow.root.setOnClickListener {
         pickSkipButtonDisplay {
-            durationRow.optionDetailText.text = skipButtonDisplayModeLabel(skipButtonDisplayMode)
+            durationRow.optionDetailText.text = skipButtonDisplayModeLabel(skipSegments.buttonDisplayMode)
             durationRow.root.requestFocus()
         }
     }

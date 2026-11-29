@@ -14,7 +14,7 @@ internal fun MPVActivity.openVideoAdjustmentPicker(
     val previousValue = (
         mpvGetPropertyDouble(spec.property) ?: VIDEO_ADJUSTMENT_DEFAULT_INT.toDouble()
     ).roundToInt().coerceIn(VIDEO_ADJUSTMENT_MIN_INT, VIDEO_ADJUSTMENT_MAX_INT)
-    val initialRemember = rememberVideoAdjustment(spec)
+    val initialRemember = videoAdjustments.isRemembered(spec)
     val picker = dialogCache.videoAdjustmentDialogs[spec.property]?.reset(previousValue, initialRemember)
         ?: VideoAdjustmentDialog(
             config = VideoAdjustmentDialogConfig(

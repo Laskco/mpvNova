@@ -63,9 +63,9 @@ internal fun MPVActivity.teardownDimScreensaver() {
 }
 
 internal fun MPVActivity.setScreensaverMode(mode: ScreensaverMode) {
-    screensaverMode = mode
+    screensaver.mode = mode
     androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString("screensaver_mode", mode.pref).apply()
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
-    if (screensaverActive) wakeFromScreensaver() else noteScreensaverActivity()
+    if (screensaver.active) wakeFromScreensaver() else noteScreensaverActivity()
 }

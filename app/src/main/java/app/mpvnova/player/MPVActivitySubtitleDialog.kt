@@ -97,7 +97,7 @@ private fun MPVActivity.subPickerOptions(delayValue: String): MediaPickerDialog.
         showSubPresetCycler = presets.isNotEmpty(),
         initialSubPresetName = currentSubtitleStylePresetName(presets),
         showOnlineSubtitleSearch = OpenSubtitlesSettings.isAvailable(this),
-        showOnlineSubtitleDownloads = openSubtitlesPlaybackDownloads.isNotEmpty(),
+        showOnlineSubtitleDownloads = openSubtitles.hasDownloads,
     )
 }
 
@@ -109,12 +109,12 @@ internal fun MPVActivity.currentSubtitleDelayText(): String {
 internal fun MPVActivity.refreshSubPickerAfterTrackChange(tracksChanged: Boolean = false) {
     if (tracksChanged) finishOpenSubtitlesRemovals()
     val picker = dialogCache.subtitlePickerDialog?.takeIf { it.isAttached } ?: return
-    picker.downloadedSubtitlesVisible = openSubtitlesPlaybackDownloads.isNotEmpty()
+    picker.downloadedSubtitlesVisible = openSubtitles.hasDownloads
     picker.updateItems(buildSubItems())
-    val downloaded = pendingOpenSubtitlesFocus ?: return
+    val downloaded = openSubtitles.pendingFocus ?: return
     if (mpvGetPropertyString("current-tracks/sub/external-filename") == downloaded.absolutePath &&
         picker.items.any { it.tag == player.sid && it.selected }) {
-        pendingOpenSubtitlesFocus = null
+        openSubtitles.pendingFocus = null
         picker.focusInitialSelection()
     }
 }

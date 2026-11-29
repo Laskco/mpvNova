@@ -58,9 +58,9 @@ internal fun screensaverInputToSeconds(binding: DialogScreensaverTimeInputBindin
 
 // Drawer row value stays compact so it never truncates, e.g. "Off" or "Dim · 30s".
 internal fun MPVActivity.screensaverDrawerSummary(): String {
-    if (screensaverMode == ScreensaverMode.OFF) return getString(R.string.pref_screensaver_mode_off)
+    if (screensaver.mode == ScreensaverMode.OFF) return getString(R.string.pref_screensaver_mode_off)
     val modeShort = getString(
-        if (screensaverMode == ScreensaverMode.DIM) {
+        if (screensaver.mode == ScreensaverMode.DIM) {
             R.string.pref_screensaver_short_dim
         } else {
             R.string.pref_screensaver_short_logo
@@ -70,7 +70,7 @@ internal fun MPVActivity.screensaverDrawerSummary(): String {
 }
 
 private fun MPVActivity.screensaverCompactTime(): String {
-    val sec = (screensaverTimeoutMs / MILLIS_PER_SECOND_LONG).toInt()
+    val sec = screensaver.timeoutSeconds
     return when {
         sec < SECONDS_PER_MINUTE -> "${sec}s"
         sec < SECONDS_PER_HOUR -> "${sec / SECONDS_PER_MINUTE}m"
@@ -83,11 +83,11 @@ private fun MPVActivity.screensaverCompactTime(): String {
 internal fun MPVActivity.applyScreensaverLogo(logo: ImageView) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val customUri = prefs.getString(PREF_SCREENSAVER_LOGO_URI, null)?.takeIf { it.isNotBlank() }
-    screensaverTintEnabled = prefs.getBoolean(PREF_SCREENSAVER_TINT, customUri == null)
+    screensaver.tintEnabled = prefs.getBoolean(PREF_SCREENSAVER_TINT, customUri == null)
 
     logo.setImageResource(R.drawable.dvd_logo)
     logo.tag = customUri
-    if (!screensaverTintEnabled) logo.imageTintList = null
+    if (!screensaver.tintEnabled) logo.imageTintList = null
     if (customUri == null) return
 
     val appContext = applicationContext
@@ -97,7 +97,7 @@ internal fun MPVActivity.applyScreensaverLogo(logo: ImageView) {
         {
             val decoded = decodeSampledScreensaverBitmap(appContext, customUri, targetMaxPx) ?: return@Thread
             logo.post {
-                if (activityIsDestroying || isDestroyed || !screensaverActive || logo.tag != customUri) {
+                if (activityIsDestroying || isDestroyed || !screensaver.active || logo.tag != customUri) {
                     decoded.recycle()
                     return@post
                 }
@@ -149,9 +149,9 @@ internal fun MPVActivity.setScreensaverCustomLogo(uriString: String?, tintDefaul
 
 internal fun MPVActivity.setScreensaverTimeoutSeconds(seconds: Int) {
     val clamped = seconds.coerceIn(SCREENSAVER_MIN_SEC, SCREENSAVER_MAX_SEC)
-    screensaverTimeoutMs = clamped.toLong() * MILLIS_PER_SECOND_LONG
+    screensaver.timeoutMs = clamped.toLong() * MILLIS_PER_SECOND_LONG
     PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString("screensaver_timeout", clamped.toString()).apply()
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
-    if (screensaverActive) wakeFromScreensaver() else noteScreensaverActivity()
+    if (screensaver.active) wakeFromScreensaver() else noteScreensaverActivity()
 }

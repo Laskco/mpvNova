@@ -18,9 +18,9 @@ internal fun MPVActivity.readPlaybackSettings(
     backgroundPlayMode = getString("background_play", R.string.pref_background_play_default)
     noUIPauseMode = getString("no_ui_pause", R.string.pref_no_ui_pause_default)
     playbackSession.shouldSavePosition = prefs.getBoolean("save_position", true)
-    segmentSkipModes = readSegmentSkipModes(values)
-    syncHasActiveSkipSegments()
-    skipButtonDisplayMode = SkipButtonDisplayMode.fromPref(prefs.getString("skip_button_display", "segment"))
+    skipSegments.modes = readSegmentSkipModes(values)
+    skipSegments.syncHasActiveSegments()
+    skipSegments.buttonDisplayMode = SkipButtonDisplayMode.fromPref(prefs.getString("skip_button_display", "segment"))
     seekStepMs = readSeekStepSeconds(prefs) * MILLIS_PER_SECOND_LONG
     seekKeysUseInputConf = prefs.getBoolean("seek_keys_use_inputconf", false)
     playbackSession.preferExternalForwardedSubtitles =
@@ -33,28 +33,7 @@ internal fun MPVActivity.readPlaybackSettings(
         PREF_REMOTE_NEXT_CHAPTER_BUTTON,
         REMOTE_BUTTON_DISABLED
     ))
-    rememberPlayerScreenBrightness = prefs.getBoolean("remember_player_screen_brightness", false)
-    playerScreenBrightnessActive = rememberPlayerScreenBrightness
-    playerScreenBrightnessPercent = prefs.getInt(
-        "player_screen_brightness_percent",
-        DEFAULT_PLAYER_SCREEN_BRIGHTNESS_PERCENT
-    ).coerceIn(MIN_PLAYER_SCREEN_BRIGHTNESS_PERCENT, MAX_PLAYER_SCREEN_BRIGHTNESS_PERCENT)
-    readVideoAdjustmentSettings(
-        getRemember = { key -> prefs.getBoolean(key, false) },
-        getValue = { key -> prefs.getInt(key, VIDEO_ADJUSTMENT_DEFAULT_INT) }
-    )
-    val storedVideoFilterPreset = prefs.getString(
-        PREF_VIDEO_FILTER_PRESET,
-        VideoFilterPreset.NONE.prefValue,
-    ) ?: VideoFilterPreset.NONE.prefValue
-    videoFilterPresetId = when {
-        !prefs.contains(PREF_VIDEO_FILTER_PRESET) &&
-            VIDEO_FILTER_ADJUSTMENTS.any { prefs.getBoolean(it.rememberKey, false) } ->
-            VIDEO_FILTER_PRESET_CUSTOM
-        VideoFilterPreset.fromPref(storedVideoFilterPreset) != null -> storedVideoFilterPreset
-        storedVideoFilterPreset == VIDEO_FILTER_PRESET_CUSTOM -> VIDEO_FILTER_PRESET_CUSTOM
-        else -> VideoFilterPreset.NONE.prefValue
-    }
+    readVideoAdjustmentAndBrightnessSettings(prefs)
     useTimeRemaining = prefs.getBoolean("use_time_remaining", false)
     audioSession.ignoreAudioFocus = prefs.getBoolean("ignore_audio_focus", false)
     playbackSession.playlistExitWarning = prefs.getBoolean("playlist_exit_warning", true)
@@ -97,9 +76,34 @@ private fun readScreensaverTimeoutMs(prefs: SharedPreferences): Long {
     return seconds.coerceAtLeast(0L) * MILLIS_PER_SECOND_LONG
 }
 
+private fun MPVActivity.readVideoAdjustmentAndBrightnessSettings(prefs: SharedPreferences) {
+    videoAdjustments.rememberPlayerScreenBrightness = prefs.getBoolean("remember_player_screen_brightness", false)
+    videoAdjustments.playerScreenBrightnessActive = videoAdjustments.rememberPlayerScreenBrightness
+    videoAdjustments.playerScreenBrightnessPercent = prefs.getInt(
+        "player_screen_brightness_percent",
+        DEFAULT_PLAYER_SCREEN_BRIGHTNESS_PERCENT
+    ).coerceIn(MIN_PLAYER_SCREEN_BRIGHTNESS_PERCENT, MAX_PLAYER_SCREEN_BRIGHTNESS_PERCENT)
+    videoAdjustments.readAdjustments(
+        getRemember = { key -> prefs.getBoolean(key, false) },
+        getValue = { key -> prefs.getInt(key, VIDEO_ADJUSTMENT_DEFAULT_INT) },
+    )
+    val storedVideoFilterPreset = prefs.getString(
+        PREF_VIDEO_FILTER_PRESET,
+        VideoFilterPreset.NONE.prefValue,
+    ) ?: VideoFilterPreset.NONE.prefValue
+    videoAdjustments.videoFilterPresetId = when {
+        !prefs.contains(PREF_VIDEO_FILTER_PRESET) &&
+            VIDEO_FILTER_ADJUSTMENTS.any { prefs.getBoolean(it.rememberKey, false) } ->
+            VIDEO_FILTER_PRESET_CUSTOM
+        VideoFilterPreset.fromPref(storedVideoFilterPreset) != null -> storedVideoFilterPreset
+        storedVideoFilterPreset == VIDEO_FILTER_PRESET_CUSTOM -> VIDEO_FILTER_PRESET_CUSTOM
+        else -> VideoFilterPreset.NONE.prefValue
+    }
+}
+
 private fun MPVActivity.readScreensaverSettings(prefs: SharedPreferences) {
-    screensaverTimeoutMs = readScreensaverTimeoutMs(prefs)
-    screensaverMode = ScreensaverMode.fromPref(prefs.getString("screensaver_mode", "dim"))
+    screensaver.timeoutMs = readScreensaverTimeoutMs(prefs)
+    screensaver.mode = ScreensaverMode.fromPref(prefs.getString("screensaver_mode", "dim"))
 }
 
 internal fun MPVActivity.readAudioFilterSettings(prefs: SharedPreferences) {

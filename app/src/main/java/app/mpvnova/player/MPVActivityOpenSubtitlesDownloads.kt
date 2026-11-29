@@ -29,14 +29,10 @@ internal fun openSubtitlesFirstTrackId(file: File): Int? {
 }
 
 internal fun MPVActivity.completeOpenSubtitlesAdd(requestId: Long, status: Long) {
-    val file = pendingOpenSubtitlesCommands.remove(requestId) ?: return
-    pendingOpenSubtitlesAdds.remove(file)
+    val file = openSubtitles.pendingCommands.remove(requestId) ?: return
+    openSubtitles.pendingAdds.remove(file)
     if (status < 0L) {
-        pendingOpenSubtitlesRemovals.remove(file)
-        pendingOpenSubtitlesRemoveCommands.remove(file)
-        openSubtitlesPlaybackFiles.remove(file)
-        openSubtitlesPlaybackDownloads.entries.removeAll { it.value.first == file }
-        if (pendingOpenSubtitlesFocus == file) pendingOpenSubtitlesFocus = null
+        openSubtitles.clearFileState(file)
         discardOpenSubtitlesDownload(file, cacheDir)
         if (!isFinishing && !isDestroyed) showToast(getString(R.string.os_downloads_load_failed))
     }
@@ -45,26 +41,22 @@ internal fun MPVActivity.completeOpenSubtitlesAdd(requestId: Long, status: Long)
 }
 
 internal fun MPVActivity.finishOpenSubtitlesRemovals() {
-    if (pendingOpenSubtitlesAdds.isEmpty() && pendingOpenSubtitlesRemovals.isEmpty()) return
-    val paths = (pendingOpenSubtitlesAdds + pendingOpenSubtitlesRemovals).map { it.absolutePath }.toSet()
+    if (openSubtitles.pendingAdds.isEmpty() && openSubtitles.pendingRemovals.isEmpty()) return
+    val paths = (openSubtitles.pendingAdds + openSubtitles.pendingRemovals).map { it.absolutePath }.toSet()
     val snapshot = openSubtitlesTrackSnapshot(paths)
-    pendingOpenSubtitlesAdds.removeAll { snapshot[it.absolutePath].orEmpty().isNotEmpty() }
-    if (pendingOpenSubtitlesRemovals.isEmpty()) return
+    openSubtitles.pendingAdds.removeAll { snapshot[it.absolutePath].orEmpty().isNotEmpty() }
+    if (openSubtitles.pendingRemovals.isEmpty()) return
     val removed = mutableListOf<File>()
-    for (file in pendingOpenSubtitlesRemovals) {
-        if (file in pendingOpenSubtitlesAdds) continue
+    for (file in openSubtitles.pendingRemovals) {
+        if (file in openSubtitles.pendingAdds) continue
         val tracks = snapshot[file.absolutePath].orEmpty()
         if (tracks.isEmpty()) removed += file
-        else if (pendingOpenSubtitlesRemoveCommands.add(file)) {
+        else if (openSubtitles.pendingRemoveCommands.add(file)) {
             tracks.forEach { mpvCommand(arrayOf("async", "sub-remove", it.toString())) }
         }
     }
     for (file in removed) {
-        pendingOpenSubtitlesRemovals.remove(file)
-        pendingOpenSubtitlesRemoveCommands.remove(file)
-        openSubtitlesPlaybackFiles.remove(file)
-        openSubtitlesPlaybackDownloads.entries.removeAll { it.value.first == file }
-        if (pendingOpenSubtitlesFocus == file) pendingOpenSubtitlesFocus = null
+        openSubtitles.clearFileState(file)
         discardOpenSubtitlesDownload(file, cacheDir)
     }
 }
@@ -87,8 +79,8 @@ private fun MPVActivity.openSubtitlesTrackSnapshot(paths: Set<String>): Map<Stri
 }
 
 private fun MPVActivity.removeOpenSubtitlesDownload(id: Int, file: File) {
-    if (openSubtitlesPlaybackDownloads[id]?.first != file) return
-    pendingOpenSubtitlesRemovals += file
+    if (openSubtitles.playbackDownloads[id]?.first != file) return
+    openSubtitles.pendingRemovals += file
     finishOpenSubtitlesRemovals()
 }
 
@@ -105,7 +97,7 @@ internal fun MPVActivity.showOpenSubtitlesDownloads(
         try { onDismiss() } finally { restore() }
     }
     binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
-    val downloads = openSubtitlesPlaybackDownloads.toMap()
+    val downloads = openSubtitles.playbackDownloads.toMap()
     if (downloads.isEmpty()) {
         binding.choiceMessage.setText(R.string.os_downloads_empty)
         binding.choiceMessage.visibility = View.VISIBLE

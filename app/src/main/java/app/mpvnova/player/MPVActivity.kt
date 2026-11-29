@@ -38,10 +38,15 @@ open class MPVActivity : AppCompatActivity() {
     internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
     internal val audioFilters = AudioFilterState()
     internal val audioSession = AudioFocusDelayState(::onAudioFocusChange)
+    internal val videoAdjustments = VideoAdjustmentState()
+    internal val screensaver = ScreensaverState(
+        onStart = ::startScreensaver,
+        onFrame = ::stepScreensaver,
+    )
+    internal val skipSegments = SkipSegmentsState(::autoHideSkipButton)
+    internal val openSubtitles = OpenSubtitlesSessionState()
     internal var systemIs24HourFormat: Boolean? = null
-    internal var screensaverCallbackScheduled = false
     @Volatile internal var isTimelineOverlayVisible = false
-    @Volatile internal var hasActiveSkipSegments = false
 
     internal var activityIsStopped = false
 
@@ -85,35 +90,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var subtitleStyleWriteDirty = false
     internal val writeSettingsRunnable = Runnable { writeSettingsNow() }
     internal val writeSubtitleStyleSettingsRunnable = Runnable { writeSubtitleStyleSettingsNow() }
-
-    // Intro/outro skip segments passed by the launching app (e.g. Nuvio), plus handled and
-    // rewind-rearmed state so replaying a segment offers the button instead of auto-skipping again.
-    internal var skipSegments: List<SkipSegment> = emptyList()
-    internal val autoSkippedSegmentKeys = HashSet<String>()
-    internal val rewoundSkipSegmentKeys = HashSet<String>()
-    internal val dismissedSkipSegmentKeys = HashSet<String>()
-    internal val autoHiddenSkipSegmentKeys = HashSet<String>()
-    internal var lastSkipSegmentPlaybackPositionSec = Double.NaN
-    @Volatile
-    internal var skipSegmentPlaybackReady = false
-    internal val skipButtonAutoHideRunnable = Runnable { autoHideSkipButton() }
-    internal var skipButtonAutoHideDelayMs: Long? = null
-
-    // Paused-inactivity DVD-style screensaver.
-    internal var screensaverTimeoutMs = SCREENSAVER_DEFAULT_TIMEOUT_MS
-    internal var screensaverMode = ScreensaverMode.DIM
-    internal var screensaverActive = false
-    internal var screensaverWaking = false
-    internal var dvdX = 0f
-    internal var dvdY = 0f
-    internal var dvdVx = 0f
-    internal var dvdVy = 0f
-    internal var screensaverLastFrameNanos = 0L
-    internal var screensaverTintIndex = 0
-    internal var screensaverTintEnabled = true
-    internal val screensaverStartRunnable = Runnable { startScreensaver() }
-    internal val screensaverFrameCallback =
-        android.view.Choreographer.FrameCallback { frameTimeNanos -> stepScreensaver(frameTimeNanos) }
 
     // Coalesce ~60/sec time-pos bursts into one UI hop.
     @Volatile internal var timePosUiPending = false
@@ -210,10 +186,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var backgroundPlayMode = ""
     internal var noUIPauseMode = ""
 
-    internal var segmentSkipModes = readSegmentSkipModes(emptyMap<String, Any>())
-    internal var skipButtonDisplayMode = SkipButtonDisplayMode.SEGMENT
-    // The segment the Skip button is currently prompting for (null = button hidden).
-    internal var currentSkipButtonSegment: SkipSegment? = null
     // D-pad seek: single-press step, "fast (keyframe) seek", and whether to defer seek keys to mpv.
     internal var seekStepMs = SEEK_DEFAULT_DPAD_STEP_MS
     internal var fastSeekEnabled = false
@@ -241,20 +213,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var hideControlsWhileSeeking = false
     internal var minimalSeekbarWhileSeeking = false
     internal var remoteNextChapterKeyCode: Int? = null
-    internal var playerScreenBrightnessActive = false
-    internal var rememberPlayerScreenBrightness = false
-    internal var playerScreenBrightnessPercent = DEFAULT_PLAYER_SCREEN_BRIGHTNESS_PERCENT
-    internal var rememberVideoBrightness = false
-    internal var videoBrightnessValue = VIDEO_ADJUSTMENT_DEFAULT_INT
-    internal var rememberVideoContrast = false
-    internal var videoContrastValue = VIDEO_ADJUSTMENT_DEFAULT_INT
-    internal var rememberVideoGamma = false
-    internal var videoGammaValue = VIDEO_ADJUSTMENT_DEFAULT_INT
-    internal var rememberVideoSaturation = false
-    internal var videoSaturationValue = VIDEO_ADJUSTMENT_DEFAULT_INT
-    internal var rememberVideoHue = false
-    internal var videoHueValue = VIDEO_ADJUSTMENT_DEFAULT_INT
-    internal var videoFilterPresetId = VideoFilterPreset.NONE.prefValue
     internal var useTimeRemaining = false
     internal var pendingPlayerTitleSource: String? = null
     internal var pendingItemTitle: String? = null
@@ -267,14 +225,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentTrackSeriesKey: String? = null
     internal var currentAspectSeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
-    internal var openSubtitlesSearchDialog: OpenSubtitlesSearchDialog? = null
-    internal val openSubtitlesPlaybackFiles = mutableSetOf<java.io.File>()
-    internal val openSubtitlesPlaybackDownloads = mutableMapOf<Int, Pair<java.io.File, OpenSubtitlesResult>>()
-    internal val pendingOpenSubtitlesRemovals = mutableSetOf<java.io.File>()
-    internal val pendingOpenSubtitlesAdds = mutableSetOf<java.io.File>()
-    internal val pendingOpenSubtitlesCommands = mutableMapOf<Long, java.io.File>()
-    internal val pendingOpenSubtitlesRemoveCommands = mutableSetOf<java.io.File>()
-    internal var pendingOpenSubtitlesFocus: java.io.File? = null
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
     internal var appliedPlayerTitleStyle: PlayerTitleStyle? = null
     internal var playerTextStylePreviewActive = false
@@ -486,8 +436,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var pendingDpadLongClickView: View? = null
     internal var pendingDpadLongClickRunnable: Runnable? = null
     internal var dpadLongClickPerformed = false
-
-    internal var mightWantToToggleControls = false
 
     /** true if we're actually outputting any audio (includes the mute state, but not pausing) */
     internal var isPlayingAudio = false

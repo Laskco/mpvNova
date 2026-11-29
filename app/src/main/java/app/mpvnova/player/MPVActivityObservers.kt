@@ -77,7 +77,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
                 eventUiHandler.postDelayed(bufferUiRunnable, TIME_POS_UI_COALESCE_DELAY_MS)
             }
         } else if (property == "time-pos/full") {
-            if ((isTimelineOverlayVisible || hasActiveSkipSegments) && !timePosUiPending) {
+            if ((isTimelineOverlayVisible || skipSegments.hasActiveSegments) && !timePosUiPending) {
                 timePosUiPending = true
                 eventUiHandler.postDelayed(timePosUiRunnable, TIME_POS_UI_COALESCE_DELAY_MS)
             }

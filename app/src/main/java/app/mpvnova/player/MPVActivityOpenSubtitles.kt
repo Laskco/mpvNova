@@ -27,19 +27,19 @@ internal fun MPVActivity.openOpenSubtitlesSearch(onDismiss: () -> Unit = {}) {
             initialTitle, OpenSubtitlesSettings.language(this), presentation?.season, presentation?.episode,
         ),
         localFile = localFile,
-        downloadedSubtitles = { openSubtitlesPlaybackDownloads.mapValues { it.value.first } },
+        downloadedSubtitles = { openSubtitles.downloadedFilesById() },
         onSubtitle = { subtitle, result ->
             applyOpenSubtitlesDownload(subtitle, result, path)
         },
         onDismiss = {
-            val returnToPanel = openSubtitlesSearchDialog === searchDialog
-            if (returnToPanel) openSubtitlesSearchDialog = null
+            val returnToPanel = openSubtitles.searchDialog === searchDialog
+            if (returnToPanel) openSubtitles.searchDialog = null
             restore()
             if (returnToPanel && canUseSubtitleResult(path)) onDismiss()
             else overlayChrome.trackPanelChildTransition = false
         },
     )
-    openSubtitlesSearchDialog = searchDialog
+    openSubtitles.searchDialog = searchDialog
     searchDialog.show()
 }
 
@@ -49,17 +49,15 @@ internal fun MPVActivity.applyOpenSubtitlesDownload(subtitle: File, result: Open
         return
     }
     val existingTrack = openSubtitlesFirstTrackId(subtitle)
-    openSubtitlesPlaybackFiles += subtitle
-    openSubtitlesPlaybackDownloads[result.fileId] = subtitle to result
-    pendingOpenSubtitlesFocus = subtitle
+    openSubtitles.recordDownload(subtitle, result)
     if (existingTrack != null) {
         selectTrackForFile("sub", existingTrack)
         saveUserTrackPick("sub", existingTrack)
-    } else if (pendingOpenSubtitlesAdds.add(subtitle)) {
+    } else if (openSubtitles.pendingAdds.add(subtitle)) {
         val flags = if (result.hearingImpaired) "select+hearing-impaired" else "select"
         val language = result.language.takeIf(OPEN_SUBTITLES_LANGUAGE_CODE::matches).orEmpty()
         val requestId = openSubtitlesCommandIds.getAndIncrement()
-        pendingOpenSubtitlesCommands[requestId] = subtitle
+        openSubtitles.pendingCommands[requestId] = subtitle
         val status = mpvCommandAsync(requestId, arrayOf("sub-add", subtitle.absolutePath, flags,
             openSubtitlesTrackTitle(result), language))
         if (status < 0) completeOpenSubtitlesAdd(requestId, status.toLong())
@@ -76,15 +74,10 @@ private fun MPVActivity.openSubtitlesTrackTitle(result: OpenSubtitlesResult): St
 }
 
 internal fun MPVActivity.releaseOpenSubtitlesPlaybackFiles() {
-    pendingOpenSubtitlesFocus = null
-    openSubtitlesPlaybackFiles.forEach(::releaseOpenSubtitlesDownload)
-    openSubtitlesPlaybackFiles.clear()
-    openSubtitlesPlaybackDownloads.clear()
-    pendingOpenSubtitlesAdds.clear()
-    pendingOpenSubtitlesCommands.clear()
-    pendingOpenSubtitlesRemoveCommands.clear()
-    pendingOpenSubtitlesRemovals.forEach { discardOpenSubtitlesDownload(it, cacheDir) }
-    pendingOpenSubtitlesRemovals.clear()
+    openSubtitles.releasePlaybackFiles(
+        onRelease = ::releaseOpenSubtitlesDownload,
+        onDiscardPendingRemoval = { discardOpenSubtitlesDownload(it, cacheDir) },
+    )
 }
 
 private const val MAX_OPENSUBTITLES_TRACK_TITLE = 160
@@ -95,8 +88,8 @@ private fun MPVActivity.canUseSubtitleResult(path: String?): Boolean {
 }
 
 internal fun MPVActivity.closeOpenSubtitlesSearch(restorePlayback: Boolean = true) {
-    val dialog = openSubtitlesSearchDialog ?: return
-    openSubtitlesSearchDialog = null
+    val dialog = openSubtitles.searchDialog ?: return
+    openSubtitles.searchDialog = null
     overlayChrome.drawerReopenPending = false
     overlayChrome.trackPanelChildTransition = false
     dialog.close(restorePlayback)

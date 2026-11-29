@@ -1,13 +1,10 @@
 package app.mpvnova.player
 
 import android.content.res.ColorStateList
-import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import androidx.core.view.updateLayoutParams
-import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.random.Random
 
 // A DVD-screensaver style bouncing logo shown over a black overlay after the video
@@ -35,42 +32,40 @@ internal fun MPVActivity.onScreensaverPauseChanged(paused: Boolean) {
 }
 
 internal fun MPVActivity.scheduleScreensaver() {
-    if (screensaverCallbackScheduled) {
-        eventUiHandler.removeCallbacks(screensaverStartRunnable)
-        screensaverCallbackScheduled = false
-    }
-    if (screensaverActive || screensaverMode == ScreensaverMode.OFF || !psc.pause) return
+    screensaver.cancelIdleTimer(eventUiHandler)
+    if (screensaver.active || screensaver.mode == ScreensaverMode.OFF || !psc.pause) return
     if (inPictureInPicture()) return
-    eventUiHandler.postDelayed(screensaverStartRunnable, screensaverTimeoutMs)
-    screensaverCallbackScheduled = true
+    screensaver.scheduleIdleTimer(eventUiHandler)
 }
 
 // Reset the idle timer on user input (only matters while paused and not yet active).
 internal fun MPVActivity.noteScreensaverActivity() {
-    if (screensaverActive) return
+    if (screensaver.active) return
     if (psc.pause) {
         scheduleScreensaver()
-    } else if (screensaverCallbackScheduled) {
-        eventUiHandler.removeCallbacks(screensaverStartRunnable)
-        screensaverCallbackScheduled = false
+    } else {
+        screensaver.cancelIdleTimer(eventUiHandler)
     }
 }
 
 // Consumes the key that wakes the screensaver so it only dismisses (like a real screensaver).
 internal fun MPVActivity.consumeScreensaverKey(ev: KeyEvent): Boolean {
-    if (!screensaverActive && !screensaverWaking) return false
+    if (!screensaver.active && !screensaver.waking) return false
     when (ev.action) {
-        KeyEvent.ACTION_DOWN -> { screensaverWaking = true; wakeFromScreensaver() }
-        KeyEvent.ACTION_UP -> screensaverWaking = false
+        KeyEvent.ACTION_DOWN -> {
+            screensaver.waking = true
+            wakeFromScreensaver()
+        }
+        KeyEvent.ACTION_UP -> screensaver.waking = false
     }
     return true
 }
 
 internal fun MPVActivity.startScreensaver() {
-    screensaverCallbackScheduled = false
-    if (screensaverActive || !psc.pause || screensaverMode == ScreensaverMode.OFF) return
+    screensaver.callbackScheduled = false
+    if (screensaver.active || !psc.pause || screensaver.mode == ScreensaverMode.OFF) return
     if (inPictureInPicture()) return
-    screensaverActive = true
+    screensaver.active = true
     // Being idle inside a menu/panel still triggers it: close any open player dialogs (without
     // bouncing the drawer back) so the overlay sits on top of everything.
     overlayChrome.dismissAllForScreensaver()
@@ -78,7 +73,7 @@ internal fun MPVActivity.startScreensaver() {
         inPlayerUpdateManager.clearHostedDialogs()
     }
     hideControls()
-    if (screensaverMode == ScreensaverMode.DIM) startDimScreensaver() else startLogoScreensaver()
+    if (screensaver.mode == ScreensaverMode.DIM) startDimScreensaver() else startLogoScreensaver()
 }
 
 private fun MPVActivity.startLogoScreensaver() {
@@ -94,77 +89,49 @@ private fun MPVActivity.startLogoScreensaver() {
     val logoW = logo.layoutParams.width.coerceAtLeast(1)
     val logoH = logo.layoutParams.height.coerceAtLeast(1)
 
-    dvdX = Random.nextInt(0, (screenW - logoW).coerceAtLeast(1)).toFloat()
-    dvdY = Random.nextInt(0, (screenH - logoH).coerceAtLeast(1)).toFloat()
     val speed = Utils.convertDp(this, DVD_SPEED_DP_PER_SEC).toFloat().coerceAtLeast(1f)
-    dvdVx = if (Random.nextBoolean()) speed else -speed
-    dvdVy = if (Random.nextBoolean()) speed else -speed
-    logo.x = dvdX
-    logo.y = dvdY
-    if (screensaverTintEnabled) tintScreensaverLogo()
+    screensaver.resetDvdBounce(
+        x = Random.nextInt(0, (screenW - logoW).coerceAtLeast(1)).toFloat(),
+        y = Random.nextInt(0, (screenH - logoH).coerceAtLeast(1)).toFloat(),
+        vx = if (Random.nextBoolean()) speed else -speed,
+        vy = if (Random.nextBoolean()) speed else -speed,
+    )
+    logo.x = screensaver.dvdX
+    logo.y = screensaver.dvdY
+    if (screensaver.tintEnabled) tintScreensaverLogo()
 
     overlay.alpha = 0f
     overlay.setVisibilityIfChanged(View.VISIBLE)
     overlay.animate().alpha(1f).setDuration(SCREENSAVER_FADE_MS).start()
 
-    screensaverLastFrameNanos = 0L
-    Choreographer.getInstance().postFrameCallback(screensaverFrameCallback)
+    screensaver.postNextFrame()
 }
 
 internal fun MPVActivity.stepScreensaver(frameTimeNanos: Long) {
-    if (!screensaverActive) return
+    if (!screensaver.active) return
     val overlay = binding.screensaverOverlay
     val logo = binding.screensaverLogo
     val maxX = (overlay.width - logo.width).toFloat()
     val maxY = (overlay.height - logo.height).toFloat()
     if (maxX <= 0f || maxY <= 0f) {
-        Choreographer.getInstance().postFrameCallback(screensaverFrameCallback)
+        screensaver.postNextFrame()
         return
     }
 
-    val last = screensaverLastFrameNanos
-    screensaverLastFrameNanos = frameTimeNanos
-    val dt = if (last == 0L) 0f else ((frameTimeNanos - last) / 1_000_000_000f).coerceAtMost(MAX_FRAME_DELTA_SEC)
-    dvdX += dvdVx * dt
-    dvdY += dvdVy * dt
-
-    var bounced = false
-    if (dvdX <= 0f) { dvdX = 0f; dvdVx = abs(dvdVx); bounced = true }
-    else if (dvdX >= maxX) { dvdX = maxX; dvdVx = -abs(dvdVx); bounced = true }
-    if (dvdY <= 0f) { dvdY = 0f; dvdVy = abs(dvdVy); bounced = true }
-    else if (dvdY >= maxY) { dvdY = maxY; dvdVy = -abs(dvdVy); bounced = true }
-
+    val bounced = screensaver.stepDvdBounce(frameTimeNanos, maxX, maxY, MAX_FRAME_DELTA_SEC)
     if (bounced) {
-        if (screensaverTintEnabled) tintScreensaverLogo()
-        if (Random.nextFloat() < DVD_CORNER_HIT_CHANCE) aimForCorner(maxX, maxY)
+        if (screensaver.tintEnabled) tintScreensaverLogo()
+        if (Random.nextFloat() < DVD_CORNER_HIT_CHANCE) screensaver.aimForCorner(maxX, maxY)
     }
 
-    logo.x = dvdX
-    logo.y = dvdY
+    logo.x = screensaver.dvdX
+    logo.y = screensaver.dvdY
     flickerScreensaverCrt(frameTimeNanos)
-    Choreographer.getInstance().postFrameCallback(screensaverFrameCallback)
-}
-
-
-// 1% chance on a wall bounce: re-aim straight at the corner in the current direction
-// of travel so the logo visibly goes for the satisfying corner hit, keeping its speed.
-private fun MPVActivity.aimForCorner(maxX: Float, maxY: Float) {
-    val speed = hypot(dvdVx.toDouble(), dvdVy.toDouble()).toFloat()
-    val targetX = if (dvdVx >= 0f) maxX else 0f
-    val targetY = if (dvdVy >= 0f) maxY else 0f
-    val dx = targetX - dvdX
-    val dy = targetY - dvdY
-    val len = hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
-    dvdVx = dx / len * speed
-    dvdVy = dy / len * speed
+    screensaver.postNextFrame()
 }
 
 private fun MPVActivity.tintScreensaverLogo() {
-    // Always advance to a different colour so a bounce never looks like "no change".
-    var next = Random.nextInt(DVD_TINTS.size)
-    if (next == screensaverTintIndex) next = (next + 1) % DVD_TINTS.size
-    screensaverTintIndex = next
-    binding.screensaverLogo.imageTintList = DVD_TINT_LISTS[next]
+    binding.screensaverLogo.imageTintList = DVD_TINT_LISTS[screensaver.nextTintIndex(DVD_TINTS.size)]
 }
 
 internal fun MPVActivity.fitScreensaverLogoBounds(logo: android.widget.ImageView, containerWidthPx: Int = 0) {
@@ -188,24 +155,22 @@ internal fun MPVActivity.fitScreensaverLogoBounds(logo: android.widget.ImageView
 }
 
 internal fun MPVActivity.wakeFromScreensaver() {
-    if (!screensaverActive) return
+    if (!screensaver.active) return
     stopScreensaverOverlay()
     scheduleScreensaver()
 }
 
 internal fun MPVActivity.cancelScreensaver() {
-    if (screensaverCallbackScheduled) {
-        eventUiHandler.removeCallbacks(screensaverStartRunnable)
-        screensaverCallbackScheduled = false
-    }
-    screensaverWaking = false
-    if (!screensaverActive) return
+    screensaver.cancelIdleTimer(eventUiHandler)
+    screensaver.waking = false
+    screensaver.removeFrameCallback()
+    if (!screensaver.active) return
     stopScreensaverOverlay()
 }
 
 private fun MPVActivity.stopScreensaverOverlay() {
-    screensaverActive = false
-    Choreographer.getInstance().removeFrameCallback(screensaverFrameCallback)
+    screensaver.active = false
+    screensaver.removeFrameCallback()
     val overlay = binding.screensaverOverlay
     overlay.animate().cancel()
     overlay.setVisibilityIfChanged(View.GONE)

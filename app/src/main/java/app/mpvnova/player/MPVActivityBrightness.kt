@@ -6,8 +6,8 @@ import android.view.WindowManager
 import kotlin.math.roundToInt
 
 internal fun MPVActivity.applyPlayerScreenBrightnessPreference() {
-    val brightness = if (playerScreenBrightnessActive) {
-        playerScreenBrightnessPercent
+    val brightness = if (videoAdjustments.playerScreenBrightnessActive) {
+        videoAdjustments.playerScreenBrightnessPercent
             .coerceIn(MIN_PLAYER_SCREEN_BRIGHTNESS_PERCENT, MAX_PLAYER_SCREEN_BRIGHTNESS_PERCENT)
             .toFloat() / PERCENT_SCALE_FLOAT
     } else {

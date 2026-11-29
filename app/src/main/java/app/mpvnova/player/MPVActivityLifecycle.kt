@@ -85,12 +85,14 @@ private fun MPVActivity.setupAudioSessionId() {
 internal fun MPVActivity.cancelAllScheduledWork() {
     cancelTrackListUiRefresh()
     cancelSkipButtonAutoHide()
+    skipSegments.onDestroy(eventUiHandler)
     cancelPendingDpadLongClick()
     decoderFallback.onDestroy(eventUiHandler)
     overlayChrome.onDestroy(fadeHandler)
     dialogCache.invalidateAll()
     subtitleState.cancelControlsPositionUpdate(binding.controls)
     playbackSession.onDestroy()
+    screensaver.onDestroy(eventUiHandler)
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)
     // Self-reposting — if controls are visible at destroy it would otherwise
@@ -101,7 +103,6 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     bufferUiPending = false
     metadataUiPending = false
     mediaSessionUpdatePending = false
-    screensaverCallbackScheduled = false
 }
 
 /** Clear service state while this player still owns the native runtime. */

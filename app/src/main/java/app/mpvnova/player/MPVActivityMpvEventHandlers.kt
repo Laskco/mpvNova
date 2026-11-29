@@ -27,9 +27,9 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int) {
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
     // Ignore pre-load time-pos notifications until mpv has applied the requested start position.
-    if (!skipSegmentPlaybackReady) {
+    if (!skipSegments.playbackReady) {
         mpvGetPropertyDouble("time-pos/full")?.let { psc.update("time-pos/full", it) }
-        skipSegmentPlaybackReady = true
+        skipSegments.playbackReady = true
     }
     if (firstPlaybackRestartMs == 0L) {
         firstPlaybackRestartMs = SystemClock.uptimeMillis()
@@ -77,7 +77,7 @@ private fun MPVActivity.handleMpvStartFile() {
     val path = currentMpvPath()
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
-    skipSegmentPlaybackReady = false
+    skipSegments.playbackReady = false
     psc.update("demuxer-cache-time")
     eventUiHandler.post {
         updatePlaybackBuffer()

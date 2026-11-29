@@ -15,18 +15,11 @@ private const val SKIP_SEGMENT_REWIND_MIN_DELTA_SEC = 1.0
  * launching app and stores it for auto-skipping. Tolerant of missing/garbage data.
  */
 internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
-    skipSegmentPlaybackReady = false
-    skipSegments = emptyList()
-    hasActiveSkipSegments = false
-    autoSkippedSegmentKeys.clear()
-    rewoundSkipSegmentKeys.clear()
-    dismissedSkipSegmentKeys.clear()
-    autoHiddenSkipSegmentKeys.clear()
-    lastSkipSegmentPlaybackPositionSec = Double.NaN
+    skipSegments.resetForNewFile()
     hideSkipButton()
 
     val json = extras?.getString("skip_segments")?.takeIf { it.isNotBlank() } ?: return
-    skipSegments = try {
+    skipSegments.segments = try {
         val arr = JSONArray(json)
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -39,13 +32,9 @@ internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
         emptyList()
     }
 
-    syncHasActiveSkipSegments()
-    if (skipSegments.isNotEmpty())
-        Log.d(MPV_ACTIVITY_TAG, "Loaded ${skipSegments.size} skip segment(s)")
-}
-
-internal fun MPVActivity.syncHasActiveSkipSegments() {
-    hasActiveSkipSegments = skipSegments.any { it.mode(segmentSkipModes) != SkipSegmentsMode.OFF }
+    skipSegments.syncHasActiveSegments()
+    if (skipSegments.segments.isNotEmpty())
+        Log.d(MPV_ACTIVITY_TAG, "Loaded ${skipSegments.segments.size} skip segment(s)")
 }
 
 /**
@@ -55,29 +44,28 @@ internal fun MPVActivity.syncHasActiveSkipSegments() {
  *  - BUTTON: show the Skip button for a new or rewind-rearmed segment.
  */
 internal fun MPVActivity.maybeAutoSkipSegments(posSec: Double) {
-    if (!hasActiveSkipSegments) {
+    if (!skipSegments.hasActiveSegments) {
         hideSkipButton()
         return
     }
-    if (!skipSegmentPlaybackReady || !posSec.isFinite() || posSec < 0.0) return
+    if (!skipSegments.playbackReady || !posSec.isFinite() || posSec < 0.0) return
     rearmSkippedSegmentsAfterRewind(posSec)
-    val seg = skipSegments.firstOrNull { segment ->
-        segment.mode(segmentSkipModes) != SkipSegmentsMode.OFF &&
+    val seg = skipSegments.segments.firstOrNull { segment ->
+        segment.mode(skipSegments.modes) != SkipSegmentsMode.OFF &&
             posSec >= segment.start &&
             posSec < segment.end - SKIP_SEGMENT_END_GUARD_SEC &&
-            (segment.key() !in autoSkippedSegmentKeys ||
-                segment.key() in rewoundSkipSegmentKeys)
+            !skipSegments.isHandledWithoutRewind(segment.key())
     }
     if (seg == null) {
         hideSkipButton() // left the active window (or it was handled)
         return
     }
-    when (seg.mode(segmentSkipModes)) {
+    when (seg.mode(skipSegments.modes)) {
         SkipSegmentsMode.AUTO -> {
-            if (seg.key() in rewoundSkipSegmentKeys) {
+            if (seg.key() in skipSegments.rewoundKeys) {
                 showSkipButton(seg)
             } else {
-                autoSkippedSegmentKeys.add(seg.key()) // each segment is auto-skipped only once
+                skipSegments.autoSkippedKeys.add(seg.key()) // each segment is auto-skipped only once
                 performSegmentSkip(seg)
             }
         }
@@ -87,25 +75,23 @@ internal fun MPVActivity.maybeAutoSkipSegments(posSec: Double) {
 }
 
 private fun MPVActivity.rearmSkippedSegmentsAfterRewind(posSec: Double) {
-    val previousPosSec = lastSkipSegmentPlaybackPositionSec
-    lastSkipSegmentPlaybackPositionSec = posSec
+    val previousPosSec = skipSegments.lastPlaybackPositionSec
+    skipSegments.lastPlaybackPositionSec = posSec
     if (!previousPosSec.isFinite()) {
-        skipSegments
+        skipSegments.segments
             .filter { segment -> posSec >= segment.end - SKIP_SEGMENT_END_GUARD_SEC }
-            .forEach { segment -> autoSkippedSegmentKeys.add(segment.key()) }
+            .forEach { segment -> skipSegments.autoSkippedKeys.add(segment.key()) }
         return
     }
     if (previousPosSec - posSec < SKIP_SEGMENT_REWIND_MIN_DELTA_SEC) return
 
-    skipSegments.forEach { segment ->
+    skipSegments.segments.forEach { segment ->
         val key = segment.key()
         if (
-            key in autoSkippedSegmentKeys &&
+            key in skipSegments.autoSkippedKeys &&
             rewoundIntoOrBeforeSkippedSegment(previousPosSec, posSec, segment)
         ) {
-            rewoundSkipSegmentKeys.add(key)
-            dismissedSkipSegmentKeys.remove(key)
-            autoHiddenSkipSegmentKeys.remove(key)
+            skipSegments.markRewound(key)
             cancelSkipButtonAutoHide()
             Log.d(MPV_ACTIVITY_TAG, "Rearmed skip button for $key after rewind")
         }
