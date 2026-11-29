@@ -69,14 +69,14 @@ internal data class SubtitleStyleExtras(
 }
 
 internal fun MPVActivity.adjustSubtitleExtras(control: SubtitleStyleDialog.Control, delta: Int) {
-    val s = subStyleExtras
-    subStyleExtras = when (control) {
+    val s = subtitleState.subStyleExtras
+    subtitleState.subStyleExtras = when (control) {
         SubtitleStyleDialog.Control.FONT_SIZE -> s.copy(fontSize = stepSubtitleFontSize(s.fontSize, delta))
         SubtitleStyleDialog.Control.LINE_SPACING ->
             s.copy(lineSpacing = stepSubtitleOptional(s.lineSpacing, delta, SUBTITLE_EDITOR_LINE_RANGE, 0))
         SubtitleStyleDialog.Control.SIDE_MARGIN -> {
             if (isSubWidthOn()) {
-                subWidthLevel = DEFAULT_SUB_WIDTH_INDEX
+                subtitleState.subWidthLevel = DEFAULT_SUB_WIDTH_INDEX
                 writeSettings()
             }
             s.copy(sideMargin = stepSubtitleOptional(

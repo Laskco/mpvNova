@@ -9,9 +9,9 @@ internal fun MPVActivity.persistedAudioFilterLevel(level: Int): Int {
 }
 
 internal fun MPVActivity.persistedSubFilterLevel(level: Int, defaultLevel: Int): Int {
-    return if (persistSubFilters) level else defaultLevel
+    return if (subtitleState.persistSubFilters) level else defaultLevel
 }
 
 internal fun MPVActivity.persistedSubPositionLevel(level: Int, defaultPosition: Int): Int {
-    return if (persistSubFilters) level else defaultPosition
+    return if (subtitleState.persistSubFilters) level else defaultPosition
 }

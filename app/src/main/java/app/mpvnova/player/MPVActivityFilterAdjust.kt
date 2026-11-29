@@ -52,27 +52,27 @@ internal fun MPVActivity.adjustAudioNorm(delta: Int, wrap: Boolean = false): Med
     return currentAudioNormState()
 }
 
-internal fun MPVActivity.isSubScaleOn() = subScaleSteps[subScaleLevel] != DEFAULT_SUB_SCALE
+internal fun MPVActivity.isSubScaleOn() = SUB_SCALE_STEPS[subtitleState.subScaleLevel] != DEFAULT_SUB_SCALE
 
-internal fun MPVActivity.isSubPosOn() = subPosSteps[subPosLevel] != DEFAULT_SUB_POSITION_PERCENT
+internal fun MPVActivity.isSubPosOn() = SUB_POSITION_STEPS[subtitleState.subPosLevel] != DEFAULT_SUB_POSITION_PERCENT
 
 internal fun MPVActivity.isSecondaryPosOn() =
-    secondaryPosSteps[secondaryPosLevel] != DEFAULT_SECONDARY_SUB_POSITION_PERCENT
+    SUB_POSITION_STEPS[subtitleState.secondaryPosLevel] != DEFAULT_SECONDARY_SUB_POSITION_PERCENT
 
-internal fun MPVActivity.isSubWidthOn() = subWidthSteps[subWidthLevel] != DEFAULT_SUB_WIDTH_PERCENT
+internal fun MPVActivity.isSubWidthOn() = SUB_WIDTH_STEPS[subtitleState.subWidthLevel] != DEFAULT_SUB_WIDTH_PERCENT
 
 internal fun MPVActivity.getSubScaleLabel(): String =
-    if (isSubScaleOn()) String.format(Locale.US, "%.2fx", subScaleSteps[subScaleLevel])
+    if (isSubScaleOn()) String.format(Locale.US, "%.2fx", SUB_SCALE_STEPS[subtitleState.subScaleLevel])
     else getString(R.string.sub_scale_default)
 
 internal fun MPVActivity.getSubPosLabel(): String =
-    if (isSubPosOn()) "${subPosSteps[subPosLevel]}%"
+    if (isSubPosOn()) "${SUB_POSITION_STEPS[subtitleState.subPosLevel]}%"
     else getString(R.string.sub_pos_default)
 
 internal fun MPVActivity.getSecondaryPosLabel(): String =
-    if (isSecondaryPosOn()) "${secondaryPosSteps[secondaryPosLevel]}%"
+    if (isSecondaryPosOn()) "${SUB_POSITION_STEPS[subtitleState.secondaryPosLevel]}%"
     else getString(R.string.sub_pos_default)
 
 internal fun MPVActivity.getSubWidthLabel(): String =
-    if (isSubWidthOn()) "${subWidthSteps[subWidthLevel]}%"
+    if (isSubWidthOn()) "${SUB_WIDTH_STEPS[subtitleState.subWidthLevel]}%"
     else getString(R.string.sub_width_default)

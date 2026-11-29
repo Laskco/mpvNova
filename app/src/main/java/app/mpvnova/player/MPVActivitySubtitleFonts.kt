@@ -107,9 +107,9 @@ internal fun MPVActivity.removeSubtitleFontFamily(family: String) {
         .forEach { it.file.delete() }
     invalidateSubtitleTypefaceCache()
     invalidateSubtitleFontChoicesCache()
-    if (subStyleFontFamily == family) {
-        subStyleFontFamily = SUBTITLE_FONT_DEFAULT_FAMILY
-        if (customSubStyleEnabled)
+    if (subtitleState.subStyleFontFamily == family) {
+        subtitleState.subStyleFontFamily = SUBTITLE_FONT_DEFAULT_FAMILY
+        if (subtitleState.customSubStyleEnabled)
             applyCustomSubtitleStyle()
         writeSubtitleStyleSettings()
     }

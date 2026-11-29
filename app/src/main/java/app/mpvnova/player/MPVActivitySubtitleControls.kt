@@ -5,14 +5,14 @@ import kotlin.math.roundToInt
 
 internal fun MPVActivity.scheduleSubtitleControlsPositionUpdate() {
     updateSubtitleControlsPosition()
-    binding.controls.removeCallbacks(subtitleControlsPositionRunnable)
+    subtitleState.cancelControlsPositionUpdate(binding.controls)
     val playerHeight = binding.outside.height
     val controls = binding.controls
     val layoutReady = controls.visibility != View.VISIBLE ||
         (playerHeight > 0 && controls.height > 0 && controls.top in 1 until playerHeight && !controls.isLayoutRequested)
     if (!layoutReady) {
         controls.postDelayed(
-            subtitleControlsPositionRunnable,
+            subtitleState.subtitleControlsPositionRunnable,
             SUBTITLE_POSITION_LAYOUT_DELAY_MS,
         )
     }
@@ -48,8 +48,8 @@ internal fun MPVActivity.updateSubtitleControlsPosition() {
 }
 
 private fun MPVActivity.applySubtitleControlsOffset(offsetPercent: Int) {
-    if (subtitleControlsOffsetPercent == offsetPercent) return
-    subtitleControlsOffsetPercent = offsetPercent
+    if (subtitleState.subtitleControlsOffsetPercent == offsetPercent) return
+    subtitleState.subtitleControlsOffsetPercent = offsetPercent
     applySubPosProperty()
 }
 

@@ -11,7 +11,7 @@ internal fun shouldPreserveCompanionSubtitleStyle(enabled: Boolean, track: Track
         isCompanionSubtitleTrack(track.title, track.forced, track.lang)
 
 internal fun MPVActivity.shouldPreserveSelectedSubtitleStyle(): Boolean {
-    if (!preserveCompanionSubtitleStyle) return false
+    if (!subtitleState.preserveCompanionSubtitleStyle) return false
     val sid = player.sid
     if (sid == -1) return false
     val track = selectedSubtitleTrackMeta(sid) ?: findTrackMeta("sub", sid)
@@ -29,6 +29,6 @@ private fun selectedSubtitleTrackMeta(sid: Int): TrackMeta? {
 
 internal fun MPVActivity.refreshCompanionSubtitleStyle() {
     val preserve = shouldPreserveSelectedSubtitleStyle()
-    if (preserve != subStylePreservingCompanionTrack)
+    if (preserve != subtitleState.subStylePreservingCompanionTrack)
         applyCustomSubtitleStyle(preserve)
 }

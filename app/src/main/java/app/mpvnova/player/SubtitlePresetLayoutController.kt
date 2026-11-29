@@ -23,20 +23,20 @@ internal class SubtitlePresetLayoutController(
     var scaleLevel = editing
         ?.takeIf { it.includeLayout }
         ?.scaleLevel
-        ?.coerceIn(0, activity.subScaleSteps.lastIndex)
-        ?: activity.subScaleLevel
+        ?.coerceIn(0, SUB_SCALE_STEPS.lastIndex)
+        ?: activity.subtitleState.subScaleLevel
         private set
 
     private var posLevel = editing
         ?.takeIf { it.includeLayout }
-        ?.let { nearestSubPositionIndex(activity.subPosSteps, it.posPct) }
-        ?: activity.subPosLevel
+        ?.let { nearestSubPositionIndex(SUB_POSITION_STEPS, it.posPct) }
+        ?: activity.subtitleState.subPosLevel
 
     val posPct: Int
-        get() = activity.subPosSteps[posLevel]
+        get() = SUB_POSITION_STEPS[posLevel]
 
-    private val originalScaleLevel = activity.subScaleLevel
-    private val originalPosLevel = activity.subPosLevel
+    private val originalScaleLevel = activity.subtitleState.subScaleLevel
+    private val originalPosLevel = activity.subtitleState.subPosLevel
 
     fun bind() {
         view.presetIncludeLayoutRow.setOnClickListener { toggleIncludeLayout() }
@@ -57,8 +57,8 @@ internal class SubtitlePresetLayoutController(
     }
 
     fun restore() {
-        activity.subScaleLevel = originalScaleLevel
-        activity.subPosLevel = originalPosLevel
+        activity.subtitleState.subScaleLevel = originalScaleLevel
+        activity.subtitleState.subPosLevel = originalPosLevel
         activity.applySubScaleProperty()
         activity.applySubPosProperty()
     }
@@ -71,15 +71,15 @@ internal class SubtitlePresetLayoutController(
 
     private fun adjustLayout(scaleDelta: Int = 0, positionDelta: Int = 0) {
         includeLayout = true
-        scaleLevel = (scaleLevel + scaleDelta).coerceIn(0, activity.subScaleSteps.lastIndex)
-        posLevel = (posLevel + positionDelta).coerceIn(0, activity.subPosSteps.lastIndex)
+        scaleLevel = (scaleLevel + scaleDelta).coerceIn(0, SUB_SCALE_STEPS.lastIndex)
+        posLevel = (posLevel + positionDelta).coerceIn(0, SUB_POSITION_STEPS.lastIndex)
         applyPreview()
         sync()
     }
 
     private fun applyPreview() {
-        activity.subScaleLevel = scaleLevel
-        activity.subPosLevel = posLevel
+        activity.subtitleState.subScaleLevel = scaleLevel
+        activity.subtitleState.subPosLevel = posLevel
         activity.applySubScaleProperty()
         activity.applySubPosProperty()
     }
@@ -94,7 +94,7 @@ internal class SubtitlePresetLayoutController(
             plus = view.presetSubScalePlusBtn,
             enabled = includeLayout,
             canDecrease = scaleLevel > 0,
-            canIncrease = scaleLevel < activity.subScaleSteps.lastIndex,
+            canIncrease = scaleLevel < SUB_SCALE_STEPS.lastIndex,
             label = scaleLabel(),
         )
         syncValueRow(
@@ -104,13 +104,13 @@ internal class SubtitlePresetLayoutController(
             plus = view.presetSubPosPlusBtn,
             enabled = includeLayout,
             canDecrease = posLevel > 0,
-            canIncrease = posLevel < activity.subPosSteps.lastIndex,
+            canIncrease = posLevel < SUB_POSITION_STEPS.lastIndex,
             label = positionLabel(),
         )
     }
 
     private fun scaleLabel(): String {
-        val scale = activity.subScaleSteps[scaleLevel.coerceIn(0, activity.subScaleSteps.lastIndex)]
+        val scale = SUB_SCALE_STEPS[scaleLevel.coerceIn(0, SUB_SCALE_STEPS.lastIndex)]
         return if (scale == DEFAULT_SUB_SCALE) {
             activity.getString(R.string.sub_scale_default)
         } else {
@@ -119,7 +119,7 @@ internal class SubtitlePresetLayoutController(
     }
 
     private fun positionLabel(): String {
-        val position = activity.subPosSteps[posLevel.coerceIn(0, activity.subPosSteps.lastIndex)]
+        val position = SUB_POSITION_STEPS[posLevel.coerceIn(0, SUB_POSITION_STEPS.lastIndex)]
         return if (position == DEFAULT_SUB_POSITION_PERCENT) {
             activity.getString(R.string.sub_pos_default)
         } else {

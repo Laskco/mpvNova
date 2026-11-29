@@ -154,28 +154,23 @@ internal fun MPVActivity.readSubFilterSettings(prefs: SharedPreferences) {
             .putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
             .apply()
     }
-    persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
-    if (persistSubFilters) {
-        subScaleLevel = migratedScaleLevel
-        subPosLevel = nearestSubPositionIndex(
-            subPosSteps,
+    subtitleState.persistSubFilters = prefs.getBoolean("persist_sub_filters", false)
+    if (subtitleState.persistSubFilters) {
+        subtitleState.subScaleLevel = migratedScaleLevel
+        subtitleState.subPosLevel = nearestSubPositionIndex(
+            SUB_POSITION_STEPS,
             prefs.getInt("sub_pos_pct", DEFAULT_SUB_POSITION_PERCENT)
         )
-        secondaryPosLevel = nearestSubPositionIndex(
-            secondaryPosSteps,
+        subtitleState.secondaryPosLevel = nearestSubPositionIndex(
+            SUB_POSITION_STEPS,
             prefs.getInt("secondary_sub_pos_pct", DEFAULT_SECONDARY_SUB_POSITION_PERCENT)
         )
-        subWidthLevel = nearestSubPositionIndex(
-            subWidthSteps,
+        subtitleState.subWidthLevel = nearestSubPositionIndex(
+            SUB_WIDTH_STEPS,
             prefs.getInt("sub_width_pct", DEFAULT_SUB_WIDTH_PERCENT)
         )
     } else {
-        subScaleLevel = DEFAULT_SUB_SCALE_INDEX
-        subPosLevel = subPosSteps.indexOf(DEFAULT_SUB_POSITION_PERCENT).coerceAtLeast(0)
-        secondaryPosLevel = secondaryPosSteps
-            .indexOf(DEFAULT_SECONDARY_SUB_POSITION_PERCENT)
-            .coerceAtLeast(0)
-        subWidthLevel = DEFAULT_SUB_WIDTH_INDEX
+        subtitleState.resetFilterLevelsToDefaults()
     }
 }
 

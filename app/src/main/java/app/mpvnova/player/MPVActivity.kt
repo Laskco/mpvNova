@@ -40,6 +40,7 @@ open class MPVActivity : AppCompatActivity() {
     internal val playbackSession = PlaybackSessionState(::onPeriodicSaveTick)
     internal val overlayChrome = PlayerOverlayChromeState(::hidePlayerToast)
     internal val dialogCache = PlayerDialogCache()
+    internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
     internal var systemIs24HourFormat: Boolean? = null
     internal var screensaverCallbackScheduled = false
     @Volatile internal var isTimelineOverlayVisible = false
@@ -250,8 +251,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var appliedPlayerUiCustomization: PlayerUiCustomization? = null
     internal var appliedTopActionsInPlayerBar = false
     internal var appliedControlsAtBottom = true
-    internal var subtitleControlsOffsetPercent = 0
-    internal val subtitleControlsPositionRunnable = Runnable { updateSubtitleControlsPosition() }
     internal var showMediaTitle = false
     internal var showClockOverlay = true
     internal var showClockDate = false
@@ -312,52 +311,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var ignoreAudioFocus = false
 
     internal var persistAudioFilters = false
-    internal var persistSubFilters = false
-    // subScaleSteps index; default=1.0 at index 10
-    internal var subScaleLevel = DEFAULT_SUB_SCALE_INDEX
-    // subPosSteps index; default=100% at index 125 (the array spans -25%..125%)
-    internal var subPosLevel = DEFAULT_SUB_POSITION_INDEX
-    // secondaryPosSteps index; default=0% at index 25
-    internal var secondaryPosLevel = DEFAULT_SECONDARY_SUB_POSITION_INDEX
-    // subWidthSteps index; default=100% ("Default") at lastIndex
-    internal var subWidthLevel = DEFAULT_SUB_WIDTH_INDEX
-    // The custom sub look is always saved, but only applied while the toggle is on.
-    internal var customSubStyleEnabled = false
-    internal var preserveCompanionSubtitleStyle = false
-    internal var subStylePreservingCompanionTrack = false
-    internal var subStyleTextColorIndex = subtitleColorOptionIndex(SUBTITLE_TEXT_COLOR_DEFAULT_ID)
-    internal var subStyleTextOpacityIndex = nearestOpacityIndex(DEFAULT_SUBTITLE_TEXT_OPACITY_PERCENT)
-    internal var subStyleBorderColorIndex = subtitleColorOptionIndex(SUBTITLE_BORDER_COLOR_DEFAULT_ID)
-    internal var subStyleBorderSizeIndex = DEFAULT_SUBTITLE_BORDER_INDEX
-    internal var subStyleBlurIndex = DEFAULT_SUBTITLE_BLUR_INDEX
-    internal var subStyleShadowSizeIndex = DEFAULT_SUBTITLE_SHADOW_SIZE_INDEX
-    internal var subStyleShadowColorIndex = subtitleColorOptionIndex(SUBTITLE_SHADOW_COLOR_DEFAULT_ID)
-    internal var subStyleSpacingIndex = DEFAULT_SUBTITLE_SPACING_INDEX
-    internal var subStyleJustify = DEFAULT_SUBTITLE_JUSTIFY
-    internal var subStyleBgColorIndex = subtitleColorOptionIndex(SUBTITLE_BG_COLOR_DEFAULT_ID)
-    internal var subStyleBgOpacityIndex = nearestOpacityIndex(DEFAULT_SUBTITLE_BG_OPACITY_PERCENT)
-    internal var subStyleEdge = DEFAULT_SUBTITLE_EDGE_STYLE
-    internal var subStyleFontFamily = SUBTITLE_FONT_DEFAULT_FAMILY
-    internal var subStyleBold = false
-    internal var subStyleItalic = false
-    internal var subStyleExtras = SubtitleStyleExtras()
-    internal var subStyleGrayImageSubs = false
-    // Forces our style onto ASS subs too; off so their signs and typesetting survive.
-    internal var subStyleOverrideAss = false
-    // Strip: removes the script's own styling so our style hits every line, even
-    // releases that use named styles instead of "Default" (loses signs/typesetting).
-    internal var subStyleForceAllAss = false
-    // Selective: updates ASS style definitions while retaining inline tags and positioning.
-    // Mutually exclusive with the two override modes above.
-    internal var subStyleSelectiveAss = false
-    // Last style-override signature sent to libass. Style overrides are parsed when a subtitle
-    // track loads, so changed values require one sub-reload before they become visible.
-    internal var subStyleAppliedAssOverrides: String? = null
-    // Quick-cycle index into the saved presets, and the preset currently being edited.
-    internal var subStylePresetIndex = 0
-    internal var editingSubtitleStylePreset: SubtitleStylePreset? = null
-    // The sub-* values from before we touched them, so disabling restores the real baseline.
-    internal var subStyleSavedDefaults: Map<String, String?>? = null
     // Autopause: pause while controls overlay is visible. Hi10P variant
     // defaults on for Shield (Hi10p SW can't share CPU with the UI).
     // controlsOverlayAutoPaused = we paused (vs user) → safe to auto-resume.
@@ -629,13 +582,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var lastAppliedAudioFilterChain: String? = null
     internal var lastAppliedDecoderDrcScale: String? = null
     internal var audioFiltersAwaitingPostLoadReconcile = false
-
-    // Subtitle filter state. subPosSteps spans -25..125% in 5% steps so the
-    // user can click past edges without focus bouncing (mpv soft-clamps).
-    internal val subScaleSteps = SUB_SCALE_STEPS
-    internal val subPosSteps = SUB_POSITION_STEPS
-    internal val secondaryPosSteps = subPosSteps
-    internal val subWidthSteps = SUB_WIDTH_STEPS
 
     internal var pendingActivityResultCallback: ActivityResultCallback? = null
     internal val filePickerResultLauncher =

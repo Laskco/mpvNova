@@ -202,7 +202,7 @@ private fun MPVActivity.handleDrawerSubtitlePreference(
         PlayerDrawerPreference.PREFER_EXTERNAL_FORWARDED_SUBTITLES ->
             playbackSession.preferExternalForwardedSubtitles = newValue
         PlayerDrawerPreference.PRESERVE_COMPANION_SUBTITLE_STYLE -> {
-            preserveCompanionSubtitleStyle = newValue
+            subtitleState.preserveCompanionSubtitleStyle = newValue
             refreshCompanionSubtitleStyle()
         }
         else -> Unit

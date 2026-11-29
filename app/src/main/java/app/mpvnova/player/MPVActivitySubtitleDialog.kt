@@ -52,14 +52,14 @@ private fun MPVActivity.handleSecondarySubAdjust(
 }
 
 private fun MPVActivity.togglePersistSubFilters() {
-    persistSubFilters = !persistSubFilters
-    if (persistSubFilters) {
+    subtitleState.persistSubFilters = !subtitleState.persistSubFilters
+    if (subtitleState.persistSubFilters) {
         saveUserTrackPick("sub", player.sid)
     }
     writeSettings()
     showToast(
         getString(R.string.pref_persist_sub_filters_title),
-        getString(if (persistSubFilters) R.string.status_on else R.string.status_off)
+        getString(if (subtitleState.persistSubFilters) R.string.status_on else R.string.status_off)
     )
 }
 
@@ -92,7 +92,7 @@ private fun MPVActivity.subPickerOptions(delayValue: String): MediaPickerDialog.
         initialSecondaryPosState = currentSecondaryPosState(),
         initialSubWidthState = currentSubWidthState(),
         initialSecondarySubState = currentSecondarySubState(),
-        persistSubFiltersOn = persistSubFilters,
+        persistSubFiltersOn = subtitleState.persistSubFilters,
         subStyleStateText = subtitleStyleToggleText(),
         showSubPresetCycler = presets.isNotEmpty(),
         initialSubPresetName = currentSubtitleStylePresetName(presets),
@@ -121,8 +121,8 @@ internal fun MPVActivity.refreshSubPickerAfterTrackChange(tracksChanged: Boolean
 
 private fun MPVActivity.subtitleStyleToggleText(): String = getString(
     when {
-        subStylePreservingCompanionTrack -> R.string.sub_style_original_auto
-        customSubStyleEnabled -> R.string.status_on
+        subtitleState.subStylePreservingCompanionTrack -> R.string.sub_style_original_auto
+        subtitleState.customSubStyleEnabled -> R.string.status_on
         else -> R.string.status_off
     }
 )

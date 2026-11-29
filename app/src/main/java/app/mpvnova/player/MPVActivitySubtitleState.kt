@@ -12,27 +12,27 @@ package app.mpvnova.player
  */
 
 internal fun MPVActivity.currentSubScaleState(): MediaPickerDialog.ValueState {
-    val maxLevel = subScaleSteps.lastIndex
+    val maxLevel = SUB_SCALE_STEPS.lastIndex
     return MediaPickerDialog.ValueState(
         label = getSubScaleLabel(),
         active = isSubScaleOn(),
-        canDecrease = subScaleLevel > 0,
-        canIncrease = subScaleLevel < maxLevel,
+        canDecrease = subtitleState.subScaleLevel > 0,
+        canIncrease = subtitleState.subScaleLevel < maxLevel,
     )
 }
 
 internal fun MPVActivity.currentSubPosState(): MediaPickerDialog.ValueState {
-    val maxLevel = subPosSteps.lastIndex
+    val maxLevel = SUB_POSITION_STEPS.lastIndex
     return MediaPickerDialog.ValueState(
         label = getSubPosLabel(),
         active = isSubPosOn(),
-        canDecrease = subPosLevel > 0,
-        canIncrease = subPosLevel < maxLevel,
+        canDecrease = subtitleState.subPosLevel > 0,
+        canIncrease = subtitleState.subPosLevel < maxLevel,
     )
 }
 
 internal fun MPVActivity.currentSecondaryPosState(): MediaPickerDialog.ValueState {
-    val maxLevel = secondaryPosSteps.lastIndex
+    val maxLevel = SUB_POSITION_STEPS.lastIndex
     // Secondary subs only render when a secondary track is on, so the
     // position controls are useless otherwise — dim and disable them
     // until the user actually enables a secondary track.
@@ -41,18 +41,18 @@ internal fun MPVActivity.currentSecondaryPosState(): MediaPickerDialog.ValueStat
         label = getSecondaryPosLabel(),
         active = isSecondaryPosOn() && secondaryOn,
         enabled = secondaryOn,
-        canDecrease = secondaryOn && secondaryPosLevel > 0,
-        canIncrease = secondaryOn && secondaryPosLevel < maxLevel,
+        canDecrease = secondaryOn && subtitleState.secondaryPosLevel > 0,
+        canIncrease = secondaryOn && subtitleState.secondaryPosLevel < maxLevel,
     )
 }
 
 internal fun MPVActivity.currentSubWidthState(): MediaPickerDialog.ValueState {
-    val maxLevel = subWidthSteps.lastIndex
+    val maxLevel = SUB_WIDTH_STEPS.lastIndex
     return MediaPickerDialog.ValueState(
         label = getSubWidthLabel(),
         active = isSubWidthOn(),
-        canDecrease = subWidthLevel > 0,
-        canIncrease = subWidthLevel < maxLevel,
+        canDecrease = subtitleState.subWidthLevel > 0,
+        canIncrease = subtitleState.subWidthLevel < maxLevel,
     )
 }
 

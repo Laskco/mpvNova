@@ -7,7 +7,7 @@ import java.io.File
 private const val SUB_PREVIEW_SHADOW_BLUR_DP = 1.5f
 private const val SUB_PREVIEW_SPACING_EM_FACTOR = 0.04f
 
-internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Spec {
+internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Spec = with(subtitleState) {
     val density = resources.displayMetrics.density
     val bgOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleBgOpacityIndex]
     val bgOn = bgOpacity > 0
@@ -16,7 +16,7 @@ internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Sp
     val shadowOffset = (SUBTITLE_SHADOW_SIZE_STEPS[subStyleShadowSizeIndex] * density).toFloat()
     val letterSpacing = (SUBTITLE_SPACING_STEPS[subStyleSpacingIndex] * SUB_PREVIEW_SPACING_EM_FACTOR).toFloat()
 
-    return SubtitleStylePreviewView.Spec(
+    SubtitleStylePreviewView.Spec(
         text = getString(R.string.sub_editor_sample),
         textColor = subtitleArgb(
             SUBTITLE_COLOR_OPTIONS[subStyleTextColorIndex].rgb,
@@ -50,7 +50,7 @@ internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Sp
         fontSize = subtitlePreviewNumber(
             subStyleExtras.fontSize, "sub-font-size", SUBTITLE_EDITOR_DEFAULT_FONT_SIZE,
         ),
-        scale = subScaleSteps[subScaleLevel].toFloat(),
+        scale = SUB_SCALE_STEPS[subScaleLevel].toFloat(),
         lineSpacing = subtitlePreviewNumber(subStyleExtras.lineSpacing, "sub-line-spacing", 0),
         sideMargin = subtitlePreviewNumber(
             subStyleExtras.sideMargin, "sub-margin-x", SUBTITLE_EDITOR_DEFAULT_SIDE_MARGIN,
@@ -59,12 +59,13 @@ internal fun MPVActivity.subtitleStylePreviewSpec(): SubtitleStylePreviewView.Sp
             ?: SubtitleJustify.entries.firstOrNull { it.mpvValue == subStyleSavedDefaults?.get("sub-align-x") }
             ?: SubtitleJustify.CENTER,
         justify = subStyleJustify,
-        positionPercent = subPosSteps[subPosLevel],
+        positionPercent = SUB_POSITION_STEPS[subPosLevel],
     )
 }
 
 private fun MPVActivity.subtitlePreviewNumber(custom: Int?, property: String, default: Int): Float =
-    custom?.toFloat() ?: subStyleSavedDefaults?.get(property)?.toFloatOrNull()?.takeIf { it.isFinite() }
+    custom?.toFloat()
+        ?: subtitleState.subStyleSavedDefaults?.get(property)?.toFloatOrNull()?.takeIf { it.isFinite() }
         ?: default.toFloat()
 
 internal fun MPVActivity.subtitleTypefaceFor(

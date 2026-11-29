@@ -50,7 +50,7 @@ internal fun MPVActivity.readSettings() {
     readAudioFilterSettings(prefs)
     clampAudioFilterState()
     readSubFilterSettings(prefs)
-    clampSubFilterState()
+    subtitleState.clampFilterLevels()
     readSubtitleStyleSettings(values)
     player.applyNetworkSettings()
 }
@@ -84,23 +84,32 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
         putBoolean("center_boost_on", persistedAudioFilterEnabled(isCenterBoostOn()))
         putInt("center_boost_level", persistedAudioFilterLevel(centerBoostLevel))
 
-        putBoolean("persist_sub_filters", persistSubFilters)
-        putInt("sub_scale_level", persistedSubFilterLevel(subScaleLevel, DEFAULT_SUB_SCALE_INDEX))
+        putBoolean("persist_sub_filters", subtitleState.persistSubFilters)
+        putInt(
+            "sub_scale_level",
+            persistedSubFilterLevel(subtitleState.subScaleLevel, DEFAULT_SUB_SCALE_INDEX)
+        )
         putInt("sub_scale_steps_version", SUB_SCALE_STEPS_VERSION)
         putInt(
             "sub_pos_pct",
-            persistedSubPositionLevel(subPosSteps[subPosLevel], DEFAULT_SUB_POSITION_PERCENT)
+            persistedSubPositionLevel(
+                SUB_POSITION_STEPS[subtitleState.subPosLevel],
+                DEFAULT_SUB_POSITION_PERCENT
+            )
         )
         putInt(
             "secondary_sub_pos_pct",
             persistedSubPositionLevel(
-                secondaryPosSteps[secondaryPosLevel],
+                SUB_POSITION_STEPS[subtitleState.secondaryPosLevel],
                 DEFAULT_SECONDARY_SUB_POSITION_PERCENT
             )
         )
         putInt(
             "sub_width_pct",
-            persistedSubPositionLevel(subWidthSteps[subWidthLevel], DEFAULT_SUB_WIDTH_PERCENT)
+            persistedSubPositionLevel(
+                SUB_WIDTH_STEPS[subtitleState.subWidthLevel],
+                DEFAULT_SUB_WIDTH_PERCENT
+            )
         )
         apply()
     }
@@ -142,10 +151,10 @@ internal fun MPVActivity.savePosition(sync: Boolean = true) {
     val eofReached = mpvGetPropertyBoolean("eof-reached")
     if (eofReached != true) {
         // Never persist the temporary player-bar subtitle lift into mpv's watch-later config.
-        val liftedForControls = subtitleControlsOffsetPercent != 0
+        val liftedForControls = subtitleState.subtitleControlsOffsetPercent != 0
         if (liftedForControls) {
             if (!sync) return
-            val basePosition = subPosSteps[subPosLevel]
+            val basePosition = SUB_POSITION_STEPS[subtitleState.subPosLevel]
                 .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
             mpvSetPropertyInt("sub-pos", basePosition)
         }

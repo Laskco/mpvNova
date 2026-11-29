@@ -13,31 +13,32 @@ private const val STEPPER_ENABLED_ALPHA = 1f
 private const val STEPPER_DISABLED_ALPHA = 0.38f
 
 internal fun MPVActivity.applySubMarginX(styleEnabled: Boolean) {
-    if (!subStylePreservingCompanionTrack && isSubWidthOn()) {
-        mpvSetPropertyInt("sub-margin-x", subWidthMarginX(subWidthSteps[subWidthLevel]))
+    val state = subtitleState
+    if (!state.subStylePreservingCompanionTrack && isSubWidthOn()) {
+        mpvSetPropertyInt("sub-margin-x", subWidthMarginX(SUB_WIDTH_STEPS[state.subWidthLevel]))
         return
     }
-    val restored = (if (styleEnabled) subStyleExtras.sideMargin?.toString() else null)
-        ?: subStyleSavedDefaults?.get("sub-margin-x")
+    val restored = (if (styleEnabled) state.subStyleExtras.sideMargin?.toString() else null)
+        ?: state.subStyleSavedDefaults?.get("sub-margin-x")
     restored?.let { mpvSetPropertyString("sub-margin-x", it) }
 }
 
 internal fun MPVActivity.applySubWidthProperty() {
     if (isSubWidthOn()) snapshotSubStyleBaselineIfNeeded()
-    val styleEnabled = customSubStyleEnabled && !subStylePreservingCompanionTrack
+    val styleEnabled = subtitleState.isCustomStyleActive
     applySubMarginX(styleEnabled)
     applyAssStyleOverrides(styleEnabled)
 }
 
 internal fun MPVActivity.refreshSubWidthAssOverrides() {
-    if (isSubWidthOn() || subStyleAppliedAssOverrides != null) {
-        applyAssStyleOverrides(customSubStyleEnabled && !subStylePreservingCompanionTrack)
+    if (isSubWidthOn() || subtitleState.subStyleAppliedAssOverrides != null) {
+        applyAssStyleOverrides(subtitleState.isCustomStyleActive)
     }
 }
 
 internal fun MPVActivity.adjustSubWidth(delta: Int): MediaPickerDialog.ValueState {
-    val maxLevel = subWidthSteps.lastIndex
-    subWidthLevel = (subWidthLevel + delta).coerceIn(0, maxLevel)
+    val maxLevel = SUB_WIDTH_STEPS.lastIndex
+    subtitleState.subWidthLevel = (subtitleState.subWidthLevel + delta).coerceIn(0, maxLevel)
     applySubWidthProperty()
     writeSettings()
     showToast(getString(R.string.btn_sub_width), getSubWidthLabel())
@@ -76,15 +77,15 @@ private fun MPVActivity.bindSubtitleAdjustControls(controls: DialogSubtitleAdjus
     }
 
     fun stepPos(delta: Int) = step {
-        subPosLevel = (subPosLevel + delta).coerceIn(0, subPosSteps.lastIndex)
+        subtitleState.subPosLevel = (subtitleState.subPosLevel + delta).coerceIn(0, SUB_POSITION_STEPS.lastIndex)
         applySubPosProperty()
     }
     fun stepScale(delta: Int) = step {
-        subScaleLevel = (subScaleLevel + delta).coerceIn(0, subScaleSteps.lastIndex)
+        subtitleState.subScaleLevel = (subtitleState.subScaleLevel + delta).coerceIn(0, SUB_SCALE_STEPS.lastIndex)
         applySubScaleProperty()
     }
     fun stepWidth(delta: Int) = step {
-        subWidthLevel = (subWidthLevel + delta).coerceIn(0, subWidthSteps.lastIndex)
+        subtitleState.subWidthLevel = (subtitleState.subWidthLevel + delta).coerceIn(0, SUB_WIDTH_STEPS.lastIndex)
         applySubWidthProperty()
     }
 
@@ -96,17 +97,17 @@ private fun MPVActivity.bindSubtitleAdjustControls(controls: DialogSubtitleAdjus
     controls.widthIncreaseBtn.setOnClickListener { stepWidth(1) }
     controls.resetBtn.setOnClickListener {
         step {
-            subPosLevel = DEFAULT_SUB_POSITION_INDEX.coerceIn(0, subPosSteps.lastIndex)
-            subScaleLevel = DEFAULT_SUB_SCALE_INDEX.coerceIn(0, subScaleSteps.lastIndex)
-            subWidthLevel = DEFAULT_SUB_WIDTH_INDEX.coerceIn(0, subWidthSteps.lastIndex)
+            subtitleState.subPosLevel = DEFAULT_SUB_POSITION_INDEX.coerceIn(0, SUB_POSITION_STEPS.lastIndex)
+            subtitleState.subScaleLevel = DEFAULT_SUB_SCALE_INDEX.coerceIn(0, SUB_SCALE_STEPS.lastIndex)
+            subtitleState.subWidthLevel = DEFAULT_SUB_WIDTH_INDEX.coerceIn(0, SUB_WIDTH_STEPS.lastIndex)
             applySubPosProperty()
             applySubScaleProperty()
             applySubWidthProperty()
         }
     }
     controls.rememberRow.setOnClickListener {
-        persistSubFilters = !persistSubFilters
-        if (persistSubFilters) saveUserTrackPick("sub", player.sid)
+        subtitleState.persistSubFilters = !subtitleState.persistSubFilters
+        if (subtitleState.persistSubFilters) saveUserTrackPick("sub", player.sid)
         writeSettings()
         refreshSubtitleAdjustRemember(controls)
     }
@@ -133,11 +134,12 @@ private fun MPVActivity.refreshSubtitleAdjustControls(controls: DialogSubtitleAd
 }
 
 private fun MPVActivity.refreshSubtitleAdjustRemember(controls: DialogSubtitleAdjustmentBinding) {
-    controls.rememberRow.isActivated = persistSubFilters
-    controls.rememberCheck.visibility = if (persistSubFilters) View.VISIBLE else View.INVISIBLE
+    val persist = subtitleState.persistSubFilters
+    controls.rememberRow.isActivated = persist
+    controls.rememberCheck.visibility = if (persist) View.VISIBLE else View.INVISIBLE
     ViewCompat.setStateDescription(
         controls.rememberRow,
-        getString(if (persistSubFilters) R.string.status_on else R.string.status_off),
+        getString(if (persist) R.string.status_on else R.string.status_off),
     )
 }
 

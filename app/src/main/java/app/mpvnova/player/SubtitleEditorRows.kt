@@ -83,23 +83,24 @@ internal fun SubtitleStyleDialog.State.editorToggle(control: C): Pair<Boolean, B
 internal fun MPVActivity.subtitleExtraRows(
     on: Boolean, edges: Boolean, shadow: Boolean,
 ): Map<C, SubtitleStyleDialog.Row> {
+    val extras = subtitleState.subStyleExtras
     fun pixels(value: Int?) = value?.let { getString(R.string.sub_editor_pixels, it) }
         ?: getString(R.string.sub_editor_default)
     return mapOf(
-        C.FONT_SIZE to SubtitleStyleDialog.Row(pixels(subStyleExtras.fontSize), on),
-        C.FONT_HINTING to SubtitleStyleDialog.Row(getString(subStyleExtras.fontHinting.label), on),
-        C.LINE_SPACING to SubtitleStyleDialog.Row(pixels(subStyleExtras.lineSpacing), on),
-        C.SIDE_MARGIN to SubtitleStyleDialog.Row(pixels(subStyleExtras.sideMargin), on),
-        C.ALIGNMENT to SubtitleStyleDialog.Row(getString(when (subStyleExtras.alignment) {
+        C.FONT_SIZE to SubtitleStyleDialog.Row(pixels(extras.fontSize), on),
+        C.FONT_HINTING to SubtitleStyleDialog.Row(getString(extras.fontHinting.label), on),
+        C.LINE_SPACING to SubtitleStyleDialog.Row(pixels(extras.lineSpacing), on),
+        C.SIDE_MARGIN to SubtitleStyleDialog.Row(pixels(extras.sideMargin), on),
+        C.ALIGNMENT to SubtitleStyleDialog.Row(getString(when (extras.alignment) {
             SubtitleJustify.AUTO -> R.string.sub_editor_default
             SubtitleJustify.LEFT -> R.string.sub_style_justify_left
             SubtitleJustify.CENTER -> R.string.sub_style_justify_center
             SubtitleJustify.RIGHT -> R.string.sub_style_justify_right
         }), on),
         C.OUTLINE_OPACITY to SubtitleStyleDialog.Row(
-            "${subStyleExtras.outlineOpacity}%", edges && subStyleEdge != SubtitleEdgeStyle.NONE,
+            "${extras.outlineOpacity}%", edges && subtitleState.subStyleEdge != SubtitleEdgeStyle.NONE,
         ),
-        C.SHADOW_OPACITY to SubtitleStyleDialog.Row("${subStyleExtras.shadowOpacity}%", shadow),
+        C.SHADOW_OPACITY to SubtitleStyleDialog.Row("${extras.shadowOpacity}%", shadow),
         C.SCALE to SubtitleStyleDialog.Row(getSubScaleLabel()),
         C.POSITION to SubtitleStyleDialog.Row(getSubPosLabel()),
     )

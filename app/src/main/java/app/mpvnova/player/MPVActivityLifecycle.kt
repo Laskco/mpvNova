@@ -90,7 +90,7 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     decoderFallback.onDestroy(eventUiHandler)
     overlayChrome.onDestroy(fadeHandler)
     dialogCache.invalidateAll()
-    binding.controls.removeCallbacks(subtitleControlsPositionRunnable)
+    subtitleState.cancelControlsPositionUpdate(binding.controls)
     playbackSession.onDestroy()
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)

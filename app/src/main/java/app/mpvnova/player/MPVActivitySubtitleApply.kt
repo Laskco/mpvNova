@@ -1,22 +1,22 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.applySubScaleProperty() {
-    mpvSetPropertyDouble("sub-scale", subScaleSteps[subScaleLevel])
+    mpvSetPropertyDouble("sub-scale", SUB_SCALE_STEPS[subtitleState.subScaleLevel])
 }
 
 internal fun MPVActivity.applySubPosProperty() {
-    val position = (subPosSteps[subPosLevel] - subtitleControlsOffsetPercent)
+    val position = (SUB_POSITION_STEPS[subtitleState.subPosLevel] - subtitleState.subtitleControlsOffsetPercent)
         .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
     mpvSetPropertyInt("sub-pos", position)
 }
 
 internal fun MPVActivity.applySecondaryPosProperty() {
-    mpvSetPropertyInt("secondary-sub-pos", secondaryPosSteps[secondaryPosLevel])
+    mpvSetPropertyInt("secondary-sub-pos", SUB_POSITION_STEPS[subtitleState.secondaryPosLevel])
 }
 
 internal fun MPVActivity.adjustSubScale(delta: Int): MediaPickerDialog.ValueState {
-    val maxLevel = subScaleSteps.lastIndex
-    subScaleLevel = (subScaleLevel + delta).coerceIn(0, maxLevel)
+    val maxLevel = SUB_SCALE_STEPS.lastIndex
+    subtitleState.subScaleLevel = (subtitleState.subScaleLevel + delta).coerceIn(0, maxLevel)
     applySubScaleProperty()
     writeSettings()
     showToast(
@@ -27,8 +27,8 @@ internal fun MPVActivity.adjustSubScale(delta: Int): MediaPickerDialog.ValueStat
 }
 
 internal fun MPVActivity.adjustSubPos(delta: Int): MediaPickerDialog.ValueState {
-    val maxLevel = subPosSteps.lastIndex
-    subPosLevel = (subPosLevel + delta).coerceIn(0, maxLevel)
+    val maxLevel = SUB_POSITION_STEPS.lastIndex
+    subtitleState.subPosLevel = (subtitleState.subPosLevel + delta).coerceIn(0, maxLevel)
     applySubPosProperty()
     writeSettings()
     showToast(getString(R.string.btn_sub_pos), getSubPosLabel())
@@ -38,8 +38,8 @@ internal fun MPVActivity.adjustSubPos(delta: Int): MediaPickerDialog.ValueState 
 internal fun MPVActivity.adjustSecondaryPos(delta: Int): MediaPickerDialog.ValueState {
     // Defensive — canDecrease/canIncrease should grey this out already.
     if (player.secondarySid == -1) return currentSecondaryPosState()
-    val maxLevel = secondaryPosSteps.lastIndex
-    secondaryPosLevel = (secondaryPosLevel + delta).coerceIn(0, maxLevel)
+    val maxLevel = SUB_POSITION_STEPS.lastIndex
+    subtitleState.secondaryPosLevel = (subtitleState.secondaryPosLevel + delta).coerceIn(0, maxLevel)
     applySecondaryPosProperty()
     writeSettings()
     showToast(getString(R.string.btn_secondary_pos), getSecondaryPosLabel())
@@ -89,12 +89,12 @@ internal fun MPVActivity.swapPrimaryAndSecondarySub() {
 }
 
 internal fun MPVActivity.applySavedSubFilterDefaults() {
-    if (!persistSubFilters) return
-    mpvSetOptionString("sub-scale", subScaleSteps[subScaleLevel].toString())
-    mpvSetOptionString("sub-pos", subPosSteps[subPosLevel].toString())
-    mpvSetOptionString("secondary-sub-pos", secondaryPosSteps[secondaryPosLevel].toString())
+    if (!subtitleState.persistSubFilters) return
+    mpvSetOptionString("sub-scale", SUB_SCALE_STEPS[subtitleState.subScaleLevel].toString())
+    mpvSetOptionString("sub-pos", SUB_POSITION_STEPS[subtitleState.subPosLevel].toString())
+    mpvSetOptionString("secondary-sub-pos", SUB_POSITION_STEPS[subtitleState.secondaryPosLevel].toString())
     if (isSubWidthOn()) {
         snapshotSubStyleBaselineIfNeeded()
-        mpvSetPropertyInt("sub-margin-x", subWidthMarginX(subWidthSteps[subWidthLevel]))
+        mpvSetPropertyInt("sub-margin-x", subWidthMarginX(SUB_WIDTH_STEPS[subtitleState.subWidthLevel]))
     }
 }

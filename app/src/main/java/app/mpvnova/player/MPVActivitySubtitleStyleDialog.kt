@@ -17,7 +17,10 @@ internal fun MPVActivity.openSubtitleStyleDialog(
     lateinit var dialog: AlertDialog
     bindSubtitleStyleNavigation(impl) { dialog.dismiss() }
     impl.onDone = { dialog.dismiss() }
-    impl.onCyclePreset = { delta -> editingSubtitleStylePreset = null; cycleSubtitleStylePreset(delta) }
+    impl.onCyclePreset = { delta ->
+        subtitleState.editingSubtitleStylePreset = null
+        cycleSubtitleStylePreset(delta)
+    }
     impl.onReset = {
         AlertDialog.Builder(this)
             .setTitle(R.string.sub_editor_reset)
@@ -82,8 +85,8 @@ private fun MPVActivity.pickAndImportSubtitleFont() {
     openFilePickerFor(R.string.sub_style_add_font) { result, data ->
         val family = importSubtitleFont(result, data)
         if (!family.isNullOrEmpty()) {
-            subStyleFontFamily = family
-            if (customSubStyleEnabled)
+            subtitleState.subStyleFontFamily = family
+            if (subtitleState.customSubStyleEnabled)
                 applyCustomSubtitleStyle()
             writeSubtitleStyleSettings()
             showToast(getString(R.string.sub_style_font_added), family)
@@ -118,7 +121,7 @@ private fun MPVActivity.showRemoveSubtitleFontDialog() {
     showPlayerDialog(dialog)
 }
 
-internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State {
+internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State = with(subtitleState) {
     val on = customSubStyleEnabled
     val overrideRows = assOverrideRowStates(on)
     val bgOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleBgOpacityIndex]
@@ -127,7 +130,7 @@ internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State {
     val edgeApplies = on && !bgOn
     val shadowApplies = edgeApplies && subStyleEdge == SubtitleEdgeStyle.DROP_SHADOW
 
-    return SubtitleStyleDialog.State(
+    SubtitleStyleDialog.State(
         title = editingSubtitleStylePreset?.name?.let {
             getString(R.string.sub_style_preset_editing, it)
         } ?: getString(R.string.sub_editor_title),
@@ -189,9 +192,9 @@ private data class AssOverrideRowStates(
 // The three ASS-override rows are mutually exclusive: a row is clickable only when it is the
 // active mode (so it can be toggled off) or no other mode is active.
 private fun MPVActivity.assOverrideRowStates(masterOn: Boolean): AssOverrideRowStates {
-    val o = subStyleOverrideAss
-    val s = subStyleSelectiveAss
-    val f = subStyleForceAllAss
+    val o = subtitleState.subStyleOverrideAss
+    val s = subtitleState.subStyleSelectiveAss
+    val f = subtitleState.subStyleForceAllAss
     return AssOverrideRowStates(
         overrideEnabled = masterOn && (o || !(s || f)),
         selectiveEnabled = masterOn && (s || !(o || f)),

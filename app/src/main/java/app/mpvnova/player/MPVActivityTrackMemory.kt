@@ -71,7 +71,7 @@ private fun MPVActivity.saveTrackMetaPick(
 }
 
 internal fun MPVActivity.applyRememberedTrack(type: String) {
-    if (type == "sub" && !persistSubFilters)
+    if (type == "sub" && !subtitleState.persistSubFilters)
         return
 
     val prefs = getDefaultSharedPreferences(applicationContext)

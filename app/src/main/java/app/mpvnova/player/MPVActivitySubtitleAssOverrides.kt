@@ -5,15 +5,16 @@ import java.util.Locale
 private val NATIVE_ASS_CODECS = setOf("ass", "ssa")
 
 internal fun MPVActivity.applyAssStyleOverrides(styleEnabled: Boolean) {
+    val state = subtitleState
     val overrides = currentAssStyleOverrides(styleEnabled)
-    val baseline = subStyleSavedDefaults?.get("sub-ass-style-overrides").orEmpty()
-    val prefix = if (subStylePreservingCompanionTrack) "original:" else "custom:"
+    val baseline = state.subStyleSavedDefaults?.get("sub-ass-style-overrides").orEmpty()
+    val prefix = if (state.subStylePreservingCompanionTrack) "original:" else "custom:"
     val signature = overrides?.joinToString(prefix = prefix, separator = "\u0000")
         ?: "baseline:$baseline"
-    val previous = subStyleAppliedAssOverrides
+    val previous = state.subStyleAppliedAssOverrides
     if (signature == previous)
         return
-    subStyleAppliedAssOverrides = signature
+    state.subStyleAppliedAssOverrides = signature
     val wasCustom = previous?.startsWith("custom:") == true
     val wasOriginal = previous?.startsWith("original:") == true
 
@@ -26,7 +27,7 @@ internal fun MPVActivity.applyAssStyleOverrides(styleEnabled: Boolean) {
         mpvSetPropertyString("sub-ass-style-overrides", baseline)
     }
 
-    if (subStylePreservingCompanionTrack || wasOriginal) {
+    if (state.subStylePreservingCompanionTrack || wasOriginal) {
         // Unlike sub-reload, reselecting also rebuilds embedded ASS/bitmap subtitle decoders.
         rebuildSelectedSubtitleTracks()
     } else if (overrides != null || wasCustom) {
@@ -40,43 +41,45 @@ private fun MPVActivity.isSelectedSubtitleAssTrack(): Boolean {
 }
 
 private fun MPVActivity.assWidthOverrides(styleEnabled: Boolean): List<String> {
+    val state = subtitleState
     val applicable = isSubWidthOn() &&
-        !subStylePreservingCompanionTrack &&
-        !(styleEnabled && subStyleForceAllAss) &&
+        !state.subStylePreservingCompanionTrack &&
+        !(styleEnabled && state.subStyleForceAllAss) &&
         isSelectedSubtitleAssTrack()
     if (!applicable) return emptyList()
-    val margin = subWidthAssMarginX(subWidthSteps[subWidthLevel])
+    val margin = subWidthAssMarginX(SUB_WIDTH_STEPS[state.subWidthLevel])
     return listOf("MarginL=$margin", "MarginR=$margin")
 }
 
 // Omitting a style name covers all definitions, including "Main" and "Dialogue".
 // Inline tags and positioning remain authored by the subtitle script.
 private fun MPVActivity.currentAssStyleOverrides(styleEnabled: Boolean): List<String>? {
-    if (subStylePreservingCompanionTrack) return emptyList()
+    val state = subtitleState
+    if (state.subStylePreservingCompanionTrack) return emptyList()
     val base = when {
-        styleEnabled && subStyleSelectiveAss -> buildAssStyleOverrides(
+        styleEnabled && state.subStyleSelectiveAss -> buildAssStyleOverrides(
             AssStyleOverrideSpec(
-                fontFamily = subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY },
-                textRgb = SUBTITLE_COLOR_OPTIONS[subStyleTextColorIndex].rgb,
-                textOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleTextOpacityIndex],
-                borderRgb = SUBTITLE_COLOR_OPTIONS[subStyleBorderColorIndex].rgb,
-                borderSize = SUBTITLE_BORDER_SIZE_STEPS[subStyleBorderSizeIndex],
-                backgroundRgb = SUBTITLE_COLOR_OPTIONS[subStyleBgColorIndex].rgb,
-                backgroundOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[subStyleBgOpacityIndex],
-                shadowRgb = SUBTITLE_COLOR_OPTIONS[subStyleShadowColorIndex].rgb,
-                shadowSize = SUBTITLE_SHADOW_SIZE_STEPS[subStyleShadowSizeIndex],
-                edge = subStyleEdge,
-                bold = subStyleBold,
-                italic = subStyleItalic,
-                spacing = SUBTITLE_SPACING_STEPS[subStyleSpacingIndex],
-                blur = SUBTITLE_BLUR_STEPS[subStyleBlurIndex],
-                outlineOpacity = subStyleExtras.outlineOpacity,
-                shadowOpacity = subStyleExtras.shadowOpacity,
+                fontFamily = state.subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY },
+                textRgb = SUBTITLE_COLOR_OPTIONS[state.subStyleTextColorIndex].rgb,
+                textOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[state.subStyleTextOpacityIndex],
+                borderRgb = SUBTITLE_COLOR_OPTIONS[state.subStyleBorderColorIndex].rgb,
+                borderSize = SUBTITLE_BORDER_SIZE_STEPS[state.subStyleBorderSizeIndex],
+                backgroundRgb = SUBTITLE_COLOR_OPTIONS[state.subStyleBgColorIndex].rgb,
+                backgroundOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[state.subStyleBgOpacityIndex],
+                shadowRgb = SUBTITLE_COLOR_OPTIONS[state.subStyleShadowColorIndex].rgb,
+                shadowSize = SUBTITLE_SHADOW_SIZE_STEPS[state.subStyleShadowSizeIndex],
+                edge = state.subStyleEdge,
+                bold = state.subStyleBold,
+                italic = state.subStyleItalic,
+                spacing = SUBTITLE_SPACING_STEPS[state.subStyleSpacingIndex],
+                blur = SUBTITLE_BLUR_STEPS[state.subStyleBlurIndex],
+                outlineOpacity = state.subStyleExtras.outlineOpacity,
+                shadowOpacity = state.subStyleExtras.shadowOpacity,
             ),
         )
-        styleEnabled && subStyleOverrideAss -> buildAssAttributeOverrides(
-            bold = subStyleBold,
-            italic = subStyleItalic,
+        styleEnabled && state.subStyleOverrideAss -> buildAssAttributeOverrides(
+            bold = state.subStyleBold,
+            italic = state.subStyleItalic,
         )
         else -> null
     }
@@ -84,7 +87,10 @@ private fun MPVActivity.currentAssStyleOverrides(styleEnabled: Boolean): List<St
     return when {
         widthOverrides.isEmpty() -> base
         base != null -> base + widthOverrides
-        else -> mergeAssWidthOverrides(subStyleSavedDefaults?.get("sub-ass-style-overrides").orEmpty(), widthOverrides)
+        else -> mergeAssWidthOverrides(
+            state.subStyleSavedDefaults?.get("sub-ass-style-overrides").orEmpty(),
+            widthOverrides,
+        )
     }
 }
 

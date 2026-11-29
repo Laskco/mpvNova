@@ -178,7 +178,7 @@ internal fun MPVActivity.hideControls() {
     updatePlayerTitleOverlay()
     binding.controlsScrim.setVisibilityIfChanged(View.GONE)
     binding.statsTextView.setVisibilityIfChanged(View.GONE)
-    binding.controls.removeCallbacks(subtitleControlsPositionRunnable)
+    subtitleState.cancelControlsPositionUpdate(binding.controls)
     updateSubtitleControlsPosition()
     refreshTimeInfoPanelVisibility()
     updatePlayerToastPlacement()

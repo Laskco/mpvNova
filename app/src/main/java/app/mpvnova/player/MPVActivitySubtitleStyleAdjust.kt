@@ -38,22 +38,31 @@ private fun MPVActivity.adjustSubtitleColorControl(
     control: SubtitleStyleDialog.Control,
     delta: Int,
 ): Boolean {
+    val state = subtitleState
     when (control) {
         SubtitleStyleDialog.Control.TEXT_COLOR ->
-            subStyleTextColorIndex = wrapIndex(subStyleTextColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
+            state.subStyleTextColorIndex = wrapIndex(state.subStyleTextColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
         SubtitleStyleDialog.Control.OUTLINE_COLOR ->
-            subStyleBorderColorIndex = wrapIndex(subStyleBorderColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
+            state.subStyleBorderColorIndex = wrapIndex(
+                state.subStyleBorderColorIndex,
+                delta,
+                SUBTITLE_COLOR_OPTIONS.size,
+            )
         SubtitleStyleDialog.Control.SHADOW_COLOR ->
-            subStyleShadowColorIndex = wrapIndex(subStyleShadowColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
+            state.subStyleShadowColorIndex = wrapIndex(
+                state.subStyleShadowColorIndex,
+                delta,
+                SUBTITLE_COLOR_OPTIONS.size,
+            )
         SubtitleStyleDialog.Control.BG_COLOR ->
-            subStyleBgColorIndex = wrapIndex(subStyleBgColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
+            state.subStyleBgColorIndex = wrapIndex(state.subStyleBgColorIndex, delta, SUBTITLE_COLOR_OPTIONS.size)
         SubtitleStyleDialog.Control.EDGE ->
-            subStyleEdge = SubtitleEdgeStyle.entries[
-                wrapIndex(subStyleEdge.ordinal, delta, SubtitleEdgeStyle.entries.size)
+            state.subStyleEdge = SubtitleEdgeStyle.entries[
+                wrapIndex(state.subStyleEdge.ordinal, delta, SubtitleEdgeStyle.entries.size)
             ]
         SubtitleStyleDialog.Control.JUSTIFY ->
-            subStyleJustify = SubtitleJustify.entries[
-                wrapIndex(subStyleJustify.ordinal, delta, SubtitleJustify.entries.size)
+            state.subStyleJustify = SubtitleJustify.entries[
+                wrapIndex(state.subStyleJustify.ordinal, delta, SubtitleJustify.entries.size)
             ]
         else -> return false
     }
@@ -62,11 +71,12 @@ private fun MPVActivity.adjustSubtitleColorControl(
 
 // Plain on/off toggles, including the mutually-exclusive ASS-override modes. False for the rest.
 private fun MPVActivity.adjustSubtitleToggleControl(control: SubtitleStyleDialog.Control): Boolean {
+    val state = subtitleState
     when (control) {
-        SubtitleStyleDialog.Control.MASTER -> customSubStyleEnabled = !customSubStyleEnabled
-        SubtitleStyleDialog.Control.IMAGE_SUB_GRAYSCALE -> subStyleGrayImageSubs = !subStyleGrayImageSubs
-        SubtitleStyleDialog.Control.BOLD -> subStyleBold = !subStyleBold
-        SubtitleStyleDialog.Control.ITALIC -> subStyleItalic = !subStyleItalic
+        SubtitleStyleDialog.Control.MASTER -> state.customSubStyleEnabled = !state.customSubStyleEnabled
+        SubtitleStyleDialog.Control.IMAGE_SUB_GRAYSCALE -> state.subStyleGrayImageSubs = !state.subStyleGrayImageSubs
+        SubtitleStyleDialog.Control.BOLD -> state.subStyleBold = !state.subStyleBold
+        SubtitleStyleDialog.Control.ITALIC -> state.subStyleItalic = !state.subStyleItalic
         SubtitleStyleDialog.Control.OVERRIDE_ASS -> setAssOverrideMode(AssOverrideMode.OVERRIDE)
         SubtitleStyleDialog.Control.SELECTIVE_ASS -> setAssOverrideMode(AssOverrideMode.SELECTIVE)
         SubtitleStyleDialog.Control.FORCE_ALL_ASS -> setAssOverrideMode(AssOverrideMode.FORCE_ALL)
@@ -79,19 +89,36 @@ private fun MPVActivity.adjustSubtitleValueControl(
     control: SubtitleStyleDialog.Control,
     delta: Int,
 ) {
+    val state = subtitleState
     when (control) {
         SubtitleStyleDialog.Control.TEXT_OPACITY ->
-            subStyleTextOpacityIndex = clampIndex(subStyleTextOpacityIndex, delta, SUBTITLE_OPACITY_PERCENT_STEPS.size)
+            state.subStyleTextOpacityIndex = clampIndex(
+                state.subStyleTextOpacityIndex,
+                delta,
+                SUBTITLE_OPACITY_PERCENT_STEPS.size,
+            )
         SubtitleStyleDialog.Control.OUTLINE_SIZE ->
-            subStyleBorderSizeIndex = clampIndex(subStyleBorderSizeIndex, delta, SUBTITLE_BORDER_SIZE_STEPS.size)
+            state.subStyleBorderSizeIndex = clampIndex(
+                state.subStyleBorderSizeIndex,
+                delta,
+                SUBTITLE_BORDER_SIZE_STEPS.size,
+            )
         SubtitleStyleDialog.Control.BLUR ->
-            subStyleBlurIndex = clampIndex(subStyleBlurIndex, delta, SUBTITLE_BLUR_STEPS.size)
+            state.subStyleBlurIndex = clampIndex(state.subStyleBlurIndex, delta, SUBTITLE_BLUR_STEPS.size)
         SubtitleStyleDialog.Control.SHADOW_SIZE ->
-            subStyleShadowSizeIndex = clampIndex(subStyleShadowSizeIndex, delta, SUBTITLE_SHADOW_SIZE_STEPS.size)
+            state.subStyleShadowSizeIndex = clampIndex(
+                state.subStyleShadowSizeIndex,
+                delta,
+                SUBTITLE_SHADOW_SIZE_STEPS.size,
+            )
         SubtitleStyleDialog.Control.BG_OPACITY ->
-            subStyleBgOpacityIndex = clampIndex(subStyleBgOpacityIndex, delta, SUBTITLE_OPACITY_PERCENT_STEPS.size)
+            state.subStyleBgOpacityIndex = clampIndex(
+                state.subStyleBgOpacityIndex,
+                delta,
+                SUBTITLE_OPACITY_PERCENT_STEPS.size,
+            )
         SubtitleStyleDialog.Control.SPACING ->
-            subStyleSpacingIndex = clampIndex(subStyleSpacingIndex, delta, SUBTITLE_SPACING_STEPS.size)
+            state.subStyleSpacingIndex = clampIndex(state.subStyleSpacingIndex, delta, SUBTITLE_SPACING_STEPS.size)
         SubtitleStyleDialog.Control.FONT -> adjustSubtitleFont(delta)
         SubtitleStyleDialog.Control.SCALE -> adjustSubScale(delta)
         SubtitleStyleDialog.Control.POSITION -> adjustSubPos(delta)
@@ -104,20 +131,21 @@ private enum class AssOverrideMode { OVERRIDE, SELECTIVE, FORCE_ALL }
 // Toggle one ASS-override mode. The three are mutually exclusive, so turning one on clears the
 // other two; clicking the active mode turns it off (back to "scale").
 private fun MPVActivity.setAssOverrideMode(mode: AssOverrideMode) {
+    val state = subtitleState
     val turningOn = when (mode) {
-        AssOverrideMode.OVERRIDE -> !subStyleOverrideAss
-        AssOverrideMode.SELECTIVE -> !subStyleSelectiveAss
-        AssOverrideMode.FORCE_ALL -> !subStyleForceAllAss
+        AssOverrideMode.OVERRIDE -> !state.subStyleOverrideAss
+        AssOverrideMode.SELECTIVE -> !state.subStyleSelectiveAss
+        AssOverrideMode.FORCE_ALL -> !state.subStyleForceAllAss
     }
-    subStyleOverrideAss = turningOn && mode == AssOverrideMode.OVERRIDE
-    subStyleSelectiveAss = turningOn && mode == AssOverrideMode.SELECTIVE
-    subStyleForceAllAss = turningOn && mode == AssOverrideMode.FORCE_ALL
+    state.subStyleOverrideAss = turningOn && mode == AssOverrideMode.OVERRIDE
+    state.subStyleSelectiveAss = turningOn && mode == AssOverrideMode.SELECTIVE
+    state.subStyleForceAllAss = turningOn && mode == AssOverrideMode.FORCE_ALL
 }
 
 private fun MPVActivity.adjustSubtitleFont(delta: Int) {
     val choices = subtitleFontChoices()
-    val current = choices.indexOfFirst { it.family == subStyleFontFamily }.coerceAtLeast(0)
-    subStyleFontFamily = choices[wrapIndex(current, delta, choices.size)].family
+    val current = choices.indexOfFirst { it.family == subtitleState.subStyleFontFamily }.coerceAtLeast(0)
+    subtitleState.subStyleFontFamily = choices[wrapIndex(current, delta, choices.size)].family
 }
 
 private fun wrapIndex(current: Int, delta: Int, size: Int): Int = ((current + delta) % size + size) % size
