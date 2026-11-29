@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 internal fun MPVActivity.drcVolumeMultiplier(): String {
     // The native player stores integer gain percentages and its transcoder converts
     // them to a linear multiplier via percent/100.
-    val percent = (Math.pow(DB_TO_LINEAR_BASE, volumeBoostDb / DB_POWER_DIVISOR) *
+    val percent = (Math.pow(DB_TO_LINEAR_BASE, audioFilters.volumeBoostDb / DB_POWER_DIVISOR) *
         PERCENT_SCALE_DOUBLE).roundToInt()
     val rounded = percent / PERCENT_SCALE_DOUBLE
     return if (rounded == rounded.toInt().toDouble()) {
@@ -19,31 +19,32 @@ internal fun MPVActivity.drcVolumeMultiplier(): String {
 }
 
 internal fun MPVActivity.volumeBoostFilter(): String {
+    val boostDb = audioFilters.volumeBoostDb
     val dynamicsAlreadyManaged = isAudioNormOn() || isNightModeOn()
     if (dynamicsAlreadyManaged) {
         val limit = when {
-            volumeBoostDb <= BOOST_LIMIT_LIGHT_DB -> "0.97"
-            volumeBoostDb <= BOOST_LIMIT_MODERATE_DB -> "0.95"
-            volumeBoostDb <= BOOST_LIMIT_STRONG_DB -> "0.93"
-            volumeBoostDb <= BOOST_LIMIT_HIGH_DB -> "0.91"
+            boostDb <= BOOST_LIMIT_LIGHT_DB -> "0.97"
+            boostDb <= BOOST_LIMIT_MODERATE_DB -> "0.95"
+            boostDb <= BOOST_LIMIT_STRONG_DB -> "0.93"
+            boostDb <= BOOST_LIMIT_HIGH_DB -> "0.91"
             else -> "0.89"
         }
         return "$volumeBoostFilterLabel:lavfi=[" +
-            "volume=${volumeBoostDb}dB," +
+            "volume=${boostDb}dB," +
             "alimiter=limit=$limit:attack=2:release=20]"
     }
 
     val settings = when {
-        volumeBoostDb <= BOOST_LIMIT_LIGHT_DB -> Triple("-19dB", "1.6", "0.95")
-        volumeBoostDb <= BOOST_LIMIT_MODERATE_DB -> Triple("-20dB", "1.9", "0.93")
-        volumeBoostDb <= BOOST_LIMIT_STRONG_DB -> Triple("-21dB", "2.2", "0.91")
-        volumeBoostDb <= BOOST_LIMIT_HIGH_DB -> Triple("-22dB", "2.5", "0.89")
+        boostDb <= BOOST_LIMIT_LIGHT_DB -> Triple("-19dB", "1.6", "0.95")
+        boostDb <= BOOST_LIMIT_MODERATE_DB -> Triple("-20dB", "1.9", "0.93")
+        boostDb <= BOOST_LIMIT_STRONG_DB -> Triple("-21dB", "2.2", "0.91")
+        boostDb <= BOOST_LIMIT_HIGH_DB -> Triple("-22dB", "2.5", "0.89")
         else -> Triple("-23dB", "2.8", "0.87")
     }
     return "$volumeBoostFilterLabel:lavfi=[" +
         "acompressor=threshold=${settings.first}:ratio=${settings.second}:attack=6:" +
         "release=90:knee=3.0:link=average:detection=rms:makeup=1.02," +
-        "volume=${volumeBoostDb}dB," +
+        "volume=${boostDb}dB," +
         "alimiter=limit=${settings.third}:attack=2:release=20]"
 }
 
@@ -69,7 +70,7 @@ internal fun MPVActivity.buildDrcPlusAudioStageFilter(preInit: Boolean = false):
 }
 
 internal fun MPVActivity.buildNightModeAudioStageFilter(preInit: Boolean = false): String {
-    return when (nightModeLevel) {
+    return when (audioFilters.nightModeLevel) {
         NIGHT_MODE_DRC_PLUS_LEVEL -> buildDrcPlusAudioStageFilter(preInit)
         NIGHT_MODE_DRC_VOICE_LEVEL,
         NIGHT_MODE_DRC_VOICE_HIGH_LEVEL -> buildDrcVoiceAudioStageFilter(preInit)
@@ -83,7 +84,7 @@ internal fun MPVActivity.buildDrcVoiceAudioStageFilter(preInit: Boolean = false)
         stageFilters += "volume=${drcVolumeMultiplier()}"
     // Apply an explicitly selected center downmix before EQ and the final peak limiter.
     stageFilters += buildDrcAresampleFilter(preInit)
-    stageFilters += if (nightModeLevel == NIGHT_MODE_DRC_VOICE_HIGH_LEVEL) {
+    stageFilters += if (audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_HIGH_LEVEL) {
         drcVoiceHighFilterBody
     } else {
         drcVoiceFilterBody
@@ -92,9 +93,11 @@ internal fun MPVActivity.buildDrcVoiceAudioStageFilter(preInit: Boolean = false)
     return "$drcAudioStageFilterLabel:lavfi=[${stageFilters.joinToString(",")}]"
 }
 
-internal fun MPVActivity.getVoiceBoostLabel(): String = getString(voiceBoostPresetLabelIds[voiceBoostLevel])
+internal fun MPVActivity.getVoiceBoostLabel(): String =
+    getString(voiceBoostPresetLabelIds[audioFilters.voiceBoostLevel])
 
-internal fun MPVActivity.getDownmixBaseLabel(): String = getString(downmixPresetLabelIds[downmixLevel])
+internal fun MPVActivity.getDownmixBaseLabel(): String =
+    getString(downmixPresetLabelIds[audioFilters.downmixLevel])
 
 internal fun MPVActivity.getDownmixLabel(channels: Int?): String {
     if (channels == null) return getString(R.string.filter_value_off)
@@ -108,8 +111,8 @@ internal fun MPVActivity.getDownmixLabel(channels: Int?): String {
 }
 
 internal fun MPVActivity.getVolumeBoostLabel(): String {
-    return if (volumeBoostDb > 0) {
-        getString(R.string.format_db, volumeBoostDb)
+    return if (audioFilters.volumeBoostDb > 0) {
+        getString(R.string.format_db, audioFilters.volumeBoostDb)
     } else {
         getString(R.string.filter_value_off)
     }

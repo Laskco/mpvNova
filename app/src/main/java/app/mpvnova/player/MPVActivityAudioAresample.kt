@@ -22,7 +22,7 @@ internal fun stableAudioAresampleOptions(
 }
 
 internal fun MPVActivity.centerBoostMixLevelLabel(): String {
-    return String.format(Locale.US, "%.1f", centerBoostMixLevels[centerBoostLevel])
+    return String.format(Locale.US, "%.1f", centerBoostMixLevels[audioFilters.centerBoostLevel])
 }
 
 private fun MPVActivity.buildAudioAresampleFilter(owner: String, preInit: Boolean = false): String {

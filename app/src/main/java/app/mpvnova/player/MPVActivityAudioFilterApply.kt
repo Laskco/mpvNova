@@ -17,9 +17,12 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
             surroundDialogueDownmixFilter(preInit)?.let { filters += it }
         filters += buildNightModeAudioStageFilter(preInit)
         if (isVoiceBoostOn())
-            filters += drcVoiceBoostPresets[voiceBoostLevel]
+            filters += drcVoiceBoostPresets[audioFilters.voiceBoostLevel]
         if (isVoiceBoostOn() &&
-            (nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL || nightModeLevel == NIGHT_MODE_DRC_VOICE_HIGH_LEVEL)
+            (
+                audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL ||
+                    audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_HIGH_LEVEL
+                )
         )
             filters += "@drcvoicepeak:lavfi=[$drcVoiceLimiterFilterBody]"
     } else {
@@ -28,9 +31,9 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
         if (isCenterBoostOn())
             filters += buildCenterBoostAudioStageFilter(preInit)
         if (isAudioNormOn())
-            filters += audioNormPresets[audioNormLevel]
+            filters += audioNormPresets[audioFilters.audioNormLevel]
         if (isVoiceBoostOn())
-            filters += voiceBoostPresets[voiceBoostLevel]
+            filters += voiceBoostPresets[audioFilters.voiceBoostLevel]
         if (isVolumeBoostOn())
             filters += volumeBoostFilter()
     }
@@ -39,29 +42,29 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
 
 internal fun MPVActivity.applyInitialAudioFilterDefaults() {
     applyNightModeDecoderDrcScale(preInit = true)
-    val filterChain = if (persistAudioFilters) buildAudioFilterChain(preInit = true) else ""
+    val filterChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain(preInit = true) else ""
     val result = mpvSetOptionString("af", filterChain)
     if (result < 0) {
         Log.w(MPV_ACTIVITY_TAG, "Failed to configure initial audio filters: $result")
     }
     // Track metadata is unavailable before initialization. The post-load pass
     // must still reconcile codec- and channel-dependent filters at runtime.
-    lastAppliedAudioFilterChain = null
+    audioFilters.lastAppliedAudioFilterChain = null
 }
 
 internal fun MPVActivity.applySavedAudioFilterDefaults() {
     applyNightModeDecoderDrcScale()
-    val filterChain = if (persistAudioFilters) buildAudioFilterChain() else ""
+    val filterChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain() else ""
     mpvSetPropertyString("af", filterChain)
-    lastAppliedAudioFilterChain = filterChain
+    audioFilters.lastAppliedAudioFilterChain = filterChain
 }
 
 internal fun MPVActivity.applyAudioFilterState(force: Boolean = false) {
     applyNightModeDecoderDrcScale()
     val filterChain = buildAudioFilterChain()
-    if (!force && filterChain == lastAppliedAudioFilterChain) return
+    if (!force && filterChain == audioFilters.lastAppliedAudioFilterChain) return
     mpvSetPropertyString("af", filterChain)
-    lastAppliedAudioFilterChain = filterChain
+    audioFilters.lastAppliedAudioFilterChain = filterChain
 }
 
 internal fun MPVActivity.rebuildAudioFilters(force: Boolean = false) {
@@ -73,14 +76,14 @@ internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): Me
     val nextLevel = when {
         wrap -> {
             when {
-                voiceBoostLevel + delta > maxLevel -> 0
-                voiceBoostLevel + delta < 0 -> maxLevel
-                else -> voiceBoostLevel + delta
+                audioFilters.voiceBoostLevel + delta > maxLevel -> 0
+                audioFilters.voiceBoostLevel + delta < 0 -> maxLevel
+                else -> audioFilters.voiceBoostLevel + delta
             }
         }
-        else -> (voiceBoostLevel + delta).coerceIn(0, maxLevel)
+        else -> (audioFilters.voiceBoostLevel + delta).coerceIn(0, maxLevel)
     }
-    voiceBoostLevel = nextLevel
+    audioFilters.voiceBoostLevel = nextLevel
     rebuildAudioFilters()
     refreshAllFilterTints()
     writeSettings()
@@ -92,7 +95,7 @@ internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): Me
 }
 
 internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val currentIndex = volumeBoostStepsDb.indexOf(volumeBoostDb).takeIf { it >= 0 } ?: 0
+    val currentIndex = volumeBoostStepsDb.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
     val maxIndex = volumeBoostStepsDb.lastIndex
     val nextIndex = when {
         wrap -> {
@@ -104,7 +107,7 @@ internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): M
         }
         else -> (currentIndex + delta).coerceIn(0, maxIndex)
     }
-    volumeBoostDb = volumeBoostStepsDb[nextIndex]
+    audioFilters.volumeBoostDb = volumeBoostStepsDb[nextIndex]
     rebuildAudioFilters()
     refreshAllFilterTints()
     writeSettings()
@@ -120,14 +123,14 @@ internal fun MPVActivity.adjustDownmix(delta: Int, wrap: Boolean = false): Media
     val nextLevel = when {
         wrap -> {
             when {
-                downmixLevel + delta > maxLevel -> 0
-                downmixLevel + delta < 0 -> maxLevel
-                else -> downmixLevel + delta
+                audioFilters.downmixLevel + delta > maxLevel -> 0
+                audioFilters.downmixLevel + delta < 0 -> maxLevel
+                else -> audioFilters.downmixLevel + delta
             }
         }
-        else -> (downmixLevel + delta).coerceIn(0, maxLevel)
+        else -> (audioFilters.downmixLevel + delta).coerceIn(0, maxLevel)
     }
-    downmixLevel = nextLevel
+    audioFilters.downmixLevel = nextLevel
     rebuildAudioFilters()
     writeSettings()
     val state = currentDownmixState()
@@ -143,14 +146,14 @@ internal fun MPVActivity.adjustCenterBoost(delta: Int, wrap: Boolean = false): M
     val nextLevel = when {
         wrap -> {
             when {
-                centerBoostLevel + delta > maxLevel -> 0
-                centerBoostLevel + delta < 0 -> maxLevel
-                else -> centerBoostLevel + delta
+                audioFilters.centerBoostLevel + delta > maxLevel -> 0
+                audioFilters.centerBoostLevel + delta < 0 -> maxLevel
+                else -> audioFilters.centerBoostLevel + delta
             }
         }
-        else -> (centerBoostLevel + delta).coerceIn(0, maxLevel)
+        else -> (audioFilters.centerBoostLevel + delta).coerceIn(0, maxLevel)
     }
-    centerBoostLevel = nextLevel
+    audioFilters.centerBoostLevel = nextLevel
     rebuildAudioFilters()
     writeSettings()
     showToast(

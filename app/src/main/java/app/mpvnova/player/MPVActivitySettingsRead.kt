@@ -56,7 +56,7 @@ internal fun MPVActivity.readPlaybackSettings(
         else -> VideoFilterPreset.NONE.prefValue
     }
     useTimeRemaining = prefs.getBoolean("use_time_remaining", false)
-    ignoreAudioFocus = prefs.getBoolean("ignore_audio_focus", false)
+    audioSession.ignoreAudioFocus = prefs.getBoolean("ignore_audio_focus", false)
     playbackSession.playlistExitWarning = prefs.getBoolean("playlist_exit_warning", true)
     playbackSession.newIntentReplace = prefs.getBoolean("new_intent_replace", false)
     readDecoderSettings(prefs)
@@ -76,10 +76,10 @@ private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
 }
 
 private fun MPVActivity.readDelayDefaults(prefs: SharedPreferences) {
-    savedAudioDelayMs = prefs.getLong(PREF_AUDIO_DELAY_MS, 0L)
-    savedSubDelayMs = prefs.getLong(PREF_SUB_DELAY_MS, 0L)
-    savedSecondarySubDelayMs = prefs.getLong(PREF_SECONDARY_SUB_DELAY_MS, 0L)
-    bluetoothAudioDelayMs = prefs.getLong(PREF_BLUETOOTH_AUDIO_DELAY_MS, 0L)
+    audioSession.savedAudioDelayMs = prefs.getLong(PREF_AUDIO_DELAY_MS, 0L)
+    audioSession.savedSubDelayMs = prefs.getLong(PREF_SUB_DELAY_MS, 0L)
+    audioSession.savedSecondarySubDelayMs = prefs.getLong(PREF_SECONDARY_SUB_DELAY_MS, 0L)
+    audioSession.bluetoothAudioDelayMs = prefs.getLong(PREF_BLUETOOTH_AUDIO_DELAY_MS, 0L)
 }
 
 private fun readSeekStepSeconds(prefs: SharedPreferences): Long {
@@ -103,23 +103,23 @@ private fun MPVActivity.readScreensaverSettings(prefs: SharedPreferences) {
 }
 
 internal fun MPVActivity.readAudioFilterSettings(prefs: SharedPreferences) {
-    persistAudioFilters = prefs.getBoolean("persist_audio_filters", false)
-    voiceBoostLevel = persistedAudioLevel(prefs, "voice_boost_level", "voice_boost_on")
-    volumeBoostDb = if (persistAudioFilters) prefs.getInt("volume_boost_db", 0) else 0
-    nightModeLevel = persistedAudioLevel(
+    audioFilters.persistAudioFilters = prefs.getBoolean("persist_audio_filters", false)
+    audioFilters.voiceBoostLevel = persistedAudioLevel(prefs, "voice_boost_level", "voice_boost_on")
+    audioFilters.volumeBoostDb = if (audioFilters.persistAudioFilters) prefs.getInt("volume_boost_db", 0) else 0
+    audioFilters.nightModeLevel = persistedAudioLevel(
         prefs,
         levelKey = "night_mode_level",
         legacyToggleKey = "night_mode_on",
         legacyEnabledLevel = NIGHT_MODE_DRC_LEVEL
     )
-    audioNormLevel = persistedAudioLevel(prefs, "audio_norm_level", "audio_norm_on")
-    downmixLevel = persistedAudioLevel(
+    audioFilters.audioNormLevel = persistedAudioLevel(prefs, "audio_norm_level", "audio_norm_on")
+    audioFilters.downmixLevel = persistedAudioLevel(
         prefs,
         levelKey = "downmix_level",
         legacyToggleKey = "downmix_on",
         legacyEnabledLevel = 1
     )
-    centerBoostLevel = persistedAudioLevel(
+    audioFilters.centerBoostLevel = persistedAudioLevel(
         prefs,
         levelKey = "center_boost_level",
         legacyToggleKey = "center_boost_on",
@@ -133,7 +133,7 @@ internal fun MPVActivity.persistedAudioLevel(
     legacyToggleKey: String,
     legacyEnabledLevel: Int = 2
 ): Int {
-    return if (persistAudioFilters) {
+    return if (audioFilters.persistAudioFilters) {
         when {
             prefs.contains(levelKey) -> prefs.getInt(levelKey, 0)
             prefs.getBoolean(legacyToggleKey, false) -> legacyEnabledLevel

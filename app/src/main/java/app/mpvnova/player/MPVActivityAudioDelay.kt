@@ -1,6 +1,5 @@
 package app.mpvnova.player
 
-import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.appcompat.app.AlertDialog
@@ -18,8 +17,8 @@ internal fun MPVActivity.showAudioDelayPicker(
     fun refresh() {
         impl.update(
             currentDelayMs = currentAudioDelayMs(),
-            rememberedDelayMs = savedAudioDelayMs,
-            bluetoothDelayMs = bluetoothAudioDelayMs,
+            rememberedDelayMs = audioSession.savedAudioDelayMs,
+            bluetoothDelayMs = audioSession.bluetoothAudioDelayMs,
             bluetoothOutputActive = isBluetoothAudioOutputActive(),
         )
     }
@@ -32,7 +31,7 @@ internal fun MPVActivity.showAudioDelayPicker(
     }
     impl.onReset = {
         setAudioDelayMs(0L)
-        appliedBluetoothAudioDelayMs = null
+        audioSession.appliedBluetoothAudioDelayMs = null
         refresh()
     }
     impl.onRemember = {
@@ -73,54 +72,29 @@ internal fun MPVActivity.showAudioDelayPicker(
     )
 }
 
-internal fun MPVActivity.registerBluetoothAudioDelayWatcher() {
-    if (bluetoothAudioDelayRouteCallback != null)
-        return
-    val manager = audioManager ?: return
-    val callback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-            eventUiHandler.post { applyBluetoothAudioDelayForRoute() }
-        }
-
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-            eventUiHandler.post { applyBluetoothAudioDelayForRoute() }
-        }
-    }
-    manager.registerAudioDeviceCallback(callback, eventUiHandler)
-    bluetoothAudioDelayRouteCallback = callback
-    applyBluetoothAudioDelayForRoute()
-}
-
-internal fun MPVActivity.unregisterBluetoothAudioDelayWatcher() {
-    val manager = audioManager ?: return
-    val callback = bluetoothAudioDelayRouteCallback ?: return
-    manager.unregisterAudioDeviceCallback(callback)
-    bluetoothAudioDelayRouteCallback = null
-}
-
 internal fun MPVActivity.applyBluetoothAudioDelayForRoute() {
     if (activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(player)) return
-    val savedDelayMs = bluetoothAudioDelayMs
+    val savedDelayMs = audioSession.bluetoothAudioDelayMs
     if (savedDelayMs == 0L) {
-        appliedBluetoothAudioDelayMs = null
+        audioSession.appliedBluetoothAudioDelayMs = null
         return
     }
     val currentDelayMs = currentAudioDelayMs()
-    val appliedDelayMs = appliedBluetoothAudioDelayMs
+    val appliedDelayMs = audioSession.appliedBluetoothAudioDelayMs
     if (isBluetoothAudioOutputActive()) {
-        if (currentDelayMs == savedAudioDelayMs || currentDelayMs == appliedDelayMs) {
+        if (currentDelayMs == audioSession.savedAudioDelayMs || currentDelayMs == appliedDelayMs) {
             setAudioDelayMs(savedDelayMs)
-            appliedBluetoothAudioDelayMs = savedDelayMs
+            audioSession.appliedBluetoothAudioDelayMs = savedDelayMs
         }
     } else if (appliedDelayMs != null && currentDelayMs == appliedDelayMs) {
-        setAudioDelayMs(savedAudioDelayMs)
-        appliedBluetoothAudioDelayMs = null
+        setAudioDelayMs(audioSession.savedAudioDelayMs)
+        audioSession.appliedBluetoothAudioDelayMs = null
     }
 }
 
 internal fun MPVActivity.saveBluetoothAudioDelay(delayMs: Long) {
-    bluetoothAudioDelayMs = delayMs
-    appliedBluetoothAudioDelayMs = if (isBluetoothAudioOutputActive()) delayMs else null
+    audioSession.bluetoothAudioDelayMs = delayMs
+    audioSession.appliedBluetoothAudioDelayMs = if (isBluetoothAudioOutputActive()) delayMs else null
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .putLong(PREF_BLUETOOTH_AUDIO_DELAY_MS, delayMs)
@@ -132,11 +106,11 @@ internal fun MPVActivity.saveBluetoothAudioDelay(delayMs: Long) {
 }
 
 internal fun MPVActivity.clearBluetoothAudioDelay() {
-    val appliedDelayMs = appliedBluetoothAudioDelayMs
+    val appliedDelayMs = audioSession.appliedBluetoothAudioDelayMs
     if (appliedDelayMs != null && currentAudioDelayMs() == appliedDelayMs)
         setAudioDelayMs(0L)
-    bluetoothAudioDelayMs = 0L
-    appliedBluetoothAudioDelayMs = null
+    audioSession.bluetoothAudioDelayMs = 0L
+    audioSession.appliedBluetoothAudioDelayMs = null
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .remove(PREF_BLUETOOTH_AUDIO_DELAY_MS)
@@ -158,7 +132,7 @@ private fun secondsToMillis(seconds: Double): Long {
 
 @Suppress("DEPRECATION")
 internal fun MPVActivity.isBluetoothAudioOutputActive(): Boolean {
-    val manager = audioManager ?: return false
+    val manager = audioSession.audioManager ?: return false
     return manager.isBluetoothA2dpOn ||
         manager.isBluetoothScoOn ||
         manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.isBluetoothOutput() }

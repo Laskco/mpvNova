@@ -18,8 +18,8 @@ internal fun MPVActivity.showSubDelayPicker(
         impl.update(
             primaryDelayMs = currentPrimarySubDelayMs(),
             secondaryDelayMs = currentSecondarySubDelayMs(),
-            rememberedPrimaryDelayMs = savedSubDelayMs,
-            rememberedSecondaryDelayMs = savedSecondarySubDelayMs,
+            rememberedPrimaryDelayMs = audioSession.savedSubDelayMs,
+            rememberedSecondaryDelayMs = audioSession.savedSecondarySubDelayMs,
             voiceHeardMarked = syncState.voiceHeardAtMs != null,
             textSeenMarked = syncState.textSeenAtMs != null,
         )

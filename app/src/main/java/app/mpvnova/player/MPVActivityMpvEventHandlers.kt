@@ -93,8 +93,7 @@ private fun MPVActivity.handleMpvStartFile() {
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
     resetPlaybackResultState()
-    audioNormUnderrunHintShown = false
-    audioFiltersAwaitingPostLoadReconcile = true
+    audioFilters.onStartFile()
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
     clearFireTvVideoEdgeCrop()
@@ -207,25 +206,16 @@ private fun MPVActivity.showResumeToastIfNeeded() {
     }
 }
 
-private fun MPVActivity.anyAudioFilterOn(): Boolean =
-    isVoiceBoostOn() || isVolumeBoostOn() || isNightModeOn() || isAudioNormOn() ||
-        isDownmixOn() || isCenterBoostOn()
-
 private fun MPVActivity.refreshAudioFiltersAfterFileLoad() {
-    val filterStateChanged = !persistAudioFilters && anyAudioFilterOn()
-    if (!persistAudioFilters) {
-        voiceBoostLevel = 0
-        volumeBoostDb = 0
-        nightModeLevel = 0
-        audioNormLevel = 0
-        downmixLevel = 0
-        centerBoostLevel = 0
+    val filterStateChanged = !audioFilters.persistAudioFilters && audioFilters.hasAnyActive()
+    if (!audioFilters.persistAudioFilters) {
+        audioFilters.resetLevelsToOff()
     }
     rebuildAudioFilters(force = true)
-    if (persistAudioFilters || filterStateChanged) {
+    if (audioFilters.persistAudioFilters || filterStateChanged) {
         eventUiHandler.post { refreshAllFilterTints() }
     }
-    audioFiltersAwaitingPostLoadReconcile = false
+    audioFilters.audioFiltersAwaitingPostLoadReconcile = false
 }
 
 private fun MPVActivity.clearStreamLoading() {

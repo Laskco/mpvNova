@@ -48,7 +48,7 @@ internal fun MPVActivity.readSettings() {
     readPlaybackSettings(prefs, values, getString)
     playerUiCustomization = PlayerUiCustomizationStore.read(values)
     readAudioFilterSettings(prefs)
-    clampAudioFilterState()
+    audioFilters.clampLevels()
     readSubFilterSettings(prefs)
     subtitleState.clampFilterLevels()
     readSubtitleStyleSettings(values)
@@ -71,18 +71,18 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
 
     with (prefs.edit()) {
         putBoolean("use_time_remaining", useTimeRemaining)
-        putBoolean("persist_audio_filters", persistAudioFilters)
+        putBoolean("persist_audio_filters", audioFilters.persistAudioFilters)
         putBoolean("voice_boost_on", persistedAudioFilterEnabled(isVoiceBoostOn()))
-        putInt("voice_boost_level", persistedAudioFilterLevel(voiceBoostLevel))
-        putInt("volume_boost_db", persistedAudioFilterLevel(volumeBoostDb))
+        putInt("voice_boost_level", persistedAudioFilterLevel(audioFilters.voiceBoostLevel))
+        putInt("volume_boost_db", persistedAudioFilterLevel(audioFilters.volumeBoostDb))
         putBoolean("night_mode_on", persistedAudioFilterEnabled(isNightModeOn()))
-        putInt("night_mode_level", persistedAudioFilterLevel(nightModeLevel))
+        putInt("night_mode_level", persistedAudioFilterLevel(audioFilters.nightModeLevel))
         putBoolean("audio_norm_on", persistedAudioFilterEnabled(isAudioNormOn()))
-        putInt("audio_norm_level", persistedAudioFilterLevel(audioNormLevel))
+        putInt("audio_norm_level", persistedAudioFilterLevel(audioFilters.audioNormLevel))
         putBoolean("downmix_on", persistedAudioFilterEnabled(isDownmixOn()))
-        putInt("downmix_level", persistedAudioFilterLevel(downmixLevel))
+        putInt("downmix_level", persistedAudioFilterLevel(audioFilters.downmixLevel))
         putBoolean("center_boost_on", persistedAudioFilterEnabled(isCenterBoostOn()))
-        putInt("center_boost_level", persistedAudioFilterLevel(centerBoostLevel))
+        putInt("center_boost_level", persistedAudioFilterLevel(audioFilters.centerBoostLevel))
 
         putBoolean("persist_sub_filters", subtitleState.persistSubFilters)
         putInt(
@@ -112,22 +112,6 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
             )
         )
         apply()
-    }
-}
-
-internal fun MPVActivity.clampAudioFilterState() {
-    voiceBoostLevel = voiceBoostLevel.coerceIn(0, voiceBoostPresets.lastIndex)
-    nightModeLevel = nightModeLevel.coerceIn(0, nightModePresets.lastIndex)
-    audioNormLevel = audioNormLevel.coerceIn(0, audioNormPresets.lastIndex)
-    if (nightModeLevel > 0 && audioNormLevel > 0)
-        audioNormLevel = 0
-    downmixLevel = downmixLevel.coerceIn(0, downmixPresetLabelIds.lastIndex)
-    centerBoostLevel = centerBoostLevel.coerceIn(0, centerBoostMixLevels.lastIndex)
-    val volumeIndex = volumeBoostStepsDb.indexOf(volumeBoostDb)
-    volumeBoostDb = if (volumeIndex >= 0) {
-        volumeBoostDb
-    } else {
-        volumeBoostStepsDb.first()
     }
 }
 

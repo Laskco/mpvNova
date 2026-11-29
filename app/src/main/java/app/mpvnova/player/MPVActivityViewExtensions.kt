@@ -43,12 +43,12 @@ internal fun MPVActivity.refreshFilterTint(btn: ImageButton, active: Boolean) {
     btn.setImageTintColorIfChanged(color)
 }
 
-internal fun MPVActivity.isVoiceBoostOn() = voiceBoostLevel > 0
+internal fun MPVActivity.isVoiceBoostOn() = audioFilters.isVoiceBoostOn
 
-internal fun MPVActivity.isVolumeBoostOn() = volumeBoostDb > 0
+internal fun MPVActivity.isVolumeBoostOn() = audioFilters.isVolumeBoostOn
 
-internal fun MPVActivity.isNightModeOn() = nightModeLevel > NIGHT_MODE_OFF_LEVEL
+internal fun MPVActivity.isNightModeOn() = audioFilters.isNightModeOn
 
-internal fun MPVActivity.isAudioNormOn() = audioNormLevel > 0
+internal fun MPVActivity.isAudioNormOn() = audioFilters.isAudioNormOn
 
-internal fun MPVActivity.isCenterBoostOn() = centerBoostLevel > 0
+internal fun MPVActivity.isCenterBoostOn() = audioFilters.isCenterBoostOn

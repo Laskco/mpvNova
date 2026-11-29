@@ -1,11 +1,6 @@
 package app.mpvnova.player
 
-import android.content.IntentFilter
 import android.media.AudioManager
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.os.Build
-import androidx.annotation.RequiresApi
 import android.util.Log
 
 /** Audio focus + dialog pause + controls-overlay autopause. */
@@ -17,11 +12,11 @@ import android.util.Log
 internal fun MPVActivity.handleAudioFocus() {
     if (activityIsDestroying) return
     if ((psc.pause && !psc.cachePause) || !isPlayingAudio) {
-        setNoisyReceiverRegistered(false)
+        audioSession.setNoisyReceiverRegistered(this, register = false) { activityIsDestroying }
     } else {
-        setNoisyReceiverRegistered(true)
+        audioSession.setNoisyReceiverRegistered(this, register = true) { activityIsDestroying }
         // Re-requests on every unpause — see discussion in #1066.
-        if (requestAudioFocus()) {
+        if (audioSession.requestAudioFocus(activityIsDestroying)) {
             onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN, "request")
         } else {
             onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS, "request")
@@ -29,90 +24,32 @@ internal fun MPVActivity.handleAudioFocus() {
     }
 }
 
-/**
- * Synchronized: handleAudioFocus toggles this from the mpv event thread while
- * onDestroy unregisters from the UI thread; an unguarded flag can double-unregister
- * (IllegalArgumentException) or re-register after destroy.
- */
-internal fun MPVActivity.setNoisyReceiverRegistered(register: Boolean) {
-    synchronized(becomingNoisyReceiver) {
-        if (register && activityIsDestroying) return
-        if (register == becomingNoisyReceiverRegistered)
-            return
-        if (register)
-            registerReceiver(
-                becomingNoisyReceiver,
-                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-            )
-        else
-            unregisterReceiver(becomingNoisyReceiver)
-        becomingNoisyReceiverRegistered = register
-    }
-}
-
-internal fun MPVActivity.requestAudioFocus(): Boolean {
-    val manager = audioManager?.takeUnless { activityIsDestroying } ?: return false
-    val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        requestAudioFocusModern(manager)
-    } else {
-        requestAudioFocusLegacy(manager)
-    }
-    return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-}
-
-@RequiresApi(Build.VERSION_CODES.O)
-private fun MPVActivity.requestAudioFocusModern(manager: AudioManager): Int {
-    val request = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                // libmpv's ao_audiotrack may differ � here we always pretend to be music.
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-        )
-        .setOnAudioFocusChangeListener(audioFocusChangeListener)
-        .build()
-    val result = manager.requestAudioFocus(request)
-    if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
-        audioFocusRequest = request
-    return result
-}
-
-@Suppress("DEPRECATION")
-private fun MPVActivity.requestAudioFocusLegacy(manager: AudioManager): Int {
-    return manager.requestAudioFocus(
-        audioFocusChangeListener,
-        STREAM_TYPE,
-        AudioManager.AUDIOFOCUS_GAIN
-    )
-}
-
 internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
     Log.v(MPV_ACTIVITY_TAG, "Audio focus changed: $type ($source)")
-    if (activityIsDestroying || ignoreAudioFocus || isFinishing)
+    if (activityIsDestroying || audioSession.ignoreAudioFocus || isFinishing)
         return
     when (type) {
         AudioManager.AUDIOFOCUS_LOSS,
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
             // Loss can occur on top of ducking — chain the old restore.
-            val oldRestore = audioFocusRestore
+            val oldRestore = audioSession.audioFocusRestore
             val wasPlayerPaused = player.paused ?: false
             player.paused = true
-            audioFocusRestore = {
+            audioSession.audioFocusRestore = {
                 oldRestore()
                 if (!wasPlayerPaused) player.paused = false
             }
         }
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
             mpvCommand(arrayOf("multiply", "volume", AUDIO_FOCUS_DUCKING.toString()))
-            audioFocusRestore = {
+            audioSession.audioFocusRestore = {
                 val inv = 1f / AUDIO_FOCUS_DUCKING
                 mpvCommand(arrayOf("multiply", "volume", inv.toString()))
             }
         }
         AudioManager.AUDIOFOCUS_GAIN -> {
-            audioFocusRestore()
-            audioFocusRestore = {}
+            audioSession.audioFocusRestore()
+            audioSession.audioFocusRestore = {}
         }
     }
 }

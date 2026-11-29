@@ -3,13 +3,13 @@ package app.mpvnova.player
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
 internal fun MPVActivity.applySavedDelayDefaults() {
-    mpvSetOptionString("audio-delay", delaySecondsString(savedAudioDelayMs))
-    mpvSetOptionString("sub-delay", delaySecondsString(savedSubDelayMs))
-    mpvSetOptionString("secondary-sub-delay", delaySecondsString(savedSecondarySubDelayMs))
+    mpvSetOptionString("audio-delay", delaySecondsString(audioSession.savedAudioDelayMs))
+    mpvSetOptionString("sub-delay", delaySecondsString(audioSession.savedSubDelayMs))
+    mpvSetOptionString("secondary-sub-delay", delaySecondsString(audioSession.savedSecondarySubDelayMs))
 }
 
 internal fun MPVActivity.saveAudioDelayDefault(delayMs: Long) {
-    savedAudioDelayMs = delayMs
+    audioSession.savedAudioDelayMs = delayMs
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .putLong(PREF_AUDIO_DELAY_MS, delayMs)
@@ -18,7 +18,7 @@ internal fun MPVActivity.saveAudioDelayDefault(delayMs: Long) {
 }
 
 internal fun MPVActivity.clearAudioDelayDefault() {
-    savedAudioDelayMs = 0L
+    audioSession.savedAudioDelayMs = 0L
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .remove(PREF_AUDIO_DELAY_MS)
@@ -27,9 +27,9 @@ internal fun MPVActivity.clearAudioDelayDefault() {
 }
 
 internal fun MPVActivity.saveSubDelayDefaults(primaryDelayMs: Long, secondaryDelayMs: Long?) {
-    savedSubDelayMs = primaryDelayMs
+    audioSession.savedSubDelayMs = primaryDelayMs
     if (secondaryDelayMs != null)
-        savedSecondarySubDelayMs = secondaryDelayMs
+        audioSession.savedSecondarySubDelayMs = secondaryDelayMs
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .putLong(PREF_SUB_DELAY_MS, primaryDelayMs)
@@ -43,8 +43,8 @@ internal fun MPVActivity.saveSubDelayDefaults(primaryDelayMs: Long, secondaryDel
 }
 
 internal fun MPVActivity.clearSubDelayDefaults() {
-    savedSubDelayMs = 0L
-    savedSecondarySubDelayMs = 0L
+    audioSession.savedSubDelayMs = 0L
+    audioSession.savedSecondarySubDelayMs = 0L
     getDefaultSharedPreferences(applicationContext)
         .edit()
         .remove(PREF_SUB_DELAY_MS)

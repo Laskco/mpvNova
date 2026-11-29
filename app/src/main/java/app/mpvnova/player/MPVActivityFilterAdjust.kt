@@ -7,16 +7,16 @@ internal fun MPVActivity.adjustNightMode(delta: Int, wrap: Boolean = false): Med
     val nextLevel = when {
         wrap -> {
             when {
-                nightModeLevel + delta > maxLevel -> 0
-                nightModeLevel + delta < 0 -> maxLevel
-                else -> nightModeLevel + delta
+                audioFilters.nightModeLevel + delta > maxLevel -> 0
+                audioFilters.nightModeLevel + delta < 0 -> maxLevel
+                else -> audioFilters.nightModeLevel + delta
             }
         }
-        else -> (nightModeLevel + delta).coerceIn(0, maxLevel)
+        else -> (audioFilters.nightModeLevel + delta).coerceIn(0, maxLevel)
     }
-    nightModeLevel = nextLevel
-    if (nightModeLevel > 0 && audioNormLevel > 0)
-        audioNormLevel = 0
+    audioFilters.nightModeLevel = nextLevel
+    if (audioFilters.nightModeLevel > 0 && audioFilters.audioNormLevel > 0)
+        audioFilters.audioNormLevel = 0
     rebuildAudioFilters()
     refreshAllFilterTints()
     writeSettings()
@@ -32,16 +32,16 @@ internal fun MPVActivity.adjustAudioNorm(delta: Int, wrap: Boolean = false): Med
     val nextLevel = when {
         wrap -> {
             when {
-                audioNormLevel + delta > maxLevel -> 0
-                audioNormLevel + delta < 0 -> maxLevel
-                else -> audioNormLevel + delta
+                audioFilters.audioNormLevel + delta > maxLevel -> 0
+                audioFilters.audioNormLevel + delta < 0 -> maxLevel
+                else -> audioFilters.audioNormLevel + delta
             }
         }
-        else -> (audioNormLevel + delta).coerceIn(0, maxLevel)
+        else -> (audioFilters.audioNormLevel + delta).coerceIn(0, maxLevel)
     }
-    audioNormLevel = nextLevel
-    if (audioNormLevel > 0 && nightModeLevel > 0)
-        nightModeLevel = 0
+    audioFilters.audioNormLevel = nextLevel
+    if (audioFilters.audioNormLevel > 0 && audioFilters.nightModeLevel > 0)
+        audioFilters.nightModeLevel = 0
     rebuildAudioFilters()
     refreshAllFilterTints()
     writeSettings()

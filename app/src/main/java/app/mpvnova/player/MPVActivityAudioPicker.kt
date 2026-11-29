@@ -20,11 +20,11 @@ internal fun MPVActivity.configureAudioPickerCallbacks(
     impl.onCenterBoostAdjust = { delta -> adjustCenterBoost(delta) }
     impl.onFilterStatesRefresh = { currentFilterStates() }
     impl.onPersistClick = {
-        persistAudioFilters = !persistAudioFilters
+        audioFilters.persistAudioFilters = !audioFilters.persistAudioFilters
         writeSettings()
         showToast(
             getString(R.string.pref_persist_filters_title),
-            getString(if (persistAudioFilters) R.string.status_on else R.string.status_off)
+            getString(if (audioFilters.persistAudioFilters) R.string.status_on else R.string.status_off)
         )
     }
 }
@@ -42,6 +42,6 @@ internal fun MPVActivity.audioPickerOptions(items: List<MediaPickerDialog.Item>)
         initialAudioNormState = currentAudioNormState(),
         initialDownmixState = currentDownmixState(),
         initialCenterBoostState = currentCenterBoostState(),
-        persistFiltersOn = persistAudioFilters,
+        persistFiltersOn = audioFilters.persistAudioFilters,
     )
 }

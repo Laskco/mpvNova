@@ -128,7 +128,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             "current-tracks/audio/selected" -> {
                 updateDiagnosticAudioTrack()
                 updateAudioPresence()
-                if (persistAudioFilters && !audioFiltersAwaitingPostLoadReconcile) {
+                if (audioFilters.persistAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
                     rebuildAudioFilters()
                     eventUiHandler.post { refreshAllFilterTints() }
                 }
@@ -176,7 +176,7 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
      * suggest the downmix toggle (one-shot hint).
      */
     private fun MPVActivity.maybeShowAudioNormUnderrunHint(prefix: String, text: String) {
-        val shouldShowHint = !audioNormUnderrunHintShown &&
+        val shouldShowHint = !audioFilters.audioNormUnderrunHintShown &&
             activityIsForeground &&
             prefix == "cplayer" &&
             text.contains("Audio device underrun detected", ignoreCase = true) &&
@@ -184,7 +184,7 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
             !isDownmixOn() &&
             currentAudioChannelCount() >= MIN_SURROUND_CHANNELS
         if (!shouldShowHint) return
-        audioNormUnderrunHintShown = true
+        audioFilters.audioNormUnderrunHintShown = true
         eventUiHandler.post {
             showToast(
                 getString(R.string.btn_audio_norm),

@@ -1,15 +1,10 @@
 package app.mpvnova.player
 
 import app.mpvnova.player.databinding.PlayerBinding
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.util.Log
-import android.media.AudioFocusRequest
-import android.media.AudioDeviceCallback
-import android.media.AudioManager
 import android.media.session.MediaSession
 import android.os.Build
 import android.os.Bundle
@@ -41,6 +36,8 @@ open class MPVActivity : AppCompatActivity() {
     internal val overlayChrome = PlayerOverlayChromeState(::hidePlayerToast)
     internal val dialogCache = PlayerDialogCache()
     internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
+    internal val audioFilters = AudioFilterState()
+    internal val audioSession = AudioFocusDelayState(::onAudioFocusChange)
     internal var systemIs24HourFormat: Boolean? = null
     internal var screensaverCallbackScheduled = false
     @Volatile internal var isTimelineOverlayVisible = false
@@ -160,19 +157,6 @@ open class MPVActivity : AppCompatActivity() {
         onResumeTimeout = ::handleHi10pFallbackResumeTimeout,
     )
 
-    internal var audioManager: AudioManager? = null
-    internal var audioFocusRequest: AudioFocusRequest? = null
-    internal var bluetoothAudioDelayRouteCallback: AudioDeviceCallback? = null
-    internal var savedAudioDelayMs = 0L
-    internal var savedSubDelayMs = 0L
-    internal var savedSecondarySubDelayMs = 0L
-    internal var bluetoothAudioDelayMs = 0L
-    internal var appliedBluetoothAudioDelayMs: Long? = null
-    internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener {
-        onAudioFocusChange(it, "callback")
-    }
-    internal var audioFocusRestore: () -> Unit = {}
-
     internal val psc = Utils.PlaybackStateCache()
     internal var mediaSession: MediaSession? = null
 
@@ -188,15 +172,6 @@ open class MPVActivity : AppCompatActivity() {
 
     internal val commitSeekbarSeekRunnable = Runnable {
         commitPendingSeekbarSeek()
-    }
-
-    internal var becomingNoisyReceiverRegistered = false
-    internal val becomingNoisyReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS, "noisy")
-            }
-        }
     }
 
     internal val fadeRunnable: ControlsFadeRunnable = createControlsFadeRunnable()
@@ -308,16 +283,12 @@ open class MPVActivity : AppCompatActivity() {
     internal var fittedPlayerTitleFontScale = 0f
     internal var fittedPlayerTitlePreferredSizeSp = 0f
 
-    internal var ignoreAudioFocus = false
-
-    internal var persistAudioFilters = false
     // Autopause: pause while controls overlay is visible. Hi10P variant
     // defaults on for Shield (Hi10p SW can't share CPU with the UI).
     // controlsOverlayAutoPaused = we paused (vs user) → safe to auto-resume.
     internal var autoPauseControlsOverlayEnabled = false
     internal var autoPauseHi10pEnabled = isNvidiaShieldDevice()
     internal var controlsOverlayAutoPaused = false
-    internal var audioNormUnderrunHintShown = false
 
     // Activity lifetime
 
@@ -386,8 +357,8 @@ open class MPVActivity : AppCompatActivity() {
         releaseMediaSession()
         stopServiceRunnable.run()
         player.destroy()
-        setNoisyReceiverRegistered(false)
-        releaseAudioFocus()
+        audioSession.unregisterBecomingNoisyReceiver(this)
+        audioSession.releaseAudioFocus()
         // destroy joins the native event thread; it can no longer enqueue UI work.
         cancelAllScheduledWork()
         releaseOpenSubtitlesPlaybackFiles()
@@ -570,18 +541,6 @@ open class MPVActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         handleConfigurationChanged()
     }
-
-    // Audio filter levels. DRC is mutually exclusive with audio-norm so the
-    // UI matches the active chain. Preset arrays live in AudioFilterPresets.kt.
-    internal var voiceBoostLevel = 0
-    internal var volumeBoostDb = 0
-    internal var nightModeLevel = 0
-    internal var audioNormLevel = 0
-    internal var downmixLevel = 0
-    internal var centerBoostLevel = 0
-    internal var lastAppliedAudioFilterChain: String? = null
-    internal var lastAppliedDecoderDrcScale: String? = null
-    internal var audioFiltersAwaitingPostLoadReconcile = false
 
     internal var pendingActivityResultCallback: ActivityResultCallback? = null
     internal val filePickerResultLauncher =

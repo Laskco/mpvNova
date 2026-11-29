@@ -1,11 +1,11 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.persistedAudioFilterEnabled(active: Boolean): Boolean {
-    return persistAudioFilters && active
+    return audioFilters.persistAudioFilters && active
 }
 
 internal fun MPVActivity.persistedAudioFilterLevel(level: Int): Int {
-    return if (persistAudioFilters) level else 0
+    return if (audioFilters.persistAudioFilters) level else 0
 }
 
 internal fun MPVActivity.persistedSubFilterLevel(level: Int, defaultLevel: Int): Int {

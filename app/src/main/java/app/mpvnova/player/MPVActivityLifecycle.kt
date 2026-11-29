@@ -3,9 +3,6 @@ package app.mpvnova.player
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.media.AudioFocusRequest
-import android.os.Build
-import androidx.annotation.RequiresApi
 import android.media.AudioManager
 import android.util.Log
 import android.view.View
@@ -68,13 +65,15 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
         thumbnailChanged = { updateMediaSessionNow() }
     }
     setupAudioSessionId()
-    registerBluetoothAudioDelayWatcher()
+    audioSession.registerBluetoothAudioDelayWatcher(eventUiHandler) {
+        applyBluetoothAudioDelayForRoute()
+    }
     volumeControlStream = STREAM_TYPE
 }
 
 private fun MPVActivity.setupAudioSessionId() {
     val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    audioManager = manager
+    audioSession.audioManager = manager
     val audioSessionId = manager.generateAudioSessionId()
     if (audioSessionId != AudioManager.ERROR)
         player.setAudioSessionId(audioSessionId)
@@ -119,31 +118,6 @@ internal fun MPVActivity.releaseMediaSession() {
         it.release()
     }
     mediaSession = null
-}
-
-/** Release focus after the native event thread can no longer reacquire it. */
-internal fun MPVActivity.releaseAudioFocus() {
-    audioManager?.let { manager -> abandonAudioFocus(manager) }
-    unregisterBluetoothAudioDelayWatcher()
-    audioFocusRequest = null
-}
-
-private fun MPVActivity.abandonAudioFocus(manager: AudioManager) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        audioFocusRequest?.let { abandonAudioFocusModern(manager, it) }
-    } else {
-        abandonAudioFocusLegacy(manager)
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.O)
-private fun abandonAudioFocusModern(manager: AudioManager, request: AudioFocusRequest) {
-    manager.abandonAudioFocusRequest(request)
-}
-
-@Suppress("DEPRECATION")
-private fun MPVActivity.abandonAudioFocusLegacy(manager: AudioManager) {
-    manager.abandonAudioFocus(audioFocusChangeListener)
 }
 
 internal fun MPVActivity.handleNewIntent(intent: Intent) {

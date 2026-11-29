@@ -2,7 +2,7 @@ package app.mpvnova.player
 
 import java.util.Locale
 
-internal fun MPVActivity.isDownmixOn() = downmixLevel > 0
+internal fun MPVActivity.isDownmixOn() = audioFilters.isDownmixOn
 
 internal fun MPVActivity.channelCountFromLayout(layout: String): Int {
     val normalized = layout.trim().lowercase(Locale.US)
@@ -54,7 +54,7 @@ internal fun MPVActivity.currentAudioChannelCount(): Int {
 internal fun MPVActivity.surroundDialogueDownmixBody(): String? {
     if (currentAudioChannelCount() < MIN_SURROUND_CHANNELS)
         return null
-    return when (downmixLevel) {
+    return when (audioFilters.downmixLevel) {
         DOWNMIX_LIGHT_LEVEL -> "FL=0.88*FL+0.78*FC+0.24*BL+0.24*SL+0.08*BR+0.08*SR+0.18*LFE|" +
             "FR=0.88*FR+0.78*FC+0.24*BR+0.24*SR+0.08*BL+0.08*SL+0.18*LFE"
         DOWNMIX_BALANCED_LEVEL -> "FL=0.84*FL+0.86*FC+0.20*BL+0.20*SL+0.06*BR+0.06*SR+0.16*LFE|" +
