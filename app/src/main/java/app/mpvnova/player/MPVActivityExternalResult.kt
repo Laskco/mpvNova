@@ -7,10 +7,14 @@ internal const val EXTERNAL_END_BY_USER = "user"
 internal const val EXTERNAL_END_BY_PLAYBACK_COMPLETION = "playback_completion"
 
 internal fun MPVActivity.capturePlaybackResultSnapshot(updateCompletion: Boolean = false) {
-    resultPositionMs = currentPlaybackPositionForResult().coerceAtLeast(0L)
-    resultDurationMs = currentPlaybackDurationForResult().coerceAtLeast(0L)
-    if (updateCompletion)
-        playbackCompletionReached = isPlaybackCompleteForResult(resultPositionMs, resultDurationMs)
+    playbackSession.resultPositionMs = currentPlaybackPositionForResult().coerceAtLeast(0L)
+    playbackSession.resultDurationMs = currentPlaybackDurationForResult().coerceAtLeast(0L)
+    if (updateCompletion) {
+        playbackSession.playbackCompletionReached = isPlaybackCompleteForResult(
+            playbackSession.resultPositionMs,
+            playbackSession.resultDurationMs,
+        )
+    }
 }
 
 internal fun isPlaybackCompleteForResult(positionMs: Long, durationMs: Long): Boolean {
@@ -89,11 +93,11 @@ private fun String?.isEnabledLoopMode(): Boolean {
 }
 
 private fun MPVActivity.externalResultPosition(): Long {
-    return resultPositionMs.takeIf { it >= 0L } ?: psc.position
+    return playbackSession.resultPositionMs.takeIf { it >= 0L } ?: psc.position
 }
 
 private fun MPVActivity.externalResultDuration(): Long {
-    return resultDurationMs.takeIf { it > 0L } ?: psc.duration
+    return playbackSession.resultDurationMs.takeIf { it > 0L } ?: psc.duration
 }
 
 private fun MPVActivity.currentPlaybackPositionForResult(): Long {

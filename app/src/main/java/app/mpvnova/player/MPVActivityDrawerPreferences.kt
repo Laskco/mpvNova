@@ -186,10 +186,10 @@ private fun MPVActivity.handleDrawerPlaybackPreference(
     newValue: Boolean,
 ) {
     when (preference) {
-        PlayerDrawerPreference.SAVE_POSITION -> shouldSavePosition = newValue
+        PlayerDrawerPreference.SAVE_POSITION -> playbackSession.shouldSavePosition = newValue
         PlayerDrawerPreference.FAST_SEEK -> applyFastSeek(newValue)
         PlayerDrawerPreference.SEEK_KEYS_INPUTCONF -> seekKeysUseInputConf = newValue
-        PlayerDrawerPreference.PLAYLIST_EXIT_WARNING -> playlistExitWarning = newValue
+        PlayerDrawerPreference.PLAYLIST_EXIT_WARNING -> playbackSession.playlistExitWarning = newValue
         else -> Unit
     }
 }
@@ -200,7 +200,7 @@ private fun MPVActivity.handleDrawerSubtitlePreference(
 ) {
     when (preference) {
         PlayerDrawerPreference.PREFER_EXTERNAL_FORWARDED_SUBTITLES ->
-            preferExternalForwardedSubtitles = newValue
+            playbackSession.preferExternalForwardedSubtitles = newValue
         PlayerDrawerPreference.PRESERVE_COMPANION_SUBTITLE_STYLE -> {
             preserveCompanionSubtitleStyle = newValue
             refreshCompanionSubtitleStyle()

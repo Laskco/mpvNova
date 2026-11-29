@@ -5,7 +5,7 @@ import androidx.appcompat.app.AlertDialog
 
 internal fun MPVActivity.onBackPressedImpl() {
     val notYetPlayed = psc.playlistCount - psc.playlistPos - 1
-    val playlistConfirmsExit = notYetPlayed > 0 && playlistExitWarning
+    val playlistConfirmsExit = notYetPlayed > 0 && playbackSession.playlistExitWarning
     val decision = decidePlayerBackPress(
         backHidesControlsFirst = backHidesControlsFirst,
         controlsVisible = hasDismissiblePlayerControls(),

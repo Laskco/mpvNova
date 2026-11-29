@@ -3,7 +3,7 @@ package app.mpvnova.player
 import android.view.View
 
 internal fun MPVActivity.markPlaybackEnded() {
-    playbackEnded = true
+    playbackSession.playbackEnded = true
     eventUiHandler.post {
         binding.timeInfoPanel.setVisibilityIfChanged(View.GONE)
         binding.playerTitleOverlay.setVisibilityIfChanged(View.GONE)
@@ -13,7 +13,7 @@ internal fun MPVActivity.markPlaybackEnded() {
 }
 
 internal fun MPVActivity.shouldShowClockWhileControlsHidden(): Boolean {
-    return !playbackEnded && !isStatsOverlayVisible() && showClockOnPause && psc.pause
+    return !playbackSession.playbackEnded && !isStatsOverlayVisible() && showClockOnPause && psc.pause
 }
 
 internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
@@ -40,7 +40,7 @@ internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
 }
 
 private fun MPVActivity.shouldShowTimeInfoPanel(): Boolean {
-    if (playbackEnded || inPictureInPicture() || isStatsOverlayVisible()) return false
+    if (playbackSession.playbackEnded || inPictureInPicture() || isStatsOverlayVisible()) return false
     return (binding.controls.visibility == View.VISIBLE && showClockOverlay) ||
         shouldShowClockWhileControlsHidden()
 }

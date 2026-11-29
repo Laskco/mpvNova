@@ -31,11 +31,11 @@ internal fun MPVActivity.updatePlayerTitleOverlay() {
 }
 
 private fun MPVActivity.shouldPrefetchPlayerTitle(title: String): Boolean =
-    !playbackEnded && !useAudioUI && showMediaTitle && title.isNotBlank()
+    !playbackSession.playbackEnded && !useAudioUI && showMediaTitle && title.isNotBlank()
 
 private fun MPVActivity.shouldShowPlayerTitleOverlay(title: String): Boolean {
     val playbackAllowsTitle =
-        !playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
+        !playbackSession.playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
     val contentAllowsTitle = !useAudioUI && showMediaTitle && title.isNotBlank()
     val playerAllowsTitle = playbackAllowsTitle && contentAllowsTitle
     val dialogAllowsTitle =
@@ -46,7 +46,7 @@ private fun MPVActivity.shouldShowPlayerTitleOverlay(title: String): Boolean {
 
 internal fun MPVActivity.shouldShowTitleWhileControlsHidden(): Boolean {
     val playbackAllowsTitle =
-        !playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
+        !playbackSession.playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
     val pausedTitleEnabled = showTitleOnPause && psc.pause
     val dialogAllowsTitle =
         playerDialogStack.none { it.isShowing } || playerTextStylePreviewActive

@@ -17,13 +17,14 @@ internal fun MPVActivity.readPlaybackSettings(
     }
     backgroundPlayMode = getString("background_play", R.string.pref_background_play_default)
     noUIPauseMode = getString("no_ui_pause", R.string.pref_no_ui_pause_default)
-    shouldSavePosition = prefs.getBoolean("save_position", true)
+    playbackSession.shouldSavePosition = prefs.getBoolean("save_position", true)
     segmentSkipModes = readSegmentSkipModes(values)
     syncHasActiveSkipSegments()
     skipButtonDisplayMode = SkipButtonDisplayMode.fromPref(prefs.getString("skip_button_display", "segment"))
     seekStepMs = readSeekStepSeconds(prefs) * MILLIS_PER_SECOND_LONG
     seekKeysUseInputConf = prefs.getBoolean("seek_keys_use_inputconf", false)
-    preferExternalForwardedSubtitles = prefs.getBoolean(PREF_PREFER_EXTERNAL_FORWARDED_SUBTITLES, false)
+    playbackSession.preferExternalForwardedSubtitles =
+        prefs.getBoolean(PREF_PREFER_EXTERNAL_FORWARDED_SUBTITLES, false)
     readDelayDefaults(prefs)
     fastSeekEnabled = prefs.getBoolean("fast_seek_enabled", false)
     readScreensaverSettings(prefs)
@@ -56,8 +57,8 @@ internal fun MPVActivity.readPlaybackSettings(
     }
     useTimeRemaining = prefs.getBoolean("use_time_remaining", false)
     ignoreAudioFocus = prefs.getBoolean("ignore_audio_focus", false)
-    playlistExitWarning = prefs.getBoolean("playlist_exit_warning", true)
-    newIntentReplace = prefs.getBoolean("new_intent_replace", false)
+    playbackSession.playlistExitWarning = prefs.getBoolean("playlist_exit_warning", true)
+    playbackSession.newIntentReplace = prefs.getBoolean("new_intent_replace", false)
     readDecoderSettings(prefs)
     autoPauseControlsOverlayEnabled = prefs.getBoolean("autopause_controls_overlay", false)
     autoPauseHi10pEnabled = prefs.autoPauseHi10pEnabled()

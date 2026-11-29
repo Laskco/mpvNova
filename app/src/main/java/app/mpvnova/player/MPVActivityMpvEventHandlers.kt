@@ -11,7 +11,7 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int) {
             recordPlaybackDiagnostic("shutdown")
             markPlaybackEnded()
             finishWithResult(
-                if (playbackHasStarted) RESULT_OK else RESULT_CANCELED,
+                if (playbackSession.playbackHasStarted) RESULT_OK else RESULT_CANCELED,
                 includeTimePos = true,
             )
         }
@@ -20,7 +20,7 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int) {
         MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> handleMpvPlaybackRestart()
     }
     if (eventId in STREAM_LOADING_DONE_EVENTS &&
-        !(eventId == MpvEvent.MPV_EVENT_END_FILE && suppressEndFileFinishForReplace)
+        !(eventId == MpvEvent.MPV_EVENT_END_FILE && playbackSession.suppressEndFileFinishForReplace)
     )
         clearStreamLoading()
 }
@@ -42,17 +42,17 @@ private fun MPVActivity.handleMpvEndFile() {
     resetChapterCache()
     // A new external intent that replaced the file stops the outgoing one with an
     // END_FILE. Its progress was saved before switching to the incoming identity.
-    val replacedOutgoingFile = synchronized(fileReplacementLock) {
-        val replaced = suppressEndFileFinishForReplace
+    val replacedOutgoingFile = synchronized(playbackSession.fileReplacementLock) {
+        val replaced = playbackSession.suppressEndFileFinishForReplace
         if (!replaced) {
-            onloadCommands.clear()
+            playbackSession.clearOnloadQueues()
             capturePlaybackResultSnapshot(updateCompletion = true)
-            if (playbackCompletionReached) {
+            if (playbackSession.playbackCompletionReached) {
                 clearFinishedPositions()
             } else {
-                saveResumePosition(resultPositionMs, resultDurationMs)
+                saveResumePosition(playbackSession.resultPositionMs, playbackSession.resultDurationMs)
             }
-            lastStartedMpvPath = null
+            playbackSession.lastStartedMpvPath = null
         }
         psc.eof()
         replaced
@@ -65,8 +65,9 @@ private fun MPVActivity.handleMpvEndFile() {
     if (!replacedOutgoingFile && shouldFinishExternalPlaybackOnEndFile()) {
         Log.v(
             MPV_ACTIVITY_TAG,
-            "external-result: finishing on end-file position=$resultPositionMs " +
-                "duration=$resultDurationMs completion=$playbackCompletionReached"
+            "external-result: finishing on end-file position=${playbackSession.resultPositionMs} " +
+                "duration=${playbackSession.resultDurationMs} " +
+                "completion=${playbackSession.playbackCompletionReached}"
         )
         finishWithResult(RESULT_OK, includeTimePos = true)
     }
@@ -83,12 +84,12 @@ private fun MPVActivity.handleMpvStartFile() {
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
     }
-    diagnosticAudioTrack = "unavailable"
+    playbackSession.diagnosticAudioTrack = "unavailable"
     recordPlaybackDiagnostic("start-file")
     restoreLocalAutoNextLaunchTitle()
-    lastStartedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
-    playbackEnded = false
-    lastPeriodicSavedPositionSec = Int.MIN_VALUE
+    playbackSession.lastStartedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
+    playbackSession.playbackEnded = false
+    playbackSession.lastPeriodicSavedPositionSec = Int.MIN_VALUE
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
     resetPlaybackResultState()
@@ -104,8 +105,8 @@ private fun MPVActivity.handleMpvStartFile() {
     pendingPlayerTitleSource = null
     pendingItemTitle = null
     pendingFileName = null
-    streamOpenLoading = isNetworkStreamPath(path)
-    streamCacheLoading = false
+    playbackSession.streamOpenLoading = isNetworkStreamPath(path)
+    playbackSession.streamCacheLoading = false
     eventUiHandler.post {
         refreshLoadingOverlay()
         updateMetadataDisplay()
@@ -122,14 +123,14 @@ private fun MPVActivity.handleMpvStartFile() {
     addAutomaticSubtitleOptions(path)
     runOnloadCommands()
     applyRememberedVideoAdjustments()
-    playbackHasStarted = true
+    playbackSession.playbackHasStarted = true
 }
 
 private fun MPVActivity.runOnloadCommands() {
     // Defer automatically discovered local tracks until the real media loads: a
     // generated playlist can redirect and START_FILE again for the same filename.
-    val commands = onloadCommands.filterNot {
-        it.firstOrNull() == "sub-add" && it in automaticSubtitleCommands
+    val commands = playbackSession.onloadCommands.filterNot {
+        it.firstOrNull() == "sub-add" && it in playbackSession.automaticSubtitleCommands
     }.toTypedArray()
     // Keep launch options through playlist redirects; mpv resets file-local
     // options between the redirecting entry and its actual media target.
@@ -138,20 +139,22 @@ private fun MPVActivity.runOnloadCommands() {
         // mpv cancels these asynchronous sub-add jobs when their file ends.
         mpvCommand(if (command.firstOrNull() == "sub-add") arrayOf("async", *command) else command)
     }
-    if (statsLuaMode > 0 && !playbackHasStarted)
+    if (statsLuaMode > 0 && !playbackSession.playbackHasStarted)
         showConfiguredStatsPage()
 }
 
 private fun MPVActivity.handleMpvFileLoaded() {
-    chapterCache.fileLoaded = true
+    playbackSession.chapterCache.fileLoaded = true
     restoreWatchLaterResumeAfterLoad()
-    localAutoNextLaunch = null
-    val preserveForwardedSubtitles = preferExternalForwardedSubtitles && onloadCommands.any {
-        it.firstOrNull() == "sub-add" && it.getOrNull(2) == "select"
+    playbackSession.localAutoNextLaunch = null
+    val preserveForwardedSubtitles = playbackSession.preferExternalForwardedSubtitles &&
+        playbackSession.onloadCommands.any {
+            it.firstOrNull() == "sub-add" && it.getOrNull(2) == "select"
+        }
+    val localSubtitles = playbackSession.automaticSubtitleCommands.filter {
+        it.firstOrNull() == "sub-add"
     }
-    val localSubtitles = automaticSubtitleCommands.filter { it.firstOrNull() == "sub-add" }
-    onloadCommands.clear()
-    automaticSubtitleCommands.clear()
+    playbackSession.clearOnloadQueues()
     // These are confined local files, not forwarded URLs. Finish adding them before
     // remembered/preferred track selection runs so a delayed add cannot override it.
     localSubtitles.forEach { mpvCommand(it) }
@@ -169,29 +172,31 @@ private fun MPVActivity.handleMpvFileLoaded() {
 }
 
 private fun MPVActivity.guardNearEndStartPosition() {
-    if (pendingStartPositionMs <= 0L)
+    val startPositionMs = playbackSession.pendingStartPositionMs
+    if (startPositionMs <= 0L)
         return
     val fileDurationMs = mpvGetPropertyDouble("duration/full")
         ?.times(MPV_MILLIS_PER_SECOND_DOUBLE)
         ?.toLong() ?: 0L
-    if (fileDurationMs > 0L && pendingStartPositionMs >= fileDurationMs - RESUME_NEAR_END_MS) {
+    if (fileDurationMs > 0L && startPositionMs >= fileDurationMs - RESUME_NEAR_END_MS) {
         Log.v(
             MPV_ACTIVITY_TAG,
-            "resume: start position ${pendingStartPositionMs}ms is near " +
+            "resume: start position ${startPositionMs}ms is near " +
                 "end of ${fileDurationMs}ms, restarting from beginning"
         )
         mpvCommand(arrayOf("seek", "0", "absolute"))
-        pendingResumeToastMs = 0L
+        playbackSession.pendingResumeToastMs = 0L
     }
-    pendingStartPositionMs = 0L
+    playbackSession.pendingStartPositionMs = 0L
 }
 
 private fun MPVActivity.showResumeToastIfNeeded() {
-    if (pendingResumeToastMs <= 0L)
+    val toastPositionMs = playbackSession.pendingResumeToastMs
+    if (toastPositionMs <= 0L)
         return
-    val resumedFrom = formatResumeTime(pendingResumeToastMs)
+    val resumedFrom = formatResumeTime(toastPositionMs)
     Log.v(MPV_ACTIVITY_TAG, "resume: showing toast for $resumedFrom")
-    pendingResumeToastMs = 0L
+    playbackSession.pendingResumeToastMs = 0L
     eventUiHandler.post {
         showToast(
             getString(R.string.resume_toast_title),
@@ -224,9 +229,9 @@ private fun MPVActivity.refreshAudioFiltersAfterFileLoad() {
 }
 
 private fun MPVActivity.clearStreamLoading() {
-    if (!streamOpenLoading && !streamCacheLoading) return
-    streamOpenLoading = false
-    streamCacheLoading = false
+    if (!playbackSession.streamOpenLoading && !playbackSession.streamCacheLoading) return
+    playbackSession.streamOpenLoading = false
+    playbackSession.streamCacheLoading = false
     eventUiHandler.post { refreshLoadingOverlay() }
 }
 

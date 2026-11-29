@@ -91,7 +91,7 @@ private const val MAX_OPENSUBTITLES_TRACK_TITLE = 160
 
 private fun MPVActivity.canUseSubtitleResult(path: String?): Boolean {
     if (isFinishing || isDestroyed) return false
-    return !playbackEnded && currentMpvPath() == path
+    return !playbackSession.playbackEnded && currentMpvPath() == path
 }
 
 internal fun MPVActivity.closeOpenSubtitlesSearch(restorePlayback: Boolean = true) {

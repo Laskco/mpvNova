@@ -89,7 +89,7 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     cancelPendingDpadLongClick()
     decoderFallback.onDestroy(eventUiHandler)
     binding.controls.removeCallbacks(subtitleControlsPositionRunnable)
-    periodicSaveHandler.removeCallbacks(periodicSaveRunnable)
+    playbackSession.onDestroy()
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)
     // Self-reposting — if controls are visible at destroy it would otherwise
@@ -145,15 +145,16 @@ private fun MPVActivity.abandonAudioFocusLegacy(manager: AudioManager) {
 }
 
 internal fun MPVActivity.handleNewIntent(intent: Intent) {
-    pendingResumeToastMs = 0L
+    playbackSession.pendingResumeToastMs = 0L
     val filepath = parsePathFromIntent(intent) ?: return
     resetPlaybackResultState()
     val nextResumeSource = resumeSourceFromIntent(intent, filepath)
-    val willReplaceCurrentFile = activityIsForeground || !didResumeBackgroundPlayback || newIntentReplace
+    val willReplaceCurrentFile =
+        activityIsForeground || !didResumeBackgroundPlayback || playbackSession.newIntentReplace
     if (willReplaceCurrentFile) {
         applyNewIntentReplacement(intent, filepath, nextResumeSource)
     } else {
-        onloadCommands.clear()
+        playbackSession.onloadCommands.clear()
     }
 
     if (!activityIsForeground && didResumeBackgroundPlayback) {
@@ -161,7 +162,7 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
         applySavedSubFilterDefaults()
         applySavedDelayDefaults()
         prepareStreamLoading(filepath)
-        if (newIntentReplace) {
+        if (playbackSession.newIntentReplace) {
             prepareDecoderForFileLoad(filepath)
             loadReplacementFile(filepath)
             showToast(getString(R.string.notice_file_play))

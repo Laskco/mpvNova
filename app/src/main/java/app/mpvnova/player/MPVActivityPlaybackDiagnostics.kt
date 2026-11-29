@@ -3,7 +3,7 @@ package app.mpvnova.player
 internal fun MPVActivity.recordPlaybackDiagnostic(event: String) {
     MpvLogRingBuffer.recordPlaybackEvent(
         "$event position_ms=${psc.position} duration_ms=${psc.duration} " +
-            "paused=${psc.pause} last_selected_audio=[$diagnosticAudioTrack]"
+            "paused=${psc.pause} last_selected_audio=[${playbackSession.diagnosticAudioTrack}]"
     )
 }
 
@@ -12,8 +12,8 @@ internal fun MPVActivity.updateDiagnosticAudioTrack() {
     val language = mpvGetPropertyString("current-tracks/audio/lang") ?: "unknown"
     val codec = mpvGetPropertyString("current-tracks/audio/codec") ?: "unknown"
     val track = "id=$id language=$language codec=$codec"
-    if (track != diagnosticAudioTrack) {
-        diagnosticAudioTrack = track
+    if (track != playbackSession.diagnosticAudioTrack) {
+        playbackSession.diagnosticAudioTrack = track
         recordPlaybackDiagnostic("audio-selected")
     }
 }

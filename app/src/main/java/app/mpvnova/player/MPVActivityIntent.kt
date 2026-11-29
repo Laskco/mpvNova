@@ -109,13 +109,14 @@ internal fun MPVActivity.translateContentUri(uri: Uri): String {
 }
 
 internal fun MPVActivity.parseIntentExtras(extras: Bundle?) {
-    onloadCommands.clear()
+    playbackSession.clearOnloadQueues()
     val launchExtras = extras ?: Bundle.EMPTY
 
     // Applied to mpv's global resume-playback property right before loadfile:
     // file-local-options/resume-playback set during START_FILE is too late
     // because libmpv reads resume-playback before START_FILE returns.
-    suppressWatchLaterResumeForNextLoad = resumeIdentityFromSource(currentResumeSource) != null
+    playbackSession.suppressWatchLaterResumeForNextLoad =
+        resumeIdentityFromSource(playbackSession.currentResumeSource) != null
 
     // Note: these only apply to the first file, it's not clear what the semantics for a
     // playlist should be.

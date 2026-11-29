@@ -169,7 +169,7 @@ internal fun MPVActivity.pickSub(
         trackPanelChildTransition = true
         dialog.dismiss()
         openOpenSubtitlesSearch {
-            if (!isFinishing && !isDestroyed && !playbackEnded) pickSub()
+            if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
             trackPanelChildTransition = false
         }
     }
@@ -178,7 +178,7 @@ internal fun MPVActivity.pickSub(
         trackPanelChildTransition = true
         dialog.dismiss()
         showOpenSubtitlesDownloads(restoreDownloads) {
-            if (!isFinishing && !isDestroyed && !playbackEnded) pickSub()
+            if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
             trackPanelChildTransition = false
         }
     }

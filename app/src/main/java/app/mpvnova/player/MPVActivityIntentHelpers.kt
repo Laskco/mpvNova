@@ -7,21 +7,21 @@ import java.io.File
 import java.util.Locale
 
 internal fun MPVActivity.addOnloadOption(key: String, value: String) {
-    onloadCommands.add(arrayOf("set", "file-local-options/${key}", value))
+    playbackSession.onloadCommands.add(arrayOf("set", "file-local-options/${key}", value))
 }
 
 internal fun MPVActivity.addAutomaticSubtitleOptions(filepath: String?) {
-    onloadCommands.removeAll(automaticSubtitleCommands.toSet())
-    automaticSubtitleCommands.clear()
+    playbackSession.onloadCommands.removeAll(playbackSession.automaticSubtitleCommands.toSet())
+    playbackSession.automaticSubtitleCommands.clear()
     val file = filepath?.toCanonicalLocalFile() ?: return
     if (!file.isFile)
         return
 
-    val commandStart = onloadCommands.size
+    val commandStart = playbackSession.onloadCommands.size
     val matchingSubtitles = matchingLocalSubtitleFiles(file)
     if (matchingSubtitles.isNotEmpty()) {
         addOnloadOption("sub-auto", "no")
-        val hasSelectedIntentSubtitle = onloadCommands.any { command ->
+        val hasSelectedIntentSubtitle = playbackSession.onloadCommands.any { command ->
             command.size >= SUB_ADD_SELECTED_COMMAND_SIZE &&
                 command[0] == "sub-add" &&
                 command[2] == "select"
@@ -29,13 +29,15 @@ internal fun MPVActivity.addAutomaticSubtitleOptions(filepath: String?) {
         matchingSubtitles.forEachIndexed { index, subfile ->
             val flag = if (index == 0 && !hasSelectedIntentSubtitle) "select" else "auto"
             Log.v(MPV_ACTIVITY_TAG, "Adding matching subtitle from local folder: $subfile")
-            onloadCommands.add(arrayOf("sub-add", subfile.absolutePath, flag))
+            playbackSession.onloadCommands.add(arrayOf("sub-add", subfile.absolutePath, flag))
         }
     } else {
         addOnloadOption("sub-auto", "fuzzy")
         addOnloadOption("sub-file-paths", AUTOMATIC_SUBTITLE_PATHS)
     }
-    automaticSubtitleCommands.addAll(onloadCommands.subList(commandStart, onloadCommands.size))
+    playbackSession.automaticSubtitleCommands.addAll(
+        playbackSession.onloadCommands.subList(commandStart, playbackSession.onloadCommands.size),
+    )
 }
 
 internal fun MPVActivity.addIntentSubtitles(launchExtras: Bundle) {
@@ -47,10 +49,10 @@ internal fun MPVActivity.addIntentSubtitles(launchExtras: Bundle) {
         val subfile = resolveUri(suburi) ?: continue
         val flag = intentSubtitleAddFlag(
             isRequestedSelected = suburi in subsToEnable,
-            preferExternalForwardedSubtitles = preferExternalForwardedSubtitles,
+            preferExternalForwardedSubtitles = playbackSession.preferExternalForwardedSubtitles,
         )
         Log.v(MPV_ACTIVITY_TAG, "Adding subtitles from intent extras: $subfile")
-        onloadCommands.add(arrayOf("sub-add", subfile, flag))
+        playbackSession.onloadCommands.add(arrayOf("sub-add", subfile, flag))
     }
 }
 
@@ -62,11 +64,11 @@ internal fun MPVActivity.applyIntentStartPosition(launchExtras: Bundle) {
         savedPositionMs = savedPositionMs,
         durationMs = launchExtras.externalDurationMs(),
     )
-    pendingStartPositionMs = effectivePositionMs
+    playbackSession.pendingStartPositionMs = effectivePositionMs
     if (startRequest.isExplicit) {
         // External launcher explicitly owns the start position (including 0);
         // suppress mpv's watch-later resume before loadfile so it cannot override or collide.
-        suppressWatchLaterResumeForNextLoad = true
+        playbackSession.suppressWatchLaterResumeForNextLoad = true
     }
     if (effectivePositionMs <= 0L) {
         if (startRequest.isExplicit) {
@@ -78,7 +80,7 @@ internal fun MPVActivity.applyIntentStartPosition(launchExtras: Bundle) {
 
     addOnloadOption("start", "${effectivePositionMs / MPV_MILLIS_PER_SECOND_FLOAT}")
     if (startRequest.positionMs > 0L || effectivePositionMs >= RESUME_TOAST_MIN_POSITION_MS) {
-        pendingResumeToastMs = effectivePositionMs
+        playbackSession.pendingResumeToastMs = effectivePositionMs
         Log.v(
             MPV_ACTIVITY_TAG,
             "resume: queued toast for ${effectivePositionMs}ms " +

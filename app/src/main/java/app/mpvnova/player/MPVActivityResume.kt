@@ -53,19 +53,19 @@ internal fun MPVActivity.resumeKey(identity: ResumeIdentity): String {
 internal fun MPVActivity.legacyResumeKey(identity: ResumeIdentity) = "resume:${identity.hash}"
 
 internal fun MPVActivity.cachedResumeIdentity(): ResumeIdentity? {
-    val source = currentResumeSource
-    if (source != cachedResumeIdentitySource) {
-        cachedResumeIdentitySource = source
-        cachedResumeIdentity = resumeIdentityFromSource(source)
+    val source = playbackSession.currentResumeSource
+    if (source != playbackSession.cachedResumeIdentitySource) {
+        playbackSession.cachedResumeIdentitySource = source
+        playbackSession.cachedResumeIdentity = resumeIdentityFromSource(source)
     }
-    return cachedResumeIdentity
+    return playbackSession.cachedResumeIdentity
 }
 
 internal fun MPVActivity.saveResumePosition(
     positionMs: Long = psc.position,
     durationMs: Long = psc.duration,
-) = synchronized(fileReplacementLock) {
-    val identity = if (shouldSavePosition && !suppressEndFileFinishForReplace)
+) = synchronized(playbackSession.fileReplacementLock) {
+    val identity = if (playbackSession.shouldSavePosition && !playbackSession.suppressEndFileFinishForReplace)
         cachedResumeIdentity()
     else
         null
@@ -94,7 +94,7 @@ internal fun MPVActivity.saveResumePosition(
 }
 
 internal fun MPVActivity.loadResumePosition(): Long? {
-    val identity = if (shouldSavePosition)
+    val identity = if (playbackSession.shouldSavePosition)
         cachedResumeIdentity()
     else
         null
@@ -109,24 +109,27 @@ internal fun MPVActivity.loadResumePosition(): Long? {
     }
 }
 
-internal fun MPVActivity.applyPreLoadResumePlaybackPolicy() = synchronized(fileReplacementLock) {
-    val suppress = suppressWatchLaterResumeForNextLoad
-    suppressWatchLaterResumeForNextLoad = false
-    if (suppress) {
-        if (savedResumePlaybackOption == null) {
-            savedResumePlaybackOption = mpvGetPropertyBoolean("resume-playback") ?: true
+internal fun MPVActivity.applyPreLoadResumePlaybackPolicy() =
+    synchronized(playbackSession.fileReplacementLock) {
+        val suppress = playbackSession.suppressWatchLaterResumeForNextLoad
+        playbackSession.suppressWatchLaterResumeForNextLoad = false
+        if (suppress) {
+            if (playbackSession.savedResumePlaybackOption == null) {
+                playbackSession.savedResumePlaybackOption =
+                    mpvGetPropertyBoolean("resume-playback") ?: true
+            }
+            mpvSetPropertyBoolean("resume-playback", false)
+        } else {
+            restoreWatchLaterResumeAfterLoad()
         }
-        mpvSetPropertyBoolean("resume-playback", false)
-    } else {
-        restoreWatchLaterResumeAfterLoad()
     }
-}
 
-internal fun MPVActivity.restoreWatchLaterResumeAfterLoad() = synchronized(fileReplacementLock) {
-    val saved = savedResumePlaybackOption ?: return@synchronized
-    savedResumePlaybackOption = null
-    mpvSetPropertyBoolean("resume-playback", saved)
-}
+internal fun MPVActivity.restoreWatchLaterResumeAfterLoad() =
+    synchronized(playbackSession.fileReplacementLock) {
+        val saved = playbackSession.savedResumePlaybackOption ?: return@synchronized
+        playbackSession.savedResumePlaybackOption = null
+        mpvSetPropertyBoolean("resume-playback", saved)
+    }
 
 internal fun MPVActivity.clearFinishedPositions() {
     // 1) Custom resume table
@@ -141,7 +144,7 @@ internal fun MPVActivity.clearFinishedPositions() {
     // 2) mpv's native watch-later file: prefer the path captured at START_FILE
     // because on playlist advancement END_FILE may already expose the next item's path,
     // while on standalone EOF the current path is already cleared.
-    val targetPath = lastStartedMpvPath?.takeIf { it.isNotBlank() }
+    val targetPath = playbackSession.lastStartedMpvPath?.takeIf { it.isNotBlank() }
         ?: mpvGetPropertyString("path")?.takeIf { it.isNotBlank() }
     if (!targetPath.isNullOrBlank()) {
         mpvCommand(arrayOf("delete-watch-later-config", targetPath))

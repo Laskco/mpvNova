@@ -11,7 +11,6 @@ import android.media.AudioFocusRequest
 import android.media.AudioDeviceCallback
 import android.media.AudioManager
 import android.media.session.MediaSession
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -38,34 +37,11 @@ open class MPVActivity : AppCompatActivity() {
     internal val fadeHandler = Handler(Looper.getMainLooper())
     internal val stopServiceHandler = Handler(Looper.getMainLooper())
     internal val clockHandler = Handler(Looper.getMainLooper())
-    internal val periodicSaveHandler = Handler(Looper.getMainLooper())
-    internal val periodicSaveRunnable = object : Runnable {
-        override fun run() {
-            val currentSec = psc.positionSec
-            if (!psc.pause || currentSec != lastPeriodicSavedPositionSec) {
-                // Both writes no-op when there's nothing to save.
-                savePosition(sync = false)
-                saveResumePosition()
-                lastPeriodicSavedPositionSec = currentSec
-            }
-            periodicSaveHandler.postDelayed(this, PERIODIC_SAVE_INTERVAL_MS)
-        }
-    }
-    internal var lastPeriodicSavedPositionSec = Int.MIN_VALUE
-    internal var cachedResumeIdentitySource: String? = null
-    internal var cachedResumeIdentity: ResumeIdentity? = null
+    internal val playbackSession = PlaybackSessionState(::onPeriodicSaveTick)
     internal var systemIs24HourFormat: Boolean? = null
     internal var screensaverCallbackScheduled = false
     @Volatile internal var isTimelineOverlayVisible = false
     @Volatile internal var hasActiveSkipSegments = false
-    // 0 = no restore happened. Drives the "Resumed from X:XX" toast.
-    internal var pendingResumeToastMs = 0L
-    // Start position from intent/resume table — rechecked at FILE_LOADED
-    // for near-end positions that slipped through parseIntentExtras.
-    internal var pendingStartPositionMs = 0L
-    // Don't read Activity.intent for resume saves — onNewIntent can swap
-    // files while the Activity stays alive.
-    internal var currentResumeSource: String? = null
 
     internal var activityIsStopped = false
 
@@ -270,10 +246,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var backgroundPlayMode = ""
     internal var noUIPauseMode = ""
 
-    @Volatile
-    internal var diagnosticAudioTrack = "unavailable"
-
-    internal var shouldSavePosition = false
     internal var segmentSkipModes = readSegmentSkipModes(emptyMap<String, Any>())
     internal var skipButtonDisplayMode = SkipButtonDisplayMode.SEGMENT
     // The segment the Skip button is currently prompting for (null = button hidden).
@@ -283,7 +255,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var fastSeekEnabled = false
     internal var fastSeekRestoreValue: String? = null
     internal var seekKeysUseInputConf = false
-    internal var preferExternalForwardedSubtitles = false
 
     internal var controlsAtBottom = true
     internal var topActionsInPlayerBar = false
@@ -383,10 +354,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var cachedActiveFilterColor: Int? = null
 
     internal var ignoreAudioFocus = false
-    internal var playlistExitWarning = true
-    internal var localAutoNextDirectoryMode: String? = null
-    internal var localAutoNextLaunch: LocalAutoNextLaunch? = null
-    internal var newIntentReplace = false
 
     internal var persistAudioFilters = false
     internal var persistSubFilters = false
@@ -445,46 +412,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var autoPauseHi10pEnabled = isNvidiaShieldDevice()
     internal var controlsOverlayAutoPaused = false
     internal var audioNormUnderrunHintShown = false
-    @Volatile
-    internal var lastStartedMpvPath: String? = null
-    @Volatile
-    internal var suppressWatchLaterResumeForNextLoad = false
-    @Volatile
-    internal var savedResumePlaybackOption: Boolean? = null
-
-
-    internal var playbackHasStarted = false
-    internal var playbackEnded = false
-    // External-player result state. MPV_EVENT_END_FILE can also mean an early
-    // stream failure, so completion is only true when position is near duration.
-    internal var playbackCompletionReached = false
-    internal var resultPositionMs = -1L
-    internal var resultDurationMs = 0L
-    internal val fileReplacementLock = Any()
-    internal var pendingReplacementEntryId: Long? = null
-    @Volatile internal var fileReplacementGeneration = 0L
-    // Stay armed across intermediate files until the requested entry actually starts.
-    @Volatile
-    internal var suppressEndFileFinishForReplace = false
-    internal var onloadCommands = mutableListOf<Array<String>>()
-    internal val automaticSubtitleCommands = mutableListOf<Array<String>>()
-    internal var streamOpenLoading = false
-    internal var streamCacheLoading = false
-    internal class ChapterCache(generation: Long) {
-        val replacementGeneration = generation
-        @Volatile var fileLoaded = false
-        @Volatile var revision = 0L
-        @Volatile var chapters: List<MPVView.Chapter>? = null
-        var snapshotRevision = -1L
-        var emptyAtDurationSec = 0
-    }
-
-    @Volatile internal var chapterCache = ChapterCache(0L)
-    internal val cachedChapters: List<MPVView.Chapter>
-        get() = chapterCache.takeIf { it.replacementGeneration == fileReplacementGeneration }
-            ?.chapters.orEmpty()
-    internal var pendingChapterSeekTime: Double? = null
-    internal val clearPendingChapterSeek = Runnable { pendingChapterSeekTime = null }
 
     // Activity lifetime
 
@@ -518,11 +445,11 @@ open class MPVActivity : AppCompatActivity() {
         // Drop stale resume entries asynchronously once per process.
         pruneResumeTableAsync()
         // Both saves no-op when there's nothing to persist — safe to arm immediately.
-        periodicSaveHandler.postDelayed(periodicSaveRunnable, PERIODIC_SAVE_INTERVAL_MS)
+        playbackSession.startPeriodicSave()
         scheduleSilentAppUpdateCheck()
 
         val filepath = parsePathFromIntent(intent)
-        currentResumeSource = resumeSourceFromIntent(intent, filepath)
+        playbackSession.currentResumeSource = resumeSourceFromIntent(intent, filepath)
         prepareMediaTitleFromIntent(intent, filepath)
         if (intent.action == Intent.ACTION_VIEW) {
             parseIntentExtras(intent.extras)
@@ -566,7 +493,7 @@ open class MPVActivity : AppCompatActivity() {
             runOnUiThread { finish() }
             return
         }
-        playbackEnded = true
+        playbackSession.playbackEnded = true
         if (::binding.isInitialized) {
             binding.timeInfoPanel.setVisibilityIfChanged(View.GONE)
             binding.playerTitleOverlay.setVisibilityIfChanged(View.GONE)
@@ -659,8 +586,8 @@ open class MPVActivity : AppCompatActivity() {
 
         activityIsForeground = true
         systemIs24HourFormat = null
-        if (playbackHasStarted) refreshCompanionSubtitleStyle()
-        if (playbackHasStarted) applyFireTvVideoEdgeCropIfNeeded()
+        if (playbackSession.playbackHasStarted) refreshCompanionSubtitleStyle()
+        if (playbackSession.playbackHasStarted) applyFireTvVideoEdgeCropIfNeeded()
         scheduleScreensaver()
         stopServiceHandler.removeCallbacks(stopServiceRunnable)
         stopServiceHandler.postDelayed(stopServiceRunnable, BACKGROUND_SERVICE_STOP_DELAY_MS)

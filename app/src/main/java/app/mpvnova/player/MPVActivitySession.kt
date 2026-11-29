@@ -127,8 +127,18 @@ internal fun MPVActivity.flushPendingSettingsWrites(forceSettings: Boolean = fal
     writeSubtitleStyleSettingsNow()
 }
 
+internal fun MPVActivity.onPeriodicSaveTick() {
+    val currentSec = psc.positionSec
+    if (!psc.pause || currentSec != playbackSession.lastPeriodicSavedPositionSec) {
+        // Both writes no-op when there's nothing to save.
+        savePosition(sync = false)
+        saveResumePosition()
+        playbackSession.lastPeriodicSavedPositionSec = currentSec
+    }
+}
+
 internal fun MPVActivity.savePosition(sync: Boolean = true) {
-    if (!shouldSavePosition || cachedResumeIdentity() != null) return
+    if (!playbackSession.shouldSavePosition || cachedResumeIdentity() != null) return
     val eofReached = mpvGetPropertyBoolean("eof-reached")
     if (eofReached != true) {
         // Never persist the temporary player-bar subtitle lift into mpv's watch-later config.

@@ -9,18 +9,16 @@ import kotlin.math.roundToLong
 internal const val CHAPTER_LIST_PROPERTY = "chapter-list"
 
 internal fun MPVActivity.invalidateChapterSnapshot() {
-    chapterCache.revision++
+    playbackSession.chapterCache.revision++
 }
 
 internal fun MPVActivity.resetChapterCache() {
-    chapterCache = MPVActivity.ChapterCache(fileReplacementGeneration)
-    pendingChapterSeekTime = null
-    eventUiHandler.removeCallbacks(clearPendingChapterSeek)
+    playbackSession.resetChapterCache(eventUiHandler)
 }
 
 private fun MPVActivity.readChapters(refresh: Boolean = false): List<MPVView.Chapter> {
-    val cache = chapterCache
-    val generation = fileReplacementGeneration
+    val cache = playbackSession.chapterCache
+    val generation = playbackSession.fileReplacementGeneration
     val duration = psc.durationSec
     val revision = cache.revision
     // Until the observer has delivered a notification, a later mutation may go unseen.
@@ -33,7 +31,8 @@ private fun MPVActivity.readChapters(refresh: Boolean = false): List<MPVView.Cha
 
     val chapters = player.loadChapters()
     // A native read can straddle a file event or a replacement intent.
-    val sameFile = chapterCache === cache && fileReplacementGeneration == generation
+    val sameFile = playbackSession.chapterCache === cache &&
+        playbackSession.fileReplacementGeneration == generation
     if (sameFile && sameReplacement) {
         cache.snapshotRevision = revision
         cache.emptyAtDurationSec = duration
@@ -64,7 +63,7 @@ internal fun MPVActivity.seekChapterRelative(direction: Int, showFeedback: Boole
         return
     }
 
-    val referenceTime = pendingChapterSeekTime
+    val referenceTime = playbackSession.pendingChapterSeekTime
         ?: mpvGetPropertyDouble("time-pos/full")
         ?: (psc.position / MPV_MILLIS_PER_SECOND_DOUBLE)
 
@@ -75,15 +74,15 @@ internal fun MPVActivity.seekChapterRelative(direction: Int, showFeedback: Boole
     }
 
     if (target == null) {
-        pendingChapterSeekTime = null
+        playbackSession.pendingChapterSeekTime = null
         mpvCommand(arrayOf("add", "chapter", direction.toString()))
         if (showFeedback) showChapterBoundaryToast(direction)
         return
     }
 
-    pendingChapterSeekTime = target.time
-    eventUiHandler.removeCallbacks(clearPendingChapterSeek)
-    eventUiHandler.postDelayed(clearPendingChapterSeek, CHAPTER_SEEK_MEMORY_MS)
+    playbackSession.pendingChapterSeekTime = target.time
+    eventUiHandler.removeCallbacks(playbackSession.clearPendingChapterSeek)
+    eventUiHandler.postDelayed(playbackSession.clearPendingChapterSeek, CHAPTER_SEEK_MEMORY_MS)
 
     mpvCommand(arrayOf("seek", target.time.toString(), "absolute+exact"))
     val targetMs = (target.time * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong().coerceAtLeast(0L)

@@ -41,11 +41,13 @@ internal fun MPVActivity.prepareLocalAutoNext(filepath: String, appending: Boole
     val fromPicker = intent.component == localAutoNextComponent(this)
     val autoQueue = enabled && !appending && fromPicker && isLocalAutoNextMedia(filepath) &&
         (intent.data?.let { isLocalFileInDocumentTree(it, filepath) } ?: true)
-    localAutoNextLaunch = if (autoQueue) {
+    playbackSession.localAutoNextLaunch = if (autoQueue) {
         LocalAutoNextLaunch(filepath, pendingPlayerTitleSource, pendingItemTitle, pendingFileName)
     } else null
-    val directoryMode = localAutoNextDirectoryMode
-        ?: (mpvGetPropertyString("directory-mode") ?: "auto").also { localAutoNextDirectoryMode = it }
+    val directoryMode = playbackSession.localAutoNextDirectoryMode
+        ?: (mpvGetPropertyString("directory-mode") ?: "auto").also {
+            playbackSession.localAutoNextDirectoryMode = it
+        }
     // Let mpv own ordering, playlist advancement, and watch-later state. External callers
     // own their next-episode flow; never expand their single-item playback into a folder.
     mpvSetPropertyString("autocreate-playlist", if (autoQueue) "same" else "no")
@@ -53,7 +55,7 @@ internal fun MPVActivity.prepareLocalAutoNext(filepath: String, appending: Boole
 }
 
 internal fun MPVActivity.restoreLocalAutoNextLaunchTitle() {
-    val launch = localAutoNextLaunch ?: return
+    val launch = playbackSession.localAutoNextLaunch ?: return
     // Playlist expansion can START_FILE twice before FILE_LOADED. Retain the launch
     // metadata for that first real file, but never carry it into subsequent episodes.
     if (mpvGetPropertyString("path") == launch.path) {

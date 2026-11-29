@@ -16,9 +16,11 @@ internal fun MPVActivity.initListeners() {
 
 internal fun MPVActivity.finishWithResult(code: Int, includeTimePos: Boolean = false) {
     if (Looper.myLooper() != Looper.getMainLooper()) {
-        val generation = fileReplacementGeneration
+        val generation = playbackSession.fileReplacementGeneration
         runOnUiThread {
-            if (fileReplacementGeneration == generation) finishWithResult(code, includeTimePos)
+            if (playbackSession.fileReplacementGeneration == generation) {
+                finishWithResult(code, includeTimePos)
+            }
         }
         return
     }
@@ -26,12 +28,15 @@ internal fun MPVActivity.finishWithResult(code: Int, includeTimePos: Boolean = f
         return
     recordPlaybackDiagnostic("activity-finish result=$code include_position=$includeTimePos")
     val result = if (includeTimePos) {
-        if (resultPositionMs < 0L) {
+        if (playbackSession.resultPositionMs < 0L) {
             capturePlaybackResultSnapshot(updateCompletion = true)
-        } else if (!playbackCompletionReached) {
-            playbackCompletionReached = isPlaybackCompleteForResult(resultPositionMs, resultDurationMs)
+        } else if (!playbackSession.playbackCompletionReached) {
+            playbackSession.playbackCompletionReached = isPlaybackCompleteForResult(
+                playbackSession.resultPositionMs,
+                playbackSession.resultDurationMs,
+            )
         }
-        val endBy = if (playbackCompletionReached)
+        val endBy = if (playbackSession.playbackCompletionReached)
             EXTERNAL_END_BY_PLAYBACK_COMPLETION
         else
             EXTERNAL_END_BY_USER
@@ -53,10 +58,7 @@ internal fun MPVActivity.finishWithResult(code: Int, includeTimePos: Boolean = f
 }
 
 internal fun MPVActivity.resetPlaybackResultState() {
-    playbackHasStarted = false
-    playbackCompletionReached = false
-    resultPositionMs = -1L
-    resultDurationMs = 0L
+    playbackSession.resetResultState()
 }
 
 internal fun MPVActivity.isNetworkStreamPath(path: String?): Boolean {
@@ -71,15 +73,15 @@ internal fun MPVActivity.currentMpvPath(): String? {
 }
 
 internal fun MPVActivity.prepareStreamLoading(path: String?) {
-    streamOpenLoading = isNetworkStreamPath(path)
-    streamCacheLoading = false
+    playbackSession.streamOpenLoading = isNetworkStreamPath(path)
+    playbackSession.streamCacheLoading = false
     refreshLoadingOverlay()
 }
 
 internal fun MPVActivity.refreshLoadingOverlay() {
-    val visible = streamOpenLoading || streamCacheLoading
+    val visible = playbackSession.streamOpenLoading || playbackSession.streamCacheLoading
     binding.loadingText.setText(
-        if (streamCacheLoading) R.string.player_buffering_stream
+        if (playbackSession.streamCacheLoading) R.string.player_buffering_stream
         else R.string.player_loading_stream
     )
     refreshStreamLoadingCover()
@@ -110,7 +112,7 @@ internal fun MPVActivity.refreshLoadingOverlay() {
 private fun MPVActivity.refreshStreamLoadingCover() {
     val cover = binding.streamLoadingCover
     cover.animate().cancel()
-    if (streamOpenLoading) {
+    if (playbackSession.streamOpenLoading) {
         // Snap on (no fade-in) so no cover-art frame slips through before it's opaque.
         cover.visibility = View.VISIBLE
         cover.alpha = 1f
