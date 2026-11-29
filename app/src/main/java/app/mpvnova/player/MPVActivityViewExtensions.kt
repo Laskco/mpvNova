@@ -25,13 +25,13 @@ internal fun ImageView.setImageTintColorIfChanged(color: Int) {
 }
 
 internal fun MPVActivity.activeFilterColor(): Int {
-    cachedActiveFilterColor?.let { return it }
+    dialogCache.cachedActiveFilterColor?.let { return it }
     val color = AppearanceTheme.resolveColor(
         this,
         R.attr.mpvAccentHot,
         ContextCompat.getColor(this, R.color.tv_purple_hot)
     )
-    cachedActiveFilterColor = color
+    dialogCache.cachedActiveFilterColor = color
     return color
 }
 

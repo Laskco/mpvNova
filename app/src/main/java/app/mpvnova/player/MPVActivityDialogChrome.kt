@@ -63,11 +63,16 @@ internal fun MPVActivity.applyPlayerDialogChrome(
 }
 
 internal fun MPVActivity.onPlayerDialogDetached(dialog: AlertDialog) {
-    playerDialogStack.remove(dialog)
-    playerDialogStack.removeAll { !it.isShowing }
-    topPlayerDialog = playerDialogStack.lastOrNull { it.isShowing }
-    if (playerDialogStack.isNotEmpty() || drawerReopenPending || trackPanelChildTransition) {
-        if (playerDialogStack.isNotEmpty()) rehostActivePlayerToast()
+    overlayChrome.playerDialogStack.remove(dialog)
+    if (overlayChrome.topPlayerDialog === dialog) {
+        overlayChrome.topPlayerDialog = null
+    }
+    overlayChrome.pruneDismissedDialogs()
+    if (overlayChrome.hasOpenDialog ||
+        overlayChrome.drawerReopenPending ||
+        overlayChrome.trackPanelChildTransition
+    ) {
+        if (overlayChrome.hasOpenDialog) rehostActivePlayerToast()
         return
     }
 
@@ -76,8 +81,8 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: AlertDialog) {
 }
 
 internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
-    val snapshot = playerChromeSnapshot ?: return
-    playerChromeSnapshot = null
+    val snapshot = overlayChrome.playerChromeSnapshot ?: return
+    overlayChrome.playerChromeSnapshot = null
     binding.controls.visibility = snapshot.controlsVisibility
     syncTimelineOverlayVisible()
     binding.controlsScrim.visibility = snapshot.controlsScrimVisibility
@@ -112,7 +117,7 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
 }
 
 internal fun MPVActivity.reopenDrawerIfNoParentDialog(dialog: AlertDialog) {
-    if (playerDialogStack.any { it !== dialog && it.isShowing }) return
+    if (overlayChrome.playerDialogStack.any { it !== dialog && it.isShowing }) return
     reopenDrawerIfPending()
 }
 private const val PLAYER_CHROME_FADE_DURATION_MS = 90L

@@ -95,7 +95,7 @@ internal fun MPVActivity.cancelSkipButtonAutoHide() {
 
 internal fun MPVActivity.refreshSkipButtonVisibility() {
     val seg = currentSkipButtonSegment ?: return
-    if (playerDialogStack.any { it.isShowing }) {
+    if (overlayChrome.hasOpenDialog) {
         cancelSkipButtonAutoHide()
         binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
     } else {

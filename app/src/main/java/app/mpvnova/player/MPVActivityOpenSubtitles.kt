@@ -36,7 +36,7 @@ internal fun MPVActivity.openOpenSubtitlesSearch(onDismiss: () -> Unit = {}) {
             if (returnToPanel) openSubtitlesSearchDialog = null
             restore()
             if (returnToPanel && canUseSubtitleResult(path)) onDismiss()
-            else trackPanelChildTransition = false
+            else overlayChrome.trackPanelChildTransition = false
         },
     )
     openSubtitlesSearchDialog = searchDialog
@@ -97,7 +97,7 @@ private fun MPVActivity.canUseSubtitleResult(path: String?): Boolean {
 internal fun MPVActivity.closeOpenSubtitlesSearch(restorePlayback: Boolean = true) {
     val dialog = openSubtitlesSearchDialog ?: return
     openSubtitlesSearchDialog = null
-    drawerReopenPending = false
-    trackPanelChildTransition = false
+    overlayChrome.drawerReopenPending = false
+    overlayChrome.trackPanelChildTransition = false
     dialog.close(restorePlayback)
 }

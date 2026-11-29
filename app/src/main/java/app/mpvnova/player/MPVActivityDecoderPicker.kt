@@ -13,8 +13,8 @@ internal fun MPVActivity.pickDecoder() {
     val currentMode = currentDecoderUiMode()
     val rawItems = decoderRawItems(currentMode)
     val items = rawItems.toDecoderPickerItems(currentMode)
-    val impl = decoderPickerDialog ?: MediaPickerDialog().also {
-        decoderPickerDialog = it
+    val impl = dialogCache.decoderPickerDialog ?: MediaPickerDialog().also {
+        dialogCache.decoderPickerDialog = it
     }
     lateinit var dialog: AlertDialog
     var showedHi10pBlockedToast = false

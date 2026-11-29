@@ -73,7 +73,7 @@ internal fun MPVActivity.createSubPickerDialog(
         setView(impl.buildView(inflater, subPickerOptions(delayValue)))
         setOnDismissListener {
             restore()
-            if (!trackPanelChildTransition) reopenDrawerIfPending()
+            if (!overlayChrome.trackPanelChildTransition) reopenDrawerIfPending()
         }
         create()
     }
@@ -108,7 +108,7 @@ internal fun MPVActivity.currentSubtitleDelayText(): String {
 
 internal fun MPVActivity.refreshSubPickerAfterTrackChange(tracksChanged: Boolean = false) {
     if (tracksChanged) finishOpenSubtitlesRemovals()
-    val picker = subtitlePickerDialog?.takeIf { it.isAttached } ?: return
+    val picker = dialogCache.subtitlePickerDialog?.takeIf { it.isAttached } ?: return
     picker.downloadedSubtitlesVisible = openSubtitlesPlaybackDownloads.isNotEmpty()
     picker.updateItems(buildSubItems())
     val downloaded = pendingOpenSubtitlesFocus ?: return

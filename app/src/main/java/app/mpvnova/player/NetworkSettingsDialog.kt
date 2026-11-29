@@ -133,7 +133,7 @@ private fun Activity.showNetworkCustomValue(setting: NetworkSetting, current: St
         }
     }
     val playerActivity = this as? MPVActivity
-    val onInputShown = playerActivity?.preparePlayerTextInput(playerActivity.currentDrawerDialog)
+    val onInputShown = playerActivity?.preparePlayerTextInput(playerActivity.overlayChrome.currentDrawerDialog)
     dialog.show()
     dialog.styleAsTvPanel()
     onInputShown?.invoke(dialog)

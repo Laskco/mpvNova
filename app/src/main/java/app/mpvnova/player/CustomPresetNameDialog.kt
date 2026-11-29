@@ -20,7 +20,7 @@ internal fun MPVActivity.showCustomPresetNameDialog(
     chrome: PlayerDialogChrome,
     onSave: (String) -> Unit,
 ) {
-    val onInputShown = preparePlayerTextInput(topPlayerDialog)
+    val onInputShown = preparePlayerTextInput(overlayChrome.topPlayerDialog)
     val binding = DialogCustomPresetNameBinding.inflate(layoutInflater)
     val editing = !currentName.isNullOrBlank()
     binding.customPresetDialogTitle.setText(

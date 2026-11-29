@@ -63,7 +63,7 @@ internal class PlayerAppearancePresetTransfer(private val activity: MPVActivity)
             decode = { PlayerUiCustomPreset(it.name, it.style.toPlayerUiStyle()) },
             write = { PlayerUiCustomPresetStore.write(prefs, it) },
             onImported = onImported,
-            editor = activity.topPlayerDialog,
+            editor = activity.overlayChrome.topPlayerDialog,
         ))
     }
 
@@ -77,7 +77,7 @@ internal class PlayerAppearancePresetTransfer(private val activity: MPVActivity)
             decode = { PlayerTitleCustomPreset(it.name, it.style.toPlayerTitleStyle()) },
             write = { PlayerTitleCustomPresetStore.write(prefs, it) },
             onImported = onImported,
-            editor = activity.topPlayerDialog,
+            editor = activity.overlayChrome.topPlayerDialog,
         ))
     }
 
@@ -247,7 +247,7 @@ private class PresetTransferUi(private val activity: MPVActivity) {
                 }
             }
         }
-        dialog = activity.topPlayerDialog
+        dialog = activity.overlayChrome.topPlayerDialog
     }
 
     private fun saveConfirmed(request: ImportRequest<*>, document: AppearancePresetDocument) {

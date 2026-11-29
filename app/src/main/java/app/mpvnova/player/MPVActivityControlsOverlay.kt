@@ -59,7 +59,7 @@ private fun MPVActivity.controlsOverlayIsFullyVisible(): Boolean {
 }
 
 internal fun MPVActivity.showControls() {
-    if (playerDialogStack.any { it.isShowing }) return
+    if (overlayChrome.hasOpenDialog) return
     val overlayNeedsRestore = !controlsOverlayIsFullyVisible()
     fadeHandler.removeCallbacks(fadeRunnable)
     resetControlsAlphaIfNeeded(overlayNeedsRestore)
@@ -147,7 +147,7 @@ internal fun MPVActivity.refreshVisibleControlsTimeout() {
 }
 
 internal fun MPVActivity.keepVisibleControlsFresh() {
-    if (playerDialogStack.any { it.isShowing }) return
+    if (overlayChrome.hasOpenDialog) return
     val controlsAreOpaque =
         binding.controls.alpha >= 1f &&
         (topActionsInPlayerBar || binding.topControls.alpha >= 1f) &&

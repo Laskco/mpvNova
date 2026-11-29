@@ -12,7 +12,7 @@ internal fun MPVActivity.openPlayerBrightnessPicker(restoreState: StateRestoreCa
     } else {
         defaultPlayerScreenBrightnessPercent()
     }
-    val picker = playerBrightnessDialog?.reset(initialPercent, rememberPlayerScreenBrightness)
+    val picker = dialogCache.playerBrightnessDialog?.reset(initialPercent, rememberPlayerScreenBrightness)
         ?: VideoAdjustmentDialog(
             config = VideoAdjustmentDialogConfig(
                 titleRes = R.string.video_brightness,
@@ -24,7 +24,7 @@ internal fun MPVActivity.openPlayerBrightnessPicker(restoreState: StateRestoreCa
             initialValue = initialPercent,
             initialRemember = rememberPlayerScreenBrightness,
             onPreview = ::previewPlayerScreenBrightness
-        ).also { playerBrightnessDialog = it }
+        ).also { dialogCache.playerBrightnessDialog = it }
     var accepted = false
     lateinit var dialog: AlertDialog
     dialog = with(AlertDialog.Builder(this)) {

@@ -48,8 +48,8 @@ private fun MPVActivity.onAppUpdateDialogShown() {
     if (appUpdateDialogRestore == null) {
         appUpdateDialogRestore = pauseForDialog()
     }
-    if (playerDialogStack.isEmpty() && playerChromeSnapshot == null && isBindingInitialized) {
-        playerChromeSnapshot = capturePlayerChrome()
+    if (!overlayChrome.hasOpenDialog && overlayChrome.playerChromeSnapshot == null && isBindingInitialized) {
+        overlayChrome.playerChromeSnapshot = capturePlayerChrome()
         applyPlayerDialogChrome(PlayerDialogChrome.HIDE_ALL, animate = false)
     }
 }
@@ -57,18 +57,18 @@ private fun MPVActivity.onAppUpdateDialogShown() {
 private fun MPVActivity.onAppUpdateDialogHidden() {
     if (activityIsDestroying || isDestroyed || isFinishing || !activityIsForeground) {
         appUpdateDialogRestore = null
-        drawerReopenPending = false
+        overlayChrome.drawerReopenPending = false
         return
     }
     appUpdateDialogRestore?.let { restore ->
         appUpdateDialogRestore = null
         restore()
     }
-    if (drawerReopenPending) {
+    if (overlayChrome.drawerReopenPending) {
         reopenDrawerIfPending()
         return
     }
-    if (playerDialogStack.isEmpty()) {
+    if (!overlayChrome.hasOpenDialog) {
         restorePlayerChromeSnapshotIfIdle()
     }
     refreshVisibleControlsTimeout()

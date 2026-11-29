@@ -49,7 +49,7 @@ internal fun MPVActivity.pickPlayerAppearanceColor() {
 private fun MPVActivity.applyLivePlayerAppearance() {
     AppearanceTheme.applyPlayer(this, resetExisting = true)
     applyTranslucentPlayerWindowTheme()
-    cachedActiveFilterColor = null
+    dialogCache.cachedActiveFilterColor = null
     cachedPlayDrawable = null
     cachedPauseDrawable = null
     lastPlayButtonIconRes = 0
@@ -63,18 +63,5 @@ private fun MPVActivity.applyLivePlayerAppearance() {
 }
 
 internal fun MPVActivity.invalidateCachedDialogs() {
-    drawerBinding = null
-    drawerHandlersBound = false
-    playerPickerBinding = null
-    speedPickerDialog = null
-    subDelayDialog = null
-    audioDelayDialog = null
-    audioPickerDialog = null
-    subtitlePickerDialog = null
-    decoderPickerDialog = null
-    preferredDecoderPickerDialog = null
-    subtitleStyleDialog = null
-    playlistDialog = null
-    videoAdjustmentDialogs.clear()
-    playerBrightnessDialog = null
+    dialogCache.invalidateAll()
 }

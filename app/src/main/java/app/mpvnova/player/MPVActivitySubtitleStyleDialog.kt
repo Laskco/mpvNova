@@ -6,11 +6,11 @@ import androidx.appcompat.app.AlertDialog
 internal fun MPVActivity.openSubtitleStyleDialog(
     returnToParent: (() -> Unit)? = null,
 ) {
-    if (returnToParent != null) subtitleStyleReturnAction = returnToParent
-    subtitleStyleNavigationPending = false
+    if (returnToParent != null) overlayChrome.subtitleStyleReturnAction = returnToParent
+    overlayChrome.subtitleStyleNavigationPending = false
     val restore = keepPlaybackForDialog()
-    val impl = subtitleStyleDialog ?: SubtitleStyleDialog().also {
-        subtitleStyleDialog = it
+    val impl = dialogCache.subtitleStyleDialog ?: SubtitleStyleDialog().also {
+        dialogCache.subtitleStyleDialog = it
     }
     impl.stateProvider = { subtitleStyleState() }
     impl.onAdjust = { control, delta -> adjustSubtitleStyle(control, delta) }
@@ -52,7 +52,7 @@ private fun MPVActivity.bindSubtitleStyleNavigation(
     dismiss: () -> Unit,
 ) {
     fun navigate(action: () -> Unit) {
-        subtitleStyleNavigationPending = true
+        overlayChrome.subtitleStyleNavigationPending = true
         dismiss()
         action()
     }
@@ -68,11 +68,11 @@ private fun MPVActivity.handleSubtitleStyleDismiss(
     dialog: AlertDialog,
     restore: StateRestoreCallback,
 ) {
-    subtitleStyleDialog?.onPreviewHeightChanged = null
+    dialogCache.subtitleStyleDialog?.onPreviewHeightChanged = null
     restore()
-    if (!subtitleStyleNavigationPending) {
-        val returnAction = subtitleStyleReturnAction
-        subtitleStyleReturnAction = null
+    if (!overlayChrome.subtitleStyleNavigationPending) {
+        val returnAction = overlayChrome.subtitleStyleReturnAction
+        overlayChrome.subtitleStyleReturnAction = null
         returnAction?.invoke()
         reopenDrawerIfNoParentDialog(dialog)
     }

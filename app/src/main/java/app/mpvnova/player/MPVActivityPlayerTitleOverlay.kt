@@ -39,7 +39,7 @@ private fun MPVActivity.shouldShowPlayerTitleOverlay(title: String): Boolean {
     val contentAllowsTitle = !useAudioUI && showMediaTitle && title.isNotBlank()
     val playerAllowsTitle = playbackAllowsTitle && contentAllowsTitle
     val dialogAllowsTitle =
-        playerDialogStack.none { it.isShowing } || playerTextStylePreviewActive
+        !overlayChrome.hasOpenDialog || playerTextStylePreviewActive
     val controlsAllowTitle = binding.controls.isVisible || shouldShowTitleWhileControlsHidden()
     return playerAllowsTitle && dialogAllowsTitle && controlsAllowTitle
 }
@@ -49,7 +49,7 @@ internal fun MPVActivity.shouldShowTitleWhileControlsHidden(): Boolean {
         !playbackSession.playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
     val pausedTitleEnabled = showTitleOnPause && psc.pause
     val dialogAllowsTitle =
-        playerDialogStack.none { it.isShowing } || playerTextStylePreviewActive
+        !overlayChrome.hasOpenDialog || playerTextStylePreviewActive
     return playbackAllowsTitle && pausedTitleEnabled && dialogAllowsTitle
 }
 

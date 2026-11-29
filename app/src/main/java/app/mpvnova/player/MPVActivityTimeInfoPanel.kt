@@ -17,7 +17,7 @@ internal fun MPVActivity.shouldShowClockWhileControlsHidden(): Boolean {
 }
 
 internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
-    if (playerDialogStack.any { it.isShowing } && !playerTextStylePreviewActive) {
+    if (overlayChrome.hasOpenDialog && !playerTextStylePreviewActive) {
         binding.timeInfoPanel.setVisibilityIfChanged(View.GONE)
         syncPlayerTitleCombinedPanel()
         clockHandler.removeCallbacks(clockRunnable)

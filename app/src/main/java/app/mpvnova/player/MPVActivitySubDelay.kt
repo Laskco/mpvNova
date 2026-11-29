@@ -8,8 +8,8 @@ internal fun MPVActivity.showSubDelayPicker(
     restoreState: StateRestoreCallback,
     onDismiss: () -> Unit = {},
 ) {
-    val impl = subDelayDialog ?: SubDelayPanelDialog().also {
-        subDelayDialog = it
+    val impl = dialogCache.subDelayDialog ?: SubDelayPanelDialog().also {
+        dialogCache.subDelayDialog = it
     }
     val syncState = SubDelaySyncState()
     lateinit var dialog: AlertDialog

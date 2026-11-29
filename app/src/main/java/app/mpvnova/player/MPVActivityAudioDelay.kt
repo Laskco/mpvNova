@@ -11,8 +11,8 @@ internal fun MPVActivity.showAudioDelayPicker(
     restoreState: StateRestoreCallback,
     onDismiss: () -> Unit = {},
 ) {
-    val impl = audioDelayDialog ?: AudioDelayDialog().also {
-        audioDelayDialog = it
+    val impl = dialogCache.audioDelayDialog ?: AudioDelayDialog().also {
+        dialogCache.audioDelayDialog = it
     }
     lateinit var dialog: AlertDialog
     fun refresh() {

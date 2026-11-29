@@ -18,8 +18,8 @@ internal fun MPVActivity.pickPreferredDecoderMode() {
             enabled = option.enabled,
         )
     }
-    val impl = preferredDecoderPickerDialog ?: MediaPickerDialog().also {
-        preferredDecoderPickerDialog = it
+    val impl = dialogCache.preferredDecoderPickerDialog ?: MediaPickerDialog().also {
+        dialogCache.preferredDecoderPickerDialog = it
     }
     lateinit var dialog: AlertDialog
     impl.onItemClick = { idx ->

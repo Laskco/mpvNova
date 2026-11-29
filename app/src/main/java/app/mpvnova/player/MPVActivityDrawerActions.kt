@@ -2,7 +2,7 @@ package app.mpvnova.player
 
 /** Flag the drawer to reopen after the next sub-dialog dismisses. */
 private fun MPVActivity.dismissDrawerExpectingReopen(dismiss: () -> Unit) {
-    drawerReopenPending = true
+    overlayChrome.drawerReopenPending = true
     dismiss()
 }
 

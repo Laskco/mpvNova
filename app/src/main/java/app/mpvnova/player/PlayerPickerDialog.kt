@@ -13,9 +13,9 @@ internal fun MPVActivity.showPlayerPickerDialog(
     onOk: () -> Unit
 ) {
     lateinit var dialog: AlertDialog
-    val binding = playerPickerBinding ?: DialogPlayerPickerBinding.inflate(layoutInflater).also {
+    val binding = dialogCache.playerPickerBinding ?: DialogPlayerPickerBinding.inflate(layoutInflater).also {
         handleInsetsAsPadding(it.root)
-        playerPickerBinding = it
+        dialogCache.playerPickerBinding = it
     }
     binding.root.detachFromParent()
     contentView.detachFromParent()

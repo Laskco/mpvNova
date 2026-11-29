@@ -12,7 +12,7 @@ internal fun currentToastUptimeMs(): Long = SystemClock.uptimeMillis()
 
 internal fun MPVActivity.rehostActivePlayerToast() {
     if (activityIsDestroying || !isBindingInitialized) return
-    val state = playerToastState ?: return
+    val state = overlayChrome.playerToastState ?: return
     if (state.remainingMs() <= 0L) {
         clearPlayerToastState(state)
         return
@@ -22,14 +22,28 @@ internal fun MPVActivity.rehostActivePlayerToast() {
 }
 
 internal fun MPVActivity.clearActivePlayerToast() {
-    playerToastState?.let(::clearPlayerToastState)
+    overlayChrome.playerToastState?.let(::clearPlayerToastState)
+}
+
+internal fun MPVActivity.hidePlayerToast() {
+    val hidingState = overlayChrome.playerToastState
+    binding.playerToast.animate()
+        .alpha(0f)
+        .setDuration(PLAYER_TOAST_FADE_OUT_MS)
+        .withLayer()
+        .withEndAction {
+            binding.playerToast.visibility = View.GONE
+            if (overlayChrome.playerToastState === hidingState && overlayChrome.overlayToastView == null) {
+                overlayChrome.playerToastState = null
+            }
+        }
 }
 
 internal fun MPVActivity.renderPlayerToast(state: PlayerToastState, cancel: Boolean, animate: Boolean) {
     // The in-player toast lives in the activity window, so open panels (drawer,
     // subtitle style, etc.) render on top of it. While one is up, host the same
     // chip inside that dialog's own window so it draws above the panel content.
-    val dialogHost = currentPlayerDialogHost()
+    val dialogHost = overlayChrome.currentDialogHost()
     if (dialogHost != null) {
         showToastInDialog(dialogHost, state, animate)
         return
@@ -38,26 +52,26 @@ internal fun MPVActivity.renderPlayerToast(state: PlayerToastState, cancel: Bool
 }
 
 internal fun MPVActivity.schedulePlayerToastHide(state: PlayerToastState) {
-    fadeHandler.removeCallbacks(playerToastHideRunnable)
-    overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
-    overlayToastHideRunnable = null
+    fadeHandler.removeCallbacks(overlayChrome.playerToastHideRunnable)
+    overlayChrome.overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
+    overlayChrome.overlayToastHideRunnable = null
     val delayMs = state.remainingMs()
     if (delayMs <= 0L) {
         clearPlayerToastState(state)
         return
     }
-    if (overlayToastView != null) {
+    if (overlayChrome.overlayToastView != null) {
         val hideRunnable = Runnable { hideOverlayToast(state) }
-        overlayToastHideRunnable = hideRunnable
+        overlayChrome.overlayToastHideRunnable = hideRunnable
         fadeHandler.postDelayed(hideRunnable, delayMs)
     } else {
-        fadeHandler.postDelayed(playerToastHideRunnable, delayMs)
+        fadeHandler.postDelayed(overlayChrome.playerToastHideRunnable, delayMs)
     }
 }
 
 private fun MPVActivity.showToastInActivity(state: PlayerToastState, cancel: Boolean, animate: Boolean) {
     removeOverlayToast()
-    fadeHandler.removeCallbacks(playerToastHideRunnable)
+    fadeHandler.removeCallbacks(overlayChrome.playerToastHideRunnable)
     binding.playerToast.animate().cancel()
     if (cancel) {
         binding.playerToast.alpha = 1f
@@ -84,13 +98,13 @@ private fun MPVActivity.showToastInDialog(
     state: PlayerToastState,
     animate: Boolean,
 ) {
-    fadeHandler.removeCallbacks(playerToastHideRunnable)
+    fadeHandler.removeCallbacks(overlayChrome.playerToastHideRunnable)
     binding.playerToast.animate().cancel()
     binding.playerToast.setVisibilityIfChanged(View.GONE)
-    overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
-    overlayToastHideRunnable = null
+    overlayChrome.overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
+    overlayChrome.overlayToastHideRunnable = null
     val overlayHost = host.findViewById<ViewGroup>(android.R.id.content) ?: host
-    val existing = overlayToastView
+    val existing = overlayChrome.overlayToastView
     val reused = existing != null && existing.parent === overlayHost
     val view = if (existing != null && existing.parent === overlayHost) {
         existing.animate().cancel()
@@ -104,7 +118,7 @@ private fun MPVActivity.showToastInDialog(
                 Gravity.TOP or Gravity.CENTER_HORIZONTAL,
             ).apply { topMargin = Utils.convertDp(activityContext, TOAST_OVERLAY_TOP_DP) }
             overlayHost.addView(inflated, params)
-            overlayToastView = inflated
+            overlayChrome.overlayToastView = inflated
         }
     }
     val titleView = view.findViewById<TextView>(R.id.overlayToastTitle)
@@ -121,49 +135,41 @@ private fun MPVActivity.showToastInDialog(
 }
 
 private fun MPVActivity.hideOverlayToast(state: PlayerToastState) {
-    if (playerToastState?.token != state.token) return
-    val view = overlayToastView ?: return
-    overlayToastHideRunnable = null
+    if (overlayChrome.playerToastState?.token != state.token) return
+    val view = overlayChrome.overlayToastView ?: return
+    overlayChrome.overlayToastHideRunnable = null
     view.animate()
         .alpha(0f)
         .setDuration(PLAYER_TOAST_FADE_OUT_MS)
         .withLayer()
         .withEndAction {
             (view.parent as? ViewGroup)?.removeView(view)
-            if (overlayToastView === view) {
-                overlayToastView = null
+            if (overlayChrome.overlayToastView === view) {
+                overlayChrome.overlayToastView = null
             }
-            if (playerToastState?.token == state.token) {
-                playerToastState = null
+            if (overlayChrome.playerToastState?.token == state.token) {
+                overlayChrome.playerToastState = null
             }
         }
 }
 
 private fun MPVActivity.removeOverlayToast() {
-    overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
-    overlayToastHideRunnable = null
-    overlayToastView?.let { view ->
+    overlayChrome.overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
+    overlayChrome.overlayToastHideRunnable = null
+    overlayChrome.overlayToastView?.let { view ->
         view.animate().cancel()
         (view.parent as? ViewGroup)?.removeView(view)
     }
-    overlayToastView = null
+    overlayChrome.overlayToastView = null
 }
 
 private fun MPVActivity.clearPlayerToastState(state: PlayerToastState) {
-    if (playerToastState?.token != state.token) return
-    fadeHandler.removeCallbacks(playerToastHideRunnable)
+    if (overlayChrome.playerToastState?.token != state.token) return
+    fadeHandler.removeCallbacks(overlayChrome.playerToastHideRunnable)
     removeOverlayToast()
     binding.playerToast.animate().cancel()
     binding.playerToast.visibility = View.GONE
-    playerToastState = null
-}
-
-private fun MPVActivity.currentPlayerDialogHost(): ViewGroup? {
-    playerDialogStack.removeAll { !it.isShowing }
-    val dialog = playerDialogStack.lastOrNull { it.isShowing }
-        ?: topPlayerDialog?.takeIf { it.isShowing }
-    topPlayerDialog = dialog
-    return dialog?.window?.decorView as? ViewGroup
+    overlayChrome.playerToastState = null
 }
 
 private fun PlayerToastState.remainingMs(): Long =

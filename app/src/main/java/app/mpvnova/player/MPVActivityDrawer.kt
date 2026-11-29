@@ -24,31 +24,31 @@ internal fun MPVActivity.openPlayerDrawer() {
     val restoreState = keepPlaybackForDialog()
     // Cache the inflated view tree across opens; only pay the inflation
     // cost once per session.
-    val binding = drawerBinding ?: DialogPlayerDrawerBinding.inflate(LayoutInflater.from(this)).also {
+    val binding = dialogCache.drawerBinding ?: DialogPlayerDrawerBinding.inflate(LayoutInflater.from(this)).also {
         handleInsetsAsPadding(it.root)
         it.drawerContentList.itemAnimator = null
         it.drawerContentList.setHasFixedSize(true)
         it.drawerContentList.setItemViewCacheSize(DRAWER_LIST_VIEW_CACHE_SIZE)
-        it.drawerContentList.adapter = PlayerDrawerAdapter(this) { currentDrawerDialog?.dismiss() }
+        it.drawerContentList.adapter = PlayerDrawerAdapter(this) { overlayChrome.currentDrawerDialog?.dismiss() }
         TvScrollbars.bind(it.drawerContentList, it.drawerContentScrollbarThumb)
-        drawerBinding = it
+        dialogCache.drawerBinding = it
     }
     // Detach from prior dialog's window tree if needed before setView.
     binding.root.detachFromParent()
 
-    if (!drawerHandlersBound) {
+    if (!dialogCache.drawerHandlersBound) {
         bindDrawerTabSwitching(binding)
-        drawerHandlersBound = true
+        dialogCache.drawerHandlersBound = true
     }
     syncUpdateTabVisibility(binding)
     triggerSilentAppUpdateCheckNow()
-    selectDrawerTab(binding, lastDrawerTab, revealScrollbar = false)
+    selectDrawerTab(binding, overlayChrome.lastDrawerTab, revealScrollbar = false)
 
     var drawerCloseHandled = false
     val onDrawerClosed: () -> Unit = {
         if (!drawerCloseHandled) {
             drawerCloseHandled = true
-            currentDrawerDialog = null
+            overlayChrome.currentDrawerDialog = null
             restoreState()
             highlightTopMenuAfterDrawerClose()
         }
@@ -60,7 +60,7 @@ internal fun MPVActivity.openPlayerDrawer() {
         setOnDismissListener { onDrawerClosed() }
         create()
     }
-    currentDrawerDialog = dialog
+    overlayChrome.currentDrawerDialog = dialog
     showWidePlayerDialog(
         dialog,
         PlayerDialogLayout(
@@ -73,13 +73,13 @@ internal fun MPVActivity.openPlayerDrawer() {
     )
     revealDrawerContentScrollbar(binding)
 
-    drawerTabButton(binding, lastDrawerTab).requestFocus()
+    drawerTabButton(binding, overlayChrome.lastDrawerTab).requestFocus()
 }
 
 private fun MPVActivity.highlightTopMenuAfterDrawerClose() {
     // Skip when a sub-dialog is about to bounce back to the drawer:
     // the highlight would flicker.
-    if (drawerReopenPending) return
+    if (overlayChrome.drawerReopenPending) return
     // Post so the window teardown finishes before we walk dpadButtons().
     eventUiHandler.post {
         // Dialog focus can otherwise remain on the cog while btnSelected moves
@@ -100,16 +100,16 @@ private fun MPVActivity.highlightTopMenuAfterDrawerClose() {
  * to know about drawer state.
  */
 internal fun MPVActivity.reopenDrawerIfPending() {
-    if (!drawerReopenPending || drawerReopenScheduled) return
-    drawerReopenScheduled = true
+    if (!overlayChrome.drawerReopenPending || overlayChrome.drawerReopenScheduled) return
+    overlayChrome.drawerReopenScheduled = true
     // Post so the sub-dialog's window tears down before the drawer
     // slides back in; otherwise the back press that closed the
     // sub-dialog can dismiss the drawer in the same dispatch.
     eventUiHandler.post {
-        drawerReopenScheduled = false
-        if (!drawerReopenPending) return@post
+        overlayChrome.drawerReopenScheduled = false
+        if (!overlayChrome.drawerReopenPending) return@post
         openPlayerDrawer()
-        drawerReopenPending = false
+        overlayChrome.drawerReopenPending = false
     }
 }
 
@@ -125,7 +125,7 @@ private fun MPVActivity.bindDrawerTabSwitching(binding: DialogPlayerDrawerBindin
     )
     for ((tab, button) in pairs) {
         button.setOnClickListener {
-            lastDrawerTab = tab
+            overlayChrome.lastDrawerTab = tab
             selectDrawerTab(binding, tab)
         }
         button.setOnKeyListener { _, keyCode, event ->
@@ -138,8 +138,8 @@ private fun MPVActivity.bindDrawerTabSwitching(binding: DialogPlayerDrawerBindin
     }
     binding.tabBtnUpdate.setOnClickListener {
         val release = AppUpdateAvailability.availableUpdate(this) ?: return@setOnClickListener
-        drawerReopenPending = true
-        currentDrawerDialog?.dismiss()
+        overlayChrome.drawerReopenPending = true
+        overlayChrome.currentDrawerDialog?.dismiss()
         showInPlayerAppUpdatePanel(release)
     }
     binding.tabBtnUpdate.setOnKeyListener { _, keyCode, event ->
@@ -187,19 +187,19 @@ internal fun MPVActivity.selectDrawerTab(
 }
 
 internal fun MPVActivity.refreshDrawerRowsIfVisible(tab: DrawerTab? = null) {
-    val binding = drawerBinding ?: return
-    if (currentDrawerDialog?.isShowing == true && (tab == null || lastDrawerTab == tab)) {
-        selectDrawerTab(binding, lastDrawerTab, revealScrollbar = false)
+    val binding = dialogCache.drawerBinding ?: return
+    if (overlayChrome.currentDrawerDialog?.isShowing == true && (tab == null || overlayChrome.lastDrawerTab == tab)) {
+        selectDrawerTab(binding, overlayChrome.lastDrawerTab, revealScrollbar = false)
     }
 }
 
 internal fun MPVActivity.refreshDrawerUpdateState() {
-    val binding = drawerBinding ?: return
-    if (currentDrawerDialog?.isShowing != true) return
+    val binding = dialogCache.drawerBinding ?: return
+    if (overlayChrome.currentDrawerDialog?.isShowing != true) return
     val updateFocused = binding.tabBtnUpdate.hasFocus()
     syncUpdateTabVisibility(binding)
     if (updateFocused && binding.tabBtnUpdate.visibility != View.VISIBLE) {
-        drawerTabButton(binding, lastDrawerTab).requestFocus()
+        drawerTabButton(binding, overlayChrome.lastDrawerTab).requestFocus()
     }
 }
 

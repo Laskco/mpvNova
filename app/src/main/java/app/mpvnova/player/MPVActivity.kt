@@ -38,6 +38,8 @@ open class MPVActivity : AppCompatActivity() {
     internal val stopServiceHandler = Handler(Looper.getMainLooper())
     internal val clockHandler = Handler(Looper.getMainLooper())
     internal val playbackSession = PlaybackSessionState(::onPeriodicSaveTick)
+    internal val overlayChrome = PlayerOverlayChromeState(::hidePlayerToast)
+    internal val dialogCache = PlayerDialogCache()
     internal var systemIs24HourFormat: Boolean? = null
     internal var screensaverCallbackScheduled = false
     @Volatile internal var isTimelineOverlayVisible = false
@@ -198,20 +200,6 @@ open class MPVActivity : AppCompatActivity() {
 
     internal val fadeRunnable: ControlsFadeRunnable = createControlsFadeRunnable()
 
-    internal val playerToastHideRunnable = Runnable {
-        val hidingState = playerToastState
-        binding.playerToast.animate()
-            .alpha(0f)
-            .setDuration(PLAYER_TOAST_FADE_OUT_MS)
-            .withLayer()
-            .withEndAction {
-                binding.playerToast.visibility = View.GONE
-                if (playerToastState === hidingState && overlayToastView == null) {
-                    playerToastState = null
-                }
-            }
-    }
-
     internal val seekOverlayHideRunnable = Runnable {
         binding.seekOverlay.animate()
             .alpha(0f)
@@ -278,37 +266,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var dpadUpJumpsToTopControls = false
     internal var hideControlsWhileSeeking = false
     internal var minimalSeekbarWhileSeeking = false
-    // Drawer state: remembered tab, reopen-after-subdialog flag, cached binding.
-    internal var lastDrawerTab: DrawerTab = DrawerTab.VIDEO
-    internal var drawerReopenPending = false
-    internal var drawerReopenScheduled = false
-    internal var drawerBinding: app.mpvnova.player.databinding.DialogPlayerDrawerBinding? = null
-    internal var playerPickerBinding: app.mpvnova.player.databinding.DialogPlayerPickerBinding? = null
-    internal var speedPickerDialog: SpeedPickerDialog? = null
-    internal var subDelayDialog: SubDelayPanelDialog? = null
-    internal var audioDelayDialog: AudioDelayDialog? = null
-    internal var audioPickerDialog: MediaPickerDialog? = null
-    internal var subtitlePickerDialog: MediaPickerDialog? = null
-    internal var decoderPickerDialog: MediaPickerDialog? = null
-    internal var preferredDecoderPickerDialog: MediaPickerDialog? = null
-    internal var subtitleStyleDialog: SubtitleStyleDialog? = null
-    internal var trackPanelChildTransition = false
-    internal var subtitleStyleReturnAction: (() -> Unit)? = null
-    internal var subtitleStyleNavigationPending = false
-    internal var playlistDialog: PlaylistDialog? = null
-    internal val videoAdjustmentDialogs = mutableMapOf<String, VideoAdjustmentDialog>()
-    internal var playerBrightnessDialog: VideoAdjustmentDialog? = null
-    internal var drawerHandlersBound = false
-    internal var currentDrawerDialog: androidx.appcompat.app.AlertDialog? = null
-    // The frontmost player dialog (set when shown). Toasts host inside its window so
-    // they render above the panel instead of behind it.
-    internal var topPlayerDialog: android.app.Dialog? = null
-    internal val playerDialogStack = mutableListOf<android.app.Dialog>()
-    internal var playerChromeSnapshot: PlayerChromeSnapshot? = null
-    internal var overlayToastView: android.view.View? = null
-    internal var overlayToastHideRunnable: Runnable? = null
-    internal var playerToastState: PlayerToastState? = null
-    internal var playerToastToken = 0
     internal var remoteNextChapterKeyCode: Int? = null
     internal var playerScreenBrightnessActive = false
     internal var rememberPlayerScreenBrightness = false
@@ -351,7 +308,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var fittedPlayerTitleWidth = 0
     internal var fittedPlayerTitleFontScale = 0f
     internal var fittedPlayerTitlePreferredSizeSp = 0f
-    internal var cachedActiveFilterColor: Int? = null
 
     internal var ignoreAudioFocus = false
 
@@ -402,9 +358,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var editingSubtitleStylePreset: SubtitleStylePreset? = null
     // The sub-* values from before we touched them, so disabling restores the real baseline.
     internal var subStyleSavedDefaults: Map<String, String?>? = null
-    // Depth-counted so stacked dialogs don't leave keep-open stuck on (which froze the file at EOF).
-    internal var keepOpenDialogDepth = 0
-    internal var keepOpenSavedValue: String? = null
     // Autopause: pause while controls overlay is visible. Hi10P variant
     // defaults on for Shield (Hi10p SW can't share CPU with the UI).
     // controlsOverlayAutoPaused = we paused (vs user) → safe to auto-resume.

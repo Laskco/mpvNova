@@ -35,9 +35,9 @@ internal fun MPVActivity.showToastInternal(
         title = title,
         detail = detail,
         hideAtMs = currentToastUptimeMs() + effectiveDurationMs,
-        token = ++playerToastToken,
+        token = ++overlayChrome.playerToastToken,
     )
-    playerToastState = state
+    overlayChrome.playerToastState = state
     renderPlayerToast(state, cancel, animate = true)
     schedulePlayerToastHide(state)
 }

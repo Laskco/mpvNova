@@ -66,17 +66,17 @@ internal fun MPVActivity.showPlayerDialog(
     chrome: PlayerDialogChrome = PlayerDialogChrome.HIDE_ALL,
     animateChrome: Boolean = false,
 ) {
-    playerDialogStack.removeAll { !it.isShowing }
-    if (playerDialogStack.isEmpty() && playerChromeSnapshot == null) {
-        playerChromeSnapshot = capturePlayerChrome()
+    overlayChrome.pruneDismissedDialogs()
+    if (!overlayChrome.hasOpenDialog && overlayChrome.playerChromeSnapshot == null) {
+        overlayChrome.playerChromeSnapshot = capturePlayerChrome()
     }
-    topPlayerDialog = dialog
+    overlayChrome.topPlayerDialog = dialog
     // Any key inside a panel counts as activity, so the idle timer only fires when the user
     // truly stops moving; navigating a menu keeps the screensaver away.
     dialog.setOnKeyListener { _, _, _ -> noteScreensaverActivity(); false }
     dialog.show()
-    if (dialog !in playerDialogStack) {
-        playerDialogStack += dialog
+    if (dialog !in overlayChrome.playerDialogStack) {
+        overlayChrome.playerDialogStack += dialog
     }
     applyPlayerDialogChrome(chrome, animateChrome)
     dialog.window?.decorView?.addOnAttachStateChangeListener(
@@ -101,17 +101,17 @@ internal fun MPVActivity.pickAudio(
     val items = tracks.map {
         MediaPickerDialog.Item(it.name, it.mpvId, it.mpvId == selectedId)
     }
-    val impl = audioPickerDialog ?: MediaPickerDialog().also {
-        audioPickerDialog = it
+    val impl = dialogCache.audioPickerDialog ?: MediaPickerDialog().also {
+        dialogCache.audioPickerDialog = it
     }
     lateinit var dialog: AlertDialog
     configureAudioPickerCallbacks(impl, tracks) { dialog.dismiss() }
     impl.onDelayClick = {
-        trackPanelChildTransition = true
+        overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         showAudioDelayPicker(keepPlaybackForDialog()) {
             pickAudio(TrackPanelReturnFocus.DELAY)
-            trackPanelChildTransition = false
+            overlayChrome.trackPanelChildTransition = false
         }
     }
 
@@ -121,7 +121,7 @@ internal fun MPVActivity.pickAudio(
         setView(impl.buildView(inflater, audioPickerOptions(items)))
         setOnDismissListener {
             restore()
-            if (!trackPanelChildTransition) reopenDrawerIfPending()
+            if (!overlayChrome.trackPanelChildTransition) reopenDrawerIfPending()
         }
         create()
     }
@@ -160,39 +160,39 @@ internal fun MPVActivity.pickSub(
     returnFocus: TrackPanelReturnFocus = TrackPanelReturnFocus.TRACK,
 ) {
     val restore = keepPlaybackForDialog()
-    val impl = subtitlePickerDialog ?: MediaPickerDialog().also {
-        subtitlePickerDialog = it
+    val impl = dialogCache.subtitlePickerDialog ?: MediaPickerDialog().also {
+        dialogCache.subtitlePickerDialog = it
     }
     lateinit var dialog: AlertDialog
     configureSubPickerCallbacks(impl) { dialog.dismiss() }
     impl.onOnlineSubtitleSearch = {
-        trackPanelChildTransition = true
+        overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         openOpenSubtitlesSearch {
             if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
-            trackPanelChildTransition = false
+            overlayChrome.trackPanelChildTransition = false
         }
     }
     impl.onOnlineSubtitleDownloads = {
         val restoreDownloads = keepPlaybackForDialog()
-        trackPanelChildTransition = true
+        overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         showOpenSubtitlesDownloads(restoreDownloads) {
             if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
-            trackPanelChildTransition = false
+            overlayChrome.trackPanelChildTransition = false
         }
     }
     impl.onDelayClick = {
-        trackPanelChildTransition = true
+        overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         openSubDelayDialog()
     }
     impl.onSubStyleClick = {
-        trackPanelChildTransition = true
+        overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         openSubtitleStyleDialog {
             pickSub(TrackPanelReturnFocus.SUBTITLE_STYLE)
-            trackPanelChildTransition = false
+            overlayChrome.trackPanelChildTransition = false
         }
     }
     dialog = createSubPickerDialog(impl, restore)
@@ -217,13 +217,13 @@ internal fun MPVActivity.openSubDelayDialog() {
     val restore = keepPlaybackForDialog()
     showSubDelayPicker(restore) {
         pickSub(TrackPanelReturnFocus.DELAY)
-        trackPanelChildTransition = false
+        overlayChrome.trackPanelChildTransition = false
     }
 }
 
 internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
-    val impl = playlistDialog ?: PlaylistDialog(player).also {
-        playlistDialog = it
+    val impl = dialogCache.playlistDialog ?: PlaylistDialog(player).also {
+        dialogCache.playlistDialog = it
     }
     lateinit var dialog: AlertDialog
 
