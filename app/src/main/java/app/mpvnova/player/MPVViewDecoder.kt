@@ -43,7 +43,7 @@ internal val MPVView.currentDecoderMode: String
     }
 
 internal fun MPVView.isHi10pH264Video(): Boolean {
-    cachedHi10pH264Video?.let { return it }
+    decoderState.cachedHi10pH264Video?.let { return it }
     val codec = selectedVideoTrackString("codec").ifBlank {
         mpvGetPropertyString("video-codec") ?: ""
     }.trim().lowercase()
@@ -52,7 +52,7 @@ internal fun MPVView.isHi10pH264Video(): Boolean {
         codec != "h264" -> false
         else -> resolveH264Hi10pState()
     }
-    if (resolved != null) cachedHi10pH264Video = resolved
+    if (resolved != null) decoderState.cachedHi10pH264Video = resolved
     return resolved == true
 }
 
@@ -69,7 +69,7 @@ private fun resolveH264Hi10pState(): Boolean? {
 
 internal fun MPVView.applyDecoderMode(mode: String) {
     invalidateHi10pH264Cache()
-    implicitHi10pDefaultSoftwareActive = false
+    decoderState.implicitHi10pDefaultSoftwareActive = false
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     if (mode == MPVView.DECODER_MODE_SW || mode == MPVView.DECODER_MODE_SHIELD_H10P)
         applyNativeDecoderFallbackPolicy(mode)
@@ -99,7 +99,7 @@ internal fun MPVView.applyDecoderMode(mode: String) {
             setRuntimeOption("hwdec", MPV_VIEW_HWDEC_MEDIACODEC)
         }
         MPVView.DECODER_MODE_SHIELD_H10P -> {
-            applyShieldHi10pFallback(sharedPreferences)
+            applyHi10pFallback(sharedPreferences)
         }
         MPVView.DECODER_MODE_MPV_CONF -> {
             applyMpvConfDecoderOptions()
@@ -112,7 +112,7 @@ internal fun MPVView.fallbackGpuNextToGpu() {
     if (!requestedVideoOutput.trim().lowercase().startsWith(MPV_VIEW_VO_GPU_NEXT))
         return
     invalidateHi10pH264Cache()
-    implicitHi10pDefaultSoftwareActive = false
+    decoderState.implicitHi10pDefaultSoftwareActive = false
     setRuntimeVo(MPV_VIEW_VO_GPU)
 }
 
@@ -120,7 +120,7 @@ internal fun MPVView.fallbackGpuNextToCopyHwdec() {
     if (!requestedVideoOutput.trim().lowercase().startsWith(MPV_VIEW_VO_GPU_NEXT))
         return
     invalidateHi10pH264Cache()
-    implicitHi10pDefaultSoftwareActive = false
+    decoderState.implicitHi10pDefaultSoftwareActive = false
     setRuntimeOption("hwdec", MPV_VIEW_HWDEC_MEDIACODEC_COPY)
 }
 
@@ -156,7 +156,7 @@ internal fun setRuntimeOption(name: String, value: String) {
 
 internal fun MPVView.applyMpvConfDecoderOptions() {
     invalidateHi10pH264Cache()
-    implicitHi10pDefaultSoftwareActive = false
+    decoderState.implicitHi10pDefaultSoftwareActive = false
     applyNativeDecoderFallbackPolicy(MPVView.DECODER_MODE_MPV_CONF)
     setVo(null)
     context.mpvConfOption("vo")?.let(::setRuntimeVo)

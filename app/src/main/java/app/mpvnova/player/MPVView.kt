@@ -50,18 +50,13 @@ internal val MPV_VIEW_PLAYBACK_SPEED_STEPS = doubleArrayOf(
 )
 
 internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(context, attrs) {
-    internal var configuredHwdecCodecs = MPV_VIEW_HWDEC_CODECS
-    internal var configuredSoftwareFallback = "3"
+    internal val decoderState = MPVViewDecoderState()
     private val appliedManagedShaderPaths = linkedSetOf<String>()
     internal val heldMpvKeys = MpvHeldKeyTracker()
     internal val networkOptionSession = NetworkOptionSession()
-    @Volatile
-    internal var cachedHi10pH264Video: Boolean? = null
-    @Volatile
-    internal var implicitHi10pDefaultSoftwareActive = false
 
     internal fun invalidateHi10pH264Cache() {
-        cachedHi10pH264Video = null
+        decoderState.invalidateHi10pH264Cache()
     }
 
     override fun initOptions() {
@@ -177,9 +172,9 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
     override fun postInitOptions() {
         networkOptionSession.initialize(::getOptionString)
         applyNetworkSettings()
-        configuredHwdecCodecs = getOptionString("hwdec-codecs").ifBlank { MPV_VIEW_HWDEC_CODECS }
+        decoderState.configuredHwdecCodecs = getOptionString("hwdec-codecs").ifBlank { MPV_VIEW_HWDEC_CODECS }
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        configuredSoftwareFallback = getOptionString("hwdec-software-fallback").ifBlank { "3" }
+        decoderState.configuredSoftwareFallback = getOptionString("hwdec-software-fallback").ifBlank { "3" }
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)

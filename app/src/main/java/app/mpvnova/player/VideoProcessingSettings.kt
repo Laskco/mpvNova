@@ -140,7 +140,7 @@ internal fun MPVView.applyFastDecodePreference(enabled: Boolean) {
     val shieldFallback = prefs.getString(
         "shield_decoder_fallback",
         MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
-    ).toShieldDecoderFallback()
+    ).toHi10pFallbackTuning()
     val preservesShieldCopyTuning = isHi10pFallbackModeActive() &&
         shieldFallback != MPVView.SHIELD_DECODER_FALLBACK_DEFAULT
 

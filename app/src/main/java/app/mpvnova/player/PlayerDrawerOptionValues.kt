@@ -4,10 +4,10 @@ package app.mpvnova.player
 internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String = when (option) {
     PlayerDrawerOption.VIDEO_EDGE_CLEANUP -> videoEdgeCleanupLabel()
     PlayerDrawerOption.PREFERRED_DECODER -> {
-        val mode = normalizedPreferredDecoderMode(preferredDecoderMode)
+        val mode = normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
         decoderModeCompactLabel(mode)
     }
-    PlayerDrawerOption.SHIELD_FALLBACK -> shieldFallbackOption(shieldDecoderFallback).compactLabel
+    PlayerDrawerOption.HI10P_FALLBACK -> hi10pFallbackOption(decoderFallback.hi10pFallbackTuning).compactLabel
     PlayerDrawerOption.FILTER_PRESETS -> videoFilterPresetLabel()
     PlayerDrawerOption.UPSCALING_FILTER -> videoScalerDrawerValue(VideoScalerSetting.UPSCALING)
     PlayerDrawerOption.DOWNSCALING_FILTER -> videoScalerDrawerValue(VideoScalerSetting.DOWNSCALING)

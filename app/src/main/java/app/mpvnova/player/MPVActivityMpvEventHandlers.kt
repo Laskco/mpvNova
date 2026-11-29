@@ -26,7 +26,6 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int) {
 }
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
-    playbackRestartCount++
     // Ignore pre-load time-pos notifications until mpv has applied the requested start position.
     if (!skipSegmentPlaybackReady) {
         mpvGetPropertyDouble("time-pos/full")?.let { psc.update("time-pos/full", it) }
@@ -36,9 +35,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
         firstPlaybackRestartMs = SystemClock.uptimeMillis()
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
-    if (pendingShieldFallbackResync.compareAndSet(true, false)) {
-        eventUiHandler.post(shieldFallbackResyncRunnable)
-    }
+    decoderFallback.onPlaybackRestart(eventUiHandler)
 }
 
 private fun MPVActivity.handleMpvEndFile() {
@@ -76,12 +73,11 @@ private fun MPVActivity.handleMpvEndFile() {
 }
 
 private fun MPVActivity.handleMpvStartFile() {
-    player.invalidateHi10pH264Cache()
-    player.implicitHi10pDefaultSoftwareActive = false
+    val path = currentMpvPath()
+    val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
     skipSegmentPlaybackReady = false
     psc.update("demuxer-cache-time")
-    clearPendingShieldFallbackResync()
     eventUiHandler.post {
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
@@ -90,18 +86,13 @@ private fun MPVActivity.handleMpvStartFile() {
     diagnosticAudioTrack = "unavailable"
     recordPlaybackDiagnostic("start-file")
     restoreLocalAutoNextLaunchTitle()
-    val path = currentMpvPath()
     lastStartedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
-    val restoreDecoderAfterFailure = gpuNextFallbackState.shouldRestoreForFile(
-        path, sessionDecoderMode, automaticHi10pFallbackPath,
-    )
     playbackEnded = false
     lastPeriodicSavedPositionSec = Int.MIN_VALUE
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
     resetPlaybackResultState()
     audioNormUnderrunHintShown = false
-    gpuNextFallbackState.reset()
     audioFiltersAwaitingPostLoadReconcile = true
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
@@ -120,7 +111,9 @@ private fun MPVActivity.handleMpvStartFile() {
         updateMetadataDisplay()
         refreshTimeInfoPanelVisibility()
     }
-    if (automaticHi10pFallbackPath != null && automaticHi10pFallbackPath != path) {
+    if (decoderFallback.automaticHi10pFallbackPath != null &&
+        decoderFallback.automaticHi10pFallbackPath != path
+    ) {
         restoreDecoderAfterAutomaticHi10pFallback()
     } else if (restoreDecoderAfterFailure) {
         player.applyDefaultDecoderForFileLoad()

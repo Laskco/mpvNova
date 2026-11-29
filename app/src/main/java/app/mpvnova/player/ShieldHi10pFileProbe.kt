@@ -10,20 +10,20 @@ import java.nio.ByteBuffer
 import java.util.Locale
 
 internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
-    if (!canPreloadShieldHi10pFallback()) {
+    if (!canPreloadHi10pFallback()) {
         restoreDecoderAfterAutomaticHi10pFallback()
         return
     }
 
-    val source = shieldHi10pPreloadSource(filepath)
+    val source = hi10pPreloadSource(filepath)
     if (source == null) {
         restoreDecoderAfterAutomaticHi10pFallback()
         return
     }
 
     Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for $source H.264 Hi10P")
-    player.applyShieldHi10pFallback(shieldDecoderFallback)
-    automaticHi10pFallbackPath = filepath
+    player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+    decoderFallback.automaticHi10pFallbackPath = filepath
     updateDecoderButton()
 }
 
@@ -31,7 +31,7 @@ internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
 // Local files are sniffed authoritatively from their H.264 SPS headers. Streams can't be
 // header-read without a second (often single-use) network open, so they fall back to the
 // release-name hint that Stremio/launchers almost always carry ("Hi10"/"Hi10P").
-private fun MPVActivity.shieldHi10pPreloadSource(filepath: String): String? {
+private fun MPVActivity.hi10pPreloadSource(filepath: String): String? {
     val localFile = filepath.toCanonicalLocalFile()?.takeIf { it.isFile && it.canRead() }
     if (localFile != null)
         return if (localFile.isH264TenBitVideoFile()) "local" else null
@@ -54,20 +54,21 @@ internal fun String.indicatesH264TenBitByName(): Boolean {
     return name.contains("hi10") || (tenBit && isH264 && !isHevc)
 }
 
-private fun MPVActivity.canPreloadShieldHi10pFallback(): Boolean =
-    autoDecoderFallback &&
-        sessionDecoderMode == null &&
+private fun MPVActivity.canPreloadHi10pFallback(): Boolean =
+    decoderFallback.autoDecoderFallback &&
+        decoderFallback.sessionDecoderMode == null &&
         isHi10pFallbackDeviceEnabled()
 
 internal fun MPVActivity.isHi10pFallbackDeviceEnabled(): Boolean =
-    hi10pFallbackEnabled
+    decoderFallback.hi10pFallbackEnabled
 
 internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
-    if (automaticHi10pFallbackPath == null)
+    if (decoderFallback.automaticHi10pFallbackPath == null)
         return
-    automaticHi10pFallbackPath = null
+    decoderFallback.automaticHi10pFallbackPath = null
 
-    val mode = sessionDecoderMode ?: preferredDecoderMode.takeIf { !autoDecoderFallback && it.isNotBlank() }
+    val mode = decoderFallback.sessionDecoderMode
+        ?: decoderFallback.preferredDecoderMode.takeIf { !decoderFallback.autoDecoderFallback && it.isNotBlank() }
     when {
         mode == null -> player.applyDefaultDecoderForFileLoad()
         mode == MPVView.DECODER_MODE_MPV_CONF -> player.applyMpvConfDecoderOptions()
@@ -77,7 +78,7 @@ internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
 }
 
 internal fun MPVView.applyDefaultDecoderForFileLoad() {
-    implicitHi10pDefaultSoftwareActive = false
+    decoderState.implicitHi10pDefaultSoftwareActive = false
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     val startupDecoderMode = startupPreferredDecoderMode(sharedPreferences)
     if (startupDecoderMode != null) {

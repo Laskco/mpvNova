@@ -175,13 +175,11 @@ open class MPVActivity : AppCompatActivity() {
         updateMediaSessionNow()
     }
 
-    // Shield Hi10p decoder swap: pause, wait for playback-restart, exact-seek to realign.
-    internal val pendingShieldFallbackResync = java.util.concurrent.atomic.AtomicBoolean(false)
-    @Volatile internal var shieldFallbackResumeAfter = false
-    @Volatile internal var shieldFallbackSkipResyncSeek = false
-    @Volatile internal var playbackRestartCount = 0L
-    internal val shieldFallbackResumeTimeoutRunnable = Runnable { handleShieldFallbackResumeTimeout() }
-    internal val shieldFallbackResyncRunnable = Runnable { handleShieldFallbackResync() }
+    // Hi10p decoder fallback state and resync coordination.
+    internal val decoderFallback = DecoderFallbackState(
+        onResync = ::handleHi10pFallbackResync,
+        onResumeTimeout = ::handleHi10pFallbackResumeTimeout,
+    )
 
     internal var audioManager: AudioManager? = null
     internal var audioFocusRequest: AudioFocusRequest? = null
@@ -440,12 +438,6 @@ open class MPVActivity : AppCompatActivity() {
     // Depth-counted so stacked dialogs don't leave keep-open stuck on (which froze the file at EOF).
     internal var keepOpenDialogDepth = 0
     internal var keepOpenSavedValue: String? = null
-    internal var sessionDecoderMode: String? = null
-    internal var autoDecoderFallback = true
-    internal var hi10pFallbackEnabled = isNvidiaShieldDevice()
-    internal var shieldDecoderFallback = MPVView.SHIELD_DECODER_FALLBACK_COPY
-    internal var mpeg2SoftwareFallbackEnabled = isNvidiaShieldDevice()
-    internal var preferredDecoderMode = ""
     // Autopause: pause while controls overlay is visible. Hi10P variant
     // defaults on for Shield (Hi10p SW can't share CPU with the UI).
     // controlsOverlayAutoPaused = we paused (vs user) → safe to auto-resume.
@@ -453,9 +445,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var autoPauseHi10pEnabled = isNvidiaShieldDevice()
     internal var controlsOverlayAutoPaused = false
     internal var audioNormUnderrunHintShown = false
-    internal val gpuNextFallbackState = GpuNextFallbackState()
-    @Volatile
-    internal var automaticHi10pFallbackPath: String? = null
     @Volatile
     internal var lastStartedMpvPath: String? = null
     @Volatile
@@ -622,7 +611,9 @@ open class MPVActivity : AppCompatActivity() {
         activityIsForeground = false
         cancelTrackListUiRefresh()
         cancelSkipButtonAutoHide()
-        clearPendingShieldFallbackResync(resumePlayback = shouldBackground && !isFinishing)
+        decoderFallback.onPause(eventUiHandler, resumePlayback = shouldBackground && !isFinishing) {
+            mpvSetPropertyBoolean("pause", false)
+        }
         eventUiHandler.removeCallbacksAndMessages(null)
         timePosUiPending = false
         bufferUiPending = false

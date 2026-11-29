@@ -87,6 +87,7 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     cancelTrackListUiRefresh()
     cancelSkipButtonAutoHide()
     cancelPendingDpadLongClick()
+    decoderFallback.onDestroy(eventUiHandler)
     binding.controls.removeCallbacks(subtitleControlsPositionRunnable)
     periodicSaveHandler.removeCallbacks(periodicSaveRunnable)
     eventUiHandler.removeCallbacksAndMessages(null)

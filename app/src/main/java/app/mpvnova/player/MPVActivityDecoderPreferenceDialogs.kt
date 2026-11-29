@@ -9,7 +9,7 @@ import app.mpvnova.player.databinding.DialogShieldFallbackItemBinding
 internal fun MPVActivity.pickPreferredDecoderMode() {
     val restore = keepPlaybackForDialog()
     val options = preferredDecoderModeOptions()
-    val currentMode = normalizedPreferredDecoderMode(preferredDecoderMode)
+    val currentMode = normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
     val items = options.map { option ->
         MediaPickerDialog.Item(
             label = getString(option.titleRes),
@@ -25,14 +25,14 @@ internal fun MPVActivity.pickPreferredDecoderMode() {
     impl.onItemClick = { idx ->
         if (options[idx].enabled) {
             val mode = options[idx].value
-            preferredDecoderMode = mode
+            decoderFallback.preferredDecoderMode = mode
             getDefaultSharedPreferences(applicationContext)
                 .edit()
                 .putString("preferred_decoder_mode", mode)
                 .apply()
-            if (!autoDecoderFallback) {
-                sessionDecoderMode = mode
-                gpuNextFallbackState.reset()
+            if (!decoderFallback.autoDecoderFallback) {
+                decoderFallback.sessionDecoderMode = mode
+                decoderFallback.gpuNextFallbackState.reset()
                 player.applyDecoderMode(mode)
                 updateDecoderButton()
             }
@@ -64,26 +64,26 @@ internal fun MPVActivity.pickPreferredDecoderMode() {
     )
 }
 
-internal fun MPVActivity.pickShieldDecoderFallback() {
+internal fun MPVActivity.pickHi10pFallbackTuning() {
     val restore = keepPlaybackForDialog()
     val inflater = LayoutInflater.from(this)
     val binding = DialogPlayerShieldFallbackBinding.inflate(inflater)
     lateinit var dialog: AlertDialog
-    val selected = shieldDecoderFallback.toShieldDecoderFallback()
+    val selected = decoderFallback.hi10pFallbackTuning.toHi10pFallbackTuning()
 
-    SHIELD_FALLBACK_OPTIONS.forEach { option ->
+    HI10P_FALLBACK_OPTIONS.forEach { option ->
         binding.fallbackOptions.addView(
-            buildShieldFallbackRow(inflater, binding, option, option.value == selected) {
+            buildHi10pFallbackRow(inflater, binding, option, option.value == selected) {
                 val wasShieldHi10pMode = currentDecoderUiMode() == MPVView.DECODER_MODE_SHIELD_H10P
-                shieldDecoderFallback = option.value
+                decoderFallback.hi10pFallbackTuning = option.value
                 getDefaultSharedPreferences(applicationContext)
                     .edit()
                     .putString("shield_decoder_fallback", option.value)
                     .apply()
                 if (wasShieldHi10pMode) {
-                    player.applyShieldHi10pFallback(option.value)
-                    if (sessionDecoderMode == null) {
-                        automaticHi10pFallbackPath = currentMpvPath() ?: ""
+                    player.applyHi10pFallback(option.value)
+                    if (decoderFallback.sessionDecoderMode == null) {
+                        decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
                     }
                     updateDecoderButton()
                 }
@@ -106,14 +106,14 @@ internal fun MPVActivity.pickShieldDecoderFallback() {
             maxWidthDp = 720f,
         )
     )
-    val selectedIndex = SHIELD_FALLBACK_OPTIONS.indexOfFirst { it.value == selected }.coerceAtLeast(0)
+    val selectedIndex = HI10P_FALLBACK_OPTIONS.indexOfFirst { it.value == selected }.coerceAtLeast(0)
     binding.fallbackOptions.getChildAt(selectedIndex)?.requestFocus()
 }
 
-private fun buildShieldFallbackRow(
+private fun buildHi10pFallbackRow(
     inflater: LayoutInflater,
     parent: DialogPlayerShieldFallbackBinding,
-    option: ShieldFallbackOption,
+    option: Hi10pFallbackOption,
     isSelected: Boolean,
     onSelect: () -> Unit,
 ) = DialogShieldFallbackItemBinding.inflate(inflater, parent.fallbackOptions, false).apply {

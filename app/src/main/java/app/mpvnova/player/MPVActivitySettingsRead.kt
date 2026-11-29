@@ -64,14 +64,14 @@ internal fun MPVActivity.readPlaybackSettings(
 }
 
 private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
-    autoDecoderFallback = prefs.getBoolean("decoder_auto_fallback", true)
-    hi10pFallbackEnabled = prefs.hi10pFallbackEnabled()
-    shieldDecoderFallback = prefs.getString(
+    decoderFallback.autoDecoderFallback = prefs.getBoolean("decoder_auto_fallback", true)
+    decoderFallback.hi10pFallbackEnabled = prefs.hi10pFallbackEnabled()
+    decoderFallback.hi10pFallbackTuning = prefs.getString(
         "shield_decoder_fallback",
         MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
-    ).toShieldDecoderFallback()
-    mpeg2SoftwareFallbackEnabled = prefs.mpeg2SoftwareFallbackEnabled()
-    preferredDecoderMode = prefs.getString("preferred_decoder_mode", "") ?: ""
+    ).toHi10pFallbackTuning()
+    decoderFallback.mpeg2SoftwareFallbackEnabled = prefs.mpeg2SoftwareFallbackEnabled()
+    decoderFallback.preferredDecoderMode = prefs.getString("preferred_decoder_mode", "") ?: ""
 }
 
 private fun MPVActivity.readDelayDefaults(prefs: SharedPreferences) {

@@ -27,7 +27,7 @@ import app.mpvnova.player.autoPauseHi10pEnabled
 import app.mpvnova.player.hi10pFallbackEnabled
 import app.mpvnova.player.isNvidiaShieldDevice
 import app.mpvnova.player.mpeg2SoftwareFallbackEnabled
-import app.mpvnova.player.toShieldDecoderFallback
+import app.mpvnova.player.toHi10pFallbackTuning
 import app.mpvnova.player.sanitizeMpvLogText
 import java.io.File
 import java.io.FileNotFoundException
@@ -182,7 +182,7 @@ object SupportActions {
         val hi10pTuning = prefs.getString(
             "shield_decoder_fallback",
             MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
-        ).toShieldDecoderFallback()
+        ).toHi10pFallbackTuning()
         val mpeg2Fallback = prefs.mpeg2SoftwareFallbackEnabled()
         val autoPauseHi10p = prefs.autoPauseHi10pEnabled()
         val preferredDecoder = prefs.getString("preferred_decoder_mode", null)

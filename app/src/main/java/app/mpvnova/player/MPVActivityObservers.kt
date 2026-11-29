@@ -156,10 +156,10 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
     private fun MPVActivity.maybeReportHardwareDecoderFailure(prefix: String, text: String) {
         val decoderMessage = prefix == "vd" || prefix.startsWith("vd/")
         if (!decoderMessage || !text.contains("Software decoding fallback is disabled.")) return
-        if (!gpuNextFallbackState.markHardwareDecoderRejected()) return
+        if (!decoderFallback.gpuNextFallbackState.markHardwareDecoderRejected()) return
         val path = currentMpvPath()
         eventUiHandler.post {
-            if (activityIsForeground && gpuNextFallbackState.hardwareDecoderRejected &&
+            if (activityIsForeground && decoderFallback.gpuNextFallbackState.hardwareDecoderRejected &&
                 currentMpvPath() == path
             ) {
                 updateDecoderButton()

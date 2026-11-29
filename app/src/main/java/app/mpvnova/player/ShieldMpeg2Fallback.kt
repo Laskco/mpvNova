@@ -3,19 +3,19 @@ package app.mpvnova.player
 private const val SHIELD_MPEG2_FALLBACK_PROPERTY = "user-data/mpvnova/shield-mpeg2-fallback"
 
 internal fun MPVView.applyMpeg2SoftwareFallbackSetting(enabled: Boolean) {
-    applyShieldMpeg2CodecGuard(enabled)
+    applyMpeg2CodecGuard(enabled)
     mpvSetPropertyString(SHIELD_MPEG2_FALLBACK_PROPERTY, if (enabled) "yes" else "no")
 }
 
-private fun MPVView.applyShieldMpeg2CodecGuard(enabled: Boolean) {
-    val codecs = shieldMpeg2HwdecCodecs(
+private fun MPVView.applyMpeg2CodecGuard(enabled: Boolean) {
+    val codecs = mpeg2HwdecCodecs(
         enabled = enabled,
-        configuredCodecs = configuredHwdecCodecs,
+        configuredCodecs = decoderState.configuredHwdecCodecs,
     )
     setRuntimeOption("hwdec-codecs", codecs)
 }
 
-internal fun shieldMpeg2HwdecCodecs(
+internal fun mpeg2HwdecCodecs(
     enabled: Boolean,
     configuredCodecs: String,
 ): String {

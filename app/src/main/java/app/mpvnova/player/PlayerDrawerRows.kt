@@ -9,7 +9,7 @@ internal enum class PlayerDrawerActionGroup { VIDEO, PROCESSING, AUDIO_SUBTITLE,
 internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     DECODER(PlayerDrawerActionGroup.VIDEO),
     PREFERRED_DECODER(PlayerDrawerActionGroup.VIDEO),
-    SHIELD_FALLBACK(PlayerDrawerActionGroup.VIDEO),
+    HI10P_FALLBACK(PlayerDrawerActionGroup.VIDEO),
     VIDEO_EDGE_CLEANUP(PlayerDrawerActionGroup.VIDEO),
     ASPECT(PlayerDrawerActionGroup.VIDEO),
     CONTRAST(PlayerDrawerActionGroup.VIDEO),
@@ -291,8 +291,8 @@ internal enum class PlayerDrawerOption(
         R.string.pref_preferred_decoder_mode_title,
         R.string.pref_preferred_decoder_mode_summary,
     ),
-    SHIELD_FALLBACK(
-        PlayerDrawerAction.SHIELD_FALLBACK,
+    HI10P_FALLBACK(
+        PlayerDrawerAction.HI10P_FALLBACK,
         R.string.pref_shield_decoder_fallback_title,
         R.string.pref_shield_decoder_fallback_summary,
     ),
@@ -417,11 +417,11 @@ private fun MPVActivity.addVideoRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addButton(PlayerDrawerAction.SCREENSHOT, R.string.btn_screenshot)
     rows.add(PlayerDrawerRow.Spacer(DRAWER_SECTION_SPACER_DP))
     rows.addPref(PlayerDrawerPreference.DECODER_AUTO_FALLBACK)
-    if (!autoDecoderFallback) {
+    if (!decoderFallback.autoDecoderFallback) {
         rows.addOption(PlayerDrawerOption.PREFERRED_DECODER)
     }
     rows.addPref(PlayerDrawerPreference.HI10P_FALLBACK)
-    rows.addOption(PlayerDrawerOption.SHIELD_FALLBACK)
+    rows.addOption(PlayerDrawerOption.HI10P_FALLBACK)
     rows.addPref(PlayerDrawerPreference.MPEG2_SOFTWARE_FALLBACK)
     rows.addOption(PlayerDrawerOption.VIDEO_EDGE_CLEANUP)
     rows.addPref(PlayerDrawerPreference.AUTOPAUSE_HI10P)

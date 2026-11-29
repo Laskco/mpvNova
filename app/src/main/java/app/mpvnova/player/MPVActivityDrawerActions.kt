@@ -49,8 +49,8 @@ private fun MPVActivity.handleVideoDrawerAction(
         PlayerDrawerAction.PREFERRED_DECODER -> {
             dismissDrawerExpectingReopen(dismiss); pickPreferredDecoderMode()
         }
-        PlayerDrawerAction.SHIELD_FALLBACK -> {
-            dismissDrawerExpectingReopen(dismiss); pickShieldDecoderFallback()
+        PlayerDrawerAction.HI10P_FALLBACK -> {
+            dismissDrawerExpectingReopen(dismiss); pickHi10pFallbackTuning()
         }
         PlayerDrawerAction.ASPECT -> {
             dismissDrawerExpectingReopen(dismiss)

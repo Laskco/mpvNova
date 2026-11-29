@@ -140,7 +140,7 @@ private fun MPVActivity.handleDrawerVideoPreference(
         PlayerDrawerPreference.DECODER_AUTO_FALLBACK -> handleDrawerAutoFallbackChange(newValue)
         PlayerDrawerPreference.HI10P_FALLBACK -> handleDrawerHi10pFallbackChange(newValue)
         PlayerDrawerPreference.MPEG2_SOFTWARE_FALLBACK -> {
-            mpeg2SoftwareFallbackEnabled = newValue
+            decoderFallback.mpeg2SoftwareFallbackEnabled = newValue
             player.applyMpeg2SoftwareFallbackSetting(newValue)
         }
         else -> Unit
@@ -151,31 +151,31 @@ private fun MPVActivity.handleDrawerVideoPreference(
 }
 
 private fun MPVActivity.handleDrawerAutoFallbackChange(enabled: Boolean) {
-    autoDecoderFallback = enabled
+    decoderFallback.autoDecoderFallback = enabled
     if (enabled) {
-        player.applyNativeDecoderFallbackPolicy(sessionDecoderMode ?: player.currentDecoderMode)
+        player.applyNativeDecoderFallbackPolicy(decoderFallback.sessionDecoderMode ?: player.currentDecoderMode)
         return
     }
-    player.implicitHi10pDefaultSoftwareActive = false
-    preferredDecoderMode = normalizedPreferredDecoderMode(preferredDecoderMode)
+    player.decoderState.implicitHi10pDefaultSoftwareActive = false
+    decoderFallback.preferredDecoderMode = normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
     getDefaultSharedPreferences(applicationContext)
         .edit()
-        .putString("preferred_decoder_mode", preferredDecoderMode)
+        .putString("preferred_decoder_mode", decoderFallback.preferredDecoderMode)
         .apply()
-    sessionDecoderMode = preferredDecoderMode
-    gpuNextFallbackState.reset()
-    player.applyDecoderMode(preferredDecoderMode)
+    decoderFallback.sessionDecoderMode = decoderFallback.preferredDecoderMode
+    decoderFallback.gpuNextFallbackState.reset()
+    player.applyDecoderMode(decoderFallback.preferredDecoderMode)
     updateDecoderButton()
 }
 
 private fun MPVActivity.handleDrawerHi10pFallbackChange(enabled: Boolean) {
-    hi10pFallbackEnabled = enabled
+    decoderFallback.hi10pFallbackEnabled = enabled
     if (!enabled) {
-        player.implicitHi10pDefaultSoftwareActive = false
+        player.decoderState.implicitHi10pDefaultSoftwareActive = false
     }
-    player.applyNativeDecoderFallbackPolicy(sessionDecoderMode ?: player.currentDecoderMode)
-    if (enabled && sessionDecoderMode == null) {
-        maybeApplyShieldHi10pFallback()
+    player.applyNativeDecoderFallbackPolicy(decoderFallback.sessionDecoderMode ?: player.currentDecoderMode)
+    if (enabled && decoderFallback.sessionDecoderMode == null) {
+        maybeApplyHi10pFallback()
     } else if (!enabled) {
         updateDecoderButton()
     }

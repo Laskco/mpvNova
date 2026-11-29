@@ -28,8 +28,8 @@ internal fun MPVActivity.pickDecoder() {
                 showedHi10pBlockedToast = false
                 clearActivePlayerToast()
             }
-            sessionDecoderMode = selectedMode
-            gpuNextFallbackState.reset()
+            decoderFallback.sessionDecoderMode = selectedMode
+            decoderFallback.gpuNextFallbackState.reset()
             player.applyDecoderMode(selectedMode)
             updateDecoderButton()
             dialog.dismiss()
@@ -87,8 +87,8 @@ internal fun MPVActivity.cycleDecoderMode() {
     if (nextMode != immediateNext) {
         showHi10pFallbackDecoderSwitchToast()
     }
-    sessionDecoderMode = nextMode
-    gpuNextFallbackState.reset()
+    decoderFallback.sessionDecoderMode = nextMode
+    decoderFallback.gpuNextFallbackState.reset()
     player.applyDecoderMode(nextMode)
     updateDecoderButton()
 }
@@ -106,8 +106,8 @@ internal fun MPVActivity.cycleSpeed() {
 }
 
 internal fun MPVActivity.currentDecoderUiMode(): String {
-    if (gpuNextFallbackState.recoveryApplied) {
-        return if (gpuNextFallbackState.rendererFallbackApplied &&
+    if (decoderFallback.gpuNextFallbackState.recoveryApplied) {
+        return if (decoderFallback.gpuNextFallbackState.rendererFallbackApplied &&
             player.hwdecActive.trim() == MPV_VIEW_HWDEC_NONE
         ) {
             MPVView.DECODER_MODE_SW
@@ -115,9 +115,9 @@ internal fun MPVActivity.currentDecoderUiMode(): String {
             player.currentDecoderMode
         }
     }
-    return sessionDecoderMode
-        ?: preferredDecoderMode.takeIf {
-            !autoDecoderFallback && it == MPVView.DECODER_MODE_MPV_CONF
+    return decoderFallback.sessionDecoderMode
+        ?: decoderFallback.preferredDecoderMode.takeIf {
+            !decoderFallback.autoDecoderFallback && it == MPVView.DECODER_MODE_MPV_CONF
         }
         ?: MPVView.DECODER_MODE_SHIELD_H10P.takeIf {
             player.isHi10pFallbackModeActive()

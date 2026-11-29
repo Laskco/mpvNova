@@ -97,7 +97,7 @@ internal fun MPVActivity.updateDecoderButton() {
         activeHwdec.isNullOrBlank() -> normalizedHwdecOption()
         else -> null
     }
-    val hardwareRejected = gpuNextFallbackState.hardwareDecoderRejected
+    val hardwareRejected = decoderFallback.gpuNextFallbackState.hardwareDecoderRejected
     val decoderText = when (mode) {
         MPVView.DECODER_MODE_AUTO_SAFE ->
             currentAutoSafeDecoderBadge(activeHwdec, hardwareRejected, requestedHwdec)
@@ -144,48 +144,42 @@ private val HI10P_FALLBACK_OVERRIDDEN_DECODER_MODES = setOf(
 )
 
 internal fun MPVActivity.isHi10pFallbackOverridingDecoderMode(mode: String): Boolean {
-    return autoDecoderFallback &&
+    return decoderFallback.autoDecoderFallback &&
         isHi10pFallbackDeviceEnabled() &&
         player.isHi10pH264Video() &&
         mode in HI10P_FALLBACK_OVERRIDDEN_DECODER_MODES
 }
 
-private fun MPVActivity.shouldApplyShieldHi10pFallback(currentMode: String): Boolean {
-    return !gpuNextFallbackState.rendererFallbackApplied &&
+private fun MPVActivity.shouldApplyHi10pFallback(currentMode: String): Boolean {
+    return !decoderFallback.gpuNextFallbackState.rendererFallbackApplied &&
         isHi10pFallbackOverridingDecoderMode(currentMode)
 }
 
-private const val SHIELD_FALLBACK_RESUME_TIMEOUT_MS = 2_500L
+private const val HI10P_FALLBACK_RESUME_TIMEOUT_MS = 2_500L
 
-internal fun MPVActivity.clearPendingShieldFallbackResync(resumePlayback: Boolean = false) {
-    pendingShieldFallbackResync.set(false)
-    shieldFallbackSkipResyncSeek = false
-    val shouldResume = shieldFallbackResumeAfter
-    shieldFallbackResumeAfter = false
-    eventUiHandler.removeCallbacks(shieldFallbackResyncRunnable)
-    eventUiHandler.removeCallbacks(shieldFallbackResumeTimeoutRunnable)
-    if (resumePlayback && shouldResume) {
+internal fun MPVActivity.clearPendingHi10pFallbackResync(resumePlayback: Boolean = false) {
+    decoderFallback.clearPendingResync(eventUiHandler, resumePlayback) {
         mpvSetPropertyBoolean("pause", false)
     }
 }
 
-internal fun MPVActivity.handleShieldFallbackResumeTimeout() {
-    pendingShieldFallbackResync.set(false)
-    shieldFallbackSkipResyncSeek = false
-    val shouldResume = shieldFallbackResumeAfter
-    shieldFallbackResumeAfter = false
+internal fun MPVActivity.handleHi10pFallbackResumeTimeout() {
+    decoderFallback.pendingHi10pFallbackResync.set(false)
+    decoderFallback.hi10pFallbackSkipResyncSeek = false
+    val shouldResume = decoderFallback.hi10pFallbackResumeAfter
+    decoderFallback.hi10pFallbackResumeAfter = false
     if (shouldResume && (activityIsForeground || didResumeBackgroundPlayback)) {
         Log.w(MPV_ACTIVITY_TAG, "shield fallback: timed out waiting for restart; resuming")
         mpvSetPropertyBoolean("pause", false)
     }
 }
 
-internal fun MPVActivity.handleShieldFallbackResync() {
-    eventUiHandler.removeCallbacks(shieldFallbackResumeTimeoutRunnable)
-    val skipSeek = shieldFallbackSkipResyncSeek
-    shieldFallbackSkipResyncSeek = false
-    val shouldResume = shieldFallbackResumeAfter
-    shieldFallbackResumeAfter = false
+internal fun MPVActivity.handleHi10pFallbackResync() {
+    eventUiHandler.removeCallbacks(decoderFallback.hi10pFallbackResumeTimeoutRunnable)
+    val skipSeek = decoderFallback.hi10pFallbackSkipResyncSeek
+    decoderFallback.hi10pFallbackSkipResyncSeek = false
+    val shouldResume = decoderFallback.hi10pFallbackResumeAfter
+    decoderFallback.hi10pFallbackResumeAfter = false
     if (!activityIsForeground && !didResumeBackgroundPlayback) return
     if (!skipSeek) {
         val pos = mpvGetPropertyDouble("time-pos/full")
@@ -199,48 +193,49 @@ internal fun MPVActivity.handleShieldFallbackResync() {
     }
 }
 
-private fun MPVActivity.shieldHi10pFallbackWillReinitVideo(): Boolean {
+private fun MPVActivity.hi10pFallbackWillReinitVideo(): Boolean {
     val requestedHwdec = normalizedHwdecOption()
     val requestedVo = player.requestedVideoOutput.trim().lowercase()
     return requestedHwdec != MPV_VIEW_HWDEC_NONE ||
         requestedVo != MPV_VIEW_VO_GPU_NEXT ||
-        shieldDecoderFallback.toShieldDecoderFallback() == MPVView.SHIELD_DECODER_FALLBACK_COPY
+        decoderFallback.hi10pFallbackTuning.toHi10pFallbackTuning() == MPVView.SHIELD_DECODER_FALLBACK_COPY
 }
 
-internal fun MPVActivity.maybeApplyShieldHi10pFallback() {
-    if (!autoDecoderFallback ||
-        gpuNextFallbackState.rendererFallbackApplied || !isHi10pFallbackDeviceEnabled()
+internal fun MPVActivity.maybeApplyHi10pFallback() {
+    if (!decoderFallback.autoDecoderFallback ||
+        decoderFallback.gpuNextFallbackState.rendererFallbackApplied ||
+        !isHi10pFallbackDeviceEnabled()
     ) {
         return
     }
-    if (sessionDecoderMode == MPVView.DECODER_MODE_MPV_CONF ||
-        sessionDecoderMode == MPVView.DECODER_MODE_SW
+    if (decoderFallback.sessionDecoderMode == MPVView.DECODER_MODE_MPV_CONF ||
+        decoderFallback.sessionDecoderMode == MPVView.DECODER_MODE_SW
     ) {
         return
     }
     if (player.isHi10pFallbackModeActive()) {
-        sessionDecoderMode = null
+        decoderFallback.sessionDecoderMode = null
         updateDecoderButton()
         return
     }
-    if (!shouldApplyShieldHi10pFallback(player.currentDecoderMode)) return
+    if (!shouldApplyHi10pFallback(player.currentDecoderMode)) return
 
     // If libmpv already fell back to software decode on gpu-next and default
     // tuning is active, writing hwdec=no mid-playback only triggers UPDATE_HWDEC
     // (VDCTRL_REINIT) mid-GOP without seeking when video_pts is still unset.
-    if (player.isAlreadyRunningHi10pDefaultSoftwareFallback(shieldDecoderFallback)) {
-        player.implicitHi10pDefaultSoftwareActive = true
+    if (player.isAlreadyRunningHi10pDefaultSoftwareFallback(decoderFallback.hi10pFallbackTuning)) {
+        player.decoderState.implicitHi10pDefaultSoftwareActive = true
         player.applyNativeDecoderFallbackPolicy(MPVView.DECODER_MODE_SHIELD_H10P)
-        sessionDecoderMode = null
+        decoderFallback.sessionDecoderMode = null
         updateDecoderButton()
         return
     }
 
-    applyShieldHi10pFallbackWithResync()
+    applyHi10pFallbackWithResync()
 }
 
-private fun MPVActivity.applyShieldHi10pFallbackWithResync() {
-    val willReinitVideo = shieldHi10pFallbackWillReinitVideo()
+private fun MPVActivity.applyHi10pFallbackWithResync() {
+    val willReinitVideo = hi10pFallbackWillReinitVideo()
     val canSeek = willReinitVideo && mpvGetPropertyBoolean("seekable") != false
     // seeking == false iff playback_initialized && restart_complete (real frame rendered).
     val hasRenderedFrame = canSeek && mpvGetPropertyBoolean("seeking") == false
@@ -249,24 +244,27 @@ private fun MPVActivity.applyShieldHi10pFallbackWithResync() {
     } else {
         null
     }
-    clearPendingShieldFallbackResync()
+    clearPendingHi10pFallbackResync()
     // Pause around the swap on seekable streams so audio can't drain → no underrun → no drift.
     if (canSeek && player.paused == false) {
-        shieldFallbackResumeAfter = true
+        decoderFallback.hi10pFallbackResumeAfter = true
         mpvSetPropertyBoolean("pause", true)
-        eventUiHandler.postDelayed(shieldFallbackResumeTimeoutRunnable, SHIELD_FALLBACK_RESUME_TIMEOUT_MS)
+        eventUiHandler.postDelayed(
+            decoderFallback.hi10pFallbackResumeTimeoutRunnable,
+            HI10P_FALLBACK_RESUME_TIMEOUT_MS,
+        )
     }
-    val restartsBefore = playbackRestartCount
-    player.applyShieldHi10pFallback(shieldDecoderFallback)
-    sessionDecoderMode = null
-    automaticHi10pFallbackPath = currentMpvPath() ?: ""
+    val restartsBefore = decoderFallback.playbackRestartCount
+    player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+    decoderFallback.sessionDecoderMode = null
+    decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
     updateDecoderButton()
     if (!canSeek) return
 
-    scheduleShieldFallbackResyncAfterSwap(hasRenderedFrame, posBeforeFallback, restartsBefore)
+    scheduleHi10pFallbackResyncAfterSwap(hasRenderedFrame, posBeforeFallback, restartsBefore)
 }
 
-private fun MPVActivity.scheduleShieldFallbackResyncAfterSwap(
+private fun MPVActivity.scheduleHi10pFallbackResyncAfterSwap(
     hasRenderedFrame: Boolean,
     posBeforeFallback: Double?,
     restartsBefore: Long,
@@ -275,26 +273,26 @@ private fun MPVActivity.scheduleShieldFallbackResyncAfterSwap(
         // If UPDATE_HWDEC reinitialized the decoder before frame 0 set video_pts,
         // libmpv skips its internal queue_seek; seek explicitly so the recreated
         // decoder does not wait until the next keyframe.
-        shieldFallbackSkipResyncSeek = true
-        pendingShieldFallbackResync.set(true)
+        decoderFallback.hi10pFallbackSkipResyncSeek = true
+        decoderFallback.pendingHi10pFallbackResync.set(true)
         val seekTarget = posBeforeFallback ?: 0.0
         mpvCommand(arrayOf("seek", seekTarget.toString(), "absolute+exact"))
-    } else if (playbackRestartCount != restartsBefore) {
-        eventUiHandler.post(shieldFallbackResyncRunnable)
+    } else if (decoderFallback.playbackRestartCount != restartsBefore) {
+        eventUiHandler.post(decoderFallback.hi10pFallbackResyncRunnable)
     } else {
-        pendingShieldFallbackResync.set(true)
-        if (playbackRestartCount != restartsBefore &&
-            pendingShieldFallbackResync.compareAndSet(true, false)
+        decoderFallback.pendingHi10pFallbackResync.set(true)
+        if (decoderFallback.playbackRestartCount != restartsBefore &&
+            decoderFallback.pendingHi10pFallbackResync.compareAndSet(true, false)
         ) {
-            eventUiHandler.post(shieldFallbackResyncRunnable)
+            eventUiHandler.post(decoderFallback.hi10pFallbackResyncRunnable)
         }
     }
 }
 
 internal fun MPVActivity.applySessionDecoderModeIfNeeded() {
-    val sessionMode = sessionDecoderMode
-    val mode = sessionMode ?: preferredDecoderMode.takeIf {
-        !autoDecoderFallback && it.isNotBlank()
+    val sessionMode = decoderFallback.sessionDecoderMode
+    val mode = sessionMode ?: decoderFallback.preferredDecoderMode.takeIf {
+        !decoderFallback.autoDecoderFallback && it.isNotBlank()
     }
     if (mode == null) {
         return

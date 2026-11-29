@@ -88,7 +88,7 @@ private fun MPVActivity.runTrackListUiUpdate() {
     refreshCompanionSubtitleStyle()
     refreshSubWidthAssOverrides()
     applyFireTvVideoEdgeCropIfNeeded()
-    maybeApplyShieldHi10pFallback()
+    maybeApplyHi10pFallback()
 }
 
 private fun MPVActivity.scheduleTrackListUiRefresh() {
@@ -116,7 +116,7 @@ private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     "demuxer-cache-time" to { updatePlaybackBuffer() },
     "current-tracks/audio/selected" to {
         updateAudioUI()
-        maybeApplyShieldHi10pFallback()
+        maybeApplyHi10pFallback()
     },
     "sid" to {
         refreshCompanionSubtitleStyle()
@@ -125,13 +125,13 @@ private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     },
     "current-tracks/video/image" to {
         updateAudioUI()
-        maybeApplyShieldHi10pFallback()
+        maybeApplyHi10pFallback()
     },
     "hwdec-current" to {
         player.invalidateHi10pH264Cache()
         if (!mpvGetPropertyString("hwdec-current").isNullOrBlank())
-            gpuNextFallbackState.clearHardwareDecoderRejected()
-        maybeApplyShieldHi10pFallback()
+            decoderFallback.gpuNextFallbackState.clearHardwareDecoderRejected()
+        maybeApplyHi10pFallback()
         updateDecoderButton()
     },
 )
@@ -208,13 +208,17 @@ internal fun MPVActivity.scheduleMetadataUiRefresh() {
 }
 
 internal fun MPVActivity.maybeApplyGpuNextRenderFallback(prefix: String, level: Int, text: String) {
-    if (!autoDecoderFallback || sessionDecoderMode == MPVView.DECODER_MODE_MPV_CONF) return
+    if (!decoderFallback.autoDecoderFallback ||
+        decoderFallback.sessionDecoderMode == MPVView.DECODER_MODE_MPV_CONF
+    ) {
+        return
+    }
     val renderError = level <= MpvLogLevel.MPV_LOG_LEVEL_ERROR && isGpuNextRenderFailure(prefix, text)
     if (!renderError ||
         !player.requestedVideoOutput.trim().startsWith("gpu-next", ignoreCase = true)
     )
         return
-    when (gpuNextFallbackState.onRenderFailure(
+    when (decoderFallback.gpuNextFallbackState.onRenderFailure(
         SystemClock.uptimeMillis(),
         player.hwdecActive.trim().lowercase(Locale.US),
         normalizedHwdecOption(),

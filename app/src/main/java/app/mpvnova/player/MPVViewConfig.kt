@@ -73,7 +73,7 @@ internal fun MPVView.applyNativeDecoderFallbackPolicy(mode: String?) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(context)
     val value = nativeSoftwareFallback(
         mode, prefs.getBoolean("decoder_auto_fallback", true), prefs.hi10pFallbackEnabled(),
-        configuredSoftwareFallback,
+        decoderState.configuredSoftwareFallback,
     )
     if (getOptionString("hwdec-software-fallback") != value)
         setRuntimeOption("hwdec-software-fallback", value)
