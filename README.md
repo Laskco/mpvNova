@@ -121,14 +121,18 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 ## Features
 
 - TV interface and remote navigation
-- Customizable appearance and player controls
-- Subtitle styling and track preferences
+- Hyper-optimized [libass](https://github.com/Laskco/mpvNova-libass) for heavy ASS subtitles
+- Customizable themes, player controls, clock, and titles
+- Subtitle styling, custom fonts, and dual subtitles
+- Built-in OpenSubtitles.com search
 - Intro, outro, and credit skipping
-- Audio controls and video adjustments
-- Decoder and buffering settings
-- Shader management
-- Playback resume and per-series preferences
-- Clear remembered audio or subtitle choices in **Settings > Advanced > Remembered tracks**
+- Audio filters, Bluetooth delay, and video adjustments
+- Automatic Hi10P/MPEG2 fallbacks and decoder controls
+- Network and buffering presets
+- GPU shader management
+- Playback resume, auto-next, and per-series memory
+- Built-in pause screensaver
+- In-app `mpv.conf` and `input.conf` editors
 - Settings backup and restore
 - In-app updates
 
