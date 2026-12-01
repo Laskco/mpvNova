@@ -5,32 +5,70 @@
 	<link href="default.css" rel="stylesheet">
 </head>
 <body>
-	<p>List of all libraries/components of mpvNova with their license:</p>
+	<h1>Licenses</h1>
+
+	<p>List of all libraries, assets, and components included in mpvNova with their license:</p>
+
+	<h2>Application &amp; UI components</h2>
 	<ul>
+		<li>mpvNova &amp; <a href="https://github.com/mpv-android/mpv-android">mpv-android</a>: MIT (<a href="https://github.com/Laskco/mpvNova/blob/main/LICENSE">LICENSE</a>)</li>
+		<li><a href="https://github.com/spacecowboy/NoNonsense-FilePicker">NoNonsense-FilePicker</a> (<code>is.xyz.filepicker</code>): MPL-2.0</li>
+		<li>JetBrains kotlin-stdlib: Apache-2.0</li>
+		<li>AndroidX (various): Apache-2.0</li>
+		<li>Google Material Components: Apache-2.0</li>
+		<li><a href="https://github.com/tylergibbs2/anitomy-ng/tree/v1.0.10">anitomy-ng 1.0.10</a>: MPL-2.0 (based on Anitomy, anitomy-rs, and Anitopy). <a href="https://github.com/tylergibbs2/anitomy-ng/archive/refs/tags/v1.0.10.tar.gz">Unmodified source</a></li>
+		<li>Rust standard library, regex, jni-rs, and transitive Rust crates (see <code>native/anitomy/Cargo.lock</code>): MIT, Apache-2.0, <i>or</i> Unlicense</li>
+		<li><a href="https://curl.se/docs/caextract.html">Mozilla CA certificate bundle</a> (<code>cacert.pem</code>, via curl): MPL-2.0</li>
+	</ul>
+
+	<h2>Native playback libraries</h2>
+	<ul>
+		<li>LLVM libc++ (<code>libc++_shared.so</code>, Android NDK): Apache-2.0 WITH LLVM-exception</li>
 		<li>Mbed TLS: Apache-2.0 <i>or</i> GPL-2.0-or-later</li>
 		<li>dav1d: BSD-2-Clause</li>
-		<li>FFmpeg: GPL-3.0-or-later (depends on our build options)</li>
+		<li>FFmpeg: GPL-3.0-or-later (built with <code>--enable-gpl --enable-version3</code>)</li>
 		<li>libxml2: MIT</li>
 		<li>fontconfig: HPND</li>
 		<li>freetype: FTL <i>or</i> GPL-2.0-or-later</li>
 		<li>fribidi: LGPL-2.1-or-later</li>
 		<li>harfbuzz: MIT</li>
 		<li>libunibreak: Zlib</li>
-		<li>libass: ISC</li>
+		<li><a href="https://github.com/Laskco/mpvNova-libass">mpvNova-libass</a> (fork of <a href="https://github.com/libass/libass">libass</a>): ISC</li>
 		<li>lua: MIT</li>
 		<li>libplacebo: LGPL-2.1-or-later</li>
 		<li>curl: MIT</li>
-		<li>libmpv: GPL-2.0-or-later (depends on our build options)</li>
-
-		<li>JetBrains kotlin-stdlib: Apache-2.0</li>
-		<li>AndroidX (various): Apache-2.0</li>
-		<li>Google Material: Apache-2.0</li>
-		<li><a href="https://github.com/tylergibbs2/anitomy-ng/tree/v1.0.10">anitomy-ng 1.0.10</a>: MPL-2.0 (based on Anitomy, anitomy-rs, and Anitopy). <a href="https://github.com/tylergibbs2/anitomy-ng/archive/refs/tags/v1.0.10.tar.gz">Unmodified source</a></li>
-		<li>Rust standard library, regex, and jni-rs: MIT <i>or</i> Apache-2.0</li>
-		<li>Atkinson Hyperlegible: SIL Open Font License 1.1</li>
-		<li>Tinos: SIL Open Font License 1.1</li>
+		<li>libmpv: GPL-2.0-or-later</li>
 	</ul>
-	<p>Consequently mpvNova as an "entire application" falls under the terms of GPL-3.0-or-later.<br>
+
+	<h2>Bundled fonts (SIL Open Font License 1.1)</h2>
+	<p>Full SIL OFL 1.1 license texts for every bundled font family are packaged inside the APK under <code>assets/font-licenses/</code>:</p>
+	<ul>
+		<li>Archivo: SIL OFL 1.1</li>
+		<li>Atkinson Hyperlegible: SIL OFL 1.1</li>
+		<li>Barlow: SIL OFL 1.1</li>
+		<li>Figtree: SIL OFL 1.1</li>
+		<li>IBM Plex Sans: SIL OFL 1.1</li>
+		<li>Inter: SIL OFL 1.1</li>
+		<li>Karla: SIL OFL 1.1</li>
+		<li>Lato: SIL OFL 1.1</li>
+		<li>Lexend: SIL OFL 1.1</li>
+		<li>Manrope: SIL OFL 1.1</li>
+		<li>Mulish: SIL OFL 1.1</li>
+		<li>Noto Sans: SIL OFL 1.1</li>
+		<li>Nunito Sans: SIL OFL 1.1</li>
+		<li>Open Sans: SIL OFL 1.1</li>
+		<li>Roboto Condensed: SIL OFL 1.1</li>
+		<li>Rubik: SIL OFL 1.1</li>
+		<li>Source Sans 3: SIL OFL 1.1</li>
+		<li>Tinos: SIL OFL 1.1</li>
+		<li>Work Sans: SIL OFL 1.1</li>
+	</ul>
+
+	<h2>Third-party API attribution</h2>
+	<p>Optional title metadata is provided by <a href="https://www.themoviedb.org">The Movie Database (TMDB)</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+
+	<h2>Combined application license</h2>
+	<p>Consequently, mpvNova as a distributed combined application falls under the terms of <a href="https://github.com/Laskco/mpvNova/blob/main/COPYING.GPLv3">GPL-3.0-or-later</a>. Complete corresponding source code, build recipes, and patches are published at <a href="https://github.com/Laskco/mpvNova">github.com/Laskco/mpvNova</a> and <a href="https://github.com/Laskco/mpvNova-libass">github.com/Laskco/mpvNova-libass</a>.<br>
 	<small>(this is not legal advice)</small></p>
 </body>
 </html>

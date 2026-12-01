@@ -9,14 +9,30 @@
 
 	<p>This privacy policy pertains to the mpvNova app.</p>
 
-	<p>mpvNova does not use any user accounts and does not collect or access any personal information.
-	No identifying information or user data of any kind is transferred to any internet services or made available to third-parties.</p>
+	<p>mpvNova does not require an mpvNova account, contains no advertisements, and includes no analytics, telemetry, or automatic remote crash reporting. No usage data or personal information is collected by or sent to the maintainers of mpvNova.</p>
+
+	<h2>Network connections</h2>
+
+	<p>mpvNova connects directly from your device to the following external services:</p>
+
+	<ul>
+		<li><strong>App update checks (GitHub):</strong> mpvNova automatically checks GitHub Releases (<code>api.github.com</code>) in the background for new releases, sending the installed app version in the <code>User-Agent</code> header. An update APK is downloaded (from <code>github.com</code> / <code>*.githubusercontent.com</code>) only when you choose to install it.</li>
+		<li><strong>Media, subtitle, and shader URLs you open:</strong> When you play a network stream, load a remote subtitle URL, or import a custom GPU shader from a URL, mpvNova connects directly to the server you provided.</li>
+		<li><strong>Optional TMDB title lookup (disabled by default):</strong> Saving a TMDB API key verifies it against <code>api.themoviedb.org</code>. When title lookup is enabled, mpvNova sends the cleaned media title, known release year, and season/episode numbers (not stream URLs, file paths, or playback positions) along with your API key to The Movie Database (<code>api.themoviedb.org</code>).</li>
+		<li><strong>Optional OpenSubtitles.com search (disabled by default):</strong> Saving an OpenSubtitles.com API key verifies it against <code>api.opensubtitles.com</code>. When you open subtitle search or download subtitles, mpvNova contacts OpenSubtitles.com (<code>api.opensubtitles.com</code>, or <code>vip-api.opensubtitles.com</code> for VIP accounts, plus download hosts such as <code>dl.opensubtitles.com</code> / <code>dl.opensubtitles.org</code>) with available-language requests, your search query, optional local file hash, and your credentials. Choosing "Get API key" opens <code>www.opensubtitles.com</code> in your external browser.</li>
+	</ul>
+
+	<p>Any optional API keys or account tokens you enter are stored locally in Android's app-private no-backup storage and are excluded from Android Auto Backup, full backups, and support bundles.</p>
+
+	<h2>Local diagnostics and support exports</h2>
+
+	<p>mpvNova stores sanitized local playback logs and local crash reports on your device so they are available if you run into an issue. Nothing is uploaded automatically. Only when you explicitly choose to copy debug info or export a support bundle under <strong>Settings &gt; Support</strong> does mpvNova package local diagnostic files, device details, and redacted settings for you to save or share.</p>
 
 	<h2>Changes to this Privacy Policy</h2>
 
-	<p>This Privacy Policy is effective as of April 21, 2026 and will remain in effect except with respect to any changes in its provisions in the future, which will be in effect immediately after being posted on this page.
+	<p>This Privacy Policy is effective as of November 30, 2026 and will remain in effect except with respect to any changes in its provisions in the future, which will be in effect immediately after being posted on this page.
 	We reserve the right to update or change our Privacy Policy at any time and you should check this Privacy Policy periodically.
-	Your continued use of the Service after we post any modifications to the Privacy Policy on this page will constitute your acknowledgment of the modifications and your consent to abide and be bound by the modified Privacy Policy.</p>
+	Your continued use of the Service after we post any modifications to this Privacy Policy on this page will constitute your acknowledgment of the modifications and your consent to abide and be bound by the modified Privacy Policy.</p>
 
 	<h2>Contact</h2>
 
