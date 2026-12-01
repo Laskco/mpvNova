@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_tv_dialog_shell"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="22dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="22dp">
+
+    <TextView
+        android:id="@+id/viewerTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/tv_text"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        tools:text="Open-source licenses" />
+
+    <app.mpvnova.player.MaxHeightScrollView
+        android:id="@+id/viewerScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_app_update_notes"
+        android:clipToOutline="true"
+        android:fadeScrollbars="false"
+        android:fadingEdgeLength="18dp"
+        android:focusable="true"
+        android:nextFocusDown="@+id/viewerCloseBtn"
+        android:nextFocusLeft="@+id/viewerCloseBtn"
+        android:nextFocusRight="@+id/viewerCloseBtn"
+        android:overScrollMode="never"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="14dp"
+        android:requiresFadingEdge="vertical"
+        android:scrollbarSize="3dp"
+        android:scrollbarStyle="insideInset"
+        android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
+        android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
+        android:scrollbars="vertical"
+        tools:targetApi="s">
+
+        <TextView
+            android:id="@+id/viewerBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="2dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="8dp"
+            android:textColor="@color/tv_text_dim"
+            android:textSize="13sp"
+            tools:text="License text" />
+    </app.mpvnova.player.MaxHeightScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/viewerCloseBtn"
+            style="@style/Mpv.SurfaceButton.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:minWidth="84dp"
+            android:nextFocusUp="@id/viewerScroll"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/support_license_close" />
+    </LinearLayout>
+</LinearLayout>

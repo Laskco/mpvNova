@@ -692,6 +692,24 @@
     <string name="full_backup_importing">Checking and restoring backup…</string>
     <string name="full_backup_imported">Full backup restored</string>
     <string name="full_backup_import_failed">This backup couldn’t be restored. Nothing was changed.</string>
+    <string name="pref_legal_header">Legal</string>
+    <string name="pref_open_source_licenses_title">Open-source licenses</string>
+    <string name="pref_open_source_licenses_summary">View GPLv3, MIT, third-party component notices, and bundled font licenses.</string>
+    <string name="pref_privacy_summary_title">Privacy summary</string>
+    <string name="pref_privacy_summary_summary">Review what network connections mpvNova makes and how local data is handled.</string>
+    <string name="support_license_picker_message">Distributed as a combined application under GNU GPL v3 or later. Select a document to read:</string>
+    <string name="support_license_third_party_title">Third-party components &amp; notices</string>
+    <string name="support_license_third_party_detail">All bundled libraries, source links, fonts, and TMDB attribution</string>
+    <string name="support_license_gplv3_title">GNU GPL v3</string>
+    <string name="support_license_gplv3_detail">Full GNU General Public License version 3 text</string>
+    <string name="support_license_mit_title">MIT License</string>
+    <string name="support_license_mit_detail">mpvNova and mpv-android application wrapper license</string>
+    <string name="support_license_fonts_title">Bundled font licenses</string>
+    <string name="support_license_fonts_detail">Full SIL Open Font License 1.1 texts for all 19 bundled fonts</string>
+    <string name="support_license_ofl_badge">SIL Open Font License 1.1</string>
+    <string name="support_license_loading">Loading…</string>
+    <string name="support_license_load_failed">Unable to read bundled document.</string>
+    <string name="support_license_close">Close</string>
 
     <string name="pref_gpu_next_title">Use gpu-next</string>
     <string name="pref_gpu_next_summary">Use new video rendering backend, based on libplacebo.</string>

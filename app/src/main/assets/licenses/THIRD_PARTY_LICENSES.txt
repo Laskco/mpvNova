@@ -1,0 +1,61 @@
+mpvNova Open-Source Licenses & Third-Party Notices
+
+Combined Application License
+----------------------------
+mpvNova's Android application code is licensed under the MIT License
+(based on mpv-android). Because the distributed APK bundles FFmpeg built
+with --enable-gpl --enable-version3 alongside GPL/LGPL native libraries,
+the combined mpvNova application is distributed under the GNU General
+Public License, version 3 or later (GPL-3.0-or-later).
+
+Corresponding Source Code
+-------------------------
+App source, native build scripts, and patches:
+  https://github.com/Laskco/mpvNova
+Custom libass fork:
+  https://github.com/Laskco/mpvNova-libass
+Unmodified anitomy-ng 1.0.10 source (MPL-2.0):
+  https://github.com/tylergibbs2/anitomy-ng/archive/refs/tags/v1.0.10.tar.gz
+
+Application & UI Components
+---------------------------
+* mpvNova & mpv-android: MIT
+* NoNonsense-FilePicker (is.xyz.filepicker): MPL-2.0
+* JetBrains kotlin-stdlib: Apache-2.0
+* AndroidX libraries: Apache-2.0
+* Google Material Components: Apache-2.0
+* anitomy-ng 1.0.10: MPL-2.0 (based on Anitomy, anitomy-rs, and Anitopy)
+* Rust standard library, regex, jni-rs, and transitive Rust crates
+  (see native/anitomy/Cargo.lock): MIT, Apache-2.0, or Unlicense
+* Mozilla CA certificate bundle (cacert.pem, via curl): MPL-2.0
+
+Native Playback Libraries
+-------------------------
+* LLVM libc++ (libc++_shared.so, Android NDK): Apache-2.0 WITH LLVM-exception
+* Mbed TLS: Apache-2.0 or GPL-2.0-or-later
+* dav1d: BSD-2-Clause
+* FFmpeg: GPL-3.0-or-later (--enable-gpl --enable-version3)
+* libxml2: MIT
+* fontconfig: HPND
+* freetype: FTL or GPL-2.0-or-later
+* fribidi: LGPL-2.1-or-later
+* harfbuzz: MIT
+* libunibreak: Zlib
+* mpvNova-libass (fork of libass): ISC
+* lua: MIT
+* libplacebo: LGPL-2.1-or-later
+* curl: MIT
+* libmpv: GPL-2.0-or-later
+
+Bundled Fonts (SIL Open Font License 1.1)
+-----------------------------------------
+Archivo, Atkinson Hyperlegible, Barlow, Figtree, IBM Plex Sans, Inter,
+Karla, Lato, Lexend, Manrope, Mulish, Noto Sans, Nunito Sans, Open Sans,
+Roboto Condensed, Rubik, Source Sans 3, Tinos, Work Sans.
+Full OFL 1.1 license texts are viewable under "Bundled font licenses"
+and packaged inside the APK under assets/font-licenses/.
+
+Third-Party API Attribution
+---------------------------
+Optional title metadata is provided by The Movie Database (TMDB).
+This product uses the TMDB API but is not endorsed or certified by TMDB.

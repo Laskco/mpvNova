@@ -32,4 +32,22 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:title="@string/pref_legal_header"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="open_source_licenses"
+            android:summary="@string/pref_open_source_licenses_summary"
+            android:title="@string/pref_open_source_licenses_title"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="privacy_summary"
+            android:summary="@string/pref_privacy_summary_summary"
+            android:title="@string/pref_privacy_summary_title"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

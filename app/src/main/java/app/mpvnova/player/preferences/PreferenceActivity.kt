@@ -511,6 +511,14 @@ class PreferenceActivity : AppCompatActivity(),
                 }
                 true
             }
+            findPreference<Preference>("open_source_licenses")?.setOnPreferenceClickListener {
+                activity?.showOpenSourceLicensesDialog()
+                true
+            }
+            findPreference<Preference>("privacy_summary")?.setOnPreferenceClickListener {
+                activity?.showPrivacySummaryDialog()
+                true
+            }
         }
     }
 }

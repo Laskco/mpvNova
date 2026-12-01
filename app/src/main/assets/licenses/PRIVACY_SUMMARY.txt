@@ -1,0 +1,44 @@
+mpvNova Privacy Summary (Effective November 30, 2026)
+
+mpvNova does not require an mpvNova account, contains no ads, and
+includes no analytics, telemetry, or automatic remote crash reporting.
+No usage data or personal information is collected by or sent to the
+project maintainers.
+
+Network Connections
+-------------------
+mpvNova connects directly from your device to:
+
+* App update checks (GitHub):
+  Automatically checks api.github.com in the background for new
+  mpvNova releases (sending the app version in User-Agent). An update
+  APK is downloaded (from github.com / *.githubusercontent.com) only
+  when you choose to install it.
+
+* Media, subtitle, and shader URLs you open:
+  Direct connection to the stream, subtitle, or custom GPU shader URL
+  you provide.
+
+* Optional TMDB title lookup (disabled by default):
+  Saving a TMDB API key verifies it against api.themoviedb.org. When
+  title lookup is enabled, cleaned titles, known release year, and
+  season/episode numbers (not stream URLs, file paths, or playback
+  positions) are sent to api.themoviedb.org using your key.
+
+* Optional OpenSubtitles.com search (disabled by default):
+  Saving an OpenSubtitles.com API key verifies it against
+  api.opensubtitles.com. Searching or downloading subtitles contacts
+  api.opensubtitles.com (or vip-api.opensubtitles.com for VIP accounts)
+  and OpenSubtitles download hosts (dl.opensubtitles.com /
+  dl.opensubtitles.org) with language list requests, your query,
+  optional local file hash, and credentials.
+
+Local Diagnostics, Credentials & Exports
+----------------------------------------
+Optional API keys and account tokens are stored in Android's app-private
+no-backup storage and are excluded from Android Auto Backup, full
+backups, and support bundles.
+
+Sanitized mpv logs and crash reports are stored locally on your device
+only so they can be included if you explicitly choose to copy debug info
+or export a support bundle. Nothing is ever uploaded automatically.
