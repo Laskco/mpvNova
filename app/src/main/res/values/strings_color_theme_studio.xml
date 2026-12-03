@@ -40,6 +40,24 @@
     <string name="color_theme_preset_oled_violet_summary">True black · Deep Violet ring</string>
     <string name="color_theme_preset_oled_gold">OLED Gold</string>
     <string name="color_theme_preset_oled_gold_summary">True black · Champagne Gold</string>
+    <string name="color_theme_preset_oled_solid_pitch">OLED Solid Pitch</string>
+    <string name="color_theme_preset_oled_solid_pitch_summary">Opaque OLED black · White outline</string>
+    <string name="color_theme_preset_oled_solid_stealth">OLED Solid Stealth</string>
+    <string name="color_theme_preset_oled_solid_stealth_summary">Opaque OLED black · Soft paper</string>
+    <string name="color_theme_preset_oled_solid_crimson">OLED Solid Crimson</string>
+    <string name="color_theme_preset_oled_solid_crimson_summary">Opaque OLED black · Crimson ring</string>
+    <string name="color_theme_preset_oled_solid_amber">OLED Solid Amber</string>
+    <string name="color_theme_preset_oled_solid_amber_summary">Opaque OLED black · Warm Amber</string>
+    <string name="color_theme_preset_oled_solid_glacier">OLED Solid Glacier</string>
+    <string name="color_theme_preset_oled_solid_glacier_summary">Opaque OLED black · Glacier blue</string>
+    <string name="color_theme_preset_oled_solid_emerald">OLED Solid Emerald</string>
+    <string name="color_theme_preset_oled_solid_emerald_summary">Opaque OLED black · Emerald ring</string>
+    <string name="color_theme_preset_oled_solid_violet">OLED Solid Violet</string>
+    <string name="color_theme_preset_oled_solid_violet_summary">Opaque OLED black · Violet ring</string>
+    <string name="color_theme_preset_oled_solid_gold">OLED Solid Gold</string>
+    <string name="color_theme_preset_oled_solid_gold_summary">Opaque OLED black · Gold accent</string>
+    <string name="color_theme_preset_oled_borderless">OLED Borderless</string>
+    <string name="color_theme_preset_oled_borderless_summary">Zero-pixel void · No panel borders</string>
     <string name="color_theme_preset_pitch_noir">Pitch Noir</string>
     <string name="color_theme_preset_pitch_noir_summary">Ink graphite · AMOLED backdrop</string>
     <string name="color_theme_preset_crimson_noir">Crimson Noir</string>
@@ -75,8 +93,8 @@
     <string name="color_theme_settings_preset_title">Color preset</string>
     <string name="color_theme_settings_preset_summary">Start from a curated cinema theme or customize below</string>
     <string name="color_theme_settings_surface_base_summary">Choose neutral dark glass, subtle tint, rich tint, or pure black panels</string>
-    <string name="color_theme_settings_surface_depth_summary">Adjust dialog glass opacity from airy to solid</string>
-    <string name="color_theme_settings_border_style_summary">Control panel hairline visibility and accent border tinting</string>
+    <string name="color_theme_settings_surface_depth_summary">Adjust dialog glass opacity from translucent glass to solid</string>
+    <string name="color_theme_settings_border_style_summary">Remove borders or control hairline visibility and accent tinting</string>
     <string name="color_theme_settings_window_backdrop_summary">Ambient glow, clean dark gradient, or true black AMOLED backdrop</string>
     <string name="color_theme_settings_focus_outline_summary">Pick the D-pad focus outline color across menus and controls</string>
     <string name="color_theme_settings_focus_wash_summary">Set how much inner accent glow fills focused items</string>
@@ -92,8 +110,11 @@
     <string name="color_theme_surface_accent_subtle">Accent Subtle</string>
     <string name="color_theme_surface_accent_rich">Accent Rich</string>
     <string name="color_theme_surface_pure_black">Pure Black</string>
+    <string name="color_theme_surface_oled_black">OLED Black</string>
+    <string name="color_theme_surface_oled_void">OLED Void</string>
 
     <!-- Option values: Surface Depth -->
+    <string name="color_theme_depth_glass">Glass</string>
     <string name="color_theme_depth_airy">Airy</string>
     <string name="color_theme_depth_standard">Standard</string>
     <string name="color_theme_depth_deep">Deep</string>
@@ -105,6 +126,7 @@
     <string name="color_theme_backdrop_amoled">AMOLED Black</string>
 
     <!-- Option values: Border Style -->
+    <string name="color_theme_border_none">None</string>
     <string name="color_theme_border_minimal">Minimal</string>
     <string name="color_theme_border_standard">Standard</string>
     <string name="color_theme_border_defined">Defined</string>

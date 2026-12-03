@@ -507,6 +507,36 @@
         <item name="mpvOverlayEnd">#C0000000</item>
     </style>
 
+    <style name="MpvThemeOverlay.Surface.OledBlack">
+        <item name="mpvSurfaceStart">#F6000000</item>
+        <item name="mpvSurfaceEnd">#FA000000</item>
+        <item name="mpvSurfaceAltStart">#EA040406</item>
+        <item name="mpvSurfaceAltEnd">#F0000000</item>
+        <item name="mpvSurfaceSoft">#0AFFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#FA000000</item>
+        <item name="mpvSurfaceStrongEnd">#FF000000</item>
+        <item name="mpvHeroStart">#F8040406</item>
+        <item name="mpvHeroEnd">#FA000000</item>
+        <item name="mpvOverlayStart">#E8000000</item>
+        <item name="mpvOverlayCenter">#DE000000</item>
+        <item name="mpvOverlayEnd">#D2000000</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Surface.OledVoid">
+        <item name="mpvSurfaceStart">#FF000000</item>
+        <item name="mpvSurfaceEnd">#FF000000</item>
+        <item name="mpvSurfaceAltStart">#FF000000</item>
+        <item name="mpvSurfaceAltEnd">#FF000000</item>
+        <item name="mpvSurfaceSoft">#0DFFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#FF000000</item>
+        <item name="mpvSurfaceStrongEnd">#FF000000</item>
+        <item name="mpvHeroStart">#FF000000</item>
+        <item name="mpvHeroEnd">#FF000000</item>
+        <item name="mpvOverlayStart">#FF000000</item>
+        <item name="mpvOverlayCenter">#FF000000</item>
+        <item name="mpvOverlayEnd">#FF000000</item>
+    </style>
+
     <!-- Legacy aliases kept for compatibility -->
     <style name="MpvThemeOverlay.Amoled">
         <item name="mpvWindowStart">#FF000000</item>
@@ -1210,6 +1240,10 @@
     </style>
 
     <!-- 5. Panel Border Styles -->
+    <style name="MpvThemeOverlay.Border.None">
+        <item name="mpvStroke">#00000000</item>
+        <item name="mpvStrokeStrong">#00000000</item>
+    </style>
     <style name="MpvThemeOverlay.Border.Minimal">
         <item name="mpvStroke">#1AFFFFFF</item>
         <item name="mpvStrokeStrong">#2EFFFFFF</item>

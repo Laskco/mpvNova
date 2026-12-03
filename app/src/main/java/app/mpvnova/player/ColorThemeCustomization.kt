@@ -34,7 +34,12 @@ enum class ColorSurfaceBase(
     COOL_SLATE("cool_slate", R.string.color_theme_surface_cool_slate),
     ACCENT_SUBTLE("accent_subtle", R.string.color_theme_surface_accent_subtle),
     ACCENT_RICH("accent_rich", R.string.color_theme_surface_accent_rich),
-    PURE_BLACK("pure_black", R.string.color_theme_surface_pure_black);
+    PURE_BLACK("pure_black", R.string.color_theme_surface_pure_black),
+    OLED_BLACK("oled_black", R.string.color_theme_surface_oled_black),
+    OLED_VOID("oled_void", R.string.color_theme_surface_oled_void);
+
+    val isPureBlackFamily: Boolean
+        get() = this == PURE_BLACK || this == OLED_BLACK || this == OLED_VOID
 
     companion object {
         fun fromPref(value: String?): ColorSurfaceBase =
@@ -47,6 +52,7 @@ enum class ColorSurfaceDepth(
     @param:StringRes val labelRes: Int,
     val alphaFraction: Float,
 ) {
+    GLASS("glass", R.string.color_theme_depth_glass, 0.56f),
     AIRY("airy", R.string.color_theme_depth_airy, 0.72f),
     STANDARD("standard", R.string.color_theme_depth_standard, 0.88f),
     DEEP("deep", R.string.color_theme_depth_deep, 0.95f),
@@ -76,6 +82,7 @@ enum class ColorBorderStyle(
     val prefValue: String,
     @param:StringRes val labelRes: Int,
 ) {
+    NONE("none", R.string.color_theme_border_none),
     MINIMAL("minimal", R.string.color_theme_border_minimal),
     STANDARD("standard", R.string.color_theme_border_standard),
     DEFINED("defined", R.string.color_theme_border_defined),
@@ -227,7 +234,7 @@ object ColorThemeCustomizationStore {
             .putBoolean(AppearanceTheme.PREF_AMOLED_MODE, normalized.windowBackdrop == ColorWindowBackdrop.AMOLED)
             .putBoolean(
                 AppearanceTheme.PREF_PURE_BLACK_SURFACES,
-                normalized.surfaceBase == ColorSurfaceBase.PURE_BLACK,
+                normalized.surfaceBase.isPureBlackFamily,
             )
             .putString(PREF_SURFACE_BASE, normalized.surfaceBase.prefValue)
             .putString(PREF_SURFACE_DEPTH, normalized.surfaceDepth.prefValue)

@@ -350,7 +350,9 @@ internal fun ColorThemeCustomization.previewSurfaceColor(): Int {
         ColorSurfaceBase.PITCH_GRAPHITE -> Color.rgb(PITCH_R, PITCH_G, PITCH_B)
         ColorSurfaceBase.WARM_CARBON -> Color.rgb(WARM_R, WARM_G, WARM_B)
         ColorSurfaceBase.COOL_SLATE -> Color.rgb(COOL_R, COOL_G, COOL_B)
-        ColorSurfaceBase.PURE_BLACK -> Color.BLACK
+        ColorSurfaceBase.PURE_BLACK,
+        ColorSurfaceBase.OLED_BLACK,
+        ColorSurfaceBase.OLED_VOID -> Color.BLACK
         ColorSurfaceBase.ACCENT_SUBTLE -> blendRgb(Color.rgb(OBSIDIAN_R, OBSIDIAN_G, OBSIDIAN_B), accent, SUBTLE_WEIGHT)
         ColorSurfaceBase.ACCENT_RICH -> blendRgb(Color.rgb(RICH_BASE_R, RICH_BASE_G, RICH_BASE_B), accent, RICH_WEIGHT)
     }

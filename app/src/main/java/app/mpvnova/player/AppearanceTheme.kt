@@ -157,7 +157,9 @@ object AppearanceTheme {
             ),
         ).apply {
             cornerRadius = DIALOG_SHELL_RADIUS_DP * density
-            setStroke(density.roundToInt().coerceAtLeast(1), stroke)
+            if (Color.alpha(stroke) > 0) {
+                setStroke(density.roundToInt().coerceAtLeast(1), stroke)
+            }
         }
     }
 
@@ -250,6 +252,8 @@ object AppearanceTheme {
         ColorSurfaceBase.ACCENT_SUBTLE -> accent.surfaceSubtle
         ColorSurfaceBase.ACCENT_RICH -> accent.surfaceRich
         ColorSurfaceBase.PURE_BLACK -> R.style.MpvThemeOverlay_Surface_PureBlack
+        ColorSurfaceBase.OLED_BLACK -> R.style.MpvThemeOverlay_Surface_OledBlack
+        ColorSurfaceBase.OLED_VOID -> R.style.MpvThemeOverlay_Surface_OledVoid
     }
 
     @StyleRes
@@ -265,8 +269,9 @@ object AppearanceTheme {
         accent: AccentOverlays,
         surfaceBase: ColorSurfaceBase,
     ): Int {
-        val pureBlack = surfaceBase == ColorSurfaceBase.PURE_BLACK
+        val pureBlack = surfaceBase.isPureBlackFamily
         return when (border) {
+            ColorBorderStyle.NONE -> R.style.MpvThemeOverlay_Border_None
             ColorBorderStyle.MINIMAL -> if (pureBlack) {
                 R.style.MpvThemeOverlay_BorderPureBlack_Minimal
             } else {
