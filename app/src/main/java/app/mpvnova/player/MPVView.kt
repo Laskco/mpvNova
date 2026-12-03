@@ -162,6 +162,8 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val cacheBytes = defaultDemuxerCacheBytes()
         mpvSetOptionString("demuxer-max-bytes", cacheBytes.toString())
         mpvSetOptionString("demuxer-max-back-bytes", cacheBytes.toString())
+        // Preroll active MKV subtitle cues on seek so long ASS signs and dialogue lines appear right away.
+        mpvSetOptionString("demuxer-mkv-subtitle-preroll", "yes")
     }
 
     private fun applyScreenshotOptions() {

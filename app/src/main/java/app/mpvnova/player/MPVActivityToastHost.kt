@@ -41,14 +41,23 @@ internal fun MPVActivity.hidePlayerToast() {
 
 internal fun MPVActivity.renderPlayerToast(state: PlayerToastState, cancel: Boolean, animate: Boolean) {
     // The in-player toast lives in the activity window, so open panels (drawer,
-    // subtitle style, etc.) render on top of it. While one is up, host the same
-    // chip inside that dialog's own window so it draws above the panel content.
-    val dialogHost = overlayChrome.currentDialogHost()
+    // subtitle style, etc.) render on top of it. While a centered/side dialog is up,
+    // host the chip inside that dialog's window. For top-docked HUDs (like subtitle delay),
+    // render in the activity window below the HUD so the toast never covers HUD controls.
+    val dialogHost = if (isTopDockedDialogActive()) null else overlayChrome.currentDialogHost()
     if (dialogHost != null) {
         showToastInDialog(dialogHost, state, animate)
         return
     }
     showToastInActivity(state, cancel, animate)
+}
+
+internal fun MPVActivity.isTopDockedDialogActive(): Boolean {
+    val dialog = overlayChrome.topPlayerDialog?.takeIf { it.isShowing } ?: return false
+    val attrs = dialog.window?.attributes ?: return false
+    val isTop = (attrs.gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.TOP
+    val isNonDimmingHud = (attrs.flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND) == 0
+    return isTop && isNonDimmingHud
 }
 
 internal fun MPVActivity.schedulePlayerToastHide(state: PlayerToastState) {

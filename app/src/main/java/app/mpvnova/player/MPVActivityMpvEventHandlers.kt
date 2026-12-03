@@ -92,6 +92,8 @@ private fun MPVActivity.handleMpvStartFile() {
     playbackSession.lastPeriodicSavedPositionSec = Int.MIN_VALUE
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
+    currentSubDelaySeriesKey = null
+    cancelAutoSyncAndCleanupCache()
     resetPlaybackResultState()
     audioFilters.onStartFile()
     controlsOverlayAutoPaused = false
@@ -160,6 +162,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
     applyFireTvVideoEdgeCropIfNeeded()
     applyFileTrackSelections(preserveForwardedSubtitles)
     applySeriesAspectRatio()
+    applySeriesSubDelay()
     applyRememberedVerticalScale()
     guardNearEndStartPosition()
     showResumeToastIfNeeded()

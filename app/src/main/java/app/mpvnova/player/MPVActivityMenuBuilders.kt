@@ -12,4 +12,7 @@ internal fun MPVActivity.addExternalThing(cmd: String, result: Int, data: Intent
     else
         path
     mpvCommand(arrayOf(cmd, resolvedPath, "cached"))
+    if (cmd == "sub-add") {
+        maybeAutoSyncExternalSubtitleAfterAdd()
+    }
 }

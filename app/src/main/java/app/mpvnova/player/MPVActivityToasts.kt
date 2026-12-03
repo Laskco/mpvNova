@@ -60,7 +60,10 @@ internal fun MPVActivity.resolvedToastDuration(
 }
 
 internal fun MPVActivity.updatePlayerToastPlacement() {
-    val topMarginPx = if (binding.playerTitleOverlay.isVisible && binding.playerTitleOverlay.height > 0) {
+    val topDialogBottomPx = topDockedDialogToastAnchorPx()
+    val topMarginPx = if (topDialogBottomPx != null) {
+        topDialogBottomPx
+    } else if (binding.playerTitleOverlay.isVisible && binding.playerTitleOverlay.height > 0) {
         binding.playerTitleOverlay.bottom + Utils.convertDp(activityContext, TOAST_TITLE_GAP_DP)
     } else if (binding.playerTitleOverlay.isVisible) {
         Utils.convertDp(activityContext, TOAST_TOP_WITH_TITLE_DP)
@@ -70,4 +73,16 @@ internal fun MPVActivity.updatePlayerToastPlacement() {
     if ((binding.playerToast.layoutParams as? MarginLayoutParams)?.topMargin == topMarginPx)
         return
     binding.playerToast.updateLayoutParams<MarginLayoutParams> { topMargin = topMarginPx }
+}
+
+private fun MPVActivity.topDockedDialogToastAnchorPx(): Int? {
+    if (!isTopDockedDialogActive()) return null
+    val window = overlayChrome.topPlayerDialog?.window
+        ?: return Utils.convertDp(activityContext, TOAST_BELOW_TOP_HUD_DP)
+    val height = window.decorView.height
+    return if (height > 0) {
+        window.attributes.y + height + Utils.convertDp(activityContext, TOAST_TITLE_GAP_DP)
+    } else {
+        Utils.convertDp(activityContext, TOAST_BELOW_TOP_HUD_DP)
+    }
 }

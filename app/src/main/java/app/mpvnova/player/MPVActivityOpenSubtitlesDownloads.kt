@@ -35,6 +35,8 @@ internal fun MPVActivity.completeOpenSubtitlesAdd(requestId: Long, status: Long)
         openSubtitles.clearFileState(file)
         discardOpenSubtitlesDownload(file, cacheDir)
         if (!isFinishing && !isDestroyed) showToast(getString(R.string.os_downloads_load_failed))
+    } else {
+        maybeAutoSyncExternalSubtitleAfterAdd()
     }
     finishOpenSubtitlesRemovals()
     refreshSubPickerAfterTrackChange()

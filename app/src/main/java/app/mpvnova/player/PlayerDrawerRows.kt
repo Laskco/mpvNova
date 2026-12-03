@@ -269,6 +269,13 @@ internal enum class PlayerDrawerPreference(
         PREF_PRESERVE_COMPANION_SUBTITLE_STYLE,
         false,
     ),
+    AUTO_SYNC_EXTERNAL_SUBTITLES(
+        PlayerDrawerPreferenceGroup.SUBTITLES,
+        R.string.pref_auto_sync_external_subtitles_title,
+        R.string.pref_auto_sync_external_subtitles_summary,
+        PREF_AUTO_SYNC_EXTERNAL_SUBTITLES,
+        false,
+    ),
 }
 
 internal data class PlayerDrawerButtonSpec(
@@ -450,6 +457,7 @@ private fun MPVActivity.addSubtitleRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addPref(PlayerDrawerPreference.PREFER_EXTERNAL_FORWARDED_SUBTITLES)
     rows.addPref(PlayerDrawerPreference.LIMIT_PREFERRED_LANGUAGE_SUBTITLES)
     rows.addPref(PlayerDrawerPreference.PRESERVE_COMPANION_SUBTITLE_STYLE)
+    rows.addPref(PlayerDrawerPreference.AUTO_SYNC_EXTERNAL_SUBTITLES)
 }
 
 private fun MPVActivity.addPlaybackRows(rows: MutableList<PlayerDrawerRow>) {

@@ -45,6 +45,7 @@ open class MPVActivity : AppCompatActivity() {
     )
     internal val skipSegments = SkipSegmentsState(::autoHideSkipButton)
     internal val openSubtitles = OpenSubtitlesSessionState()
+    internal val autoSync = AutoSyncSessionState()
     internal var systemIs24HourFormat: Boolean? = null
     @Volatile internal var isTimelineOverlayVisible = false
 
@@ -224,6 +225,7 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentVideoTitle: String? = null
     internal var currentTrackSeriesKey: String? = null
     internal var currentAspectSeriesKey: String? = null
+    internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
     internal var appliedPlayerTitleStyle: PlayerTitleStyle? = null

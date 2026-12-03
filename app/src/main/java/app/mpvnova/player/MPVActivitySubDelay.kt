@@ -1,6 +1,9 @@
 package app.mpvnova.player
 
 import android.os.SystemClock
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import kotlin.math.roundToLong
 
@@ -15,19 +18,26 @@ internal fun MPVActivity.showSubDelayPicker(
     lateinit var dialog: AlertDialog
 
     fun refresh() {
+        val seriesKey = resolveCurrentSubDelaySeriesKey()
         impl.update(
-            primaryDelayMs = currentPrimarySubDelayMs(),
-            secondaryDelayMs = currentSecondarySubDelayMs(),
-            rememberedPrimaryDelayMs = audioSession.savedSubDelayMs,
-            rememberedSecondaryDelayMs = audioSession.savedSecondarySubDelayMs,
-            voiceHeardMarked = syncState.voiceHeardAtMs != null,
-            textSeenMarked = syncState.textSeenAtMs != null,
+            SubDelayHudState(
+                primaryDelayMs = currentPrimarySubDelayMs(),
+                secondaryDelayMs = currentSecondarySubDelayMs(),
+                rememberedPrimaryDelayMs = audioSession.savedSubDelayMs,
+                rememberedSecondaryDelayMs = audioSession.savedSecondarySubDelayMs,
+                hasSeriesKey = seriesKey != null,
+                savedSeriesDelay = savedSeriesSubDelayForCurrentFile(),
+                voiceHeardMarked = syncState.voiceHeardAtMs != null,
+                textSeenMarked = syncState.textSeenAtMs != null,
+                autoSyncAvailable = canAutoSyncCurrentSubtitle(),
+            ),
         )
     }
 
     bindSubDelayAdjustmentActions(impl, ::refresh)
     bindSubDelayPersistenceActions(impl, syncState, ::refresh)
     bindSubDelaySyncActions(impl, syncState, ::refresh)
+    impl.onAutoSync = { triggerExternalSubtitleAutoSync(manual = true) { refresh() } }
     impl.onClose = { dialog.dismiss() }
 
     @Suppress("DEPRECATION")
@@ -44,10 +54,15 @@ internal fun MPVActivity.showSubDelayPicker(
     showWidePlayerDialog(
         dialog,
         PlayerDialogLayout(
-            widthFraction = ADVANCED_SUB_DELAY_DIALOG_WIDTH_FRACTION,
-            maxWidthDp = ADVANCED_SUB_DELAY_DIALOG_MAX_WIDTH_DP,
-        )
+            widthFraction = SUB_DELAY_HUD_WIDTH_FRACTION,
+            maxWidthDp = SUB_DELAY_HUD_MAX_WIDTH_DP,
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            verticalOffsetDp = SUB_DELAY_HUD_TOP_OFFSET_DP,
+        ),
     )
+    dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    dialog.setOnKeyListener { _, keyCode, event -> handleSubDelayHudKey(keyCode, event) }
+    impl.requestInitialFocus()
 }
 
 private class SubDelaySyncState(
@@ -55,23 +70,56 @@ private class SubDelaySyncState(
     var textSeenAtMs: Long? = null,
 )
 
+private fun MPVActivity.handleSubDelayHudKey(keyCode: Int, event: KeyEvent): Boolean {
+    noteScreensaverActivity()
+    if (event.action != KeyEvent.ACTION_DOWN) return false
+    return when (keyCode) {
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        KeyEvent.KEYCODE_SPACE -> {
+            if (event.repeatCount == 0) player.cyclePause()
+            true
+        }
+        KeyEvent.KEYCODE_MEDIA_PLAY -> {
+            if (event.repeatCount == 0) player.paused = false
+            true
+        }
+        KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+            if (event.repeatCount == 0) player.paused = true
+            true
+        }
+        KeyEvent.KEYCODE_MEDIA_REWIND -> {
+            mpvCommand(arrayOf("seek", (-SUB_DELAY_RECHECK_SEEK_SEC).toString(), "relative"))
+            true
+        }
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+            mpvCommand(arrayOf("seek", SUB_DELAY_RECHECK_SEEK_SEC.toString(), "relative"))
+            true
+        }
+        else -> false
+    }
+}
+
 private fun MPVActivity.bindSubDelayAdjustmentActions(
     impl: SubDelayPanelDialog,
     refresh: () -> Unit,
 ) {
     impl.onPrimaryAdjust = { deltaMs ->
-        setPrimarySubDelayMs((currentPrimarySubDelayMs() + deltaMs).coerceIn(
-            secondsToDelayMillis(SUB_DELAY_MIN_SEC),
-            secondsToDelayMillis(SUB_DELAY_MAX_SEC),
-        ))
+        setPrimarySubDelayMs(
+            (currentPrimarySubDelayMs() + deltaMs).coerceIn(
+                secondsToDelayMillis(SUB_DELAY_MIN_SEC),
+                secondsToDelayMillis(SUB_DELAY_MAX_SEC),
+            ),
+        )
         refresh()
     }
     impl.onSecondaryAdjust = secondaryAdjust@ { deltaMs ->
         val secondaryDelayMs = currentSecondarySubDelayMs() ?: return@secondaryAdjust
-        setSecondarySubDelayMs((secondaryDelayMs + deltaMs).coerceIn(
-            secondsToDelayMillis(SUB_DELAY_MIN_SEC),
-            secondsToDelayMillis(SUB_DELAY_MAX_SEC),
-        ))
+        setSecondarySubDelayMs(
+            (secondaryDelayMs + deltaMs).coerceIn(
+                secondsToDelayMillis(SUB_DELAY_MIN_SEC),
+                secondsToDelayMillis(SUB_DELAY_MAX_SEC),
+            ),
+        )
         refresh()
     }
 }
@@ -88,12 +136,19 @@ private fun MPVActivity.bindSubDelayPersistenceActions(
         syncState.textSeenAtMs = null
         refresh()
     }
+    impl.onSaveSeries = {
+        saveSeriesSubDelay(currentPrimarySubDelayMs(), currentSecondarySubDelayMs())
+        refresh()
+    }
     impl.onRemember = {
         saveSubDelayDefaults(currentPrimarySubDelayMs(), currentSecondarySubDelayMs())
         refresh()
     }
     impl.onClearRemembered = {
-        clearSubDelayDefaults()
+        val clearedSeries = clearSeriesSubDelay()
+        if (!clearedSeries) {
+            clearSubDelayDefaults()
+        }
         refresh()
     }
 }
@@ -103,16 +158,54 @@ private fun MPVActivity.bindSubDelaySyncActions(
     syncState: SubDelaySyncState,
     refresh: () -> Unit,
 ) {
+    impl.onSyncNow = {
+        if (applyOneTapSubStartSync()) {
+            syncState.voiceHeardAtMs = null
+            syncState.textSeenAtMs = null
+        }
+        refresh()
+    }
     impl.onVoiceHeard = {
-        syncState.voiceHeardAtMs = SystemClock.uptimeMillis()
+        syncState.voiceHeardAtMs = currentSyncTapPositionMs()
         syncState.applyIfReady { voiceMs, textMs -> applySubDelaySync(voiceMs, textMs) }
         refresh()
     }
     impl.onTextSeen = {
-        syncState.textSeenAtMs = SystemClock.uptimeMillis()
+        syncState.textSeenAtMs = currentSyncTapPositionMs()
         syncState.applyIfReady { voiceMs, textMs -> applySubDelaySync(voiceMs, textMs) }
         refresh()
     }
+}
+
+private fun MPVActivity.currentSyncTapPositionMs(): Long {
+    val posSec = mpvGetPropertyDouble("time-pos/full") ?: player.timePos
+    return if (posSec != null && posSec.isFinite()) {
+        secondsToDelayMillis(posSec)
+    } else {
+        SystemClock.uptimeMillis()
+    }
+}
+
+private fun MPVActivity.applyOneTapSubStartSync(): Boolean {
+    val subStartSec = mpvGetPropertyDouble("sub-start")
+    val timePosSec = mpvGetPropertyDouble("time-pos/full") ?: player.timePos
+    val computedMs = if (subStartSec != null && timePosSec != null) {
+        computeOneTapSubStartDelayMs(
+            timePosSec = timePosSec,
+            subStartSec = subStartSec,
+            minDelayMs = secondsToDelayMillis(SUB_DELAY_MIN_SEC),
+            maxDelayMs = secondsToDelayMillis(SUB_DELAY_MAX_SEC),
+        )
+    } else {
+        null
+    }
+    if (computedMs == null) {
+        showToast(getString(R.string.sub_delay_sync_now), getString(R.string.sub_delay_sync_no_active_line))
+        return false
+    }
+    setPrimarySubDelayMs(computedMs)
+    showToast(getString(R.string.sub_delay_sync_now_applied), formatAudioDelayMs(computedMs))
+    return true
 }
 
 private fun SubDelaySyncState.applyIfReady(applySync: (Long, Long) -> Boolean) {
@@ -128,21 +221,22 @@ private fun MPVActivity.applySubDelaySync(
     voiceHeardAtMs: Long?,
     textSeenAtMs: Long?,
 ): Boolean {
-    if (voiceHeardAtMs == null || textSeenAtMs == null)
-        return false
+    if (voiceHeardAtMs == null || textSeenAtMs == null) return false
     val adjustedDelayMs = currentPrimarySubDelayMs() + voiceHeardAtMs - textSeenAtMs
-    setPrimarySubDelayMs(adjustedDelayMs.coerceIn(
-        secondsToDelayMillis(SUB_DELAY_MIN_SEC),
-        secondsToDelayMillis(SUB_DELAY_MAX_SEC),
-    ))
+    setPrimarySubDelayMs(
+        adjustedDelayMs.coerceIn(
+            secondsToDelayMillis(SUB_DELAY_MIN_SEC),
+            secondsToDelayMillis(SUB_DELAY_MAX_SEC),
+        ),
+    )
     return true
 }
 
-private fun MPVActivity.currentPrimarySubDelayMs(): Long {
+internal fun MPVActivity.currentPrimarySubDelayMs(): Long {
     return secondsToDelayMillis(player.subDelay ?: 0.0)
 }
 
-private fun MPVActivity.currentSecondarySubDelayMs(): Long? {
+internal fun MPVActivity.currentSecondarySubDelayMs(): Long? {
     return if (player.secondarySid != -1) {
         secondsToDelayMillis(player.secondarySubDelay ?: 0.0)
     } else {
@@ -150,12 +244,12 @@ private fun MPVActivity.currentSecondarySubDelayMs(): Long? {
     }
 }
 
-private fun MPVActivity.setPrimarySubDelayMs(delayMs: Long) {
-    player.subDelay = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+internal fun MPVActivity.setPrimarySubDelayMs(delayMs: Long) {
+    mpvSetPropertyDouble("file-local-options/sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
 }
 
-private fun MPVActivity.setSecondarySubDelayMs(delayMs: Long) {
-    player.secondarySubDelay = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+internal fun MPVActivity.setSecondarySubDelayMs(delayMs: Long) {
+    mpvSetPropertyDouble("file-local-options/secondary-sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
 }
 
 private fun secondsToDelayMillis(seconds: Double): Long {

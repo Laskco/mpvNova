@@ -105,7 +105,7 @@ private fun MPVActivity.handleAudioSubtitleDrawerAction(
         }
         PlayerDrawerAction.SUB_DELAY -> {
             dismissDrawerExpectingReopen(dismiss)
-            showSubDelayPicker(pauseForDialog())
+            showSubDelayPicker(keepPlaybackForDialog())
         }
         PlayerDrawerAction.SUB_SEEK_PREV -> mpvCommand(arrayOf("sub-seek", "-1"))
         PlayerDrawerAction.SUB_SEEK_NEXT -> mpvCommand(arrayOf("sub-seek", "1"))

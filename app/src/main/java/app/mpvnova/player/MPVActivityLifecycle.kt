@@ -93,6 +93,7 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     subtitleState.cancelControlsPositionUpdate(binding.controls)
     playbackSession.onDestroy()
     screensaver.onDestroy(eventUiHandler)
+    cancelAutoSyncAndCleanupCache()
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)
     // Self-reposting — if controls are visible at destroy it would otherwise

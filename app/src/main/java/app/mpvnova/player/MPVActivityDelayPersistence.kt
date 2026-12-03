@@ -39,10 +39,16 @@ internal fun MPVActivity.saveSubDelayDefaults(primaryDelayMs: Long, secondaryDel
             }
         }
         .apply()
+    mpvSetOptionString("sub-delay", delaySecondsString(primaryDelayMs))
+    if (secondaryDelayMs != null) {
+        mpvSetOptionString("secondary-sub-delay", delaySecondsString(secondaryDelayMs))
+    }
     showToast(getString(R.string.sub_delay_remember), formatAudioDelayMs(primaryDelayMs))
 }
 
 internal fun MPVActivity.clearSubDelayDefaults() {
+    val livePrimary = currentPrimarySubDelayMs()
+    val liveSecondary = currentSecondarySubDelayMs()
     audioSession.savedSubDelayMs = 0L
     audioSession.savedSecondarySubDelayMs = 0L
     getDefaultSharedPreferences(applicationContext)
@@ -50,6 +56,10 @@ internal fun MPVActivity.clearSubDelayDefaults() {
         .remove(PREF_SUB_DELAY_MS)
         .remove(PREF_SECONDARY_SUB_DELAY_MS)
         .apply()
+    mpvSetOptionString("sub-delay", "0")
+    mpvSetOptionString("secondary-sub-delay", "0")
+    if (livePrimary != 0L) setPrimarySubDelayMs(livePrimary)
+    if (liveSecondary != null && liveSecondary != 0L) setSecondarySubDelayMs(liveSecondary)
     showToast(getString(R.string.sub_delay_clear_remembered), getString(R.string.delay_remember_cleared))
 }
 

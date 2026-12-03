@@ -9,6 +9,7 @@
         <SwitchPreferenceCompat android:defaultValue="false" android:key="prefer_external_forwarded_subtitles" android:summary="@string/pref_prefer_external_forwarded_subtitles_summary" android:title="@string/pref_prefer_external_forwarded_subtitles_title" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:defaultValue="false" android:key="limit_preferred_language_subtitles" android:summary="@string/pref_limit_preferred_language_subtitles_summary" android:title="@string/pref_limit_preferred_language_subtitles_title" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:defaultValue="false" android:key="preserve_companion_subtitle_style" android:summary="@string/pref_preserve_companion_subtitle_style_summary" android:title="@string/pref_preserve_companion_subtitle_style_title" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:key="auto_sync_external_subtitles" android:summary="@string/pref_auto_sync_external_subtitles_summary" android:title="@string/pref_auto_sync_external_subtitles_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_category_playback_behavior" app:iconSpaceReserved="false">

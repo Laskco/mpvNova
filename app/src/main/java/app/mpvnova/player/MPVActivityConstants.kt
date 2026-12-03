@@ -27,6 +27,7 @@ internal const val TOAST_TOP_WITH_TITLE_DP = 96f
 internal const val TOAST_TOP_NO_TITLE_DP = 22f
 internal const val TOAST_TITLE_GAP_DP = 8f
 internal const val TOAST_OVERLAY_TOP_DP = 28f
+internal const val TOAST_BELOW_TOP_HUD_DP = 148f
 internal const val SAVE_PRESET_WIDTH_FRACTION = 0.52f
 internal const val SAVE_PRESET_MAX_WIDTH_DP = 560f
 internal const val SAVE_PRESET_HEIGHT_FRACTION = 0.76f
@@ -181,9 +182,12 @@ internal const val PREF_SECONDARY_SUB_DELAY_MS = "secondary_sub_delay_ms"
 internal const val PREF_PREFER_EXTERNAL_FORWARDED_SUBTITLES = "prefer_external_forwarded_subtitles"
 internal const val SUB_DELAY_MIN_SEC = -600.0
 internal const val SUB_DELAY_MAX_SEC = 600.0
-internal const val SUB_DELAY_STEP_MS = 25L
-internal const val ADVANCED_SUB_DELAY_DIALOG_WIDTH_FRACTION = 0.42f
-internal const val ADVANCED_SUB_DELAY_DIALOG_MAX_WIDTH_DP = 520f
+internal const val SUB_DELAY_STEP_MS = 50L
+internal const val SUB_DELAY_COARSE_STEP_MS = 500L
+internal const val SUB_DELAY_HUD_WIDTH_FRACTION = 0.88f
+internal const val SUB_DELAY_HUD_MAX_WIDTH_DP = 960f
+internal const val SUB_DELAY_HUD_TOP_OFFSET_DP = 14f
+internal const val SUB_DELAY_RECHECK_SEEK_SEC = 5
 // Player settings drawer (right-edge panel). Wider than other
 // in-player dialogs since it has two columns (content + tabs).
 internal const val DRAWER_WIDTH_FRACTION = 0.52f

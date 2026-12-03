@@ -124,6 +124,7 @@ internal fun clearTrackMemory(prefs: SharedPreferences, kind: RememberedTrackKin
             .remove(TRACK_MEMORY_SUB_DUPLICATE_INDEX_KEY)
             .remove(TRACK_MEMORY_SUB_DUPLICATE_COUNT_KEY)
             .remove(TRACK_MEMORY_SUB_SERIES_KEY)
+            .remove(SERIES_SUB_DELAYS_KEY)
     }
     val cache = SeriesTrackSelectionCache(prefs.getString(SERIES_TRACK_SELECTIONS_KEY, null))
     cache.clear(kind)
