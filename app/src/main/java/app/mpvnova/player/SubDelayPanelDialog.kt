@@ -16,12 +16,14 @@ internal data class SubDelayHudState(
     val voiceHeardMarked: Boolean,
     val textSeenMarked: Boolean,
     val autoSyncAvailable: Boolean = false,
+    val isPaused: Boolean = false,
 )
 
 internal class SubDelayPanelDialog {
     private lateinit var binding: DialogSubDelayPanelBinding
     var onPrimaryAdjust: ((Long) -> Unit)? = null
     var onSecondaryAdjust: ((Long) -> Unit)? = null
+    var onPlayPause: (() -> Unit)? = null
     var onReset: (() -> Unit)? = null
     var onSyncNow: (() -> Unit)? = null
     var onVoiceHeard: (() -> Unit)? = null
@@ -51,6 +53,7 @@ internal class SubDelayPanelDialog {
         binding.subDelaySecondaryCoarsePlusBtn.setOnClickListener {
             onSecondaryAdjust?.invoke(SUB_DELAY_COARSE_STEP_MS)
         }
+        binding.subDelayPlayPauseBtn.setOnClickListener { onPlayPause?.invoke() }
         binding.subDelayResetBtn.setOnClickListener { onReset?.invoke() }
         binding.subDelaySyncNowBtn.setOnClickListener { onSyncNow?.invoke() }
         binding.subDelayVoiceHeardBtn.setOnClickListener { onVoiceHeard?.invoke() }
@@ -69,8 +72,15 @@ internal class SubDelayPanelDialog {
         }
     }
 
+    fun updatePlaybackPaused(paused: Boolean) {
+        if (!::binding.isInitialized) return
+        binding.subDelayPlayPauseBtn.setText(if (paused) R.string.btn_play else R.string.btn_pause)
+        binding.subDelayPlayPauseBtn.isActivated = paused
+    }
+
     fun update(state: SubDelayHudState) {
         val context = binding.root.context
+        updatePlaybackPaused(state.isPaused)
         binding.subDelayPrimaryValue.text = formatAudioDelayMs(state.primaryDelayMs)
         binding.subDelaySecondaryRow.isVisible = state.secondaryDelayMs != null
         if (state.secondaryDelayMs != null) {

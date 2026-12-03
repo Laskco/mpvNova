@@ -25,6 +25,7 @@ internal fun MPVActivity.updatePlaybackDuration(durationMs: Long) {
 
 internal fun MPVActivity.handlePauseUi(paused: Boolean) {
     updatePlaybackStatus(paused)
+    updateSubDelayHudPauseState(paused)
     // Unpause + overlay still up + autopause-eligible → hide overlay.
     // Otherwise the autopause condition we just left would immediately
     // re-apply. Property-driven so it covers every unpause path.

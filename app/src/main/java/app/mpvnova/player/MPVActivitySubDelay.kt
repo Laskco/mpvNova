@@ -30,6 +30,7 @@ internal fun MPVActivity.showSubDelayPicker(
                 voiceHeardMarked = syncState.voiceHeardAtMs != null,
                 textSeenMarked = syncState.textSeenAtMs != null,
                 autoSyncAvailable = canAutoSyncCurrentSubtitle(),
+                isPaused = player.paused ?: psc.pause,
             ),
         )
     }
@@ -37,6 +38,11 @@ internal fun MPVActivity.showSubDelayPicker(
     bindSubDelayAdjustmentActions(impl, ::refresh)
     bindSubDelayPersistenceActions(impl, syncState, ::refresh)
     bindSubDelaySyncActions(impl, syncState, ::refresh)
+    impl.onPlayPause = {
+        val nextPaused = !(player.paused ?: psc.pause)
+        player.paused = nextPaused
+        impl.updatePlaybackPaused(nextPaused)
+    }
     impl.onAutoSync = { triggerExternalSubtitleAutoSync(manual = true) { refresh() } }
     impl.onClose = { dialog.dismiss() }
 
@@ -230,6 +236,10 @@ private fun MPVActivity.applySubDelaySync(
         ),
     )
     return true
+}
+
+internal fun MPVActivity.updateSubDelayHudPauseState(paused: Boolean) {
+    dialogCache.subDelayDialog?.updatePlaybackPaused(paused)
 }
 
 internal fun MPVActivity.currentPrimarySubDelayMs(): Long {
