@@ -70,6 +70,7 @@ internal fun MPVActivity.startScreensaver() {
     // bouncing the drawer back) so the overlay sits on top of everything.
     clearActivePlayerToast()
     overlayChrome.dismissAllForScreensaver()
+    StackedDialogManager.clear(this)
     if (updateManagerDelegate.isInitialized()) {
         inPlayerUpdateManager.clearHostedDialogs()
     }

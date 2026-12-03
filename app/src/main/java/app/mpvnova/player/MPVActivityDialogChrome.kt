@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.app.Dialog
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 
@@ -62,7 +63,30 @@ internal fun MPVActivity.applyPlayerDialogChrome(
     updateSubtitleControlsPosition()
 }
 
-internal fun MPVActivity.onPlayerDialogDetached(dialog: AlertDialog) {
+internal fun MPVActivity.syncStackedPlayerDialogVisibility() {
+    overlayChrome.pruneDismissedDialogs()
+    StackedDialogManager.sync(this)
+}
+
+internal fun MPVActivity.registerStackedChildDialog(dialog: Dialog) {
+    if (activityIsDestroying || isFinishing || isDestroyed || !dialog.isShowing) return
+    overlayChrome.pruneDismissedDialogs()
+    if (!overlayChrome.hasOpenDialog) return
+    if (dialog !in overlayChrome.playerDialogStack) {
+        overlayChrome.playerDialogStack += dialog
+    }
+    overlayChrome.topPlayerDialog = dialog
+    dialog.setOnKeyListener { _, _, _ -> noteScreensaverActivity(); false }
+    StackedDialogManager.register(
+        context = this,
+        dialog = dialog,
+        onClosed = { onPlayerDialogDetached(dialog) },
+        onTopRestored = { repositionOverlayToast() },
+    )
+    rehostActivePlayerToast()
+}
+
+internal fun MPVActivity.onPlayerDialogDetached(dialog: Dialog) {
     overlayChrome.playerDialogStack.remove(dialog)
     if (overlayChrome.topPlayerDialog === dialog) {
         overlayChrome.topPlayerDialog = null
@@ -72,7 +96,10 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: AlertDialog) {
         overlayChrome.drawerReopenPending ||
         overlayChrome.trackPanelChildTransition
     ) {
-        if (overlayChrome.hasOpenDialog) rehostActivePlayerToast()
+        if (overlayChrome.hasOpenDialog) {
+            syncStackedPlayerDialogVisibility()
+            rehostActivePlayerToast()
+        }
         return
     }
 

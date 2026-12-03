@@ -236,7 +236,7 @@ private fun MPVActivity.collectDialogObstacles(
     val (rootScreenX, rootScreenY) = toastRootScreenOrigin()
     overlayChrome.pruneDismissedDialogs()
     overlayChrome.playerDialogStack.forEach { dialog ->
-        if (dialog.isShowing) {
+        if (dialog.isShowing && !StackedDialogManager.isHidden(this, dialog)) {
             dialogObstacleRect(
                 dialog,
                 rootScreenX,
@@ -260,6 +260,7 @@ private fun dialogObstacleRect(
     scratch: IntArray,
 ): ToastRect? {
     val window = dialog.window ?: return null
+    if (!window.decorView.isVisible || window.attributes.alpha <= OBSTACLE_MIN_ALPHA) return null
     val customRoot = dialog.findViewById<ViewGroup>(androidx.appcompat.R.id.custom)?.getChildAt(0)
     if (customRoot != null && (!customRoot.isVisible || customRoot.alpha <= OBSTACLE_MIN_ALPHA)) {
         return null

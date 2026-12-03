@@ -46,8 +46,9 @@ internal fun MPVActivity.showCustomPresetNameDialog(
         if (name.isBlank()) {
             binding.customPresetNameInput.error = getString(R.string.custom_preset_name_required)
         } else {
-            onSave(name)
             dialog.dismiss()
+            StackedDialogManager.onDialogDismissed(this, dialog)
+            onSave(name)
         }
     }
     UiFont.applyToViewTree(binding.root)
@@ -93,6 +94,9 @@ private fun MPVActivity.trackPresetKeyboard(
         if (decor.viewTreeObserver.isAlive) {
             decor.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
         }
+        if (editorDialog?.isShowing == true && editorWindowState != null) {
+            editorDialog.window?.restoreFocusabilityAfterPresetKeyboard(editorWindowState)
+        }
         eventUiHandler.postDelayed(
             {
                 window.setSoftInputMode(activitySoftInputMode)
@@ -110,7 +114,8 @@ private fun Window.freezeForPresetKeyboard(): EditorWindowState {
     val current = attributes
     val state = EditorWindowState(
         softInputMode = current.softInputMode,
-        flags = current.flags,
+        hadNotFocusable = (current.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0,
+        hadAltFocusableIm = (current.flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM) != 0,
         gravity = current.gravity,
         x = current.x,
         y = current.y,
@@ -128,19 +133,39 @@ private fun Window.freezeForPresetKeyboard(): EditorWindowState {
     return state
 }
 
-private fun Window.restoreAfterPresetKeyboard(state: EditorWindowState) {
-    attributes = attributes.apply {
-        softInputMode = state.softInputMode
-        flags = state.flags
-        gravity = state.gravity
-        x = state.x
-        y = state.y
+private fun Window.restoreFocusabilityAfterPresetKeyboard(state: EditorWindowState) {
+    val current = attributes
+    current.flags = if (state.hadNotFocusable) {
+        current.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+    } else {
+        current.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
     }
+    attributes = current
+}
+
+private fun Window.restoreAfterPresetKeyboard(state: EditorWindowState) {
+    val current = attributes
+    current.softInputMode = state.softInputMode
+    current.flags = if (state.hadNotFocusable) {
+        current.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+    } else {
+        current.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+    }
+    current.flags = if (state.hadAltFocusableIm) {
+        current.flags or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+    } else {
+        current.flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
+    }
+    current.gravity = state.gravity
+    current.x = state.x
+    current.y = state.y
+    attributes = current
 }
 
 private data class EditorWindowState(
     val softInputMode: Int,
-    val flags: Int,
+    val hadNotFocusable: Boolean,
+    val hadAltFocusableIm: Boolean,
     val gravity: Int,
     val x: Int,
     val y: Int,

@@ -115,7 +115,7 @@ internal fun AppUpdateManager.showGlassDialog(
         .setView(binding.root)
         .create()
     dialog.setOnShowListener {
-        dialog.styleAsTvPanel()
+        dialog.styleAsTvPanel(registerAsStackedChild = false)
         binding.dialogFocusTarget()?.requestFocus()
     }
     showHostedDialog(dialog, binding.root, onDismiss)

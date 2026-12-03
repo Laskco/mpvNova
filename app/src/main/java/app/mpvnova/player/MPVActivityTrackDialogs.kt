@@ -4,7 +4,6 @@ import androidx.appcompat.app.AlertDialog
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
-import android.view.View
 import android.view.WindowManager
 import kotlin.math.roundToInt
 
@@ -80,17 +79,13 @@ internal fun MPVActivity.showPlayerDialog(
     if (dialog !in overlayChrome.playerDialogStack) {
         overlayChrome.playerDialogStack += dialog
     }
-    applyPlayerDialogChrome(chrome, animateChrome)
-    dialog.window?.decorView?.addOnAttachStateChangeListener(
-        object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = Unit
-
-            override fun onViewDetachedFromWindow(view: View) {
-                view.removeOnAttachStateChangeListener(this)
-                eventUiHandler.post { onPlayerDialogDetached(dialog) }
-            }
-        }
+    StackedDialogManager.register(
+        context = this,
+        dialog = dialog,
+        onClosed = { onPlayerDialogDetached(dialog) },
+        onTopRestored = { repositionOverlayToast() },
     )
+    applyPlayerDialogChrome(chrome, animateChrome)
     if (rehostToast) rehostActivePlayerToast()
 }
 

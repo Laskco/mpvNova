@@ -63,7 +63,10 @@ internal fun MPVActivity.renderPlayerToast(state: PlayerToastState, cancel: Bool
         return
     }
     overlayChrome.pruneDismissedDialogs()
-    val anchorDialog = overlayChrome.topPlayerDialog?.takeIf { it.isShowing }
+    syncStackedPlayerDialogVisibility()
+    val anchorDialog = overlayChrome.topPlayerDialog?.takeIf {
+        it.isShowing && !StackedDialogManager.isHidden(this, it)
+    }
     if (anchorDialog != null) {
         showToastInOverlayDialog(anchorDialog, state, animate)
         return

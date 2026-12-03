@@ -127,8 +127,9 @@ private fun Activity.showNetworkCustomValue(setting: NetworkSetting, current: St
             !networkValueFits(networkOverrides() + (setting to value), networkMemoryBudgetMiB(this)) ->
                 binding.inputValue.error = getString(R.string.network_memory_limit, networkMemoryBudgetMiB(this))
             else -> {
-                saveNetworkValue(setting, value, onChanged)
                 dialog.dismiss()
+                StackedDialogManager.onDialogDismissed(this, dialog)
+                saveNetworkValue(setting, value, onChanged)
             }
         }
     }

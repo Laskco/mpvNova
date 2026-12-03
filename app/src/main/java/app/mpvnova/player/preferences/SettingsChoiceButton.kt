@@ -15,6 +15,6 @@ internal fun Button.bindSettingsChoices(
                 onSelected(value)
             }
         }
-        context.showSettingsChoiceDialog(resources.getText(title), items, opaque = true)
+        context.showSettingsChoiceDialog(resources.getText(title), items)
     }
 }

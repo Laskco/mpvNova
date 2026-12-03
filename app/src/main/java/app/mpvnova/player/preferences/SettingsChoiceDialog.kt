@@ -1,10 +1,9 @@
 package app.mpvnova.player.preferences
 
-import android.app.Dialog
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.InputType
 import android.util.TypedValue
@@ -14,12 +13,14 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import app.mpvnova.player.AppearanceTheme
+import app.mpvnova.player.MPVActivity
 import app.mpvnova.player.R
+import app.mpvnova.player.StackedDialogManager
 import app.mpvnova.player.initScreensaverTimeInput
+import app.mpvnova.player.registerStackedChildDialog
 import app.mpvnova.player.screensaverInputToSeconds
 import app.mpvnova.player.databinding.DialogScreensaverLogoBinding
 import app.mpvnova.player.databinding.DialogScreensaverTimeInputBinding
@@ -27,7 +28,6 @@ import app.mpvnova.player.databinding.DialogSettingsChoiceBinding
 import app.mpvnova.player.databinding.DialogSettingsConfirmationBinding
 import app.mpvnova.player.databinding.DialogSettingsInputBinding
 import app.mpvnova.player.databinding.DialogSettingsProgressBinding
-import com.google.android.material.color.MaterialColors
 
 private const val DIALOG_WIDTH_FRACTION = 0.5f
 private const val DIALOG_MAX_WIDTH_DP = 560f
@@ -44,9 +44,8 @@ internal fun Context.showSettingsChoiceDialog(
     title: CharSequence,
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
-    opaque: Boolean = false,
 ) {
-    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message, opaque)
+    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message)
 }
 
 private fun showSettingsChoiceDialog(
@@ -55,15 +54,8 @@ private fun showSettingsChoiceDialog(
     title: CharSequence,
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
-    opaque: Boolean = false,
 ) {
     val binding = DialogSettingsChoiceBinding.inflate(inflater)
-    if (opaque) {
-        val colors = intArrayOf(R.attr.mpvOverlayStart, R.attr.mpvOverlayEnd).map { attr ->
-            ColorUtils.setAlphaComponent(MaterialColors.getColor(binding.root, attr), 255)
-        }.toIntArray()
-        (binding.root.background.mutate() as GradientDrawable).colors = colors
-    }
     binding.choiceTitle.text = title
     binding.choiceMessage.text = message
     binding.choiceMessage.isVisible = !message.isNullOrBlank()
@@ -85,15 +77,16 @@ private fun showSettingsChoiceDialog(
         row.alpha = if (item.enabled) 1f else DISABLED_CHOICE_ALPHA
         if (item.enabled) {
             row.setOnClickListener {
-                item.onClick()
                 dialog.dismiss()
+                StackedDialogManager.onDialogDismissed(context, dialog)
+                item.onClick()
             }
         }
         binding.choiceRows.addView(row)
     }
     binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
     dialog.show()
-    dialog.styleAsTvPanel(applyDepth = !opaque)
+    dialog.styleAsTvPanel()
     val focusRow = selectedRow?.takeIf { it.isEnabled } ?: (0 until binding.choiceRows.childCount)
         .map(binding.choiceRows::getChildAt)
         .firstOrNull(View::isEnabled)
@@ -140,8 +133,9 @@ internal fun Fragment.showSettingsInputDialog(
         val value = binding.inputValue.text?.toString().orEmpty()
         val error = validate(value)
         if (error == null) {
-            onConfirm(value)
             dialog.dismiss()
+            StackedDialogManager.onDialogDismissed(requireActivity(), dialog)
+            onConfirm(value)
         } else {
             binding.inputValue.error = error
             binding.inputValue.requestFocus()
@@ -200,6 +194,7 @@ private fun showSettingsConfirmationDialog(
     binding.confirmationCancelBtn.setOnClickListener { dialog.dismiss() }
     binding.confirmationConfirmBtn.setOnClickListener {
         dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(activity, dialog)
         onConfirm()
     }
     dialog.show()
@@ -218,9 +213,18 @@ internal fun Fragment.showScreensaverLogoDialog(
         if (hasCustom) R.string.pref_screensaver_logo_custom else R.string.pref_screensaver_logo_default
     )
     binding.logoResetBtn.isVisible = hasCustom
-    val dialog = AlertDialog.Builder(requireActivity()).setView(binding.root).create()
-    binding.logoChooseBtn.setOnClickListener { dialog.dismiss(); onChoose() }
-    binding.logoResetBtn.setOnClickListener { dialog.dismiss(); onReset() }
+    val host = requireActivity()
+    val dialog = AlertDialog.Builder(host).setView(binding.root).create()
+    binding.logoChooseBtn.setOnClickListener {
+        dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(host, dialog)
+        onChoose()
+    }
+    binding.logoResetBtn.setOnClickListener {
+        dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(host, dialog)
+        onReset()
+    }
     binding.logoCancelBtn.setOnClickListener { dialog.dismiss() }
     dialog.show()
     dialog.styleAsTvPanel()
@@ -231,11 +235,14 @@ internal fun Fragment.showScreensaverLogoDialog(
 internal fun Fragment.showScreensaverTimeInputDialog(currentSeconds: Int, onOk: (Int) -> Unit) {
     val binding = DialogScreensaverTimeInputBinding.inflate(layoutInflater)
     initScreensaverTimeInput(binding, currentSeconds)
-    val dialog = AlertDialog.Builder(requireActivity()).setView(binding.root).create()
+    val host = requireActivity()
+    val dialog = AlertDialog.Builder(host).setView(binding.root).create()
     binding.timeCancelBtn.setOnClickListener { dialog.dismiss() }
     binding.timeOkBtn.setOnClickListener {
-        onOk(screensaverInputToSeconds(binding))
+        val seconds = screensaverInputToSeconds(binding)
         dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(host, dialog)
+        onOk(seconds)
     }
     dialog.show()
     dialog.styleAsTvPanel()
@@ -244,7 +251,10 @@ internal fun Fragment.showScreensaverTimeInputDialog(currentSeconds: Int, onOk: 
 
 // Transparent, width-bounded window so only the shell shows (correct theme colours) and the
 // content wraps to its own height, keeping the button row on-screen.
-internal fun Dialog.styleAsTvPanel(applyDepth: Boolean = true) {
+internal fun Dialog.styleAsTvPanel(
+    applyDepth: Boolean = true,
+    registerAsStackedChild: Boolean = true,
+) {
     if (applyDepth) {
         AppearanceTheme.applyDialogShellDepth(context, this)
     }
@@ -259,5 +269,11 @@ internal fun Dialog.styleAsTvPanel(applyDepth: Boolean = true) {
             minOf((metrics.widthPixels * DIALOG_WIDTH_FRACTION).toInt(), maxWidthPx),
             WindowManager.LayoutParams.WRAP_CONTENT,
         )
+    }
+    val hostActivity = StackedDialogManager.findHostActivity(context)
+    if (registerAsStackedChild && hostActivity is MPVActivity && hostActivity.overlayChrome.hasOpenDialog) {
+        hostActivity.registerStackedChildDialog(this)
+    } else if (hostActivity != null) {
+        StackedDialogManager.register(hostActivity, this)
     }
 }

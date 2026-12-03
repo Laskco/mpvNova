@@ -15,7 +15,9 @@ import androidx.core.view.OneShotPreDrawListener
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import app.mpvnova.player.AppearanceTheme
 import app.mpvnova.player.R
+import app.mpvnova.player.StackedDialogManager
 import app.mpvnova.player.databinding.DialogSettingsTextViewerBinding
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -213,6 +215,7 @@ private fun Dialog.dismissOnHostDestroy(activity: Activity) {
 }
 
 private fun Dialog.styleAsWideTvTextPanel() {
+    AppearanceTheme.applyDialogShellDepth(context, this)
     val metrics = context.resources.displayMetrics
     val maxWidthPx = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
@@ -227,4 +230,5 @@ private fun Dialog.styleAsWideTvTextPanel() {
             WindowManager.LayoutParams.WRAP_CONTENT,
         )
     }
+    StackedDialogManager.register(context, this)
 }

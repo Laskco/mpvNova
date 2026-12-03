@@ -41,7 +41,9 @@ internal class ShaderManagerDialog(
             activity.showWidePlayerDialog(dialog, SHADER_MANAGER_DIALOG_LAYOUT)
         } else {
             dialog.show()
+            AppearanceTheme.applyDialogShellDepth(activity, dialog)
             configureSettingsWindow(dialog.window)
+            StackedDialogManager.register(activity, dialog)
         }
         binding.shaderManagerEnabled.post { binding.shaderManagerEnabled.requestFocus() }
     }
