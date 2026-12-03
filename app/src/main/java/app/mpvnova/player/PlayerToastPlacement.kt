@@ -1,10 +1,7 @@
 package app.mpvnova.player
 
-import kotlin.math.abs
-
 internal object PlayerToastPlacement {
     private const val UPPER_BAND_MAX_FRACTION = 0.52f
-    private const val SIDE_POCKET_TOP_FRACTION = 0.12f
     private const val SNUG_EDGE_DIVISOR = 2
     private const val TIGHT_EDGE_DIVISOR = 4
     private const val MAX_EDGE_DIVISOR = 4
@@ -23,17 +20,14 @@ internal object PlayerToastPlacement {
         val snugEdge = maxOf(normalized.snugClearancePx, normalized.edgeMarginPx / SNUG_EDGE_DIVISOR)
         val tightEdge = maxOf(0, normalized.edgeMarginPx / TIGHT_EDGE_DIVISOR)
 
-        // Try horizontally centered passes first (preferred -> snug -> tight zero-overlap),
-        // falling back to off-center open spans ONLY when no unobstructed centered slot exists.
+        // Always keep toasts horizontally centered (preferred -> snug -> tight zero-overlap),
+        // falling back to the centered minimum-overlap slot rather than pushing to the sides.
         val pref = normalized.preferredClearancePx
         val snug = normalized.snugClearancePx
         val edge = normalized.edgeMarginPx
         return findCenteredCleanSlot(normalized, validObstacles, edge, pref)
             ?: findCenteredCleanSlot(normalized, validObstacles, snugEdge, snug)
             ?: findCenteredCleanSlot(normalized, validObstacles, tightEdge, 0)
-            ?: findOffCenterCleanSlot(normalized, validObstacles, edge, pref)
-            ?: findOffCenterCleanSlot(normalized, validObstacles, snugEdge, snug)
-            ?: findOffCenterCleanSlot(normalized, validObstacles, tightEdge, 0)
             ?: findMinimumOverlapFallback(normalized, validObstacles, tightEdge)
     }
 
@@ -45,22 +39,6 @@ internal object PlayerToastPlacement {
     ): ToastPlacement? {
         val bounds = computeBounds(request, edgeMargin)
         val candidates = buildCenteredCandidates(request, bounds, obstacles, clearance)
-        for ((x, y) in candidates) {
-            if (isValidCleanCandidate(x, y, bounds, obstacles, clearance)) {
-                return ToastPlacement(x, y, collided = false)
-            }
-        }
-        return null
-    }
-
-    private fun findOffCenterCleanSlot(
-        request: ToastPlacementRequest,
-        obstacles: List<ToastRect>,
-        edgeMargin: Int,
-        clearance: Int,
-    ): ToastPlacement? {
-        val bounds = computeBounds(request, edgeMargin)
-        val candidates = buildOffCenterCandidates(request, bounds, obstacles, clearance)
         for ((x, y) in candidates) {
             if (isValidCleanCandidate(x, y, bounds, obstacles, clearance)) {
                 return ToastPlacement(x, y, collided = false)
@@ -95,7 +73,7 @@ internal object PlayerToastPlacement {
         verticalGapMidpoints(centerColumnObstacles, bounds.toastH, clearance)
             .forEach { y -> add(bounds.centerX to y) }
 
-        // 4. Classic Bottom-Center (e.g. Lua stats overlay occupying top-left).
+        // 4. Classic Bottom-Center when the entire upper center is blocked by a dialog.
         add(bounds.centerX to bottomY)
 
         // 5. Centered neatly above bottom obstacles.
@@ -106,36 +84,6 @@ internal object PlayerToastPlacement {
         belowObstacleYs(topBlocking, clearance)
             .filter { y -> y + bounds.toastH > upperBandLimit }
             .forEach { y -> add(bounds.centerX to y) }
-    }
-
-    private fun buildOffCenterCandidates(
-        request: ToastPlacementRequest,
-        bounds: PlacementBounds,
-        obstacles: List<ToastRect>,
-        clearance: Int,
-    ): List<Pair<Int, Int>> = buildList {
-        val bottomY = (bounds.safeBottom - bounds.toastH).coerceAtLeast(bounds.safeTop)
-        val spanOrder = compareByDescending<IntRange> { it.last - it.first }
-            .thenBy { abs(centeredInSpan(it, bounds.toastW) - bounds.centerX) }
-
-        // 1. Widest unobstructed top span (e.g. open left video area beside right-docked Drawer).
-        freeHorizontalSpans(obstacles, bounds.safeTop, bounds.safeTop + bounds.toastH, bounds, clearance)
-            .sortedWith(spanOrder)
-            .forEach { span -> add(centeredInSpan(span, bounds.toastW) to bounds.safeTop) }
-
-        // 2. Widest unobstructed bottom span.
-        freeHorizontalSpans(obstacles, bottomY, bounds.safeBottom, bounds, clearance)
-            .sortedWith(spanOrder)
-            .forEach { span -> add(centeredInSpan(span, bounds.toastW) to bottomY) }
-
-        // 3. Side pocket near top if corners are blocked.
-        val sideY = minOf(
-            bounds.safeTop + (request.viewportHeight * SIDE_POCKET_TOP_FRACTION).toInt(),
-            bottomY,
-        ).coerceAtLeast(bounds.safeTop)
-        freeHorizontalSpans(obstacles, sideY, sideY + bounds.toastH, bounds, clearance)
-            .sortedWith(spanOrder)
-            .forEach { span -> add(centeredInSpan(span, bounds.toastW) to sideY) }
     }
 
     private fun findMinimumOverlapFallback(
@@ -199,47 +147,6 @@ internal object PlayerToastPlacement {
         return obstacles.none { rect.intersects(it.inflated(clearance)) }
     }
 
-    private fun freeHorizontalSpans(
-        obstacles: List<ToastRect>,
-        bandTop: Int,
-        bandBottom: Int,
-        bounds: PlacementBounds,
-        clearance: Int,
-    ): List<IntRange> {
-        val blocked = obstacles.mapNotNull { obs ->
-            if (obs.bottom + clearance <= bandTop || obs.top - clearance >= bandBottom) {
-                null
-            } else {
-                val start = (obs.left - clearance).coerceIn(bounds.safeLeft, bounds.safeRight)
-                val end = (obs.right + clearance).coerceIn(bounds.safeLeft, bounds.safeRight)
-                if (start < end) start..end else null
-            }
-        }.sortedBy(IntRange::first)
-
-        val merged = mutableListOf<IntRange>()
-        for (interval in blocked) {
-            val prev = merged.lastOrNull()
-            if (prev == null || interval.first > prev.last) {
-                merged += interval
-            } else if (interval.last > prev.last) {
-                merged[merged.lastIndex] = prev.first..interval.last
-            }
-        }
-
-        val free = mutableListOf<IntRange>()
-        var cursor = bounds.safeLeft
-        for (interval in merged) {
-            if (interval.first - cursor >= bounds.toastW) {
-                free += cursor..interval.first
-            }
-            cursor = maxOf(cursor, interval.last)
-        }
-        if (bounds.safeRight - cursor >= bounds.toastW) {
-            free += cursor..bounds.safeRight
-        }
-        return free
-    }
-
     private fun belowObstacleYs(topBlocking: List<ToastRect>, clearance: Int): List<Int> =
         topBlocking.map { it.bottom + clearance }.distinct().sorted()
 
@@ -283,9 +190,6 @@ internal object PlayerToastPlacement {
         }
         return bestMid
     }
-
-    private fun centeredInSpan(span: IntRange, toastW: Int): Int =
-        ((span.first + span.last - toastW) / 2).coerceIn(span.first, (span.last - toastW).coerceAtLeast(span.first))
 
     private data class PlacementBounds(
         val safeLeft: Int,

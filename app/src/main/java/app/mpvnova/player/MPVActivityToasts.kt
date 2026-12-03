@@ -179,15 +179,13 @@ private fun MPVActivity.collectToastObstacles(
 ): List<ToastRect> {
     val obstacles = mutableListOf<ToastRect>()
     val scratch = IntArray(2)
-    collectActivityViewObstacles(obstacles, viewportWidth, viewportHeight, scratch)
+    collectActivityViewObstacles(obstacles, scratch)
     collectDialogObstacles(obstacles, root.layoutDirection, viewportWidth, viewportHeight, scratch)
     return obstacles
 }
 
 private fun MPVActivity.collectActivityViewObstacles(
     obstacles: MutableList<ToastRect>,
-    viewportWidth: Int,
-    viewportHeight: Int,
     scratch: IntArray,
 ) {
     val (rootWindowX, rootWindowY) = toastRootWindowOrigin()
@@ -210,15 +208,6 @@ private fun MPVActivity.collectActivityViewObstacles(
         addViewObstacle(binding.timeInfoPanel)
     }
     addViewObstacle(binding.topControls)
-    addViewObstacle(binding.statsTextView)
-    if (activeStatsPage in STATS_PAGE_FIRST..STATS_PAGE_LAST) {
-        obstacles += ToastRect(
-            left = 0,
-            top = 0,
-            right = (viewportWidth * LUA_STATS_OBSTACLE_WIDTH_FRACTION).toInt(),
-            bottom = (viewportHeight * LUA_STATS_OBSTACLE_HEIGHT_FRACTION).toInt(),
-        )
-    }
     addViewObstacle(binding.controls)
     addViewObstacle(binding.seekOverlay)
     addViewObstacle(binding.skipSegmentBtn)
@@ -317,5 +306,3 @@ private const val OBSTACLE_MIN_ALPHA = 0.01f
 private const val TOAST_MAX_TEXT_WIDTH_DP = 420f
 private const val FALLBACK_DIALOG_WIDTH_FRACTION = 0.6f
 private const val FALLBACK_DIALOG_HEIGHT_FRACTION = 0.5f
-private const val LUA_STATS_OBSTACLE_WIDTH_FRACTION = 0.56f
-private const val LUA_STATS_OBSTACLE_HEIGHT_FRACTION = 0.62f
