@@ -24,7 +24,7 @@ This describes the source on main, which may be ahead of the latest published AP
 
 ## Where To Find Settings
 
-Open Settings from the home screen for the full settings pages. During playback, the Settings button opens the player drawer. The Audio and Subtitles buttons open their own panels. **Color Scheme Studio** (Color Theme Studio), **Player UI customization**, and **Clock & title customization** have separate live editors in the player drawer's **Interface** tab.
+Open Settings from the home screen for the full settings pages. During playback, the Settings button opens the player drawer. The Audio and Subtitles buttons open their own panels. **Color Theme Studio**, **Player UI customization**, and **Clock & title customization** have separate live editors in the player drawer's **Interface** tab.
 
 The settings drawer shares stored preferences with the main settings pages; it is not a separate profile. Live appearance changes are visible during editing. Decoder changes can interrupt playback while the pipeline is reconfigured. Network controls marked for the next stream do not change an already-open connection.
 
@@ -32,7 +32,7 @@ The color theme, player bar, and clock/title editors provide **Editor actions** 
 
 ## Appearance
 
-Open **Settings > Appearance**, or **Color Scheme Studio** in the player drawer's **Interface** tab. All color theme controls are shared live between both screens.
+Open **Settings > Appearance**, or **Color Theme Studio** in the player drawer's **Interface** tab. All color theme controls are shared live between both screens.
 
 The live **Color Theme Studio** organizes controls into **Presets**, **Accent & Focus**, **Surfaces**, and **Text** tabs with a live sample card, built-in and saved custom presets, **Editor actions** (undo, redo, revert, export/import), and **Reset all** (restores the default **Obsidian Cinema** preset).
 

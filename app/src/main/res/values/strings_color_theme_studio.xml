@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Color Theme Studio -->
-    <string name="drawer_color_scheme_studio_title">Color Scheme Studio</string>
     <string name="color_theme_studio_title">Color Theme Studio</string>
     <string name="color_theme_studio_summary">Customize accents, dark surfaces, outline focus, and text readability live.</string>
     <string name="color_theme_studio_reset_all">Reset all</string>

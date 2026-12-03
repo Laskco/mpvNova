@@ -355,7 +355,7 @@ internal enum class PlayerDrawerOption(
     ),
     APPEARANCE_COLORS(
         PlayerDrawerAction.APPEARANCE_COLORS,
-        R.string.drawer_color_scheme_studio_title,
+        R.string.color_theme_studio_title,
         R.string.color_theme_studio_summary,
     ),
     TITLE_STYLE(
