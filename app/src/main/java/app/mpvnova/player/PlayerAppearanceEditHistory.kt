@@ -57,7 +57,11 @@ internal fun <T> Activity.showAppearanceEditorActions(
         SettingsChoiceItem(getString(R.string.appearance_editor_export), onClick = exportPreset),
         SettingsChoiceItem(getString(R.string.appearance_editor_import), onClick = importPreset),
     )
-    showSettingsChoiceDialog(getString(R.string.appearance_editor_actions), items)
+    showSettingsChoiceDialog(
+        title = getString(R.string.appearance_editor_actions),
+        items = items,
+        eyebrow = getString(R.string.drawer_section_interface),
+    )
 }
 
 private const val MAX_EDITOR_HISTORY = 64

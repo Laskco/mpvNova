@@ -5,10 +5,21 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_tv_dialog_shell"
     android:orientation="vertical"
-    android:paddingStart="24dp"
-    android:paddingTop="22dp"
-    android:paddingEnd="24dp"
-    android:paddingBottom="22dp">
+    android:paddingStart="22dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="18dp">
+
+    <TextView
+        android:id="@+id/choiceEyebrow"
+        style="@style/MpvTv.TextSmallCaps"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:textColor="?attr/mpvAccentHot"
+        android:visibility="gone"
+        tools:text="Interface"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/choiceTitle"
@@ -19,49 +30,58 @@
         android:textStyle="bold"
         tools:text="Mode" />
 
-    <app.mpvnova.player.MaxHeightScrollView
-        android:id="@+id/choiceScroll"
+    <TextView
+        android:id="@+id/choiceMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/tv_text_dim"
+        android:textSize="13sp"
+        android:visibility="gone"
+        tools:text="Choose a starting point or restore defaults." />
+
+    <FrameLayout
+        android:id="@+id/choiceListCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:clipToPadding="true"
-        android:overScrollMode="never"
-        android:scrollbarDefaultDelayBeforeFade="1200"
-        android:scrollbarFadeDuration="240"
-        android:scrollbarSize="3dp"
-        android:scrollbarStyle="insideInset"
-        android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
-        android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
-        android:scrollbars="vertical">
+        android:background="@drawable/bg_tv_panel_card"
+        android:clipChildren="true"
+        android:clipToOutline="true"
+        tools:targetApi="s">
 
-        <LinearLayout
+        <app.mpvnova.player.MaxHeightScrollView
+            android:id="@+id/choiceScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingEnd="6dp"
-            android:paddingStart="0dp">
-
-            <TextView
-                android:id="@+id/choiceMessage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:textColor="@color/tv_text_dim"
-                android:textSize="14sp"
-                android:visibility="gone" />
+            android:clipToPadding="true"
+            android:overScrollMode="never"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="7dp"
+            android:scrollbarDefaultDelayBeforeFade="1200"
+            android:scrollbarFadeDuration="240"
+            android:scrollbarSize="3dp"
+            android:scrollbarStyle="insideInset"
+            android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
+            android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
+            android:scrollbars="vertical">
 
             <LinearLayout
                 android:id="@+id/choiceRows"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </app.mpvnova.player.MaxHeightScrollView>
+                android:orientation="vertical"
+                android:paddingStart="0dp"
+                android:paddingEnd="6dp" />
+        </app.mpvnova.player.MaxHeightScrollView>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:gravity="end"
         android:orientation="horizontal">
 
@@ -69,7 +89,7 @@
             android:id="@+id/choiceCancelBtn"
             style="@style/Mpv.SurfaceButton.Compact"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
             android:minWidth="84dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"

@@ -38,31 +38,44 @@
         android:textSize="12sp" />
 
     <!-- Hug the options vertically, while still letting short windows shrink and scroll before the action row. -->
-    <app.mpvnova.player.TvSmoothScrollView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginTop="14dp"
-        android:clipToPadding="true"
-        android:fillViewport="false"
-        android:overScrollMode="never"
-        android:scrollbarDefaultDelayBeforeFade="1200"
-        android:scrollbarFadeDuration="240"
-        android:scrollbarSize="3dp"
-        android:scrollbarStyle="insideInset"
-        android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
-        android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
-        android:scrollbars="vertical"
-        tools:ignore="InefficientWeight">
+        android:background="@drawable/bg_tv_panel_card"
+        android:clipChildren="true"
+        android:clipToOutline="true"
+        tools:ignore="InefficientWeight"
+        tools:targetApi="s">
 
-        <LinearLayout
-            android:id="@+id/fallbackOptions"
+        <app.mpvnova.player.TvSmoothScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingEnd="6dp"
-            android:paddingStart="0dp" />
-    </app.mpvnova.player.TvSmoothScrollView>
+            android:clipToPadding="true"
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="7dp"
+            android:scrollbarDefaultDelayBeforeFade="1200"
+            android:scrollbarFadeDuration="240"
+            android:scrollbarSize="3dp"
+            android:scrollbarStyle="insideInset"
+            android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
+            android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
+            android:scrollbars="vertical">
+
+            <LinearLayout
+                android:id="@+id/fallbackOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingEnd="6dp"
+                android:paddingStart="0dp" />
+        </app.mpvnova.player.TvSmoothScrollView>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

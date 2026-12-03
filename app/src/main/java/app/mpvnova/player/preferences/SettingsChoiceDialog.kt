@@ -36,29 +36,39 @@ private const val DISABLED_CHOICE_ALPHA = 0.58f
 
 // A single-choice dialog styled like the mpv.conf editor (app-themed shell, styled rows),
 // so the screensaver settings match the rest of the app instead of the default picker.
-internal fun Fragment.showSettingsChoiceDialog(title: CharSequence, items: List<SettingsChoiceItem>) {
-    showSettingsChoiceDialog(requireActivity(), layoutInflater, title, items)
+internal fun Fragment.showSettingsChoiceDialog(
+    title: CharSequence,
+    items: List<SettingsChoiceItem>,
+    eyebrow: CharSequence? = null,
+) {
+    showSettingsChoiceDialog(requireActivity(), layoutInflater, title, items, eyebrow = eyebrow)
 }
 
 internal fun Context.showSettingsChoiceDialog(
     title: CharSequence,
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
+    eyebrow: CharSequence? = null,
 ) {
-    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message)
+    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message, eyebrow)
 }
 
+@Suppress("LongParameterList")
 private fun showSettingsChoiceDialog(
     context: Context,
     inflater: LayoutInflater,
     title: CharSequence,
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
+    eyebrow: CharSequence? = null,
 ) {
     val binding = DialogSettingsChoiceBinding.inflate(inflater)
+    binding.choiceEyebrow.text = eyebrow
+    binding.choiceEyebrow.isVisible = !eyebrow.isNullOrBlank()
     binding.choiceTitle.text = title
     binding.choiceMessage.text = message
     binding.choiceMessage.isVisible = !message.isNullOrBlank()
+    binding.choiceListCard.isVisible = items.isNotEmpty()
     binding.choiceScroll.maxHeightPx = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, CHOICE_LIST_MAX_HEIGHT_DP, context.resources.displayMetrics
     ).toInt()

@@ -100,6 +100,7 @@ internal fun MPVActivity.showOpenSubtitlesDownloads(
     }
     binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
     val downloads = openSubtitles.playbackDownloads.toMap()
+    binding.choiceListCard.visibility = if (downloads.isEmpty()) View.GONE else View.VISIBLE
     if (downloads.isEmpty()) {
         binding.choiceMessage.setText(R.string.os_downloads_empty)
         binding.choiceMessage.visibility = View.VISIBLE
