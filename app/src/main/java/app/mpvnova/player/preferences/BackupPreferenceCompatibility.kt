@@ -126,7 +126,8 @@ internal object BackupPreferenceCompatibility {
     private fun playerUiTypes(): Map<String, Type> = buildMap {
         keys(Type.STRING,
             "surface", "density", "seekbar_size", "seekbar_position", "seekbar_thumb_size", "seekbar_thumb_shape",
-            "seekbar_thumb_color", "time_position", "time_presentation", "control_alignment", "control_size",
+            "seekbar_thumb_color", "seekbar_thumb_outline_color", "time_position", "time_presentation",
+            "control_alignment", "control_size",
             "button_treatment", "control_order", "seekbarPlayedColor", "seekbarBufferedColor", "seekbarUnplayedColor",
             "chapterMarkerColor", "chapterMarkerShape", "timeMode",
         )
@@ -138,7 +139,8 @@ internal object BackupPreferenceCompatibility {
             "primaryPlayIconSizePercent", "otherIconSizePercent",
         )
         keys(Type.BOOLEAN,
-            "gradient", "panel_outline", "seekbar_thumb_glow", "seekbar_visible", "chapter_markers_visible",
+            "gradient", "panel_outline", "seekbar_thumb_glow", "seekbar_thumb_outline", "seekbar_visible",
+            "chapter_markers_visible",
             "time_visible", "icon_text_outline", "currentChapterEmphasis",
         )
     }.mapKeys { (key, _) -> "player_ui_custom_$key" }

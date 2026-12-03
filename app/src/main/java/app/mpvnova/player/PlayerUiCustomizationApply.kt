@@ -210,11 +210,15 @@ private fun MPVActivity.applySeekbarGeometry(
     binding.playbackSeekbar.setTrackStyle(track.heightDp, track.drawableRes, this)
     binding.playbackSeekbar.setThumbStyle(
         this,
-        style.seekbarThumbShape,
-        thumb.sizeDp,
-        thumb.offsetDp,
-        style.seekbarThumbGlowEnabled,
-        style.seekbarThumbColor,
+        PlayerSeekbarThumbSpec(
+            shape = style.seekbarThumbShape,
+            sizeDp = thumb.sizeDp,
+            offsetDp = thumb.offsetDp,
+            glowEnabled = style.seekbarThumbGlowEnabled,
+            centerColor = style.seekbarThumbColor,
+            outlineEnabled = style.seekbarThumbOutlineEnabled,
+            outlineColor = style.seekbarThumbOutlineColor,
+        ),
     )
     binding.playbackSeekbar.setChapterMarkersVisible(style.chapterMarkersVisible)
     binding.playbackSeekbar.setBarAppearance(style, this)

@@ -938,6 +938,8 @@
     <string name="player_ui_seekbar_thumb_shape">Seekbar thumb shape</string>
     <string name="player_ui_seekbar_thumb_glow">Thumb glow</string>
     <string name="player_ui_seekbar_thumb_color">Thumb center color</string>
+    <string name="player_ui_seekbar_thumb_outline">Thumb outline</string>
+    <string name="player_ui_seekbar_thumb_outline_color">Thumb outline color</string>
     <string name="player_ui_chapter_markers">Chapter markers</string>
     <string name="player_ui_seekbar_visibility">Show seekbar</string>
     <string name="player_ui_time_visibility">Show playback time</string>

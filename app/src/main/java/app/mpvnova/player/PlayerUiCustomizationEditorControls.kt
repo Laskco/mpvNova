@@ -232,6 +232,14 @@ private fun MPVActivity.thumbControls() = listOf(
         { it.seekbarThumbColor },
         { playerSeekbarThumbColorLabel(it) },
     ) { style, value -> style.copy(seekbarThumbColor = value) },
+    toggleControl(R.string.player_ui_seekbar_thumb_outline, { it.seekbarThumbOutlineEnabled }) { style, value ->
+        style.copy(seekbarThumbOutlineEnabled = value)
+    },
+    barColorControl(
+        R.string.player_ui_seekbar_thumb_outline_color,
+        { it.seekbarThumbOutlineColor },
+        { style, color -> style.copy(seekbarThumbOutlineColor = color) },
+    ),
 )
 
 private fun MPVActivity.timeControls() = listOf(

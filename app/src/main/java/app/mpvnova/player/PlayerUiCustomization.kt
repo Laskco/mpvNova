@@ -221,6 +221,8 @@ internal data class PlayerUiCustomization(
     val seekbarThumbShape: PlayerSeekbarThumbShape = PlayerSeekbarThumbShape.RING,
     val seekbarThumbGlowEnabled: Boolean = true,
     val seekbarThumbColor: PlayerSeekbarThumbColor = PlayerSeekbarThumbColor.WHITE,
+    val seekbarThumbOutlineEnabled: Boolean = true,
+    val seekbarThumbOutlineColor: PlayerSeekbarThumbColor? = null,
     val seekbarVisible: Boolean = true,
     val chapterMarkersVisible: Boolean = true,
     val timeVisible: Boolean = true,
@@ -487,6 +489,8 @@ internal object PlayerUiCustomizationStore {
     private const val SEEKBAR_THUMB_SHAPE = "${PREFIX}_seekbar_thumb_shape"
     private const val SEEKBAR_THUMB_GLOW = "${PREFIX}_seekbar_thumb_glow"
     private const val SEEKBAR_THUMB_COLOR = "${PREFIX}_seekbar_thumb_color"
+    private const val SEEKBAR_THUMB_OUTLINE = "${PREFIX}_seekbar_thumb_outline"
+    private const val SEEKBAR_THUMB_OUTLINE_COLOR = "${PREFIX}_seekbar_thumb_outline_color"
     private const val SEEKBAR_VISIBLE = "${PREFIX}_seekbar_visible"
     private const val CHAPTER_MARKERS_VISIBLE = "${PREFIX}_chapter_markers_visible"
     private const val TIME_VISIBLE = "${PREFIX}_time_visible"
@@ -543,6 +547,11 @@ internal object PlayerUiCustomizationStore {
             PlayerUiCustomization.DEFAULT.seekbarThumbGlowEnabled,
         ),
         seekbarThumbColor = readThumbColor(values),
+        seekbarThumbOutlineEnabled = values.getBoolean(
+            SEEKBAR_THUMB_OUTLINE,
+            PlayerUiCustomization.DEFAULT.seekbarThumbOutlineEnabled,
+        ),
+        seekbarThumbOutlineColor = readOptionalThumbColor(values, SEEKBAR_THUMB_OUTLINE_COLOR),
         seekbarVisible = values.getBoolean(SEEKBAR_VISIBLE, PlayerUiCustomization.DEFAULT.seekbarVisible),
         chapterMarkersVisible = values.getBoolean(
             CHAPTER_MARKERS_VISIBLE,
@@ -615,6 +624,8 @@ internal object PlayerUiCustomizationStore {
             .putString(SEEKBAR_THUMB_SHAPE, normalized.seekbarThumbShape.prefValue)
             .putBoolean(SEEKBAR_THUMB_GLOW, normalized.seekbarThumbGlowEnabled)
             .putString(SEEKBAR_THUMB_COLOR, normalized.seekbarThumbColor.name)
+            .putBoolean(SEEKBAR_THUMB_OUTLINE, normalized.seekbarThumbOutlineEnabled)
+            .putString(SEEKBAR_THUMB_OUTLINE_COLOR, normalized.seekbarThumbOutlineColor?.name)
             .putBoolean(SEEKBAR_VISIBLE, normalized.seekbarVisible)
             .putBoolean(CHAPTER_MARKERS_VISIBLE, normalized.chapterMarkersVisible)
             .putBoolean(TIME_VISIBLE, normalized.timeVisible)
@@ -656,9 +667,12 @@ internal object PlayerUiCustomizationStore {
     fun reset(prefs: SharedPreferences) = write(prefs, PlayerUiCustomization.DEFAULT)
 
     private fun readThumbColor(values: Map<String, *>): PlayerSeekbarThumbColor =
-        values.getString(SEEKBAR_THUMB_COLOR, null)
-            ?.let { raw -> PlayerSeekbarThumbColor.entries.firstOrNull { it.name == raw } }
+        readOptionalThumbColor(values, SEEKBAR_THUMB_COLOR)
             ?: PlayerUiCustomization.DEFAULT.seekbarThumbColor
+
+    private fun readOptionalThumbColor(values: Map<String, *>, key: String): PlayerSeekbarThumbColor? =
+        values.getString(key, null)
+            ?.let { raw -> PlayerSeekbarThumbColor.entries.firstOrNull { it.name == raw } }
 
     private fun readHiddenControls(values: Map<String, *>): Set<PlayerBarControl> {
         val controls = values.getStringSet(

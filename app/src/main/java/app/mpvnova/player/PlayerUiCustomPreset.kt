@@ -97,6 +97,8 @@ internal fun PlayerUiCustomization.toJson() = JSONObject().apply {
     put("thumbShape", seekbarThumbShape.prefValue)
     put("thumbGlow", seekbarThumbGlowEnabled)
     put("thumbColor", seekbarThumbColor.name)
+    put("thumbOutline", seekbarThumbOutlineEnabled)
+    put("thumbOutlineColor", seekbarThumbOutlineColor?.name)
     put("seekbarVisible", seekbarVisible)
     put("chapterMarkers", chapterMarkersVisible)
     put("timeVisible", timeVisible)
@@ -126,6 +128,7 @@ internal fun PlayerUiCustomization.toJson() = JSONObject().apply {
     put("timeMode", timeMode.name)
 }
 
+@Suppress("LongMethod")
 internal fun JSONObject.toPlayerUiStyle(): PlayerUiCustomization = PlayerUiCustomization(
     surface = PlayerPanelSurface.fromPref(nullableString("surface")),
     panelOpacityPercent = optInt("panelOpacity", PlayerUiCustomization.DEFAULT.panelOpacityPercent),
@@ -152,6 +155,11 @@ internal fun JSONObject.toPlayerUiStyle(): PlayerUiCustomization = PlayerUiCusto
         nullableString("thumbColor"),
         PlayerUiCustomization.DEFAULT.seekbarThumbColor,
     ),
+    seekbarThumbOutlineEnabled = optBoolean(
+        "thumbOutline",
+        PlayerUiCustomization.DEFAULT.seekbarThumbOutlineEnabled,
+    ),
+    seekbarThumbOutlineColor = playerBarColor("thumbOutlineColor"),
     seekbarVisible = optBoolean("seekbarVisible", PlayerUiCustomization.DEFAULT.seekbarVisible),
     chapterMarkersVisible = optBoolean("chapterMarkers", PlayerUiCustomization.DEFAULT.chapterMarkersVisible),
     timeVisible = optBoolean("timeVisible", PlayerUiCustomization.DEFAULT.timeVisible),

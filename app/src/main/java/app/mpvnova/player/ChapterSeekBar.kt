@@ -37,10 +37,7 @@ class ChapterSeekBar @JvmOverloads constructor(
     // platform track + tick marks.
     private var chapterGapMode = false
     private var chapterMarkersVisible = true
-    private var thumbShape: PlayerSeekbarThumbShape? = null
-    private var thumbSizeDp = 0
-    private var thumbGlowEnabled = true
-    private var thumbColor: PlayerSeekbarThumbColor? = null
+    private var thumbSpec: PlayerSeekbarThumbSpec? = null
     private var trackDrawableRes = 0
     private var playedColor: PlayerSeekbarThumbColor? = null
     private var bufferedColor: PlayerSeekbarThumbColor? = null
@@ -160,21 +157,12 @@ class ChapterSeekBar @JvmOverloads constructor(
 
     internal fun setThumbStyle(
         themedContext: Context,
-        shape: PlayerSeekbarThumbShape,
-        sizeDp: Int,
-        offsetDp: Float,
-        glowEnabled: Boolean,
-        color: PlayerSeekbarThumbColor,
+        spec: PlayerSeekbarThumbSpec,
     ) {
-        val sameGeometry = thumbShape == shape && thumbSizeDp == sizeDp
-        val sameAppearance = thumbGlowEnabled == glowEnabled && thumbColor == color
-        if (sameGeometry && sameAppearance) return
-        thumbShape = shape
-        thumbSizeDp = sizeDp
-        thumbGlowEnabled = glowEnabled
-        thumbColor = color
-        thumb = PlayerSeekbarThumbDrawable(themedContext, shape, glowEnabled, color, sizeDp)
-        thumbOffset = (offsetDp * density).roundToInt()
+        if (thumbSpec == spec) return
+        thumbSpec = spec
+        thumb = PlayerSeekbarThumbDrawable(themedContext, spec)
+        thumbOffset = (spec.offsetDp * density).roundToInt()
         requestLayout()
         invalidate()
     }
@@ -195,16 +183,8 @@ class ChapterSeekBar @JvmOverloads constructor(
             applyTrackColors(themedContext)
         }
         markerPaint.color = chapterMarkerColor?.resolvePlayerBarColor(themedContext) ?: MARKER_COLOR
-        val shape = thumbShape
-        val color = thumbColor
-        if (shape != null && color != null) {
-            thumb = PlayerSeekbarThumbDrawable(
-                themedContext,
-                shape,
-                thumbGlowEnabled,
-                color,
-                thumbSizeDp,
-            )
+        thumbSpec?.let { spec ->
+            thumb = PlayerSeekbarThumbDrawable(themedContext, spec)
         }
         invalidate()
     }
