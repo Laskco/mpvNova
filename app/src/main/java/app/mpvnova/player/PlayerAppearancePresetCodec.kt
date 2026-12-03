@@ -13,6 +13,7 @@ import java.nio.charset.CodingErrorAction
 internal enum class AppearancePresetType(val wireName: String) {
     PLAYER_BAR("playerbar"),
     TITLE("clocktitle"),
+    COLOR_THEME("colortheme"),
 }
 
 internal data class AppearancePresetDocument(
@@ -74,6 +75,7 @@ internal object PlayerAppearancePresetCodec {
             OPTIONAL_COLOR_FIELDS.forEach { put(it, "") }
         }
         AppearancePresetType.TITLE -> PlayerTitleStyle.DEFAULT.toJson()
+        AppearancePresetType.COLOR_THEME -> ColorThemeCustomization.DEFAULT.toJson()
     }
 
     private fun readBounded(input: InputStream): ByteArray {

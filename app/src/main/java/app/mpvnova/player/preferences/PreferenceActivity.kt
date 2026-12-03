@@ -46,12 +46,9 @@ import com.google.android.material.color.DynamicColors
 
 private val THEME_RECREATE_KEYS = setOf(
     "material_you_theming",
-    AppearanceTheme.PREF_KEY,
-    AppearanceTheme.PREF_AMOLED_MODE,
-    AppearanceTheme.PREF_PURE_BLACK_SURFACES,
     UiFont.PREF_KEY,
     UiScale.PREF_KEY,
-)
+) + AppearanceTheme.RECREATE_PREF_KEYS
 
 private const val STATE_HERO_TITLE = "hero_title"
 private const val STATE_HERO_SUBTITLE = "hero_subtitle"
@@ -71,6 +68,7 @@ class PreferenceActivity : AppCompatActivity(),
     private var currentTitle: CharSequence? = null
     private var currentSubtitle: CharSequence? = null
     private var lastNavigatedPosition: Int = -1
+    private var recreateScheduled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppearanceTheme.applyPreferences(this)
@@ -185,7 +183,12 @@ class PreferenceActivity : AppCompatActivity(),
         if (key == "material_you_theming" && sharedPreferences.getBoolean(key, false)) {
             DynamicColors.applyToActivityIfAvailable(this)
         }
-        recreate()
+        if (recreateScheduled) return
+        recreateScheduled = true
+        binding.root.post {
+            recreateScheduled = false
+            if (!isFinishing && !isDestroyed) recreate()
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

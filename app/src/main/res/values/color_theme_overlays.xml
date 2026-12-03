@@ -1,0 +1,1584 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Composable color theme overlays stacked natively via Resources.Theme.applyStyle(). -->
+    <style name="MpvThemeOverlay" />
+    <style name="MpvThemeOverlay.Accent" />
+    <style name="MpvThemeOverlay.Surface" />
+    <style name="MpvThemeOverlay.SurfaceSubtle" />
+    <style name="MpvThemeOverlay.SurfaceRich" />
+    <style name="MpvThemeOverlay.Window" />
+    <style name="MpvThemeOverlay.Border" />
+    <style name="MpvThemeOverlay.BorderAccent" />
+    <style name="MpvThemeOverlay.FocusOutline" />
+    <style name="MpvThemeOverlay.FocusWash" />
+    <style name="MpvThemeOverlay.FocusWashSubtle" />
+    <style name="MpvThemeOverlay.FocusWashVivid" />
+    <style name="MpvThemeOverlay.ActiveIndicator" />
+    <style name="MpvThemeOverlay.Text" />
+
+    <!-- 1. Accent overlays (20 TV-calibrated cinema tones) -->
+    <style name="MpvThemeOverlay.Accent.Nova">
+        <item name="colorPrimary">#FFE8ECF2</item>
+        <item name="colorPrimaryDark">#FF9AA3B2</item>
+        <item name="colorPrimaryInverse">#FFFFFFFF</item>
+        <item name="colorAccent">#FFFFFFFF</item>
+        <item name="colorSecondary">#FFFFFFFF</item>
+        <item name="mpvAccent">#FFE8ECF2</item>
+        <item name="mpvAccentHot">#FFFFFFFF</item>
+        <item name="mpvAccentDeep">#FF9AA3B2</item>
+        <item name="mpvFilterActiveIcon">#FFFFFFFF</item>
+        <item name="mpvStrokeFocus">#FFFFFFFF</item>
+        <item name="mpvFocusWash">#2EE8ECF2</item>
+        <item name="mpvFocusWashSoft">#16E8ECF2</item>
+        <item name="mpvWindowGlowStart">#26E8ECF2</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FFFFFF</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFFFFFF</item>
+        <item name="mpvChipEnd">#10E8ECF2</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Crimson">
+        <item name="colorPrimary">#FFE85462</item>
+        <item name="colorPrimaryDark">#FFA82E3A</item>
+        <item name="colorPrimaryInverse">#FFFF7A87</item>
+        <item name="colorAccent">#FFFF7A87</item>
+        <item name="colorSecondary">#FFFF7A87</item>
+        <item name="mpvAccent">#FFE85462</item>
+        <item name="mpvAccentHot">#FFFF7A87</item>
+        <item name="mpvAccentDeep">#FFA82E3A</item>
+        <item name="mpvFilterActiveIcon">#FFFF7A87</item>
+        <item name="mpvStrokeFocus">#FFFF7A87</item>
+        <item name="mpvFocusWash">#2EE85462</item>
+        <item name="mpvFocusWashSoft">#16E85462</item>
+        <item name="mpvWindowGlowStart">#26E85462</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FF7A87</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFF7A87</item>
+        <item name="mpvChipEnd">#10E85462</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Coral">
+        <item name="colorPrimary">#FFEE7A5A</item>
+        <item name="colorPrimaryDark">#FFB34B30</item>
+        <item name="colorPrimaryInverse">#FFFF9E82</item>
+        <item name="colorAccent">#FFFF9E82</item>
+        <item name="colorSecondary">#FFFF9E82</item>
+        <item name="mpvAccent">#FFEE7A5A</item>
+        <item name="mpvAccentHot">#FFFF9E82</item>
+        <item name="mpvAccentDeep">#FFB34B30</item>
+        <item name="mpvFilterActiveIcon">#FFFF9E82</item>
+        <item name="mpvStrokeFocus">#FFFF9E82</item>
+        <item name="mpvFocusWash">#2EEE7A5A</item>
+        <item name="mpvFocusWashSoft">#16EE7A5A</item>
+        <item name="mpvWindowGlowStart">#26EE7A5A</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FF9E82</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFF9E82</item>
+        <item name="mpvChipEnd">#10EE7A5A</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Amber">
+        <item name="colorPrimary">#FFF09D38</item>
+        <item name="colorPrimaryDark">#FFB36A16</item>
+        <item name="colorPrimaryInverse">#FFFFBC66</item>
+        <item name="colorAccent">#FFFFBC66</item>
+        <item name="colorSecondary">#FFFFBC66</item>
+        <item name="mpvAccent">#FFF09D38</item>
+        <item name="mpvAccentHot">#FFFFBC66</item>
+        <item name="mpvAccentDeep">#FFB36A16</item>
+        <item name="mpvFilterActiveIcon">#FFFFBC66</item>
+        <item name="mpvStrokeFocus">#FFFFBC66</item>
+        <item name="mpvFocusWash">#2EF09D38</item>
+        <item name="mpvFocusWashSoft">#16F09D38</item>
+        <item name="mpvWindowGlowStart">#26F09D38</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FFBC66</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFFBC66</item>
+        <item name="mpvChipEnd">#10F09D38</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Gold">
+        <item name="colorPrimary">#FFEBC04C</item>
+        <item name="colorPrimaryDark">#FFAD8620</item>
+        <item name="colorPrimaryInverse">#FFFFD875</item>
+        <item name="colorAccent">#FFFFD875</item>
+        <item name="colorSecondary">#FFFFD875</item>
+        <item name="mpvAccent">#FFEBC04C</item>
+        <item name="mpvAccentHot">#FFFFD875</item>
+        <item name="mpvAccentDeep">#FFAD8620</item>
+        <item name="mpvFilterActiveIcon">#FFFFD875</item>
+        <item name="mpvStrokeFocus">#FFFFD875</item>
+        <item name="mpvFocusWash">#2EEBC04C</item>
+        <item name="mpvFocusWashSoft">#16EBC04C</item>
+        <item name="mpvWindowGlowStart">#26EBC04C</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FFD875</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFFD875</item>
+        <item name="mpvChipEnd">#10EBC04C</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Copper">
+        <item name="colorPrimary">#FFC6824B</item>
+        <item name="colorPrimaryDark">#FF8C5427</item>
+        <item name="colorPrimaryInverse">#FFDF9F6B</item>
+        <item name="colorAccent">#FFDF9F6B</item>
+        <item name="colorSecondary">#FFDF9F6B</item>
+        <item name="mpvAccent">#FFC6824B</item>
+        <item name="mpvAccentHot">#FFDF9F6B</item>
+        <item name="mpvAccentDeep">#FF8C5427</item>
+        <item name="mpvFilterActiveIcon">#FFDF9F6B</item>
+        <item name="mpvStrokeFocus">#FFDF9F6B</item>
+        <item name="mpvFocusWash">#2EC6824B</item>
+        <item name="mpvFocusWashSoft">#16C6824B</item>
+        <item name="mpvWindowGlowStart">#26C6824B</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16DF9F6B</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EDF9F6B</item>
+        <item name="mpvChipEnd">#10C6824B</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Lime">
+        <item name="colorPrimary">#FFA8BA46</item>
+        <item name="colorPrimaryDark">#FF728224</item>
+        <item name="colorPrimaryInverse">#FFC6D86A</item>
+        <item name="colorAccent">#FFC6D86A</item>
+        <item name="colorSecondary">#FFC6D86A</item>
+        <item name="mpvAccent">#FFA8BA46</item>
+        <item name="mpvAccentHot">#FFC6D86A</item>
+        <item name="mpvAccentDeep">#FF728224</item>
+        <item name="mpvFilterActiveIcon">#FFC6D86A</item>
+        <item name="mpvStrokeFocus">#FFC6D86A</item>
+        <item name="mpvFocusWash">#2EA8BA46</item>
+        <item name="mpvFocusWashSoft">#16A8BA46</item>
+        <item name="mpvWindowGlowStart">#26A8BA46</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16C6D86A</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EC6D86A</item>
+        <item name="mpvChipEnd">#10A8BA46</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Emerald">
+        <item name="colorPrimary">#FF4BC984</item>
+        <item name="colorPrimaryDark">#FF288A54</item>
+        <item name="colorPrimaryInverse">#FF78E0A7</item>
+        <item name="colorAccent">#FF78E0A7</item>
+        <item name="colorSecondary">#FF78E0A7</item>
+        <item name="mpvAccent">#FF4BC984</item>
+        <item name="mpvAccentHot">#FF78E0A7</item>
+        <item name="mpvAccentDeep">#FF288A54</item>
+        <item name="mpvFilterActiveIcon">#FF78E0A7</item>
+        <item name="mpvStrokeFocus">#FF78E0A7</item>
+        <item name="mpvFocusWash">#2E4BC984</item>
+        <item name="mpvFocusWashSoft">#164BC984</item>
+        <item name="mpvWindowGlowStart">#264BC984</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#1678E0A7</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E78E0A7</item>
+        <item name="mpvChipEnd">#104BC984</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Teal">
+        <item name="colorPrimary">#FF36CCB8</item>
+        <item name="colorPrimaryDark">#FF1B8779</item>
+        <item name="colorPrimaryInverse">#FF6CE6D6</item>
+        <item name="colorAccent">#FF6CE6D6</item>
+        <item name="colorSecondary">#FF6CE6D6</item>
+        <item name="mpvAccent">#FF36CCB8</item>
+        <item name="mpvAccentHot">#FF6CE6D6</item>
+        <item name="mpvAccentDeep">#FF1B8779</item>
+        <item name="mpvFilterActiveIcon">#FF6CE6D6</item>
+        <item name="mpvStrokeFocus">#FF6CE6D6</item>
+        <item name="mpvFocusWash">#2E36CCB8</item>
+        <item name="mpvFocusWashSoft">#1636CCB8</item>
+        <item name="mpvWindowGlowStart">#2636CCB8</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#166CE6D6</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E6CE6D6</item>
+        <item name="mpvChipEnd">#1036CCB8</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Cyan">
+        <item name="colorPrimary">#FF38BFE0</item>
+        <item name="colorPrimaryDark">#FF1B819B</item>
+        <item name="colorPrimaryInverse">#FF70DCF5</item>
+        <item name="colorAccent">#FF70DCF5</item>
+        <item name="colorSecondary">#FF70DCF5</item>
+        <item name="mpvAccent">#FF38BFE0</item>
+        <item name="mpvAccentHot">#FF70DCF5</item>
+        <item name="mpvAccentDeep">#FF1B819B</item>
+        <item name="mpvFilterActiveIcon">#FF70DCF5</item>
+        <item name="mpvStrokeFocus">#FF70DCF5</item>
+        <item name="mpvFocusWash">#2E38BFE0</item>
+        <item name="mpvFocusWashSoft">#1638BFE0</item>
+        <item name="mpvWindowGlowStart">#2638BFE0</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#1670DCF5</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E70DCF5</item>
+        <item name="mpvChipEnd">#1038BFE0</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Glacier">
+        <item name="colorPrimary">#FF6EB6F7</item>
+        <item name="colorPrimaryDark">#FF3A79B8</item>
+        <item name="colorPrimaryInverse">#FF9BD0FF</item>
+        <item name="colorAccent">#FF9BD0FF</item>
+        <item name="colorSecondary">#FF9BD0FF</item>
+        <item name="mpvAccent">#FF6EB6F7</item>
+        <item name="mpvAccentHot">#FF9BD0FF</item>
+        <item name="mpvAccentDeep">#FF3A79B8</item>
+        <item name="mpvFilterActiveIcon">#FF9BD0FF</item>
+        <item name="mpvStrokeFocus">#FF9BD0FF</item>
+        <item name="mpvFocusWash">#2E6EB6F7</item>
+        <item name="mpvFocusWashSoft">#166EB6F7</item>
+        <item name="mpvWindowGlowStart">#266EB6F7</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#169BD0FF</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E9BD0FF</item>
+        <item name="mpvChipEnd">#106EB6F7</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Ocean">
+        <item name="colorPrimary">#FF4B8EF2</item>
+        <item name="colorPrimaryDark">#FF255EB5</item>
+        <item name="colorPrimaryInverse">#FF79B0FF</item>
+        <item name="colorAccent">#FF79B0FF</item>
+        <item name="colorSecondary">#FF79B0FF</item>
+        <item name="mpvAccent">#FF4B8EF2</item>
+        <item name="mpvAccentHot">#FF79B0FF</item>
+        <item name="mpvAccentDeep">#FF255EB5</item>
+        <item name="mpvFilterActiveIcon">#FF79B0FF</item>
+        <item name="mpvStrokeFocus">#FF79B0FF</item>
+        <item name="mpvFocusWash">#2E4B8EF2</item>
+        <item name="mpvFocusWashSoft">#164B8EF2</item>
+        <item name="mpvWindowGlowStart">#264B8EF2</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#1679B0FF</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E79B0FF</item>
+        <item name="mpvChipEnd">#104B8EF2</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Indigo">
+        <item name="colorPrimary">#FF6A7AF2</item>
+        <item name="colorPrimaryDark">#FF3E4CB5</item>
+        <item name="colorPrimaryInverse">#FF96A3FF</item>
+        <item name="colorAccent">#FF96A3FF</item>
+        <item name="colorSecondary">#FF96A3FF</item>
+        <item name="mpvAccent">#FF6A7AF2</item>
+        <item name="mpvAccentHot">#FF96A3FF</item>
+        <item name="mpvAccentDeep">#FF3E4CB5</item>
+        <item name="mpvFilterActiveIcon">#FF96A3FF</item>
+        <item name="mpvStrokeFocus">#FF96A3FF</item>
+        <item name="mpvFocusWash">#2E6A7AF2</item>
+        <item name="mpvFocusWashSoft">#166A7AF2</item>
+        <item name="mpvWindowGlowStart">#266A7AF2</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#1696A3FF</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1E96A3FF</item>
+        <item name="mpvChipEnd">#106A7AF2</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Violet">
+        <item name="colorPrimary">#FFA97CF5</item>
+        <item name="colorPrimaryDark">#FF6E43BA</item>
+        <item name="colorPrimaryInverse">#FFC7A6FF</item>
+        <item name="colorAccent">#FFC7A6FF</item>
+        <item name="colorSecondary">#FFC7A6FF</item>
+        <item name="mpvAccent">#FFA97CF5</item>
+        <item name="mpvAccentHot">#FFC7A6FF</item>
+        <item name="mpvAccentDeep">#FF6E43BA</item>
+        <item name="mpvFilterActiveIcon">#FFC7A6FF</item>
+        <item name="mpvStrokeFocus">#FFC7A6FF</item>
+        <item name="mpvFocusWash">#2EA97CF5</item>
+        <item name="mpvFocusWashSoft">#16A97CF5</item>
+        <item name="mpvWindowGlowStart">#26A97CF5</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16C7A6FF</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EC7A6FF</item>
+        <item name="mpvChipEnd">#10A97CF5</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Rose">
+        <item name="colorPrimary">#FFE8588E</item>
+        <item name="colorPrimaryDark">#FFA82E5D</item>
+        <item name="colorPrimaryInverse">#FFFF84B2</item>
+        <item name="colorAccent">#FFFF84B2</item>
+        <item name="colorSecondary">#FFFF84B2</item>
+        <item name="mpvAccent">#FFE8588E</item>
+        <item name="mpvAccentHot">#FFFF84B2</item>
+        <item name="mpvAccentDeep">#FFA82E5D</item>
+        <item name="mpvFilterActiveIcon">#FFFF84B2</item>
+        <item name="mpvStrokeFocus">#FFFF84B2</item>
+        <item name="mpvFocusWash">#2EE8588E</item>
+        <item name="mpvFocusWashSoft">#16E8588E</item>
+        <item name="mpvWindowGlowStart">#26E8588E</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16FF84B2</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EFF84B2</item>
+        <item name="mpvChipEnd">#10E8588E</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Blush">
+        <item name="colorPrimary">#FFE08AA8</item>
+        <item name="colorPrimaryDark">#FF9E526E</item>
+        <item name="colorPrimaryInverse">#FFF4B0C8</item>
+        <item name="colorAccent">#FFF4B0C8</item>
+        <item name="colorSecondary">#FFF4B0C8</item>
+        <item name="mpvAccent">#FFE08AA8</item>
+        <item name="mpvAccentHot">#FFF4B0C8</item>
+        <item name="mpvAccentDeep">#FF9E526E</item>
+        <item name="mpvFilterActiveIcon">#FFF4B0C8</item>
+        <item name="mpvStrokeFocus">#FFF4B0C8</item>
+        <item name="mpvFocusWash">#2EE08AA8</item>
+        <item name="mpvFocusWashSoft">#16E08AA8</item>
+        <item name="mpvWindowGlowStart">#26E08AA8</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16F4B0C8</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EF4B0C8</item>
+        <item name="mpvChipEnd">#10E08AA8</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Slate">
+        <item name="colorPrimary">#FF8EA4B5</item>
+        <item name="colorPrimaryDark">#FF5D7282</item>
+        <item name="colorPrimaryInverse">#FFB3C7D6</item>
+        <item name="colorAccent">#FFB3C7D6</item>
+        <item name="colorSecondary">#FFB3C7D6</item>
+        <item name="mpvAccent">#FF8EA4B5</item>
+        <item name="mpvAccentHot">#FFB3C7D6</item>
+        <item name="mpvAccentDeep">#FF5D7282</item>
+        <item name="mpvFilterActiveIcon">#FFB3C7D6</item>
+        <item name="mpvStrokeFocus">#FFB3C7D6</item>
+        <item name="mpvFocusWash">#2E8EA4B5</item>
+        <item name="mpvFocusWashSoft">#168EA4B5</item>
+        <item name="mpvWindowGlowStart">#268EA4B5</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16B3C7D6</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EB3C7D6</item>
+        <item name="mpvChipEnd">#108EA4B5</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Chrome">
+        <item name="colorPrimary">#FFBDC7D4</item>
+        <item name="colorPrimaryDark">#FF7E8A99</item>
+        <item name="colorPrimaryInverse">#FFE0E7F0</item>
+        <item name="colorAccent">#FFE0E7F0</item>
+        <item name="colorSecondary">#FFE0E7F0</item>
+        <item name="mpvAccent">#FFBDC7D4</item>
+        <item name="mpvAccentHot">#FFE0E7F0</item>
+        <item name="mpvAccentDeep">#FF7E8A99</item>
+        <item name="mpvFilterActiveIcon">#FFE0E7F0</item>
+        <item name="mpvStrokeFocus">#FFE0E7F0</item>
+        <item name="mpvFocusWash">#2EBDC7D4</item>
+        <item name="mpvFocusWashSoft">#16BDC7D4</item>
+        <item name="mpvWindowGlowStart">#26BDC7D4</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16E0E7F0</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EE0E7F0</item>
+        <item name="mpvChipEnd">#10BDC7D4</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Oyster">
+        <item name="colorPrimary">#FFC8B6A6</item>
+        <item name="colorPrimaryDark">#FF8A7767</item>
+        <item name="colorPrimaryInverse">#FFE3D4C6</item>
+        <item name="colorAccent">#FFE3D4C6</item>
+        <item name="colorSecondary">#FFE3D4C6</item>
+        <item name="mpvAccent">#FFC8B6A6</item>
+        <item name="mpvAccentHot">#FFE3D4C6</item>
+        <item name="mpvAccentDeep">#FF8A7767</item>
+        <item name="mpvFilterActiveIcon">#FFE3D4C6</item>
+        <item name="mpvStrokeFocus">#FFE3D4C6</item>
+        <item name="mpvFocusWash">#2EC8B6A6</item>
+        <item name="mpvFocusWashSoft">#16C8B6A6</item>
+        <item name="mpvWindowGlowStart">#26C8B6A6</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16E3D4C6</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EE3D4C6</item>
+        <item name="mpvChipEnd">#10C8B6A6</item>
+    </style>
+    <style name="MpvThemeOverlay.Accent.Ivory">
+        <item name="colorPrimary">#FFDAC89A</item>
+        <item name="colorPrimaryDark">#FF99865B</item>
+        <item name="colorPrimaryInverse">#FFF2E4BE</item>
+        <item name="colorAccent">#FFF2E4BE</item>
+        <item name="colorSecondary">#FFF2E4BE</item>
+        <item name="mpvAccent">#FFDAC89A</item>
+        <item name="mpvAccentHot">#FFF2E4BE</item>
+        <item name="mpvAccentDeep">#FF99865B</item>
+        <item name="mpvFilterActiveIcon">#FFF2E4BE</item>
+        <item name="mpvStrokeFocus">#FFF2E4BE</item>
+        <item name="mpvFocusWash">#2EDAC89A</item>
+        <item name="mpvFocusWashSoft">#16DAC89A</item>
+        <item name="mpvWindowGlowStart">#26DAC89A</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#16F2E4BE</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+        <item name="mpvChipStart">#1EF2E4BE</item>
+        <item name="mpvChipEnd">#10DAC89A</item>
+    </style>
+
+    <!-- 2. Neutral & OLED Surface Bases -->
+    <style name="MpvThemeOverlay.Surface.Obsidian">
+        <item name="mpvWindowStart">#FF0E1116</item>
+        <item name="mpvWindowCenter">#FF090B0E</item>
+        <item name="mpvWindowEnd">#FF050608</item>
+        <item name="mpvSurfaceStart">#E812151B</item>
+        <item name="mpvSurfaceEnd">#F20D1015</item>
+        <item name="mpvSurfaceAltStart">#B8191D25</item>
+        <item name="mpvSurfaceAltEnd">#A812161C</item>
+        <item name="mpvSurfaceSoft">#12FFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#F2161A22</item>
+        <item name="mpvSurfaceStrongEnd">#EC0E1117</item>
+        <item name="mpvHeroStart">#EA191E27</item>
+        <item name="mpvHeroEnd">#DE0E1117</item>
+        <item name="mpvOverlayStart">#E012151B</item>
+        <item name="mpvOverlayCenter">#D40F1218</item>
+        <item name="mpvOverlayEnd">#C80B0D12</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Surface.WarmCarbon">
+        <item name="mpvWindowStart">#FF13110F</item>
+        <item name="mpvWindowCenter">#FF0C0B0A</item>
+        <item name="mpvWindowEnd">#FF070605</item>
+        <item name="mpvSurfaceStart">#E8181614</item>
+        <item name="mpvSurfaceEnd">#F2110F0E</item>
+        <item name="mpvSurfaceAltStart">#B8211E1B</item>
+        <item name="mpvSurfaceAltEnd">#A8171513</item>
+        <item name="mpvSurfaceSoft">#12F8F0E2</item>
+        <item name="mpvSurfaceStrongStart">#F21D1A17</item>
+        <item name="mpvSurfaceStrongEnd">#EC13110F</item>
+        <item name="mpvHeroStart">#EA221E1B</item>
+        <item name="mpvHeroEnd">#DE12100E</item>
+        <item name="mpvOverlayStart">#E0171513</item>
+        <item name="mpvOverlayCenter">#D4131110</item>
+        <item name="mpvOverlayEnd">#C80D0C0B</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Surface.CoolSlate">
+        <item name="mpvWindowStart">#FF0C1118</item>
+        <item name="mpvWindowCenter">#FF080C12</item>
+        <item name="mpvWindowEnd">#FF04060A</item>
+        <item name="mpvSurfaceStart">#E8101722</item>
+        <item name="mpvSurfaceEnd">#F20B1018</item>
+        <item name="mpvSurfaceAltStart">#B8182231</item>
+        <item name="mpvSurfaceAltEnd">#A8111824</item>
+        <item name="mpvSurfaceSoft">#12D8E8FF</item>
+        <item name="mpvSurfaceStrongStart">#F2151F2D</item>
+        <item name="mpvSurfaceStrongEnd">#EC0D131D</item>
+        <item name="mpvHeroStart">#EA192536</item>
+        <item name="mpvHeroEnd">#DE0C131E</item>
+        <item name="mpvOverlayStart">#E0101722</item>
+        <item name="mpvOverlayCenter">#D40D131C</item>
+        <item name="mpvOverlayEnd">#C8090D14</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Surface.PitchGraphite">
+        <item name="mpvWindowStart">#FF060709</item>
+        <item name="mpvWindowCenter">#FF030405</item>
+        <item name="mpvWindowEnd">#FF000000</item>
+        <item name="mpvSurfaceStart">#EE090B0E</item>
+        <item name="mpvSurfaceEnd">#F6050608</item>
+        <item name="mpvSurfaceAltStart">#CC0E1015</item>
+        <item name="mpvSurfaceAltEnd">#BE08090C</item>
+        <item name="mpvSurfaceSoft">#0DFFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#F60B0D11</item>
+        <item name="mpvSurfaceStrongEnd">#F6050608</item>
+        <item name="mpvHeroStart">#F20E1015</item>
+        <item name="mpvHeroEnd">#EA060709</item>
+        <item name="mpvOverlayStart">#E6080A0D</item>
+        <item name="mpvOverlayCenter">#DC050608</item>
+        <item name="mpvOverlayEnd">#D0020304</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Surface.PureBlack">
+        <item name="mpvSurfaceStart">#F6000000</item>
+        <item name="mpvSurfaceEnd">#FA000000</item>
+        <item name="mpvSurfaceAltStart">#EA040406</item>
+        <item name="mpvSurfaceAltEnd">#F0000000</item>
+        <item name="mpvSurfaceSoft">#0AFFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#FA000000</item>
+        <item name="mpvSurfaceStrongEnd">#FF000000</item>
+        <item name="mpvHeroStart">#F8040406</item>
+        <item name="mpvHeroEnd">#FA000000</item>
+        <item name="mpvOverlayStart">#E8000000</item>
+        <item name="mpvOverlayCenter">#DE000000</item>
+        <item name="mpvOverlayEnd">#D2000000</item>
+    </style>
+
+    <!-- Legacy aliases kept for compatibility -->
+    <style name="MpvThemeOverlay.Amoled">
+        <item name="mpvWindowStart">#FF000000</item>
+        <item name="mpvWindowCenter">#FF000000</item>
+        <item name="mpvWindowEnd">#FF000000</item>
+        <item name="mpvWindowGlowStart">#00000000</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#00000000</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+    </style>
+
+    <style name="MpvThemeOverlay.Window.Clean">
+        <item name="mpvWindowGlowStart">#00000000</item>
+        <item name="mpvWindowGlowEnd">#00000000</item>
+        <item name="mpvWindowGlowAltStart">#00000000</item>
+        <item name="mpvWindowGlowAltEnd">#00000000</item>
+    </style>
+
+    <!-- 3. Atmospheric Subtle-Tint Surface Bases (~8-12% accent whisper in deep graphite) -->
+    <style name="MpvThemeOverlay.SurfaceSubtle.Nova">
+        <item name="mpvWindowStart">#FF15171B</item>
+        <item name="mpvWindowCenter">#FF0E0F12</item>
+        <item name="mpvWindowEnd">#FF090A0C</item>
+        <item name="mpvSurfaceStart">#E81B1E24</item>
+        <item name="mpvSurfaceEnd">#F2121419</item>
+        <item name="mpvSurfaceAltStart">#B822262D</item>
+        <item name="mpvSurfaceAltEnd">#A8181B21</item>
+        <item name="mpvSurfaceSoft">#12E8ECF2</item>
+        <item name="mpvSurfaceStrongStart">#F21F232A</item>
+        <item name="mpvSurfaceStrongEnd">#EC14161C</item>
+        <item name="mpvHeroStart">#EA242932</item>
+        <item name="mpvHeroEnd">#DE14171C</item>
+        <item name="mpvOverlayStart">#E01B1E24</item>
+        <item name="mpvOverlayCenter">#D415171C</item>
+        <item name="mpvOverlayEnd">#C80E1015</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Crimson">
+        <item name="mpvWindowStart">#FF1E151A</item>
+        <item name="mpvWindowCenter">#FF150E12</item>
+        <item name="mpvWindowEnd">#FF0D090B</item>
+        <item name="mpvSurfaceStart">#E8251B21</item>
+        <item name="mpvSurfaceEnd">#F21A1218</item>
+        <item name="mpvSurfaceAltStart">#B82D222A</item>
+        <item name="mpvSurfaceAltEnd">#A820191F</item>
+        <item name="mpvSurfaceSoft">#12E85462</item>
+        <item name="mpvSurfaceStrongStart">#F22B2027</item>
+        <item name="mpvSurfaceStrongEnd">#EC1C141B</item>
+        <item name="mpvHeroStart">#EA352630</item>
+        <item name="mpvHeroEnd">#DE1C151B</item>
+        <item name="mpvOverlayStart">#E0251B21</item>
+        <item name="mpvOverlayCenter">#D41D151A</item>
+        <item name="mpvOverlayEnd">#C8140F14</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Coral">
+        <item name="mpvWindowStart">#FF1E1819</item>
+        <item name="mpvWindowCenter">#FF151011</item>
+        <item name="mpvWindowEnd">#FF0D0A0B</item>
+        <item name="mpvSurfaceStart">#E8261E21</item>
+        <item name="mpvSurfaceEnd">#F21A1517</item>
+        <item name="mpvSurfaceAltStart">#B82E2629</item>
+        <item name="mpvSurfaceAltEnd">#A8211B1F</item>
+        <item name="mpvSurfaceSoft">#12EE7A5A</item>
+        <item name="mpvSurfaceStrongStart">#F22B2427</item>
+        <item name="mpvSurfaceStrongEnd">#EC1C171A</item>
+        <item name="mpvHeroStart">#EA362B2E</item>
+        <item name="mpvHeroEnd">#DE1C181A</item>
+        <item name="mpvOverlayStart">#E0261E21</item>
+        <item name="mpvOverlayCenter">#D41D171A</item>
+        <item name="mpvOverlayEnd">#C8141113</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Amber">
+        <item name="mpvWindowStart">#FF1E1A17</item>
+        <item name="mpvWindowCenter">#FF15120F</item>
+        <item name="mpvWindowEnd">#FF0D0B0A</item>
+        <item name="mpvSurfaceStart">#E826211E</item>
+        <item name="mpvSurfaceEnd">#F21A1715</item>
+        <item name="mpvSurfaceAltStart">#B82E2A26</item>
+        <item name="mpvSurfaceAltEnd">#A8211E1C</item>
+        <item name="mpvSurfaceSoft">#12F09D38</item>
+        <item name="mpvSurfaceStrongStart">#F22C2723</item>
+        <item name="mpvSurfaceStrongEnd">#EC1C1918</item>
+        <item name="mpvHeroStart">#EA362F2A</item>
+        <item name="mpvHeroEnd">#DE1C1A18</item>
+        <item name="mpvOverlayStart">#E026211E</item>
+        <item name="mpvOverlayCenter">#D41D1A17</item>
+        <item name="mpvOverlayEnd">#C8141312</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Gold">
+        <item name="mpvWindowStart">#FF1E1D18</item>
+        <item name="mpvWindowCenter">#FF151410</item>
+        <item name="mpvWindowEnd">#FF0D0D0A</item>
+        <item name="mpvSurfaceStart">#E826241F</item>
+        <item name="mpvSurfaceEnd">#F21A1917</item>
+        <item name="mpvSurfaceAltStart">#B82E2D28</item>
+        <item name="mpvSurfaceAltEnd">#A821201E</item>
+        <item name="mpvSurfaceSoft">#12EBC04C</item>
+        <item name="mpvSurfaceStrongStart">#F22B2A25</item>
+        <item name="mpvSurfaceStrongEnd">#EC1C1B19</item>
+        <item name="mpvHeroStart">#EA35342D</item>
+        <item name="mpvHeroEnd">#DE1C1C19</item>
+        <item name="mpvOverlayStart">#E026241F</item>
+        <item name="mpvOverlayCenter">#D41D1C19</item>
+        <item name="mpvOverlayEnd">#C8141413</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Copper">
+        <item name="mpvWindowStart">#FF1B1818</item>
+        <item name="mpvWindowCenter">#FF131010</item>
+        <item name="mpvWindowEnd">#FF0C0A0A</item>
+        <item name="mpvSurfaceStart">#E8221F1F</item>
+        <item name="mpvSurfaceEnd">#F2181517</item>
+        <item name="mpvSurfaceAltStart">#B82A2728</item>
+        <item name="mpvSurfaceAltEnd">#A81E1C1E</item>
+        <item name="mpvSurfaceSoft">#12C6824B</item>
+        <item name="mpvSurfaceStrongStart">#F2272425</item>
+        <item name="mpvSurfaceStrongEnd">#EC1A1719</item>
+        <item name="mpvHeroStart">#EA302C2D</item>
+        <item name="mpvHeroEnd">#DE1A1819</item>
+        <item name="mpvOverlayStart">#E0221F1F</item>
+        <item name="mpvOverlayCenter">#D41A1819</item>
+        <item name="mpvOverlayEnd">#C8121113</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Lime">
+        <item name="mpvWindowStart">#FF191C18</item>
+        <item name="mpvWindowCenter">#FF121410</item>
+        <item name="mpvWindowEnd">#FF0B0C0A</item>
+        <item name="mpvSurfaceStart">#E820241F</item>
+        <item name="mpvSurfaceEnd">#F2161916</item>
+        <item name="mpvSurfaceAltStart">#B8272D27</item>
+        <item name="mpvSurfaceAltEnd">#A81C201D</item>
+        <item name="mpvSurfaceSoft">#12A8BA46</item>
+        <item name="mpvSurfaceStrongStart">#F2242A25</item>
+        <item name="mpvSurfaceStrongEnd">#EC181B19</item>
+        <item name="mpvHeroStart">#EA2C332C</item>
+        <item name="mpvHeroEnd">#DE181C19</item>
+        <item name="mpvOverlayStart">#E020241F</item>
+        <item name="mpvOverlayCenter">#D4181B18</item>
+        <item name="mpvOverlayEnd">#C8111412</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Emerald">
+        <item name="mpvWindowStart">#FF121D1C</item>
+        <item name="mpvWindowCenter">#FF0D1413</item>
+        <item name="mpvWindowEnd">#FF080D0C</item>
+        <item name="mpvSurfaceStart">#E8172524</item>
+        <item name="mpvSurfaceEnd">#F2101A1A</item>
+        <item name="mpvSurfaceAltStart">#B81E2E2E</item>
+        <item name="mpvSurfaceAltEnd">#A8152122</item>
+        <item name="mpvSurfaceSoft">#124BC984</item>
+        <item name="mpvSurfaceStrongStart">#F21B2B2B</item>
+        <item name="mpvSurfaceStrongEnd">#EC121C1D</item>
+        <item name="mpvHeroStart">#EA203534</item>
+        <item name="mpvHeroEnd">#DE121D1D</item>
+        <item name="mpvOverlayStart">#E0172524</item>
+        <item name="mpvOverlayCenter">#D4121C1C</item>
+        <item name="mpvOverlayEnd">#C80D1515</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Teal">
+        <item name="mpvWindowStart">#FF111E20</item>
+        <item name="mpvWindowCenter">#FF0B1416</item>
+        <item name="mpvWindowEnd">#FF070D0E</item>
+        <item name="mpvSurfaceStart">#E8152529</item>
+        <item name="mpvSurfaceEnd">#F20F1A1D</item>
+        <item name="mpvSurfaceAltStart">#B81C2E33</item>
+        <item name="mpvSurfaceAltEnd">#A8142125</item>
+        <item name="mpvSurfaceSoft">#1236CCB8</item>
+        <item name="mpvSurfaceStrongStart">#F2192C30</item>
+        <item name="mpvSurfaceStrongEnd">#EC111C20</item>
+        <item name="mpvHeroStart">#EA1E353B</item>
+        <item name="mpvHeroEnd">#DE111D20</item>
+        <item name="mpvOverlayStart">#E0152529</item>
+        <item name="mpvOverlayCenter">#D4111D20</item>
+        <item name="mpvOverlayEnd">#C80C1518</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Cyan">
+        <item name="mpvWindowStart">#FF111D23</item>
+        <item name="mpvWindowCenter">#FF0C1418</item>
+        <item name="mpvWindowEnd">#FF070D10</item>
+        <item name="mpvSurfaceStart">#E815242D</item>
+        <item name="mpvSurfaceEnd">#F20F1920</item>
+        <item name="mpvSurfaceAltStart">#B81C2D37</item>
+        <item name="mpvSurfaceAltEnd">#A8142028</item>
+        <item name="mpvSurfaceSoft">#1238BFE0</item>
+        <item name="mpvSurfaceStrongStart">#F2192A34</item>
+        <item name="mpvSurfaceStrongEnd">#EC111B23</item>
+        <item name="mpvHeroStart">#EA1E3440</item>
+        <item name="mpvHeroEnd">#DE111C23</item>
+        <item name="mpvOverlayStart">#E015242D</item>
+        <item name="mpvOverlayCenter">#D4111C23</item>
+        <item name="mpvOverlayEnd">#C80C1419</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Glacier">
+        <item name="mpvWindowStart">#FF151C24</item>
+        <item name="mpvWindowCenter">#FF0E131A</item>
+        <item name="mpvWindowEnd">#FF090C11</item>
+        <item name="mpvSurfaceStart">#E81A232F</item>
+        <item name="mpvSurfaceEnd">#F2121921</item>
+        <item name="mpvSurfaceAltStart">#B8212C39</item>
+        <item name="mpvSurfaceAltEnd">#A818202A</item>
+        <item name="mpvSurfaceSoft">#126EB6F7</item>
+        <item name="mpvSurfaceStrongStart">#F21F2936</item>
+        <item name="mpvSurfaceStrongEnd">#EC141A24</item>
+        <item name="mpvHeroStart">#EA253343</item>
+        <item name="mpvHeroEnd">#DE141B24</item>
+        <item name="mpvOverlayStart">#E01A232F</item>
+        <item name="mpvOverlayCenter">#D4141B24</item>
+        <item name="mpvOverlayEnd">#C80E141A</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Ocean">
+        <item name="mpvWindowStart">#FF121924</item>
+        <item name="mpvWindowCenter">#FF0D1119</item>
+        <item name="mpvWindowEnd">#FF080B10</item>
+        <item name="mpvSurfaceStart">#E817202E</item>
+        <item name="mpvSurfaceEnd">#F2101621</item>
+        <item name="mpvSurfaceAltStart">#B81E2838</item>
+        <item name="mpvSurfaceAltEnd">#A8151D2A</item>
+        <item name="mpvSurfaceSoft">#124B8EF2</item>
+        <item name="mpvSurfaceStrongStart">#F21B2536</item>
+        <item name="mpvSurfaceStrongEnd">#EC121824</item>
+        <item name="mpvHeroStart">#EA202D42</item>
+        <item name="mpvHeroEnd">#DE121924</item>
+        <item name="mpvOverlayStart">#E017202E</item>
+        <item name="mpvOverlayCenter">#D4121924</item>
+        <item name="mpvOverlayEnd">#C80D121A</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Indigo">
+        <item name="mpvWindowStart">#FF151824</item>
+        <item name="mpvWindowCenter">#FF0E1019</item>
+        <item name="mpvWindowEnd">#FF090A10</item>
+        <item name="mpvSurfaceStart">#E81A1E2E</item>
+        <item name="mpvSurfaceEnd">#F2121521</item>
+        <item name="mpvSurfaceAltStart">#B8212638</item>
+        <item name="mpvSurfaceAltEnd">#A8171B2A</item>
+        <item name="mpvSurfaceSoft">#126A7AF2</item>
+        <item name="mpvSurfaceStrongStart">#F21E2436</item>
+        <item name="mpvSurfaceStrongEnd">#EC141724</item>
+        <item name="mpvHeroStart">#EA242B42</item>
+        <item name="mpvHeroEnd">#DE141824</item>
+        <item name="mpvOverlayStart">#E01A1E2E</item>
+        <item name="mpvOverlayCenter">#D4141724</item>
+        <item name="mpvOverlayEnd">#C80E111A</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Violet">
+        <item name="mpvWindowStart">#FF191824</item>
+        <item name="mpvWindowCenter">#FF12101A</item>
+        <item name="mpvWindowEnd">#FF0B0A11</item>
+        <item name="mpvSurfaceStart">#E8201E2F</item>
+        <item name="mpvSurfaceEnd">#F2161521</item>
+        <item name="mpvSurfaceAltStart">#B8272639</item>
+        <item name="mpvSurfaceAltEnd">#A81C1B2A</item>
+        <item name="mpvSurfaceSoft">#12A97CF5</item>
+        <item name="mpvSurfaceStrongStart">#F2252436</item>
+        <item name="mpvSurfaceStrongEnd">#EC181724</item>
+        <item name="mpvHeroStart">#EA2D2B43</item>
+        <item name="mpvHeroEnd">#DE181824</item>
+        <item name="mpvOverlayStart">#E0201E2F</item>
+        <item name="mpvOverlayCenter">#D4181724</item>
+        <item name="mpvOverlayEnd">#C811111A</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Rose">
+        <item name="mpvWindowStart">#FF1E151D</item>
+        <item name="mpvWindowCenter">#FF150E14</item>
+        <item name="mpvWindowEnd">#FF0D090D</item>
+        <item name="mpvSurfaceStart">#E8251B25</item>
+        <item name="mpvSurfaceEnd">#F21A131B</item>
+        <item name="mpvSurfaceAltStart">#B82D232E</item>
+        <item name="mpvSurfaceAltEnd">#A8201922</item>
+        <item name="mpvSurfaceSoft">#12E8588E</item>
+        <item name="mpvSurfaceStrongStart">#F22B202C</item>
+        <item name="mpvSurfaceStrongEnd">#EC1C151E</item>
+        <item name="mpvHeroStart">#EA352635</item>
+        <item name="mpvHeroEnd">#DE1C151E</item>
+        <item name="mpvOverlayStart">#E0251B25</item>
+        <item name="mpvOverlayCenter">#D41D151D</item>
+        <item name="mpvOverlayEnd">#C8140F16</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Blush">
+        <item name="mpvWindowStart">#FF1D191F</item>
+        <item name="mpvWindowCenter">#FF151115</item>
+        <item name="mpvWindowEnd">#FF0D0B0E</item>
+        <item name="mpvSurfaceStart">#E8252028</item>
+        <item name="mpvSurfaceEnd">#F219161C</item>
+        <item name="mpvSurfaceAltStart">#B82D2831</item>
+        <item name="mpvSurfaceAltEnd">#A8201C24</item>
+        <item name="mpvSurfaceSoft">#12E08AA8</item>
+        <item name="mpvSurfaceStrongStart">#F22A252E</item>
+        <item name="mpvSurfaceStrongEnd">#EC1B181F</item>
+        <item name="mpvHeroStart">#EA342D39</item>
+        <item name="mpvHeroEnd">#DE1B191F</item>
+        <item name="mpvOverlayStart">#E0252028</item>
+        <item name="mpvOverlayCenter">#D41C181F</item>
+        <item name="mpvOverlayEnd">#C8141217</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Slate">
+        <item name="mpvWindowStart">#FF171B20</item>
+        <item name="mpvWindowCenter">#FF101216</item>
+        <item name="mpvWindowEnd">#FF0A0C0E</item>
+        <item name="mpvSurfaceStart">#E81D2229</item>
+        <item name="mpvSurfaceEnd">#F214171D</item>
+        <item name="mpvSurfaceAltStart">#B8252A32</item>
+        <item name="mpvSurfaceAltEnd">#A81A1E25</item>
+        <item name="mpvSurfaceSoft">#128EA4B5</item>
+        <item name="mpvSurfaceStrongStart">#F2222830</item>
+        <item name="mpvSurfaceStrongEnd">#EC161920</item>
+        <item name="mpvHeroStart">#EA29303A</item>
+        <item name="mpvHeroEnd">#DE161A20</item>
+        <item name="mpvOverlayStart">#E01D2229</item>
+        <item name="mpvOverlayCenter">#D4171A20</item>
+        <item name="mpvOverlayEnd">#C8101317</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Chrome">
+        <item name="mpvWindowStart">#FF14161A</item>
+        <item name="mpvWindowCenter">#FF0D0F12</item>
+        <item name="mpvWindowEnd">#FF08090B</item>
+        <item name="mpvSurfaceStart">#E8191C22</item>
+        <item name="mpvSurfaceEnd">#F2111318</item>
+        <item name="mpvSurfaceAltStart">#B820242C</item>
+        <item name="mpvSurfaceAltEnd">#A8171A20</item>
+        <item name="mpvSurfaceSoft">#12BDC7D4</item>
+        <item name="mpvSurfaceStrongStart">#F21D2229</item>
+        <item name="mpvSurfaceStrongEnd">#EC13151B</item>
+        <item name="mpvHeroStart">#EA222731</item>
+        <item name="mpvHeroEnd">#DE13161B</item>
+        <item name="mpvOverlayStart">#E0191C22</item>
+        <item name="mpvOverlayCenter">#D413151B</item>
+        <item name="mpvOverlayEnd">#C80E1014</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Oyster">
+        <item name="mpvWindowStart">#FF1B1C1F</item>
+        <item name="mpvWindowCenter">#FF131315</item>
+        <item name="mpvWindowEnd">#FF0C0C0E</item>
+        <item name="mpvSurfaceStart">#E8222328</item>
+        <item name="mpvSurfaceEnd">#F218191C</item>
+        <item name="mpvSurfaceAltStart">#B82A2C31</item>
+        <item name="mpvSurfaceAltEnd">#A81E2024</item>
+        <item name="mpvSurfaceSoft">#12C8B6A6</item>
+        <item name="mpvSurfaceStrongStart">#F228292E</item>
+        <item name="mpvSurfaceStrongEnd">#EC1A1A1F</item>
+        <item name="mpvHeroStart">#EA313338</item>
+        <item name="mpvHeroEnd">#DE1A1B1F</item>
+        <item name="mpvOverlayStart">#E0222328</item>
+        <item name="mpvOverlayCenter">#D41B1B1F</item>
+        <item name="mpvOverlayEnd">#C8131417</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceSubtle.Ivory">
+        <item name="mpvWindowStart">#FF1D1D1E</item>
+        <item name="mpvWindowCenter">#FF141415</item>
+        <item name="mpvWindowEnd">#FF0D0D0D</item>
+        <item name="mpvSurfaceStart">#E8242526</item>
+        <item name="mpvSurfaceEnd">#F2191A1C</item>
+        <item name="mpvSurfaceAltStart">#B82C2E30</item>
+        <item name="mpvSurfaceAltEnd">#A81F2123</item>
+        <item name="mpvSurfaceSoft">#12DAC89A</item>
+        <item name="mpvSurfaceStrongStart">#F2292B2D</item>
+        <item name="mpvSurfaceStrongEnd">#EC1B1C1E</item>
+        <item name="mpvHeroStart">#EA333537</item>
+        <item name="mpvHeroEnd">#DE1B1D1E</item>
+        <item name="mpvOverlayStart">#E0242526</item>
+        <item name="mpvOverlayCenter">#D41C1C1E</item>
+        <item name="mpvOverlayEnd">#C8131416</item>
+    </style>
+
+    <!-- 4. Rich-Tint Surface Bases (classic bold color-washed glass) -->
+    <style name="MpvThemeOverlay.SurfaceRich.Nova">
+        <item name="mpvWindowStart">#FF16171A</item>
+        <item name="mpvWindowCenter">#FF0E0F11</item>
+        <item name="mpvWindowEnd">#FF08090A</item>
+        <item name="mpvSurfaceStart">#E81E2024</item>
+        <item name="mpvSurfaceEnd">#F2141518</item>
+        <item name="mpvSurfaceAltStart">#B424272C</item>
+        <item name="mpvSurfaceAltEnd">#A4181A1F</item>
+        <item name="mpvSurfaceSoft">#16E8ECF2</item>
+        <item name="mpvSurfaceStrongStart">#F224272C</item>
+        <item name="mpvSurfaceStrongEnd">#EC16181C</item>
+        <item name="mpvHeroStart">#EA2D3137</item>
+        <item name="mpvHeroEnd">#DE16191D</item>
+        <item name="mpvOverlayStart">#DE1E2024</item>
+        <item name="mpvOverlayCenter">#D015171B</item>
+        <item name="mpvOverlayEnd">#C20D0E10</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Crimson">
+        <item name="mpvWindowStart">#FF2A151A</item>
+        <item name="mpvWindowCenter">#FF1C0F12</item>
+        <item name="mpvWindowEnd">#FF10080A</item>
+        <item name="mpvSurfaceStart">#E83C1D24</item>
+        <item name="mpvSurfaceEnd">#F2281418</item>
+        <item name="mpvSurfaceAltStart">#B443242B</item>
+        <item name="mpvSurfaceAltEnd">#A42E191E</item>
+        <item name="mpvSurfaceSoft">#16E85462</item>
+        <item name="mpvSurfaceStrongStart">#F247232B</item>
+        <item name="mpvSurfaceStrongEnd">#EC2A161C</item>
+        <item name="mpvHeroStart">#EA542A32</item>
+        <item name="mpvHeroEnd">#DE2C171D</item>
+        <item name="mpvOverlayStart">#DE3C1D24</item>
+        <item name="mpvOverlayCenter">#D02B151B</item>
+        <item name="mpvOverlayEnd">#C21B0E11</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Coral">
+        <item name="mpvWindowStart">#FF2B1B19</item>
+        <item name="mpvWindowCenter">#FF1D1211</item>
+        <item name="mpvWindowEnd">#FF100A0A</item>
+        <item name="mpvSurfaceStart">#E83E2622</item>
+        <item name="mpvSurfaceEnd">#F2291917</item>
+        <item name="mpvSurfaceAltStart">#B4452C29</item>
+        <item name="mpvSurfaceAltEnd">#A42F1F1D</item>
+        <item name="mpvSurfaceSoft">#16EE7A5A</item>
+        <item name="mpvSurfaceStrongStart">#F2482D29</item>
+        <item name="mpvSurfaceStrongEnd">#EC2B1C1B</item>
+        <item name="mpvHeroStart">#EA553530</item>
+        <item name="mpvHeroEnd">#DE2D1D1B</item>
+        <item name="mpvOverlayStart">#DE3E2622</item>
+        <item name="mpvOverlayCenter">#D02C1B1A</item>
+        <item name="mpvOverlayEnd">#C21C1110</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Amber">
+        <item name="mpvWindowStart">#FF2B2014</item>
+        <item name="mpvWindowCenter">#FF1D160E</item>
+        <item name="mpvWindowEnd">#FF100C08</item>
+        <item name="mpvSurfaceStart">#E83E2D1A</item>
+        <item name="mpvSurfaceEnd">#F2291E12</item>
+        <item name="mpvSurfaceAltStart">#B4453421</item>
+        <item name="mpvSurfaceAltEnd">#A42F2418</item>
+        <item name="mpvSurfaceSoft">#16F09D38</item>
+        <item name="mpvSurfaceStrongStart">#F2493620</item>
+        <item name="mpvSurfaceStrongEnd">#EC2B2116</item>
+        <item name="mpvHeroStart">#EA564026</item>
+        <item name="mpvHeroEnd">#DE2D2216</item>
+        <item name="mpvOverlayStart">#DE3E2D1A</item>
+        <item name="mpvOverlayCenter">#D02D2114</item>
+        <item name="mpvOverlayEnd">#C21C150D</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Gold">
+        <item name="mpvWindowStart">#FF2A2517</item>
+        <item name="mpvWindowCenter">#FF1D1910</item>
+        <item name="mpvWindowEnd">#FF100E09</item>
+        <item name="mpvSurfaceStart">#E83D351F</item>
+        <item name="mpvSurfaceEnd">#F2282315</item>
+        <item name="mpvSurfaceAltStart">#B4443D26</item>
+        <item name="mpvSurfaceAltEnd">#A42E291B</item>
+        <item name="mpvSurfaceSoft">#16EBC04C</item>
+        <item name="mpvSurfaceStrongStart">#F2473F25</item>
+        <item name="mpvSurfaceStrongEnd">#EC2A2619</item>
+        <item name="mpvHeroStart">#EA544A2C</item>
+        <item name="mpvHeroEnd">#DE2D2819</item>
+        <item name="mpvOverlayStart">#DE3D351F</item>
+        <item name="mpvOverlayCenter">#D02C2618</item>
+        <item name="mpvOverlayEnd">#C21C180F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Copper">
+        <item name="mpvWindowStart">#FF251C17</item>
+        <item name="mpvWindowCenter">#FF191310</item>
+        <item name="mpvWindowEnd">#FF0E0B09</item>
+        <item name="mpvSurfaceStart">#E835281F</item>
+        <item name="mpvSurfaceEnd">#F2231A15</item>
+        <item name="mpvSurfaceAltStart">#B43C2E25</item>
+        <item name="mpvSurfaceAltEnd">#A429201B</item>
+        <item name="mpvSurfaceSoft">#16C6824B</item>
+        <item name="mpvSurfaceStrongStart">#F23E2F25</item>
+        <item name="mpvSurfaceStrongEnd">#EC251D18</item>
+        <item name="mpvHeroStart">#EA49382C</item>
+        <item name="mpvHeroEnd">#DE271E19</item>
+        <item name="mpvOverlayStart">#DE35281F</item>
+        <item name="mpvOverlayCenter">#D0261C17</item>
+        <item name="mpvOverlayEnd">#C218120F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Lime">
+        <item name="mpvWindowStart">#FF212416</item>
+        <item name="mpvWindowCenter">#FF16190F</item>
+        <item name="mpvWindowEnd">#FF0C0E09</item>
+        <item name="mpvSurfaceStart">#E82E341D</item>
+        <item name="mpvSurfaceEnd">#F21F2214</item>
+        <item name="mpvSurfaceAltStart">#B4353B24</item>
+        <item name="mpvSurfaceAltEnd">#A424281A</item>
+        <item name="mpvSurfaceSoft">#16A8BA46</item>
+        <item name="mpvSurfaceStrongStart">#F2363D24</item>
+        <item name="mpvSurfaceStrongEnd">#EC212518</item>
+        <item name="mpvHeroStart">#EA40492A</item>
+        <item name="mpvHeroEnd">#DE222718</item>
+        <item name="mpvOverlayStart">#DE2E341D</item>
+        <item name="mpvOverlayCenter">#D0212517</item>
+        <item name="mpvOverlayEnd">#C215180E</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Emerald">
+        <item name="mpvWindowStart">#FF13261F</item>
+        <item name="mpvWindowCenter">#FF0D1A15</item>
+        <item name="mpvWindowEnd">#FF070F0C</item>
+        <item name="mpvSurfaceStart">#E81A372B</item>
+        <item name="mpvSurfaceEnd">#F212241D</item>
+        <item name="mpvSurfaceAltStart">#B41F3F32</item>
+        <item name="mpvSurfaceAltEnd">#A4162B24</item>
+        <item name="mpvSurfaceSoft">#164BC984</item>
+        <item name="mpvSurfaceStrongStart">#F21F4133</item>
+        <item name="mpvSurfaceStrongEnd">#EC132721</item>
+        <item name="mpvHeroStart">#EA244D3D</item>
+        <item name="mpvHeroEnd">#DE142922</item>
+        <item name="mpvOverlayStart">#DE1A372B</item>
+        <item name="mpvOverlayCenter">#D0132720</item>
+        <item name="mpvOverlayEnd">#C20C1914</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Teal">
+        <item name="mpvWindowStart">#FF102726</item>
+        <item name="mpvWindowCenter">#FF0B1B1A</item>
+        <item name="mpvWindowEnd">#FF060F0F</item>
+        <item name="mpvSurfaceStart">#E8153837</item>
+        <item name="mpvSurfaceEnd">#F20F2525</item>
+        <item name="mpvSurfaceAltStart">#B41A3F3E</item>
+        <item name="mpvSurfaceAltEnd">#A4122B2C</item>
+        <item name="mpvSurfaceSoft">#1636CCB8</item>
+        <item name="mpvSurfaceStrongStart">#F21A4240</item>
+        <item name="mpvSurfaceStrongEnd">#EC102728</item>
+        <item name="mpvHeroStart">#EA1E4E4C</item>
+        <item name="mpvHeroEnd">#DE112A2A</item>
+        <item name="mpvOverlayStart">#DE153837</item>
+        <item name="mpvOverlayCenter">#D0102828</item>
+        <item name="mpvOverlayEnd">#C20A1A19</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Cyan">
+        <item name="mpvWindowStart">#FF11252C</item>
+        <item name="mpvWindowCenter">#FF0B191E</item>
+        <item name="mpvWindowEnd">#FF060E11</item>
+        <item name="mpvSurfaceStart">#E816353F</item>
+        <item name="mpvSurfaceEnd">#F20F232A</item>
+        <item name="mpvSurfaceAltStart">#B41B3C48</item>
+        <item name="mpvSurfaceAltEnd">#A4132932</item>
+        <item name="mpvSurfaceSoft">#1638BFE0</item>
+        <item name="mpvSurfaceStrongStart">#F21A3F4B</item>
+        <item name="mpvSurfaceStrongEnd">#EC11262E</item>
+        <item name="mpvHeroStart">#EA1F4A58</item>
+        <item name="mpvHeroEnd">#DE112830</item>
+        <item name="mpvOverlayStart">#DE16353F</item>
+        <item name="mpvOverlayCenter">#D010262E</item>
+        <item name="mpvOverlayEnd">#C20A181D</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Glacier">
+        <item name="mpvWindowStart">#FF18232F</item>
+        <item name="mpvWindowCenter">#FF101821</item>
+        <item name="mpvWindowEnd">#FF090E12</item>
+        <item name="mpvSurfaceStart">#E8223344</item>
+        <item name="mpvSurfaceEnd">#F217222E</item>
+        <item name="mpvSurfaceAltStart">#B4273A4D</item>
+        <item name="mpvSurfaceAltEnd">#A41B2835</item>
+        <item name="mpvSurfaceSoft">#166EB6F7</item>
+        <item name="mpvSurfaceStrongStart">#F2283C50</item>
+        <item name="mpvSurfaceStrongEnd">#EC182431</item>
+        <item name="mpvHeroStart">#EA2F475F</item>
+        <item name="mpvHeroEnd">#DE192634</item>
+        <item name="mpvOverlayStart">#DE223344</item>
+        <item name="mpvOverlayCenter">#D0192432</item>
+        <item name="mpvOverlayEnd">#C20F1720</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Ocean">
+        <item name="mpvWindowStart">#FF131E2F</item>
+        <item name="mpvWindowCenter">#FF0D1420</item>
+        <item name="mpvWindowEnd">#FF070C12</item>
+        <item name="mpvSurfaceStart">#E81A2A43</item>
+        <item name="mpvSurfaceEnd">#F2121C2D</item>
+        <item name="mpvSurfaceAltStart">#B41F314C</item>
+        <item name="mpvSurfaceAltEnd">#A4162234</item>
+        <item name="mpvSurfaceSoft">#164B8EF2</item>
+        <item name="mpvSurfaceStrongStart">#F21F324F</item>
+        <item name="mpvSurfaceStrongEnd">#EC131F30</item>
+        <item name="mpvHeroStart">#EA243B5E</item>
+        <item name="mpvHeroEnd">#DE142033</item>
+        <item name="mpvOverlayStart">#DE1A2A43</item>
+        <item name="mpvOverlayCenter">#D0131E31</item>
+        <item name="mpvOverlayEnd">#C20C131F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Indigo">
+        <item name="mpvWindowStart">#FF181B2F</item>
+        <item name="mpvWindowCenter">#FF101220</item>
+        <item name="mpvWindowEnd">#FF090A12</item>
+        <item name="mpvSurfaceStart">#E8212643</item>
+        <item name="mpvSurfaceEnd">#F216192D</item>
+        <item name="mpvSurfaceAltStart">#B4262C4C</item>
+        <item name="mpvSurfaceAltEnd">#A41A1F34</item>
+        <item name="mpvSurfaceSoft">#166A7AF2</item>
+        <item name="mpvSurfaceStrongStart">#F2272D4F</item>
+        <item name="mpvSurfaceStrongEnd">#EC181C30</item>
+        <item name="mpvHeroStart">#EA2E355E</item>
+        <item name="mpvHeroEnd">#DE191D33</item>
+        <item name="mpvOverlayStart">#DE212643</item>
+        <item name="mpvOverlayCenter">#D0181B31</item>
+        <item name="mpvOverlayEnd">#C20F111F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Violet">
+        <item name="mpvWindowStart">#FF211B2F</item>
+        <item name="mpvWindowCenter">#FF161320</item>
+        <item name="mpvWindowEnd">#FF0C0B12</item>
+        <item name="mpvSurfaceStart">#E82F2644</item>
+        <item name="mpvSurfaceEnd">#F21F192D</item>
+        <item name="mpvSurfaceAltStart">#B4352D4D</item>
+        <item name="mpvSurfaceAltEnd">#A4241F35</item>
+        <item name="mpvSurfaceSoft">#16A97CF5</item>
+        <item name="mpvSurfaceStrongStart">#F2372E50</item>
+        <item name="mpvSurfaceStrongEnd">#EC211C31</item>
+        <item name="mpvHeroStart">#EA41365E</item>
+        <item name="mpvHeroEnd">#DE221D33</item>
+        <item name="mpvOverlayStart">#DE2F2644</item>
+        <item name="mpvOverlayCenter">#D0221C32</item>
+        <item name="mpvOverlayEnd">#C215121F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Rose">
+        <item name="mpvWindowStart">#FF2A1620</item>
+        <item name="mpvWindowCenter">#FF1C0F16</item>
+        <item name="mpvWindowEnd">#FF10090D</item>
+        <item name="mpvSurfaceStart">#E83C1E2D</item>
+        <item name="mpvSurfaceEnd">#F228141F</item>
+        <item name="mpvSurfaceAltStart">#B4432435</item>
+        <item name="mpvSurfaceAltEnd">#A42E1925</item>
+        <item name="mpvSurfaceSoft">#16E8588E</item>
+        <item name="mpvSurfaceStrongStart">#F2472436</item>
+        <item name="mpvSurfaceStrongEnd">#EC2A1722</item>
+        <item name="mpvHeroStart">#EA542B40</item>
+        <item name="mpvHeroEnd">#DE2C1823</item>
+        <item name="mpvOverlayStart">#DE3C1E2D</item>
+        <item name="mpvOverlayCenter">#D02B1622</item>
+        <item name="mpvOverlayEnd">#C21B0E15</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Blush">
+        <item name="mpvWindowStart">#FF291D24</item>
+        <item name="mpvWindowCenter">#FF1C1419</item>
+        <item name="mpvWindowEnd">#FF0F0B0E</item>
+        <item name="mpvSurfaceStart">#E83B2933</item>
+        <item name="mpvSurfaceEnd">#F2271B22</item>
+        <item name="mpvSurfaceAltStart">#B442303B</item>
+        <item name="mpvSurfaceAltEnd">#A42D2129</item>
+        <item name="mpvSurfaceSoft">#16E08AA8</item>
+        <item name="mpvSurfaceStrongStart">#F245313C</item>
+        <item name="mpvSurfaceStrongEnd">#EC291E26</item>
+        <item name="mpvHeroStart">#EA513A47</item>
+        <item name="mpvHeroEnd">#DE2B1F27</item>
+        <item name="mpvOverlayStart">#DE3B2933</item>
+        <item name="mpvOverlayCenter">#D02A1E26</item>
+        <item name="mpvOverlayEnd">#C21B1318</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Slate">
+        <item name="mpvWindowStart">#FF1D2126</item>
+        <item name="mpvWindowCenter">#FF13171A</item>
+        <item name="mpvWindowEnd">#FF0B0D0F</item>
+        <item name="mpvSurfaceStart">#E8292F36</item>
+        <item name="mpvSurfaceEnd">#F21B1F24</item>
+        <item name="mpvSurfaceAltStart">#B42F363E</item>
+        <item name="mpvSurfaceAltEnd">#A420252B</item>
+        <item name="mpvSurfaceSoft">#168EA4B5</item>
+        <item name="mpvSurfaceStrongStart">#F2303840</item>
+        <item name="mpvSurfaceStrongEnd">#EC1D2228</item>
+        <item name="mpvHeroStart">#EA39424B</item>
+        <item name="mpvHeroEnd">#DE1E2329</item>
+        <item name="mpvOverlayStart">#DE292F36</item>
+        <item name="mpvOverlayCenter">#D01D2228</item>
+        <item name="mpvOverlayEnd">#C2131619</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Chrome">
+        <item name="mpvWindowStart">#FF131518</item>
+        <item name="mpvWindowCenter">#FF0D0E10</item>
+        <item name="mpvWindowEnd">#FF070809</item>
+        <item name="mpvSurfaceStart">#E81A1D22</item>
+        <item name="mpvSurfaceEnd">#F2111316</item>
+        <item name="mpvSurfaceAltStart">#B420242A</item>
+        <item name="mpvSurfaceAltEnd">#A416181D</item>
+        <item name="mpvSurfaceSoft">#16BDC7D4</item>
+        <item name="mpvSurfaceStrongStart">#F2202429</item>
+        <item name="mpvSurfaceStrongEnd">#EC13161A</item>
+        <item name="mpvHeroStart">#EA282D34</item>
+        <item name="mpvHeroEnd">#DE14161B</item>
+        <item name="mpvOverlayStart">#DE1A1D22</item>
+        <item name="mpvOverlayCenter">#D0131519</item>
+        <item name="mpvOverlayEnd">#C20C0D0F</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Oyster">
+        <item name="mpvWindowStart">#FF252324</item>
+        <item name="mpvWindowCenter">#FF191819</item>
+        <item name="mpvWindowEnd">#FF0E0E0E</item>
+        <item name="mpvSurfaceStart">#E8353333</item>
+        <item name="mpvSurfaceEnd">#F2232222</item>
+        <item name="mpvSurfaceAltStart">#B43C3A3A</item>
+        <item name="mpvSurfaceAltEnd">#A4292829</item>
+        <item name="mpvSurfaceSoft">#16C8B6A6</item>
+        <item name="mpvSurfaceStrongStart">#F23F3C3C</item>
+        <item name="mpvSurfaceStrongEnd">#EC252425</item>
+        <item name="mpvHeroStart">#EA4A4747</item>
+        <item name="mpvHeroEnd">#DE272627</item>
+        <item name="mpvOverlayStart">#DE353333</item>
+        <item name="mpvOverlayCenter">#D0262425</item>
+        <item name="mpvOverlayEnd">#C2181718</item>
+    </style>
+    <style name="MpvThemeOverlay.SurfaceRich.Ivory">
+        <item name="mpvWindowStart">#FF282622</item>
+        <item name="mpvWindowCenter">#FF1B1A17</item>
+        <item name="mpvWindowEnd">#FF0F0F0D</item>
+        <item name="mpvSurfaceStart">#E8393730</item>
+        <item name="mpvSurfaceEnd">#F2262420</item>
+        <item name="mpvSurfaceAltStart">#B4403E38</item>
+        <item name="mpvSurfaceAltEnd">#A42C2B27</item>
+        <item name="mpvSurfaceSoft">#16DAC89A</item>
+        <item name="mpvSurfaceStrongStart">#F2434139</item>
+        <item name="mpvSurfaceStrongEnd">#EC282724</item>
+        <item name="mpvHeroStart">#EA4F4D43</item>
+        <item name="mpvHeroEnd">#DE2A2925</item>
+        <item name="mpvOverlayStart">#DE393730</item>
+        <item name="mpvOverlayCenter">#D0292724</item>
+        <item name="mpvOverlayEnd">#C21A1916</item>
+    </style>
+
+    <!-- 5. Panel Border Styles -->
+    <style name="MpvThemeOverlay.Border.Minimal">
+        <item name="mpvStroke">#10FFFFFF</item>
+        <item name="mpvStrokeStrong">#1EFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.Border.Standard">
+        <item name="mpvStroke">#1AFFFFFF</item>
+        <item name="mpvStrokeStrong">#2EFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.Border.Defined">
+        <item name="mpvStroke">#2EFFFFFF</item>
+        <item name="mpvStrokeStrong">#4CFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Nova">
+        <item name="mpvStroke">#26FFFFFF</item>
+        <item name="mpvStrokeStrong">#44FFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Crimson">
+        <item name="mpvStroke">#26FF7A87</item>
+        <item name="mpvStrokeStrong">#44FF7A87</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Coral">
+        <item name="mpvStroke">#26FF9E82</item>
+        <item name="mpvStrokeStrong">#44FF9E82</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Amber">
+        <item name="mpvStroke">#26FFBC66</item>
+        <item name="mpvStrokeStrong">#44FFBC66</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Gold">
+        <item name="mpvStroke">#26FFD875</item>
+        <item name="mpvStrokeStrong">#44FFD875</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Copper">
+        <item name="mpvStroke">#26DF9F6B</item>
+        <item name="mpvStrokeStrong">#44DF9F6B</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Lime">
+        <item name="mpvStroke">#26C6D86A</item>
+        <item name="mpvStrokeStrong">#44C6D86A</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Emerald">
+        <item name="mpvStroke">#2678E0A7</item>
+        <item name="mpvStrokeStrong">#4478E0A7</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Teal">
+        <item name="mpvStroke">#266CE6D6</item>
+        <item name="mpvStrokeStrong">#446CE6D6</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Cyan">
+        <item name="mpvStroke">#2670DCF5</item>
+        <item name="mpvStrokeStrong">#4470DCF5</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Glacier">
+        <item name="mpvStroke">#269BD0FF</item>
+        <item name="mpvStrokeStrong">#449BD0FF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Ocean">
+        <item name="mpvStroke">#2679B0FF</item>
+        <item name="mpvStrokeStrong">#4479B0FF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Indigo">
+        <item name="mpvStroke">#2696A3FF</item>
+        <item name="mpvStrokeStrong">#4496A3FF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Violet">
+        <item name="mpvStroke">#26C7A6FF</item>
+        <item name="mpvStrokeStrong">#44C7A6FF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Rose">
+        <item name="mpvStroke">#26FF84B2</item>
+        <item name="mpvStrokeStrong">#44FF84B2</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Blush">
+        <item name="mpvStroke">#26F4B0C8</item>
+        <item name="mpvStrokeStrong">#44F4B0C8</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Slate">
+        <item name="mpvStroke">#26B3C7D6</item>
+        <item name="mpvStrokeStrong">#44B3C7D6</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Chrome">
+        <item name="mpvStroke">#26E0E7F0</item>
+        <item name="mpvStrokeStrong">#44E0E7F0</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Oyster">
+        <item name="mpvStroke">#26E3D4C6</item>
+        <item name="mpvStrokeStrong">#44E3D4C6</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Ivory">
+        <item name="mpvStroke">#26F2E4BE</item>
+        <item name="mpvStrokeStrong">#44F2E4BE</item>
+    </style>
+
+    <!-- 6. Focus Outline Color Overrides (outline-first TV focus) -->
+    <style name="MpvThemeOverlay.FocusOutline.White">
+        <item name="mpvStrokeFocus">#FFFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusOutline.Silver">
+        <item name="mpvStrokeFocus">#FFD6DCE6</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusOutline.WarmWhite">
+        <item name="mpvStrokeFocus">#FFF7EFE2</item>
+    </style>
+
+    <!-- 7. Focus Wash Strength Overrides -->
+    <style name="MpvThemeOverlay.FocusWash.Off">
+        <item name="mpvFocusWash">#00000000</item>
+        <item name="mpvFocusWashSoft">#00000000</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Nova">
+        <item name="mpvFocusWash">#1AE8ECF2</item>
+        <item name="mpvFocusWashSoft">#0CE8ECF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Nova">
+        <item name="mpvFocusWash">#44E8ECF2</item>
+        <item name="mpvFocusWashSoft">#24E8ECF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Crimson">
+        <item name="mpvFocusWash">#1AE85462</item>
+        <item name="mpvFocusWashSoft">#0CE85462</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Crimson">
+        <item name="mpvFocusWash">#44E85462</item>
+        <item name="mpvFocusWashSoft">#24E85462</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Coral">
+        <item name="mpvFocusWash">#1AEE7A5A</item>
+        <item name="mpvFocusWashSoft">#0CEE7A5A</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Coral">
+        <item name="mpvFocusWash">#44EE7A5A</item>
+        <item name="mpvFocusWashSoft">#24EE7A5A</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Amber">
+        <item name="mpvFocusWash">#1AF09D38</item>
+        <item name="mpvFocusWashSoft">#0CF09D38</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Amber">
+        <item name="mpvFocusWash">#44F09D38</item>
+        <item name="mpvFocusWashSoft">#24F09D38</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Gold">
+        <item name="mpvFocusWash">#1AEBC04C</item>
+        <item name="mpvFocusWashSoft">#0CEBC04C</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Gold">
+        <item name="mpvFocusWash">#44EBC04C</item>
+        <item name="mpvFocusWashSoft">#24EBC04C</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Copper">
+        <item name="mpvFocusWash">#1AC6824B</item>
+        <item name="mpvFocusWashSoft">#0CC6824B</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Copper">
+        <item name="mpvFocusWash">#44C6824B</item>
+        <item name="mpvFocusWashSoft">#24C6824B</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Lime">
+        <item name="mpvFocusWash">#1AA8BA46</item>
+        <item name="mpvFocusWashSoft">#0CA8BA46</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Lime">
+        <item name="mpvFocusWash">#44A8BA46</item>
+        <item name="mpvFocusWashSoft">#24A8BA46</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Emerald">
+        <item name="mpvFocusWash">#1A4BC984</item>
+        <item name="mpvFocusWashSoft">#0C4BC984</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Emerald">
+        <item name="mpvFocusWash">#444BC984</item>
+        <item name="mpvFocusWashSoft">#244BC984</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Teal">
+        <item name="mpvFocusWash">#1A36CCB8</item>
+        <item name="mpvFocusWashSoft">#0C36CCB8</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Teal">
+        <item name="mpvFocusWash">#4436CCB8</item>
+        <item name="mpvFocusWashSoft">#2436CCB8</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Cyan">
+        <item name="mpvFocusWash">#1A38BFE0</item>
+        <item name="mpvFocusWashSoft">#0C38BFE0</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Cyan">
+        <item name="mpvFocusWash">#4438BFE0</item>
+        <item name="mpvFocusWashSoft">#2438BFE0</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Glacier">
+        <item name="mpvFocusWash">#1A6EB6F7</item>
+        <item name="mpvFocusWashSoft">#0C6EB6F7</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Glacier">
+        <item name="mpvFocusWash">#446EB6F7</item>
+        <item name="mpvFocusWashSoft">#246EB6F7</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Ocean">
+        <item name="mpvFocusWash">#1A4B8EF2</item>
+        <item name="mpvFocusWashSoft">#0C4B8EF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Ocean">
+        <item name="mpvFocusWash">#444B8EF2</item>
+        <item name="mpvFocusWashSoft">#244B8EF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Indigo">
+        <item name="mpvFocusWash">#1A6A7AF2</item>
+        <item name="mpvFocusWashSoft">#0C6A7AF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Indigo">
+        <item name="mpvFocusWash">#446A7AF2</item>
+        <item name="mpvFocusWashSoft">#246A7AF2</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Violet">
+        <item name="mpvFocusWash">#1AA97CF5</item>
+        <item name="mpvFocusWashSoft">#0CA97CF5</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Violet">
+        <item name="mpvFocusWash">#44A97CF5</item>
+        <item name="mpvFocusWashSoft">#24A97CF5</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Rose">
+        <item name="mpvFocusWash">#1AE8588E</item>
+        <item name="mpvFocusWashSoft">#0CE8588E</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Rose">
+        <item name="mpvFocusWash">#44E8588E</item>
+        <item name="mpvFocusWashSoft">#24E8588E</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Blush">
+        <item name="mpvFocusWash">#1AE08AA8</item>
+        <item name="mpvFocusWashSoft">#0CE08AA8</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Blush">
+        <item name="mpvFocusWash">#44E08AA8</item>
+        <item name="mpvFocusWashSoft">#24E08AA8</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Slate">
+        <item name="mpvFocusWash">#1A8EA4B5</item>
+        <item name="mpvFocusWashSoft">#0C8EA4B5</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Slate">
+        <item name="mpvFocusWash">#448EA4B5</item>
+        <item name="mpvFocusWashSoft">#248EA4B5</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Chrome">
+        <item name="mpvFocusWash">#1ABDC7D4</item>
+        <item name="mpvFocusWashSoft">#0CBDC7D4</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Chrome">
+        <item name="mpvFocusWash">#44BDC7D4</item>
+        <item name="mpvFocusWashSoft">#24BDC7D4</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Oyster">
+        <item name="mpvFocusWash">#1AC8B6A6</item>
+        <item name="mpvFocusWashSoft">#0CC8B6A6</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Oyster">
+        <item name="mpvFocusWash">#44C8B6A6</item>
+        <item name="mpvFocusWashSoft">#24C8B6A6</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashSubtle.Ivory">
+        <item name="mpvFocusWash">#1ADAC89A</item>
+        <item name="mpvFocusWashSoft">#0CDAC89A</item>
+    </style>
+    <style name="MpvThemeOverlay.FocusWashVivid.Ivory">
+        <item name="mpvFocusWash">#44DAC89A</item>
+        <item name="mpvFocusWashSoft">#24DAC89A</item>
+    </style>
+
+    <!-- 8. Active Filter / Indicator Color Overrides -->
+    <style name="MpvThemeOverlay.ActiveIndicator.White">
+        <item name="mpvFilterActiveIcon">#FFFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.ActiveIndicator.Gold">
+        <item name="mpvFilterActiveIcon">#FFFFD875</item>
+    </style>
+    <style name="MpvThemeOverlay.ActiveIndicator.Emerald">
+        <item name="mpvFilterActiveIcon">#FF78E0A7</item>
+    </style>
+    <style name="MpvThemeOverlay.ActiveIndicator.Glacier">
+        <item name="mpvFilterActiveIcon">#FF9BD0FF</item>
+    </style>
+    <style name="MpvThemeOverlay.ActiveIndicator.Crimson">
+        <item name="mpvFilterActiveIcon">#FFFF7A87</item>
+    </style>
+
+    <!-- 9. Text Tone & Contrast Overlays -->
+    <style name="MpvThemeOverlay.Text.CrispSoft">
+        <item name="mpvTextPrimary">#FFF5F7FA</item>
+        <item name="mpvTextDim">#FF9CA4B0</item>
+        <item name="mpvTextMute">#FF6D7480</item>
+        <item name="colorOnSurface">#FFF5F7FA</item>
+        <item name="colorOnSurfaceVariant">#FF9CA4B0</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.CrispBalanced">
+        <item name="mpvTextPrimary">#FFF7F8FA</item>
+        <item name="mpvTextDim">#FFB5BDC9</item>
+        <item name="mpvTextMute">#FF828A96</item>
+        <item name="colorOnSurface">#FFF7F8FA</item>
+        <item name="colorOnSurfaceVariant">#FFB5BDC9</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.CrispHigh">
+        <item name="mpvTextPrimary">#FFFFFFFF</item>
+        <item name="mpvTextDim">#FFD4DBE6</item>
+        <item name="mpvTextMute">#FFA2AAB8</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFD4DBE6</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.WarmSoft">
+        <item name="mpvTextPrimary">#FFF4F0E8</item>
+        <item name="mpvTextDim">#FFA0988C</item>
+        <item name="mpvTextMute">#FF736B60</item>
+        <item name="colorOnSurface">#FFF4F0E8</item>
+        <item name="colorOnSurfaceVariant">#FFA0988C</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.WarmBalanced">
+        <item name="mpvTextPrimary">#FFF6F2EA</item>
+        <item name="mpvTextDim">#FFB8B0A4</item>
+        <item name="mpvTextMute">#FF888075</item>
+        <item name="colorOnSurface">#FFF6F2EA</item>
+        <item name="colorOnSurfaceVariant">#FFB8B0A4</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.WarmHigh">
+        <item name="mpvTextPrimary">#FFFFFAF2</item>
+        <item name="mpvTextDim">#FFD6CFC2</item>
+        <item name="mpvTextMute">#FFA89F92</item>
+        <item name="colorOnSurface">#FFFFFAF2</item>
+        <item name="colorOnSurfaceVariant">#FFD6CFC2</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.CoolSoft">
+        <item name="mpvTextPrimary">#FFEEF4FC</item>
+        <item name="mpvTextDim">#FF92A0B2</item>
+        <item name="mpvTextMute">#FF667385</item>
+        <item name="colorOnSurface">#FFEEF4FC</item>
+        <item name="colorOnSurfaceVariant">#FF92A0B2</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.CoolBalanced">
+        <item name="mpvTextPrimary">#FFF1F6FF</item>
+        <item name="mpvTextDim">#FFAAB8CC</item>
+        <item name="mpvTextMute">#FF7A889C</item>
+        <item name="colorOnSurface">#FFF1F6FF</item>
+        <item name="colorOnSurfaceVariant">#FFAAB8CC</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.CoolHigh">
+        <item name="mpvTextPrimary">#FFF8FBFF</item>
+        <item name="mpvTextDim">#FFCBD7EA</item>
+        <item name="mpvTextMute">#FF9BA9BF</item>
+        <item name="colorOnSurface">#FFF8FBFF</item>
+        <item name="colorOnSurfaceVariant">#FFCBD7EA</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.SoftSoft">
+        <item name="mpvTextPrimary">#FFDFE3E8</item>
+        <item name="mpvTextDim">#FF8D949E</item>
+        <item name="mpvTextMute">#FF636A73</item>
+        <item name="colorOnSurface">#FFDFE3E8</item>
+        <item name="colorOnSurfaceVariant">#FF8D949E</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.SoftBalanced">
+        <item name="mpvTextPrimary">#FFE6E9EE</item>
+        <item name="mpvTextDim">#FFA4ABB5</item>
+        <item name="mpvTextMute">#FF787F8A</item>
+        <item name="colorOnSurface">#FFE6E9EE</item>
+        <item name="colorOnSurfaceVariant">#FFA4ABB5</item>
+    </style>
+    <style name="MpvThemeOverlay.Text.SoftHigh">
+        <item name="mpvTextPrimary">#FFEDEFF2</item>
+        <item name="mpvTextDim">#FFC0C6D0</item>
+        <item name="mpvTextMute">#FF9299A3</item>
+        <item name="colorOnSurface">#FFEDEFF2</item>
+        <item name="colorOnSurfaceVariant">#FFC0C6D0</item>
+    </style>
+</resources>

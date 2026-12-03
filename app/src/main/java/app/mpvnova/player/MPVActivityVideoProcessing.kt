@@ -455,20 +455,21 @@ private fun choiceSwitchTrackTint(context: Context): ColorStateList = ColorState
 )
 
 private fun MPVActivity.refreshPlayerChoicePanelTheme(binding: DialogVideoProcessingBinding) {
-    binding.root.background = AppCompatResources.getDrawable(this, R.drawable.bg_tv_dialog_shell)
+    binding.root.background = AppearanceTheme.createDialogShellDrawable(this)
     (binding.videoProcessingList.parent as? View)?.background =
-        AppCompatResources.getDrawable(this, R.drawable.bg_tv_panel_card)
+        androidx.core.content.res.ResourcesCompat.getDrawable(resources, R.drawable.bg_tv_panel_card, theme)
     binding.videoProcessingEyebrow.setTextColor(
         AppearanceTheme.resolveColor(this, R.attr.mpvAccentHot, Color.WHITE),
     )
     binding.videoProcessingDoneBtn.background =
-        AppCompatResources.getDrawable(this, R.drawable.bg_dialog_action)
+        androidx.core.content.res.ResourcesCompat.getDrawable(resources, R.drawable.bg_dialog_action, theme)
 
     val thumbTint = choiceSwitchThumbTint(this)
     val trackTint = choiceSwitchTrackTint(this)
     repeat(binding.videoProcessingList.childCount) { index ->
         val row = binding.videoProcessingList.getChildAt(index)
-        row.background = AppCompatResources.getDrawable(this, R.drawable.bg_tv_track_row)
+        row.background =
+            androidx.core.content.res.ResourcesCompat.getDrawable(resources, R.drawable.bg_tv_track_row, theme)
         row.findViewById<SwitchCompat>(R.id.optionToggle)?.apply {
             thumbTintList = thumbTint
             trackTintList = trackTint

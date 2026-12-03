@@ -501,6 +501,7 @@ internal class MediaPickerDialog {
             private val textView: CheckedTextView = ViewCompat.requireViewById(view, android.R.id.text1)
             init {
                 textView.setTextColor(ContextCompat.getColor(textView.context, R.color.tv_text))
+                AppearanceTheme.applyTextPalette(textView)
                 view.setOnClickListener {
                     val position = bindingAdapterPosition
                     if (position != RecyclerView.NO_POSITION && parent.items[position].enabled)

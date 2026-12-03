@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatViewInflater
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatCheckBox
+import androidx.appcompat.widget.AppCompatCheckedTextView
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatImageView
@@ -165,25 +166,33 @@ class OutlinedButton @JvmOverloads constructor(
 
 class OutlinedAppCompatViewInflater : AppCompatViewInflater() {
     override fun createTextView(context: Context, attrs: AttributeSet): AppCompatTextView =
-        OutlinedTextView(context, attrs).also(UiFont::applyToTextView)
+        OutlinedTextView(context, attrs).also(::applyTextDefaults)
 
     override fun createButton(context: Context, attrs: AttributeSet): AppCompatButton =
-        OutlinedButton(context, attrs).also(UiFont::applyToTextView)
+        OutlinedButton(context, attrs).also(::applyTextDefaults)
 
     override fun createEditText(context: Context, attrs: AttributeSet): AppCompatEditText =
-        AppCompatEditText(context, attrs).also(UiFont::applyToTextView)
+        AppCompatEditText(context, attrs).also(::applyTextDefaults)
 
     override fun createCheckBox(context: Context, attrs: AttributeSet): AppCompatCheckBox =
-        AppCompatCheckBox(context, attrs).also(UiFont::applyToTextView)
+        AppCompatCheckBox(context, attrs).also(::applyTextDefaults)
 
     override fun createRadioButton(context: Context, attrs: AttributeSet): AppCompatRadioButton =
-        AppCompatRadioButton(context, attrs).also(UiFont::applyToTextView)
+        AppCompatRadioButton(context, attrs).also(::applyTextDefaults)
+
+    override fun createCheckedTextView(context: Context, attrs: AttributeSet): AppCompatCheckedTextView =
+        AppCompatCheckedTextView(context, attrs).also(::applyTextDefaults)
 
     override fun createImageView(context: Context, attrs: AttributeSet): AppCompatImageView =
         AppCompatImageView(context, attrs)
 
     override fun createImageButton(context: Context, attrs: AttributeSet): AppCompatImageButton =
         AppCompatImageButton(context, attrs)
+
+    private fun applyTextDefaults(view: TextView) {
+        UiFont.applyToTextView(view)
+        AppearanceTheme.applyTextPalette(view)
+    }
 }
 
 internal fun TextView.applyUiTextShadow() = OutlinedTextPainter.applyShadow(this)

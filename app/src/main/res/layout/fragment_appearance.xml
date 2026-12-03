@@ -4,92 +4,109 @@
     android:id="@+id/appearanceScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:fillViewport="true"
+    android:layout_marginStart="4dp"
+    android:layout_marginTop="6dp"
+    android:layout_marginEnd="4dp"
+    android:layout_marginBottom="4dp"
+    android:clipToPadding="true"
+    android:fillViewport="false"
     android:overScrollMode="never"
-    android:paddingStart="4dp"
-    android:paddingTop="4dp"
-    android:paddingEnd="4dp"
-    android:paddingBottom="8dp">
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_appearance_section"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/appearance_color_theme_title"
-            android:textColor="@color/tv_text"
-            android:textSize="18sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/appearance_color_theme_summary"
-            android:textColor="@color/tv_text_dim"
-            android:textSize="13sp" />
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_appearance_section"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp">
 
-            <HorizontalScrollView
-                android:id="@+id/colorThemeScroller"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/appearance_color_theme_title"
+                android:textColor="@color/tv_text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/appearance_color_theme_summary"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="13sp" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="86dp"
-                android:fillViewport="false"
-                android:overScrollMode="never"
-                android:scrollbars="none">
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/colorThemeRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                <app.mpvnova.player.TvSmoothHorizontalScrollView
+                    android:id="@+id/colorThemeScroller"
+                    android:layout_width="match_parent"
+                    android:layout_height="86dp"
+                    android:fillViewport="false"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
 
-            <FrameLayout
-                android:id="@+id/colorThemeScrollbarTrack"
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/bg_appearance_color_scrollbar_track"
-                android:visibility="invisible">
+                    <LinearLayout
+                        android:id="@+id/colorThemeRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
+                </app.mpvnova.player.TvSmoothHorizontalScrollView>
 
-                <View
-                    android:id="@+id/colorThemeScrollbarThumb"
-                    android:layout_width="48dp"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_appearance_color_scrollbar_thumb"
-                    android:clickable="false"
-                    android:focusable="false"
-                    android:importantForAccessibility="no" />
-            </FrameLayout>
+                <FrameLayout
+                    android:id="@+id/colorThemeScrollbarTrack"
+                    android:layout_width="match_parent"
+                    android:layout_height="2dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_appearance_color_scrollbar_track"
+                    android:visibility="invisible">
+
+                    <View
+                        android:id="@+id/colorThemeScrollbarThumb"
+                        android:layout_width="48dp"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_appearance_color_scrollbar_thumb"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+            </LinearLayout>
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/colorThemeSettingsRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <LinearLayout
             android:id="@+id/fontRow"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_appearance_switch_row"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_list_row"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -129,13 +146,13 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_appearance_switch_row"
+            android:background="@drawable/bg_list_row"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -161,96 +178,6 @@
 
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/materialYouSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:focusable="false"
-                app:thumbTint="@color/appearance_switch_thumb"
-                app:trackTint="@color/appearance_switch_track" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/amoledRow"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_appearance_switch_row"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/appearance_amoled_mode_title"
-                    android:textColor="@color/tv_text"
-                    android:textSize="17sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/appearance_amoled_mode_summary"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/amoledSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:focusable="false"
-                app:thumbTint="@color/appearance_switch_thumb"
-                app:trackTint="@color/appearance_switch_track" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/pureBlackRow"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_appearance_switch_row"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/appearance_pure_black_surfaces_title"
-                    android:textColor="@color/tv_text"
-                    android:textSize="17sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/appearance_pure_black_surfaces_summary"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/pureBlackSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:clickable="false"

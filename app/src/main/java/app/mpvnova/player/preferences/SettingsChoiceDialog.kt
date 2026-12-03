@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import app.mpvnova.player.AppearanceTheme
 import app.mpvnova.player.R
 import app.mpvnova.player.initScreensaverTimeInput
 import app.mpvnova.player.screensaverInputToSeconds
@@ -92,7 +93,7 @@ private fun showSettingsChoiceDialog(
     }
     binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
     dialog.show()
-    dialog.styleAsTvPanel()
+    dialog.styleAsTvPanel(applyDepth = !opaque)
     val focusRow = selectedRow?.takeIf { it.isEnabled } ?: (0 until binding.choiceRows.childCount)
         .map(binding.choiceRows::getChildAt)
         .firstOrNull(View::isEnabled)
@@ -243,7 +244,10 @@ internal fun Fragment.showScreensaverTimeInputDialog(currentSeconds: Int, onOk: 
 
 // Transparent, width-bounded window so only the shell shows (correct theme colours) and the
 // content wraps to its own height, keeping the button row on-screen.
-internal fun Dialog.styleAsTvPanel() {
+internal fun Dialog.styleAsTvPanel(applyDepth: Boolean = true) {
+    if (applyDepth) {
+        AppearanceTheme.applyDialogShellDepth(context, this)
+    }
     val metrics = context.resources.displayMetrics
     val maxWidthPx = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, DIALOG_MAX_WIDTH_DP, metrics

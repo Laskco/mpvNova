@@ -24,6 +24,7 @@ internal fun MPVActivity.showWidePlayerDialog(
     animateChrome: Boolean = false,
 ) {
     showPlayerDialog(dialog, chrome, animateChrome)
+    AppearanceTheme.applyDialogShellDepth(this, dialog)
     dialog.window?.apply {
         setBackgroundDrawableResource(android.R.color.transparent)
         decorView.setPadding(0, 0, 0, 0)

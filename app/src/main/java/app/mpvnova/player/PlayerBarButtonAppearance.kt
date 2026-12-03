@@ -72,9 +72,11 @@ private fun MPVActivity.playerBarFocusDrawable(style: PlayerUiCustomization, isI
         cornerRadius = FOCUS_OUTER_RADIUS_DP * density
         setColor(themedColor(R.attr.mpvFocusWashSoft, R.color.tv_surface_soft).withHighlightOpacity())
     }
+    val washStart = themedColor(R.attr.mpvFocusWash, R.color.tv_focus_wash).withHighlightOpacity()
+    val washEnd = themedColor(R.attr.mpvFocusWashSoft, R.color.tv_focus_wash_soft).withHighlightOpacity()
     val inner = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(FOCUS_GRADIENT_START.withHighlightOpacity(), FOCUS_GRADIENT_END.withHighlightOpacity()),
+        intArrayOf(washStart, washEnd),
     ).apply {
         shape = if (isIcon) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
         cornerRadius = FOCUS_INNER_RADIUS_DP * density
@@ -148,5 +150,3 @@ private const val FOCUS_OUTER_RADIUS_DP = 16f
 private const val FOCUS_INNER_RADIUS_DP = 14f
 private const val FOCUS_INNER_INSET_DP = 2f
 private const val ICON_DRAWING_INSET_DP = 4f
-private const val FOCUS_GRADIENT_START = 0x9630353C.toInt()
-private const val FOCUS_GRADIENT_END = 0x7813171C

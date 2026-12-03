@@ -25,10 +25,15 @@ internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String =
     PlayerDrawerOption.SEEK_STEP -> seekStepLabel(seekStepMs)
     PlayerDrawerOption.SCREENSAVER -> screensaverDrawerSummary()
     PlayerDrawerOption.UI_FONT -> UiFont.currentLabel(this)
-    PlayerDrawerOption.APPEARANCE_COLORS -> appearanceColorChoices
-        .firstOrNull { it.value == AppearanceTheme.currentValue(this) }
-        ?.let { getString(it.labelRes) }
-        ?: getString(appearanceColorChoices.first().labelRes)
+    PlayerDrawerOption.APPEARANCE_COLORS -> colorThemeDrawerValue()
     PlayerDrawerOption.TITLE_STYLE -> getString(R.string.player_title_style_drawer_value)
     PlayerDrawerOption.PLAYER_UI_STYLE -> getString(R.string.player_ui_customization_drawer_value)
+}
+
+private fun MPVActivity.colorThemeDrawerValue(): String {
+    val style = AppearanceTheme.currentCustomization(this)
+    ColorThemeBuiltInPreset.matching(style)?.let { return getString(it.labelRes) }
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    ColorThemeCustomPresetStore.read(prefs).firstOrNull { it.style == style }?.let { return it.name }
+    return getString(appearanceColorChoice(style.accentId).labelRes)
 }

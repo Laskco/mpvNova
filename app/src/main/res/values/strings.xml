@@ -377,24 +377,24 @@
     <string name="appearance_color_theme_summary">Pick the accent color used across the app</string>
     <string name="appearance_theme_white">White</string>
     <string name="appearance_theme_crimson">Crimson</string>
-    <string name="appearance_theme_ocean">Ocean</string>
-    <string name="appearance_theme_cyan">Cyan</string>
-    <string name="appearance_theme_violet">Violet</string>
-    <string name="appearance_theme_emerald">Emerald</string>
-    <string name="appearance_theme_lime">Lime</string>
+    <string name="appearance_theme_coral">Coral</string>
     <string name="appearance_theme_amber">Amber</string>
     <string name="appearance_theme_gold">Gold</string>
     <string name="appearance_theme_copper">Copper</string>
+    <string name="appearance_theme_lime">Lime</string>
+    <string name="appearance_theme_emerald">Emerald</string>
+    <string name="appearance_theme_teal">Teal</string>
+    <string name="appearance_theme_cyan">Cyan</string>
+    <string name="appearance_theme_glacier">Glacier</string>
+    <string name="appearance_theme_ocean">Ocean</string>
     <string name="appearance_theme_indigo">Indigo</string>
+    <string name="appearance_theme_violet">Violet</string>
     <string name="appearance_theme_rose">Rose</string>
+    <string name="appearance_theme_blush">Blush</string>
     <string name="appearance_theme_slate">Slate</string>
     <string name="appearance_theme_chrome">Chrome</string>
     <string name="appearance_theme_oyster">Oyster</string>
     <string name="appearance_theme_ivory">Ivory</string>
-    <string name="appearance_amoled_mode_title">AMOLED Mode</string>
-    <string name="appearance_amoled_mode_summary">Use pure black for app backgrounds</string>
-    <string name="appearance_pure_black_surfaces_title">Pure Black Surfaces</string>
-    <string name="appearance_pure_black_surfaces_summary">Also make cards, panels, and containers pure black</string>
 
     <string name="pref_default_audio_language_title">Default audio language</string>
     <string name="pref_default_audio_language_message">Audio language(s) to be selected by default when playing a video with multiple audio streams.\nTwo- or three-letter languages codes work. Multiple values can be delimited by comma.</string>
@@ -571,7 +571,6 @@
     <string name="pref_bottom_controls_summary">When on, the player controls dock to the bottom of the screen. When off, they float as a centered overlay above the bottom edge.</string>
     <string name="pref_ui_scale_title">UI scale</string>
     <string name="pref_ui_scale_summary" formatted="false">Size of the on-screen interface. Lower is smaller, higher is bigger. Warning: 125%% and above may cause severe scaling issues with the UI.</string>
-    <string name="player_appearance_color_summary">Choose the app accent color and black surface modes used by the player and menus.</string>
     <string name="pref_player_controls_timeout_title">Auto-hide player controls</string>
     <string name="pref_player_controls_timeout_summary">Choose how long controls stay visible after player UI activity.</string>
     <string name="pref_player_controls_timeout_default" translatable="false">5000</string>

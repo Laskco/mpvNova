@@ -57,4 +57,7 @@
     <attr name="mpvStrokeFocus" format="color" />
     <attr name="mpvFocusWash" format="color" />
     <attr name="mpvFocusWashSoft" format="color" />
+    <attr name="mpvTextPrimary" format="color" />
+    <attr name="mpvTextDim" format="color" />
+    <attr name="mpvTextMute" format="color" />
 </resources>

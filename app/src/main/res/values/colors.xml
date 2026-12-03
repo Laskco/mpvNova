@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shared dark palette used across player, home, file picker, and settings. -->
+    <!-- Shared dark obsidian baseline used across player, home, file picker, and settings. -->
 
     <!-- Accent colors -->
-    <color name="tv_purple">#FFD6D6D6</color>
+    <color name="tv_purple">#FFE4E8EF</color>
     <color name="tv_purple_hot">#FFFFFFFF</color>
-    <color name="tv_purple_deep">#FF9A9A9A</color>
-    <color name="tv_purple_ink">#FF202020</color>
+    <color name="tv_purple_deep">#FF9AA3B2</color>
+    <color name="tv_purple_ink">#FF1B1F26</color>
 
-    <!-- Surfaces -->
-    <color name="tv_charcoal">#FF0A0B0D</color>
-    <color name="tv_surface">#E80E1115</color>
-    <color name="tv_surface_alt">#B0111419</color>
+    <!-- Surfaces (neutral smoked obsidian) -->
+    <color name="tv_charcoal">#FF090B0E</color>
+    <color name="tv_surface">#E812151B</color>
+    <color name="tv_surface_alt">#B8191D25</color>
     <color name="tv_surface_soft">#12FFFFFF</color>
-    <color name="tv_surface_strong">#EC111418</color>
+    <color name="tv_surface_strong">#F2151921</color>
 
     <!-- Text -->
     <color name="tv_text">#FFF7F7F7</color>
     <color name="tv_text_dim">#FFBCBCBC</color>
     <color name="tv_text_mute">#FF858585</color>
-    <color name="tv_text_on_accent">#FF111418</color>
-    <color name="tv_filter_active_icon">#FFC08CFF</color>
+    <color name="tv_text_on_accent">#FF0E1116</color>
+    <color name="tv_filter_active_icon">#FFFFFFFF</color>
 
     <!-- Borders and focus -->
-    <color name="tv_stroke">#1FFFFFFF</color>
-    <color name="tv_stroke_strong">#33FFFFFF</color>
-    <color name="tv_stroke_focus">#FFF1F1F1</color>
+    <color name="tv_stroke">#1AFFFFFF</color>
+    <color name="tv_stroke_strong">#2EFFFFFF</color>
+    <color name="tv_stroke_focus">#FFF4F6FA</color>
     <color name="tv_focus_wash">#26FFFFFF</color>
     <color name="tv_focus_wash_soft">#14FFFFFF</color>
 

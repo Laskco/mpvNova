@@ -75,10 +75,7 @@ private fun MPVActivity.startPlayerTitlePanelPlacement(
         applyPlayerTitleStyle()
 
         val hint = TextView(this).apply {
-            background = AppCompatResources.getDrawable(
-                this@startPlayerTitlePanelPlacement,
-                R.drawable.bg_tv_dialog_shell,
-            )
+            background = AppearanceTheme.createDialogShellDrawable(this@startPlayerTitlePanelPlacement)
             gravity = android.view.Gravity.CENTER
             setPadding(dp(18), dp(10), dp(18), dp(10))
             setTextColor(getColor(R.color.tv_text))

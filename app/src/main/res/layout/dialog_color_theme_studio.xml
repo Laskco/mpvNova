@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_tv_dialog_shell"
+    android:orientation="vertical"
+    android:paddingStart="22dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="16dp"
+    tools:ignore="ButtonStyle">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/colorThemeEyebrow"
+                style="@style/MpvTv.TextSmallCaps"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/drawer_section_interface"
+                android:textColor="?attr/mpvAccentHot" />
+
+            <TextView
+                android:id="@+id/colorThemeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/color_theme_studio_title"
+                android:textColor="@color/tv_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/colorThemeSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:text="@string/color_theme_studio_summary"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/colorThemeMoreBtn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_player_title_style_action"
+            android:contentDescription="@string/appearance_editor_actions"
+            android:padding="8dp"
+            android:src="@drawable/round_more_horiz_24"
+            android:stateListAnimator="@null" />
+
+        <Button
+            android:id="@+id/colorThemeDoneBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/bg_player_title_style_action"
+            android:minWidth="74dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/dialog_done"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/colorThemePresetsTab"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_player_title_style_tab"
+            android:text="@string/color_theme_tab_presets"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/colorThemeAccentTab"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_player_title_style_tab"
+            android:text="@string/color_theme_tab_accent"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/colorThemeSurfacesTab"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_player_title_style_tab"
+            android:text="@string/color_theme_tab_surfaces"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/colorThemeTextTab"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_player_title_style_tab"
+            android:text="@string/color_theme_tab_text"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/colorThemeCard"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_tv_panel_card"
+        android:clipChildren="true"
+        android:clipToOutline="true"
+        tools:targetApi="s">
+
+        <app.mpvnova.player.TvSmoothScrollView
+            android:id="@+id/colorThemeScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="true"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:paddingStart="10dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="10dp"
+            android:scrollbarDefaultDelayBeforeFade="1200"
+            android:scrollbarFadeDuration="240"
+            android:scrollbarSize="3dp"
+            android:scrollbarStyle="insideInset"
+            android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
+            android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
+            android:scrollbars="vertical">
+
+            <LinearLayout
+                android:id="@+id/colorThemeContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="0dp"
+                android:paddingEnd="8dp" />
+        </app.mpvnova.player.TvSmoothScrollView>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/colorThemePresetMinusBtn"
+            style="@style/MpvPlayer.ButtonBarIconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/btn_decrease"
+            app:srcCompat="@drawable/ic_remove_24dp"
+            app:tint="@color/tv_text" />
+
+        <TextView
+            android:id="@+id/colorThemePresetValue"
+            android:layout_width="156dp"
+            android:layout_height="40dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:textColor="@color/tv_text"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Obsidian Cinema" />
+
+        <ImageButton
+            android:id="@+id/colorThemePresetPlusBtn"
+            style="@style/MpvPlayer.ButtonBarIconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/btn_increase"
+            app:srcCompat="@drawable/ic_add_24dp"
+            app:tint="@color/tv_text" />
+
+        <Button
+            android:id="@+id/colorThemePresetSaveBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_player_title_style_action"
+            android:minWidth="112dp"
+            android:stateListAnimator="@null"
+            android:text="@string/custom_preset_save"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/colorThemePresetDeleteBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_player_title_style_action"
+            android:minWidth="82dp"
+            android:stateListAnimator="@null"
+            android:text="@string/custom_preset_delete"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/colorThemeResetBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_player_title_style_action"
+            android:minWidth="110dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/color_theme_studio_reset_all"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

@@ -53,6 +53,10 @@ internal class PlayerAppearancePresetTransfer(private val activity: MPVActivity)
         AppearancePresetType.TITLE, name,
     ) { style.normalized().toJson() }
 
+    fun exportColorTheme(name: String, style: ColorThemeCustomization) = export(
+        AppearancePresetType.COLOR_THEME, name,
+    ) { style.normalized().toJson() }
+
     fun importPlayerBar(onImported: (PlayerUiCustomPreset, List<PlayerUiCustomPreset>) -> Unit) {
         val prefs = getDefaultSharedPreferences(activity.applicationContext)
         startImport(ImportRequest(
@@ -76,6 +80,20 @@ internal class PlayerAppearancePresetTransfer(private val activity: MPVActivity)
             nameOf = PlayerTitleCustomPreset::name,
             decode = { PlayerTitleCustomPreset(it.name, it.style.toPlayerTitleStyle()) },
             write = { PlayerTitleCustomPresetStore.write(prefs, it) },
+            onImported = onImported,
+            editor = activity.overlayChrome.topPlayerDialog,
+        ))
+    }
+
+    fun importColorTheme(onImported: (ColorThemeCustomPreset, List<ColorThemeCustomPreset>) -> Unit) {
+        val prefs = getDefaultSharedPreferences(activity.applicationContext)
+        startImport(ImportRequest(
+            type = AppearancePresetType.COLOR_THEME,
+            chrome = PlayerDialogChrome.CONTROLS_PREVIEW,
+            read = { ColorThemeCustomPresetStore.read(prefs) },
+            nameOf = ColorThemeCustomPreset::name,
+            decode = { ColorThemeCustomPreset(it.name, it.style.toColorThemeStyle()) },
+            write = { ColorThemeCustomPresetStore.write(prefs, it) },
             onImported = onImported,
             editor = activity.overlayChrome.topPlayerDialog,
         ))

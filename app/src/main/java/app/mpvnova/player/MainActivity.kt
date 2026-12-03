@@ -9,12 +9,9 @@ import app.mpvnova.player.preferences.AppUpdateManager
 
 private val HOME_RECREATE_PREF_KEYS = setOf(
     "material_you_theming",
-    AppearanceTheme.PREF_KEY,
-    AppearanceTheme.PREF_AMOLED_MODE,
-    AppearanceTheme.PREF_PURE_BLACK_SURFACES,
     UiFont.PREF_KEY,
-    UiScale.PREF_KEY
-)
+    UiScale.PREF_KEY,
+) + AppearanceTheme.RECREATE_PREF_KEYS
 
 class MainActivity : AppCompatActivity(R.layout.activity_main) {
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -24,7 +21,7 @@ class MainActivity : AppCompatActivity(R.layout.activity_main) {
     private val updateManagerDelegate = lazy { AppUpdateManager(this) }
     private val updateManager by updateManagerDelegate
     private var checkedForUpdatesThisSession = false
-    private var appliedThemeValue = AppearanceTheme.DEFAULT_VALUE
+    private var appliedThemeCustomization = ColorThemeCustomization.DEFAULT
     private var appliedUiScale = UiScale.DEFAULT_SCALE_PERCENT
     private lateinit var preferences: SharedPreferences
     private var appearanceRefreshPending = false
@@ -36,9 +33,9 @@ class MainActivity : AppCompatActivity(R.layout.activity_main) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         preferences = PreferenceManager.getDefaultSharedPreferences(this)
-        appliedThemeValue = AppearanceTheme.currentValue(this)
         appliedUiScale = UiScale.currentScalePercent(this)
         AppearanceTheme.applyFilePicker(this)
+        appliedThemeCustomization = AppearanceTheme.currentCustomization(this)
         super.onCreate(savedInstanceState)
         preferences.registerOnSharedPreferenceChangeListener(appearancePreferenceListener)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -57,7 +54,7 @@ class MainActivity : AppCompatActivity(R.layout.activity_main) {
     override fun onResume() {
         super.onResume()
         if (appearanceRefreshPending ||
-            AppearanceTheme.currentValue(this) != appliedThemeValue ||
+            AppearanceTheme.currentCustomization(this) != appliedThemeCustomization ||
             UiScale.currentScalePercent(this) != appliedUiScale) {
             appearanceRefreshPending = false
             recreate()

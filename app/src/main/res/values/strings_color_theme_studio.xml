@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Color Theme Studio -->
+    <string name="color_theme_studio_title">Color Theme Studio</string>
+    <string name="color_theme_studio_summary">Customize accents, dark surfaces, outline focus, and text readability live.</string>
+    <string name="color_theme_studio_reset_all">Reset all</string>
+
+    <!-- Tabs -->
+    <string name="color_theme_tab_presets">Presets</string>
+    <string name="color_theme_tab_accent">Accent &amp; Focus</string>
+    <string name="color_theme_tab_surfaces">Surfaces</string>
+    <string name="color_theme_tab_text">Text</string>
+
+    <!-- Sections -->
+    <string name="color_theme_section_built_in">Built-in presets</string>
+    <string name="color_theme_section_saved">Saved presets</string>
+    <string name="color_theme_section_accent_palette">Accent palette</string>
+    <string name="color_theme_section_focus_active">Focus &amp; active cues</string>
+    <string name="color_theme_section_surface_glass">Panels &amp; glass</string>
+    <string name="color_theme_section_window_system">Window backdrop</string>
+    <string name="color_theme_section_text_palette">Text readability</string>
+    <string name="color_theme_section_preview">Live sample</string>
+
+    <!-- Built-in preset labels & summaries -->
+    <string name="color_theme_preset_obsidian_cinema">Obsidian Cinema</string>
+    <string name="color_theme_preset_obsidian_cinema_summary">Smoked dark glass · White outline</string>
+    <string name="color_theme_preset_oled_pitch">OLED Pitch</string>
+    <string name="color_theme_preset_oled_pitch_summary">True black · Pure white outline</string>
+    <string name="color_theme_preset_oled_stealth">OLED Stealth</string>
+    <string name="color_theme_preset_oled_stealth_summary">True black · Zero-glare soft paper</string>
+    <string name="color_theme_preset_oled_crimson">OLED Crimson</string>
+    <string name="color_theme_preset_oled_crimson_summary">True black · Crimson outline</string>
+    <string name="color_theme_preset_oled_amber">OLED Amber</string>
+    <string name="color_theme_preset_oled_amber_summary">True black · Warm Amber glow</string>
+    <string name="color_theme_preset_oled_glacier">OLED Glacier</string>
+    <string name="color_theme_preset_oled_glacier_summary">True black · Crisp Glacier blue</string>
+    <string name="color_theme_preset_oled_emerald">OLED Emerald</string>
+    <string name="color_theme_preset_oled_emerald_summary">True black · Emerald outline</string>
+    <string name="color_theme_preset_oled_violet">OLED Violet</string>
+    <string name="color_theme_preset_oled_violet_summary">True black · Deep Violet ring</string>
+    <string name="color_theme_preset_oled_gold">OLED Gold</string>
+    <string name="color_theme_preset_oled_gold_summary">True black · Champagne Gold</string>
+    <string name="color_theme_preset_pitch_noir">Pitch Noir</string>
+    <string name="color_theme_preset_pitch_noir_summary">Ink graphite · AMOLED backdrop</string>
+    <string name="color_theme_preset_crimson_noir">Crimson Noir</string>
+    <string name="color_theme_preset_crimson_noir_summary">Pitch graphite · Crimson &amp; Gold</string>
+    <string name="color_theme_preset_copper_darkroom">Copper Darkroom</string>
+    <string name="color_theme_preset_copper_darkroom_summary">Pitch graphite · Soft Copper</string>
+    <string name="color_theme_preset_warm_studio">Warm Studio</string>
+    <string name="color_theme_preset_warm_studio_summary">Warm carbon · Amber accent</string>
+    <string name="color_theme_preset_glacier_glass">Glacier Glass</string>
+    <string name="color_theme_preset_glacier_glass_summary">Cool slate · Airy Glacier frost</string>
+    <string name="color_theme_preset_nordic_teal">Nordic Teal</string>
+    <string name="color_theme_preset_nordic_teal_summary">Obsidian glass · Teal outline</string>
+    <string name="color_theme_preset_iris_night">Iris Night</string>
+    <string name="color_theme_preset_iris_night_summary">Subtle Violet glass · Crisp ring</string>
+    <string name="color_theme_preset_midnight_sapphire">Midnight Sapphire</string>
+    <string name="color_theme_preset_midnight_sapphire_summary">Subtle Ocean wash · Crisp white ring</string>
+    <string name="color_theme_preset_classic_tint">Classic Tint</string>
+    <string name="color_theme_preset_classic_tint_summary">Rich Ocean glass · Bold borders</string>
+    <string name="color_theme_preset_custom">Custom</string>
+
+    <!-- Control labels -->
+    <string name="color_theme_control_surface_base">Surface base</string>
+    <string name="color_theme_control_surface_depth">Panel depth</string>
+    <string name="color_theme_control_border_style">Panel borders</string>
+    <string name="color_theme_control_window_backdrop">Window backdrop</string>
+    <string name="color_theme_control_focus_outline">Focus outline</string>
+    <string name="color_theme_control_focus_wash">Focus wash</string>
+    <string name="color_theme_control_active_indicator">Active indicator</string>
+    <string name="color_theme_control_text_tone">Text tone</string>
+    <string name="color_theme_control_text_contrast">Secondary contrast</string>
+
+    <!-- Control summaries (Settings > Appearance) -->
+    <string name="color_theme_settings_preset_title">Color preset</string>
+    <string name="color_theme_settings_preset_summary">Start from a curated cinema theme or customize below</string>
+    <string name="color_theme_settings_surface_base_summary">Choose neutral dark glass, subtle tint, rich tint, or pure black panels</string>
+    <string name="color_theme_settings_surface_depth_summary">Adjust dialog glass opacity from airy to solid</string>
+    <string name="color_theme_settings_border_style_summary">Control panel hairline visibility and accent border tinting</string>
+    <string name="color_theme_settings_window_backdrop_summary">Ambient glow, clean dark gradient, or true black AMOLED backdrop</string>
+    <string name="color_theme_settings_focus_outline_summary">Pick the D-pad focus outline color across menus and controls</string>
+    <string name="color_theme_settings_focus_wash_summary">Set how much inner accent glow fills focused items</string>
+    <string name="color_theme_settings_active_indicator_summary">Color used for active filter dots and status icons</string>
+    <string name="color_theme_settings_text_tone_summary">Adjust interface text warmth from crisp white to soft paper</string>
+    <string name="color_theme_settings_text_contrast_summary">Control brightness of secondary labels and muted hints</string>
+
+    <!-- Option values: Surface Base -->
+    <string name="color_theme_surface_obsidian">Obsidian</string>
+    <string name="color_theme_surface_pitch_graphite">Pitch Graphite</string>
+    <string name="color_theme_surface_warm_carbon">Warm Carbon</string>
+    <string name="color_theme_surface_cool_slate">Cool Slate</string>
+    <string name="color_theme_surface_accent_subtle">Accent Subtle</string>
+    <string name="color_theme_surface_accent_rich">Accent Rich</string>
+    <string name="color_theme_surface_pure_black">Pure Black</string>
+
+    <!-- Option values: Surface Depth -->
+    <string name="color_theme_depth_airy">Airy</string>
+    <string name="color_theme_depth_standard">Standard</string>
+    <string name="color_theme_depth_deep">Deep</string>
+    <string name="color_theme_depth_solid">Solid</string>
+
+    <!-- Option values: Window Backdrop -->
+    <string name="color_theme_backdrop_ambient">Ambient Glow</string>
+    <string name="color_theme_backdrop_clean">Clean Dark</string>
+    <string name="color_theme_backdrop_amoled">AMOLED Black</string>
+
+    <!-- Option values: Border Style -->
+    <string name="color_theme_border_minimal">Minimal</string>
+    <string name="color_theme_border_standard">Standard</string>
+    <string name="color_theme_border_defined">Defined</string>
+    <string name="color_theme_border_accent">Accent Tint</string>
+
+    <!-- Option values: Focus Outline -->
+    <string name="color_theme_focus_follow_accent">Match Accent</string>
+    <string name="color_theme_focus_white">Pure White</string>
+    <string name="color_theme_focus_silver">Soft Silver</string>
+    <string name="color_theme_focus_warm_white">Warm White</string>
+
+    <!-- Option values: Focus Wash -->
+    <string name="color_theme_wash_off">Outline Only</string>
+    <string name="color_theme_wash_subtle">Subtle</string>
+    <string name="color_theme_wash_standard">Standard</string>
+    <string name="color_theme_wash_vivid">Vivid</string>
+
+    <!-- Option values: Active Indicator -->
+    <string name="color_theme_indicator_follow_accent">Match Accent</string>
+
+    <!-- Option values: Text Tone -->
+    <string name="color_theme_text_crisp">Crisp White</string>
+    <string name="color_theme_text_warm">Warm White</string>
+    <string name="color_theme_text_cool">Cool Ice</string>
+    <string name="color_theme_text_soft">Soft Paper</string>
+
+    <!-- Option values: Text Contrast -->
+    <string name="color_theme_contrast_soft">Soft</string>
+    <string name="color_theme_contrast_balanced">Balanced</string>
+    <string name="color_theme_contrast_high">High</string>
+
+    <!-- Text tab live sample -->
+    <string name="color_theme_preview_eyebrow">NOW PLAYING · 4K HDR10</string>
+    <string name="color_theme_preview_primary">Blade Runner 2049 · Primary Label</string>
+    <string name="color_theme_preview_secondary">Secondary details, audio track info, and panel subtitles</string>
+    <string name="color_theme_preview_muted">Muted metadata · HEVC 10-bit · 23.976 fps</string>
+    <string name="color_theme_preview_focused_chip">Outline Focus</string>
+    <string name="color_theme_preview_active_badge">Active Filter</string>
+</resources>

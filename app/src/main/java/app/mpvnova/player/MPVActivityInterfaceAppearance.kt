@@ -1,52 +1,13 @@
 package app.mpvnova.player
 
-import androidx.preference.PreferenceManager
+import android.content.res.ColorStateList
+import androidx.core.content.res.ResourcesCompat
 
 internal fun MPVActivity.pickPlayerAppearanceColor() {
-    AppearanceTheme.migrateLegacyOled(this)
-    val preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
-    val choices = appearanceColorChoices.map { choice ->
-        PlayerPanelChoice(
-            value = choice.value,
-            title = getString(choice.labelRes),
-            swatchColor = choice.color,
-        )
-    }
-    val toggles = listOf(
-        PlayerPanelToggle(
-            key = AppearanceTheme.PREF_AMOLED_MODE,
-            title = getString(R.string.appearance_amoled_mode_title),
-            detail = getString(R.string.appearance_amoled_mode_summary),
-            checked = preferences.getBoolean(AppearanceTheme.PREF_AMOLED_MODE, false),
-        ),
-        PlayerPanelToggle(
-            key = AppearanceTheme.PREF_PURE_BLACK_SURFACES,
-            title = getString(R.string.appearance_pure_black_surfaces_title),
-            detail = getString(R.string.appearance_pure_black_surfaces_summary),
-            checked = preferences.getBoolean(AppearanceTheme.PREF_PURE_BLACK_SURFACES, false),
-        ),
-    )
-    openPlayerChoicePanel(
-        eyebrowRes = R.string.drawer_section_interface,
-        titleRes = R.string.appearance_color_theme_title,
-        summaryRes = R.string.player_appearance_color_summary,
-        choices = choices,
-        selectedValue = AppearanceTheme.currentValue(this),
-        toggles = toggles,
-        refreshThemeOnChange = true,
-        onToggled = { key, checked ->
-            preferences.edit().putBoolean(key, checked).apply()
-            applyLivePlayerAppearance()
-        },
-    ) { value ->
-        preferences.edit()
-            .putString(AppearanceTheme.PREF_KEY, value)
-            .apply()
-        applyLivePlayerAppearance()
-    }
+    openColorThemeStudioPanel()
 }
 
-private fun MPVActivity.applyLivePlayerAppearance() {
+internal fun MPVActivity.applyLivePlayerAppearance() {
     AppearanceTheme.applyPlayer(this, resetExisting = true)
     applyTranslucentPlayerWindowTheme()
     dialogCache.cachedActiveFilterColor = null
@@ -54,12 +15,26 @@ private fun MPVActivity.applyLivePlayerAppearance() {
     cachedPauseDrawable = null
     lastPlayButtonIconRes = 0
     appliedPlayerTitleStyle = null
+    AppearanceTheme.applyTextPaletteToViewTree(window.decorView)
+    refreshPlayerOverlayChromeTheme()
     refreshPlayerUiTheme()
     applyPlayerTitleStyle(force = true)
     refreshAllFilterTints()
     refreshInPlayerUpdateUi()
     invalidateCachedDialogs()
     window.decorView.invalidate()
+}
+
+private fun MPVActivity.refreshPlayerOverlayChromeTheme() {
+    val accentHot = themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot)
+    binding.playerToast.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_glass_panel, theme)
+    binding.playerToastTitle.setTextColor(accentHot)
+    binding.loadingOverlay.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_player_toast, theme)
+    binding.topControls.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_player_top, theme)
+    binding.skipSegmentBtn.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_button, theme)
+    binding.skipSegmentBtnIcon.imageTintList = ColorStateList.valueOf(accentHot)
+    (binding.skipSegmentBtnIcon.parent as? android.view.View)?.background =
+        ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_icon_chip, theme)
 }
 
 internal fun MPVActivity.invalidateCachedDialogs() {
