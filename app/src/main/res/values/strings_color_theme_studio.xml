@@ -76,6 +76,24 @@
     <string name="color_theme_preset_midnight_sapphire_summary">Subtle Ocean wash · Crisp white ring</string>
     <string name="color_theme_preset_classic_tint">Classic Tint</string>
     <string name="color_theme_preset_classic_tint_summary">Rich Ocean glass · Bold borders</string>
+    <string name="color_theme_preset_obsidian_glass">Obsidian Glass</string>
+    <string name="color_theme_preset_obsidian_glass_summary">Frosted obsidian · Translucent glass</string>
+    <string name="color_theme_preset_borderless_cinema">Borderless Cinema</string>
+    <string name="color_theme_preset_borderless_cinema_summary">Graphite cinema · No panel borders</string>
+    <string name="color_theme_preset_emerald_slate">Emerald Slate</string>
+    <string name="color_theme_preset_emerald_slate_summary">Cool slate · Emerald outline</string>
+    <string name="color_theme_preset_sunset_coral">Sunset Coral</string>
+    <string name="color_theme_preset_sunset_coral_summary">Warm carbon · Soft Coral glow</string>
+    <string name="color_theme_preset_velvet_rose">Velvet Rose</string>
+    <string name="color_theme_preset_velvet_rose_summary">Subtle Rose tint · Defined frame</string>
+    <string name="color_theme_preset_cyber_cyan">Cyber Cyan</string>
+    <string name="color_theme_preset_cyber_cyan_summary">Translucent slate · Vivid Cyan</string>
+    <string name="color_theme_preset_indigo_dusk">Indigo Dusk</string>
+    <string name="color_theme_preset_indigo_dusk_summary">Rich Indigo glass · White focus</string>
+    <string name="color_theme_preset_champagne_carbon">Champagne Carbon</string>
+    <string name="color_theme_preset_champagne_carbon_summary">Warm carbon · Gold &amp; warm white</string>
+    <string name="color_theme_preset_paper_slate">Paper Slate</string>
+    <string name="color_theme_preset_paper_slate_summary">Matte obsidian · Borderless paper</string>
     <string name="color_theme_preset_custom">Custom</string>
 
     <!-- Control labels -->
