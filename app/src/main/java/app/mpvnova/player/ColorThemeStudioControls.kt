@@ -78,7 +78,7 @@ internal class ColorThemeStudioControls(
             setStroke(activity.playerUiDp(1).coerceAtLeast(1), SWATCH_RIM_OVERLAY)
         }
         customAccentValue?.setTextIfChanged(
-            style.customAccentHex ?: activity.getString(R.string.custom_color_pick_hint),
+            style.customAccentHex ?: activity.getString(R.string.custom_color_button),
         )
         controlViews.forEach { entry ->
             entry.binding.titleStyleControlValue.setTextIfChanged(entry.control.value())
@@ -182,30 +182,21 @@ internal class ColorThemeStudioControls(
                 marginEnd = dp(SWATCH_DOT_GAP_DP)
             }
         }
-        val titleView = TextView(activity).apply {
+        val labelView = TextView(activity).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setText(R.string.custom_color_button)
             setTextColor(activity.getColor(R.color.tv_text))
             setTypeface(typeface, Typeface.BOLD)
             textSize = SWATCH_LABEL_SP
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
-            UiFont.applyToTextView(this)
-            AppearanceTheme.applyTextPalette(this)
-        }
-        val valueView = TextView(activity).apply {
-            setTextColor(activity.getColor(R.color.tv_text_dim))
-            textSize = SWATCH_LABEL_SP
-            typeface = Typeface.MONOSPACE
-            setTypeface(typeface, Typeface.BOLD)
-            includeFontPadding = false
+            setPadding(0, 0, dp(SWATCH_LABEL_END_PAD_DP), 0)
             UiFont.applyToTextView(this)
             AppearanceTheme.applyTextPalette(this)
         }
         val tile = LinearLayout(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(SWATCH_TILE_HEIGHT_DP),
-            ).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(SWATCH_TILE_HEIGHT_DP), 1f).apply {
                 marginStart = dp(SWATCH_TILE_MARGIN_DP)
                 marginEnd = dp(SWATCH_TILE_MARGIN_DP)
             }
@@ -217,14 +208,16 @@ internal class ColorThemeStudioControls(
             setPadding(dp(SWATCH_PAD_H_DP), dp(SWATCH_PAD_V_DP), dp(SWATCH_PAD_H_DP), dp(SWATCH_PAD_V_DP))
             background = themedDrawable(R.drawable.bg_player_title_style_tab)
             addView(dot)
-            addView(titleView)
-            addView(valueView)
+            addView(labelView)
             setOnClickListener { openCustomAccentPicker() }
         }
         row.addView(tile)
+        repeat(SWATCHES_PER_ROW - 1) {
+            row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+        }
         customAccentTile = tile
         customAccentDot = dot
-        customAccentValue = valueView
+        customAccentValue = labelView
     }
 
     private fun openCustomAccentPicker() {
