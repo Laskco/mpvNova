@@ -85,6 +85,7 @@ private fun MPVActivity.trackPresetKeyboard(
         }
         if (dialogWindow.attributes.y != offset) {
             dialogWindow.attributes = dialogWindow.attributes.apply { y = offset }
+            repositionOverlayToast()
         }
     }
     decor.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
@@ -97,6 +98,7 @@ private fun MPVActivity.trackPresetKeyboard(
                 window.setSoftInputMode(activitySoftInputMode)
                 if (editorDialog?.isShowing == true && editorWindowState != null) {
                     editorDialog.window?.restoreAfterPresetKeyboard(editorWindowState)
+                    repositionOverlayToast()
                 }
             },
             SOFT_INPUT_RESTORE_DELAY_MS,

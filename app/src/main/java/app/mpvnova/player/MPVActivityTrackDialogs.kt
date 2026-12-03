@@ -23,7 +23,7 @@ internal fun MPVActivity.showWidePlayerDialog(
     chrome: PlayerDialogChrome = PlayerDialogChrome.HIDE_ALL,
     animateChrome: Boolean = false,
 ) {
-    showPlayerDialog(dialog, chrome, animateChrome)
+    showPlayerDialog(dialog, chrome, animateChrome, rehostToast = false)
     AppearanceTheme.applyDialogShellDepth(this, dialog)
     dialog.window?.apply {
         setBackgroundDrawableResource(android.R.color.transparent)
@@ -66,6 +66,7 @@ internal fun MPVActivity.showPlayerDialog(
     dialog: AlertDialog,
     chrome: PlayerDialogChrome = PlayerDialogChrome.HIDE_ALL,
     animateChrome: Boolean = false,
+    rehostToast: Boolean = true,
 ) {
     overlayChrome.pruneDismissedDialogs()
     if (!overlayChrome.hasOpenDialog && overlayChrome.playerChromeSnapshot == null) {
@@ -90,7 +91,7 @@ internal fun MPVActivity.showPlayerDialog(
             }
         }
     )
-    rehostActivePlayerToast()
+    if (rehostToast) rehostActivePlayerToast()
 }
 
 internal fun MPVActivity.pickAudio(

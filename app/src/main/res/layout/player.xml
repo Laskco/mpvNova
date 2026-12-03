@@ -805,9 +805,8 @@
             android:id="@+id/playerToast"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_alignParentLeft="true"
             android:layout_alignParentTop="true"
-            android:layout_centerHorizontal="true"
-            android:layout_marginTop="22dp"
             android:alpha="0"
             android:background="@drawable/bg_glass_panel"
             android:elevation="10dp"
@@ -817,7 +816,8 @@
             android:paddingTop="12dp"
             android:paddingEnd="18dp"
             android:paddingBottom="12dp"
-            android:visibility="gone">
+            android:visibility="gone"
+            tools:ignore="RtlHardcoded">
 
             <TextView
                 android:id="@+id/playerToastTitle"
@@ -825,6 +825,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="4dp"
+                android:gravity="center"
+                android:maxWidth="420dp"
                 android:textColor="?attr/mpvAccentHot"
                 android:visibility="gone"
                 tools:text="Voice boost"

@@ -3,23 +3,27 @@ package app.mpvnova.player
 import android.app.Dialog
 import android.os.Handler
 import android.view.View
-import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 
 internal class PlayerOverlayChromeState(
     onHidePlayerToast: () -> Unit,
 ) {
     // Dialog stack & chrome.
-    // The frontmost player dialog (set when shown). Toasts host inside its window so
-    // they render above the panel instead of behind it.
     var topPlayerDialog: Dialog? = null
     val playerDialogStack = mutableListOf<Dialog>()
     var playerChromeSnapshot: PlayerChromeSnapshot? = null
 
     // Toasts.
+    var overlayToastDialog: Dialog? = null
     var overlayToastView: View? = null
+    var overlayToastAnchorDialog: Dialog? = null
+    var overlayToastObservedDecor: View? = null
+    var overlayToastLayoutListener: View.OnLayoutChangeListener? = null
     var overlayToastHideRunnable: Runnable? = null
     var playerToastState: PlayerToastState? = null
+    var playerToastHiding = false
+    var playerToastTargetX: Float? = null
+    var playerToastTargetY: Float? = null
     var playerToastToken = 0
     val playerToastHideRunnable = Runnable { onHidePlayerToast() }
 
@@ -45,14 +49,33 @@ internal class PlayerOverlayChromeState(
             ?: topPlayerDialog?.takeIf { it.isShowing }
     }
 
-    fun currentDialogHost(): ViewGroup? {
-        pruneDismissedDialogs()
-        return topPlayerDialog?.window?.decorView as? ViewGroup
+    fun detachOverlayToastObserver() {
+        val listener = overlayToastLayoutListener
+        if (listener != null) {
+            overlayToastObservedDecor?.removeOnLayoutChangeListener(listener)
+        }
+        overlayToastLayoutListener = null
+        overlayToastObservedDecor = null
+    }
+
+    fun dismissOverlayToastDialog() {
+        detachOverlayToastObserver()
+        overlayToastView?.animate()?.cancel()
+        overlayToastDialog?.let { dialog ->
+            runCatching { if (dialog.isShowing) dialog.dismiss() }
+        }
+        overlayToastDialog = null
+        overlayToastView = null
+        overlayToastAnchorDialog = null
     }
 
     fun dismissAllForScreensaver() {
         drawerReopenPending = false
         drawerReopenScheduled = false
+        dismissOverlayToastDialog()
+        playerToastHiding = false
+        playerToastTargetX = null
+        playerToastTargetY = null
         playerDialogStack.toList().forEach { it.dismiss() }
         playerDialogStack.clear()
         topPlayerDialog = null
@@ -62,12 +85,11 @@ internal class PlayerOverlayChromeState(
         fadeHandler.removeCallbacks(playerToastHideRunnable)
         overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
         overlayToastHideRunnable = null
-        overlayToastView?.let { view ->
-            view.animate().cancel()
-            (view.parent as? ViewGroup)?.removeView(view)
-        }
-        overlayToastView = null
+        dismissOverlayToastDialog()
         playerToastState = null
+        playerToastHiding = false
+        playerToastTargetX = null
+        playerToastTargetY = null
         playerDialogStack.clear()
         topPlayerDialog = null
         currentDrawerDialog = null

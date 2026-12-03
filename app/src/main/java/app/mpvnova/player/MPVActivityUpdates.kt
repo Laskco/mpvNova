@@ -45,6 +45,7 @@ internal fun MPVActivity.onAppUpdateDialogHostStateChanged(showing: Boolean) {
 
 private fun MPVActivity.onAppUpdateDialogShown() {
     if (activityIsDestroying || isFinishing || isDestroyed) return
+    clearActivePlayerToast()
     if (appUpdateDialogRestore == null) {
         appUpdateDialogRestore = pauseForDialog()
     }

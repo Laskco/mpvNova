@@ -68,6 +68,7 @@ internal fun MPVActivity.startScreensaver() {
     screensaver.active = true
     // Being idle inside a menu/panel still triggers it: close any open player dialogs (without
     // bouncing the drawer back) so the overlay sits on top of everything.
+    clearActivePlayerToast()
     overlayChrome.dismissAllForScreensaver()
     if (updateManagerDelegate.isInitialized()) {
         inPlayerUpdateManager.clearHostedDialogs()

@@ -14,6 +14,7 @@ internal fun MPVActivity.applyPlayerTitleCombinedPanel() {
     }
     val combined = existing ?: PlayerTitleCombinedPanel(
         root, binding.playerTitleOverlay, binding.timeInfoPanel, { playerTitleStyle },
+        onSurfaceBoundsChanged = { updatePlayerToastPlacement() },
     ).also {
         root.setTag(R.id.player_title_combined_panel, it)
     }
@@ -25,6 +26,7 @@ internal fun MPVActivity.syncPlayerTitleCombinedPanel() {
     val root = binding.playerTitleOverlay.parent as? RelativeLayout ?: return
     val combined = root.getTag(R.id.player_title_combined_panel) as? PlayerTitleCombinedPanel ?: return
     combined.syncLayout()
+    combined.surface.post { updatePlayerToastPlacement() }
 }
 
 internal fun MPVActivity.playerTitleCombinedSurface(): View? {
@@ -46,11 +48,17 @@ internal class PlayerTitleCombinedPanel(
     private val title: ViewGroup,
     private val clock: ViewGroup,
     private val styleProvider: () -> PlayerTitleStyle,
+    private val onSurfaceBoundsChanged: () -> Unit = {},
 ) : View.OnLayoutChangeListener {
     val surface = View(root.context).apply {
         isFocusable = false
         isClickable = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (l != ol || t != ot || r != or || b != ob) {
+                onSurfaceBoundsChanged()
+            }
+        }
     }
     private var enabled = false
     private val scratchClip = Rect()

@@ -637,6 +637,7 @@ internal fun MPVActivity.applyPlayerTitleStyle(force: Boolean = false) {
     fittedPlayerTitlePreferredSizeSp = 0f
     appliedPlayerTitleStyle = playerTitleStyle
     updatePlayerTitleWidth()
+    binding.outside.post { updatePlayerToastPlacement() }
 }
 
 private fun MPVActivity.applyPlayerTitleVisibility() {

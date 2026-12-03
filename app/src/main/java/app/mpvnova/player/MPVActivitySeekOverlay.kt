@@ -30,6 +30,7 @@ internal fun MPVActivity.showMinimalSeekOverlay() {
     binding.seekOverlay.animate().cancel()
     binding.seekOverlay.setVisibilityIfChanged(View.VISIBLE)
     syncTimelineOverlayVisible()
+    binding.seekOverlay.post { updatePlayerToastPlacement() }
     if (binding.seekOverlay.alpha != 1f) binding.seekOverlay.alpha = 1f
     fadeHandler.postDelayed(seekOverlayHideRunnable, SEEK_OVERLAY_VISIBLE_MS)
 }
@@ -55,6 +56,7 @@ internal fun MPVActivity.hideMinimalSeekOverlay() {
         binding.seekOverlay.animate().cancel()
         binding.seekOverlay.visibility = View.GONE
         binding.seekOverlay.alpha = 0f
+        updatePlayerToastPlacement()
         syncTimelineOverlayVisible()
     }
 }

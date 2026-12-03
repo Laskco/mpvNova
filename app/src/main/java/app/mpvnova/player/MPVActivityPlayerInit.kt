@@ -96,12 +96,16 @@ internal fun MPVActivity.refreshLoadingOverlay() {
             .setDuration(LOADING_OVERLAY_FADE_MS)
             .setListener(null)
             .withLayer()
+        binding.loadingOverlay.post { updatePlayerToastPlacement() }
     } else if (binding.loadingOverlay.visibility == View.VISIBLE) {
         binding.loadingOverlay.animate()
             .alpha(0f)
             .setDuration(LOADING_OVERLAY_FADE_MS)
             .withLayer()
-            .withEndAction { binding.loadingOverlay.visibility = View.GONE }
+            .withEndAction {
+                binding.loadingOverlay.visibility = View.GONE
+                updatePlayerToastPlacement()
+            }
     }
 }
 

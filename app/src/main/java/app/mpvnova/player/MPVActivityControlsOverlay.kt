@@ -136,6 +136,7 @@ private fun MPVActivity.performFirstShowSetup() {
     updatePlaybackTimeline(psc.position, forceTextUpdate = true)
     scheduleSubtitleControlsPositionUpdate()
     updatePlayerToastPlacement()
+    binding.outside.post { updatePlayerToastPlacement() }
     refreshSkipButtonVisibility()
     triggerSilentAppUpdateCheckNow()
 }

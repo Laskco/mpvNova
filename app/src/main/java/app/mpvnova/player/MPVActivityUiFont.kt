@@ -21,6 +21,7 @@ internal fun MPVActivity.pickUiFont() {
     ) { value ->
         prefs.edit().putString(UiFont.PREF_KEY, value).apply()
         UiFont.applyToViewTree(window.decorView)
+        refreshOverlayToastFont()
         applyPlayerTitleStyle(force = true)
         invalidateCachedDialogs()
     }

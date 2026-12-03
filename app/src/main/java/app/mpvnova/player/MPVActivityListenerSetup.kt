@@ -67,6 +67,7 @@ internal fun MPVActivity.bindTouchAndInsetsListeners() {
             lp.rightMargin = insets.right
             lp.bottomMargin = insets.bottom
             view.layoutParams = lp
+            view.post { updatePlayerToastPlacement(animateMove = false) }
         }
         WindowInsetsCompat.CONSUMED
     }

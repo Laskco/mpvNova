@@ -22,6 +22,7 @@ internal fun MPVActivity.toggleStatsPage(page: Int) {
         activeStatsPage = 0
         refreshTimeInfoPanelVisibility()
         updatePlayerTitleOverlay()
+        updatePlayerToastPlacement()
         return
     }
     val previousPage = activeStatsPage.takeIf { it in STATS_PAGE_FIRST..STATS_PAGE_LAST }
@@ -31,6 +32,7 @@ internal fun MPVActivity.toggleStatsPage(page: Int) {
     activeStatsPage = statsPage
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()
+    updatePlayerToastPlacement()
 }
 
 internal fun MPVActivity.showConfiguredStatsPage() {
@@ -40,11 +42,13 @@ internal fun MPVActivity.showConfiguredStatsPage() {
     if (Looper.myLooper() == Looper.getMainLooper()) {
         refreshTimeInfoPanelVisibility()
         updatePlayerTitleOverlay()
+        updatePlayerToastPlacement()
     } else {
         eventUiHandler.post {
             if (!activityIsDestroying) {
                 refreshTimeInfoPanelVisibility()
                 updatePlayerTitleOverlay()
+                updatePlayerToastPlacement()
             }
         }
     }

@@ -31,6 +31,8 @@ internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
     }
     binding.timeInfoPanel.setVisibilityIfChanged(if (shouldShow) View.VISIBLE else View.GONE)
     syncPlayerTitleCombinedPanel()
+    updatePlayerToastPlacement()
+    binding.timeInfoPanel.post { updatePlayerToastPlacement() }
     clockHandler.removeCallbacks(clockRunnable)
     if (shouldShow) {
         val now = System.currentTimeMillis()

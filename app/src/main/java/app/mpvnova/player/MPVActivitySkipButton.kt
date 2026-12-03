@@ -51,6 +51,7 @@ internal fun MPVActivity.hideSkipButton() {
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
     binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
+    updatePlayerToastPlacement()
 }
 
 /** OK / tap on the Skip button: skip the active segment. */
@@ -69,6 +70,7 @@ internal fun MPVActivity.dismissSkipButton() {
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
     binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
+    updatePlayerToastPlacement()
 }
 
 internal fun MPVActivity.autoHideSkipButton() {
@@ -79,6 +81,7 @@ internal fun MPVActivity.autoHideSkipButton() {
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
     binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
+    updatePlayerToastPlacement()
 }
 
 internal fun MPVActivity.bindSkipButton() {
@@ -95,6 +98,7 @@ internal fun MPVActivity.refreshSkipButtonVisibility() {
     if (overlayChrome.hasOpenDialog) {
         cancelSkipButtonAutoHide()
         binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
+        updatePlayerToastPlacement()
     } else {
         val controlsVisible = binding.controls.visibility == View.VISIBLE
         val shouldShow = skipSegments.shouldShowButtonFor(seg.key(), controlsVisible)
@@ -104,9 +108,11 @@ internal fun MPVActivity.refreshSkipButtonVisibility() {
             if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
             binding.skipSegmentBtn.isSelected = false
             binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)
+            updatePlayerToastPlacement()
         } else {
             binding.skipSegmentBtn.setVisibilityIfChanged(View.VISIBLE)
             updateSkipButtonPlacement()
+            binding.skipSegmentBtn.post { updatePlayerToastPlacement() }
             syncSkipButtonHighlight()
             val autoHideMs = skipSegments.buttonDisplayMode.autoHideMs
             if (controlsVisible || autoHideMs == null) {
@@ -150,7 +156,10 @@ internal fun MPVActivity.updateSkipButtonPlacement() {
     }
 
     if (controlsVisible && controlsHeight == 0) {
-        binding.controls.post { updateSkipButtonPlacement() }
+        binding.controls.post {
+            updateSkipButtonPlacement()
+            updatePlayerToastPlacement()
+        }
     }
 }
 

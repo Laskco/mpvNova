@@ -35,6 +35,7 @@ private fun MPVActivity.refreshPlayerOverlayChromeTheme() {
     binding.skipSegmentBtnIcon.imageTintList = ColorStateList.valueOf(accentHot)
     (binding.skipSegmentBtnIcon.parent as? android.view.View)?.background =
         ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_icon_chip, theme)
+    refreshOverlayToastTheme()
 }
 
 internal fun MPVActivity.invalidateCachedDialogs() {

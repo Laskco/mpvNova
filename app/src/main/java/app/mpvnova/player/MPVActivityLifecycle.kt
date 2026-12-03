@@ -180,4 +180,5 @@ internal fun MPVActivity.handleConfigurationChanged() {
     applyPlayerPanelLayout()
     scheduleSubtitleControlsPositionUpdate()
     updateSkipButtonPlacement()
+    binding.outside.post { updatePlayerToastPlacement(animateMove = false) }
 }

@@ -12,6 +12,7 @@ internal class MpvActivityLifecycleObserver(private val activity: MPVActivity) :
 
     override fun onStop(owner: LifecycleOwner) {
         activity.activityIsStopped = true
+        activity.clearActivePlayerToast()
     }
 }
 

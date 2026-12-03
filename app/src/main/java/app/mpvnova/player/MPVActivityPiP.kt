@@ -19,6 +19,7 @@ internal fun MPVActivity.inPictureInPicture(): Boolean =
 internal fun MPVActivity.onPiPModeChangedImpl(state: Boolean) {
     Log.v(MPV_ACTIVITY_TAG, "onPiPModeChanged($state)")
     if (state) {
+        clearActivePlayerToast()
         hideControls()
         // The bouncing-logo overlay and the clock are meaningless in the tiny PiP window, so
         // shut them down while in PiP.

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same visual structure as the in-player toast, hosted inside open dialogs. -->
+<!-- Same visual structure as the in-player toast, hosted in a non-focusable overlay window above open dialogs. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_glass_panel"
-    android:elevation="24dp"
+    android:elevation="10dp"
     android:gravity="center"
     android:orientation="vertical"
     android:paddingStart="18dp"
@@ -19,6 +19,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
+        android:gravity="center"
+        android:maxWidth="420dp"
         android:textColor="?attr/mpvAccentHot"
         android:visibility="gone"
         tools:text="Preset"

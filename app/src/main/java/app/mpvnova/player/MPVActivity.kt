@@ -161,6 +161,7 @@ open class MPVActivity : AppCompatActivity() {
             .withEndAction {
                 binding.seekOverlay.visibility = View.GONE
                 syncTimelineOverlayVisible()
+                updatePlayerToastPlacement()
             }
     }
 
