@@ -15,9 +15,9 @@
         <item name="mpvAccentInk">@color/tv_purple_ink</item>
         <item name="mpvTextOnAccent">@color/tv_text_on_accent</item>
         <item name="mpvFilterActiveIcon">@color/tv_filter_active_icon</item>
-        <item name="mpvTextPrimary">#FFF7F8FA</item>
-        <item name="mpvTextDim">#FFB5BDC9</item>
-        <item name="mpvTextMute">#FF828A96</item>
+        <item name="mpvTextPrimary">#FFF7F7F7</item>
+        <item name="mpvTextDim">#FFC6C6C6</item>
+        <item name="mpvTextMute">#FF969696</item>
         <item name="mpvWindowStart">#FF0E1116</item>
         <item name="mpvWindowCenter">#FF090B0E</item>
         <item name="mpvWindowEnd">#FF050608</item>
@@ -48,6 +48,7 @@
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
         <item name="colorOnSurface">@color/tv_text</item>
         <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorControlNormal">?attr/mpvTextPrimary</item>
         <item name="colorOutline">@color/tv_stroke_strong</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>
@@ -110,9 +111,9 @@
         <item name="mpvAccentInk">@color/tv_purple_ink</item>
         <item name="mpvTextOnAccent">@color/tv_text_on_accent</item>
         <item name="mpvFilterActiveIcon">@color/tv_filter_active_icon</item>
-        <item name="mpvTextPrimary">#FFF7F8FA</item>
-        <item name="mpvTextDim">#FFB5BDC9</item>
-        <item name="mpvTextMute">#FF828A96</item>
+        <item name="mpvTextPrimary">#FFF7F7F7</item>
+        <item name="mpvTextDim">#FFC6C6C6</item>
+        <item name="mpvTextMute">#FF969696</item>
         <item name="mpvWindowStart">#FF0E1116</item>
         <item name="mpvWindowCenter">#FF090B0E</item>
         <item name="mpvWindowEnd">#FF050608</item>
@@ -143,6 +144,7 @@
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
         <item name="colorOnSurface">@color/tv_text</item>
         <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorControlNormal">?attr/mpvTextPrimary</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>
         <item name="buttonBarStyle">@style/MpvPlayer.ButtonBar</item>
@@ -218,9 +220,9 @@
         <item name="mpvAccentInk">@color/tv_purple_ink</item>
         <item name="mpvTextOnAccent">@color/tv_text_on_accent</item>
         <item name="mpvFilterActiveIcon">@color/tv_filter_active_icon</item>
-        <item name="mpvTextPrimary">#FFF7F8FA</item>
-        <item name="mpvTextDim">#FFB5BDC9</item>
-        <item name="mpvTextMute">#FF828A96</item>
+        <item name="mpvTextPrimary">#FFF7F7F7</item>
+        <item name="mpvTextDim">#FFC6C6C6</item>
+        <item name="mpvTextMute">#FF969696</item>
         <item name="mpvWindowStart">#FF0E1116</item>
         <item name="mpvWindowCenter">#FF090B0E</item>
         <item name="mpvWindowEnd">#FF050608</item>
@@ -252,6 +254,7 @@
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
         <item name="colorOnSurface">@color/tv_text</item>
         <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorControlNormal">?attr/mpvTextPrimary</item>
         <item name="colorOutline">@color/tv_stroke_strong</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>

@@ -3,9 +3,9 @@
     <!-- Shared dark obsidian baseline used across player, home, file picker, and settings. -->
 
     <!-- Accent colors -->
-    <color name="tv_purple">#FFE4E8EF</color>
+    <color name="tv_purple">#FFF0F0F0</color>
     <color name="tv_purple_hot">#FFFFFFFF</color>
-    <color name="tv_purple_deep">#FF9AA3B2</color>
+    <color name="tv_purple_deep">#FFA0A0A0</color>
     <color name="tv_purple_ink">#FF1B1F26</color>
 
     <!-- Surfaces (neutral smoked obsidian) -->
