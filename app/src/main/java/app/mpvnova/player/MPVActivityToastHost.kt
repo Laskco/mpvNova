@@ -2,6 +2,9 @@ package app.mpvnova.player
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
@@ -12,6 +15,10 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import kotlin.math.roundToInt
+
+private const val TOAST_CORNER_RADIUS_DP = 22f
+private const val TOAST_SOLID_ALPHA = 255
 
 internal fun currentToastUptimeMs(): Long = SystemClock.uptimeMillis()
 
@@ -80,6 +87,7 @@ internal fun MPVActivity.repositionOverlayToast() {
     val dialog = overlayChrome.overlayToastDialog?.takeIf { it.isShowing } ?: return
     val toastView = overlayChrome.overlayToastView ?: return
     val placement = solveToastPlacement(toastView) ?: return
+    applyOverlayToastBackground(toastView, solid = placement.collided)
     val (rootWindowX, rootWindowY) = toastRootWindowOrigin()
     val targetX = rootWindowX + placement.x
     val targetY = rootWindowY + placement.y
@@ -95,10 +103,44 @@ internal fun MPVActivity.repositionOverlayToast() {
 
 internal fun MPVActivity.refreshOverlayToastTheme() {
     val toastView = overlayChrome.overlayToastView ?: return
-    toastView.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_glass_panel, theme)
+    applyOverlayToastBackground(toastView, solid = overlayChrome.overlayToastSolid == true, force = true)
     toastView.findViewById<TextView>(R.id.overlayToastTitle)
         ?.setTextColor(themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))
     AppearanceTheme.applyTextPaletteToViewTree(toastView)
+}
+
+internal fun MPVActivity.applyPlayerToastBackground(solid: Boolean, force: Boolean = false) {
+    if (!force && overlayChrome.playerToastSolid == solid) return
+    overlayChrome.playerToastSolid = solid
+    binding.playerToast.background = createToastBackground(solid)
+}
+
+internal fun MPVActivity.applyOverlayToastBackground(toastView: View, solid: Boolean, force: Boolean = false) {
+    if (!force && overlayChrome.overlayToastSolid == solid) return
+    overlayChrome.overlayToastSolid = solid
+    toastView.background = createToastBackground(solid)
+}
+
+private fun MPVActivity.createToastBackground(solid: Boolean): Drawable? {
+    if (!solid) {
+        return ResourcesCompat.getDrawable(resources, R.drawable.bg_glass_panel, theme)
+    }
+    val start = themedColor(R.attr.mpvSurfaceAltStart, R.color.tv_surface_alt)
+    val end = themedColor(R.attr.mpvSurfaceAltEnd, R.color.tv_surface_alt)
+    val stroke = themedColor(R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
+    val density = resources.displayMetrics.density
+    return GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(
+            Color.argb(TOAST_SOLID_ALPHA, Color.red(start), Color.green(start), Color.blue(start)),
+            Color.argb(TOAST_SOLID_ALPHA, Color.red(end), Color.green(end), Color.blue(end)),
+        ),
+    ).apply {
+        cornerRadius = TOAST_CORNER_RADIUS_DP * density
+        if (Color.alpha(stroke) > 0) {
+            setStroke(density.roundToInt().coerceAtLeast(1), stroke)
+        }
+    }
 }
 
 internal fun MPVActivity.refreshOverlayToastFont() {
@@ -185,7 +227,9 @@ private fun MPVActivity.showToastInOverlayDialog(
     }
 
     bindOverlayToastContent(toastView, state)
-    val (windowX, windowY) = resolveOverlayToastWindowOrigin(toastView)
+    val placement = solveToastPlacement(toastView)
+    applyOverlayToastBackground(toastView, solid = placement?.collided == true, force = !canReuse)
+    val (windowX, windowY) = resolveOverlayToastWindowOrigin(placement)
     if (!presentOverlayToastDialog(anchorDialog, toastView, canReuse, windowX, windowY)) {
         clearPlayerToastState(state)
         return
@@ -193,8 +237,7 @@ private fun MPVActivity.showToastInOverlayDialog(
     animateOverlayToastIn(toastView, canReuse, animate)
 }
 
-private fun MPVActivity.resolveOverlayToastWindowOrigin(toastView: View): Pair<Int, Int> {
-    val placement = solveToastPlacement(toastView)
+private fun MPVActivity.resolveOverlayToastWindowOrigin(placement: ToastPlacement?): Pair<Int, Int> {
     val (rootWindowX, rootWindowY) = toastRootWindowOrigin()
     val fallback = Utils.convertDp(activityContext, TOAST_EDGE_MARGIN_DP)
     return (rootWindowX + (placement?.x ?: fallback)) to (rootWindowY + (placement?.y ?: fallback))

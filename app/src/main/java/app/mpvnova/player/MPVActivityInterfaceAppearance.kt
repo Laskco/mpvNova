@@ -27,7 +27,7 @@ internal fun MPVActivity.applyLivePlayerAppearance() {
 
 private fun MPVActivity.refreshPlayerOverlayChromeTheme() {
     val accentHot = themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot)
-    binding.playerToast.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_glass_panel, theme)
+    applyPlayerToastBackground(solid = overlayChrome.playerToastSolid == true, force = true)
     binding.playerToastTitle.setTextColor(accentHot)
     binding.loadingOverlay.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_player_toast, theme)
     binding.topControls.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_player_top, theme)

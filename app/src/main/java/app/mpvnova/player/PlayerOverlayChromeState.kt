@@ -24,6 +24,8 @@ internal class PlayerOverlayChromeState(
     var playerToastHiding = false
     var playerToastTargetX: Float? = null
     var playerToastTargetY: Float? = null
+    var playerToastSolid: Boolean? = null
+    var overlayToastSolid: Boolean? = null
     var playerToastToken = 0
     val playerToastHideRunnable = Runnable { onHidePlayerToast() }
 
@@ -67,6 +69,7 @@ internal class PlayerOverlayChromeState(
         overlayToastDialog = null
         overlayToastView = null
         overlayToastAnchorDialog = null
+        overlayToastSolid = null
     }
 
     fun dismissAllForScreensaver() {

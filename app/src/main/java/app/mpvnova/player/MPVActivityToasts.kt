@@ -76,6 +76,7 @@ internal fun MPVActivity.updatePlayerToastPlacement(animateMove: Boolean = true)
 
 internal fun MPVActivity.positionActivityToast(animateMove: Boolean) {
     val placement = solveToastPlacement(binding.playerToast) ?: return
+    applyPlayerToastBackground(solid = placement.collided)
     val targetX = placement.x.toFloat()
     val targetY = placement.y.toFloat()
     val alreadyTargeting = overlayChrome.playerToastTargetX == targetX && overlayChrome.playerToastTargetY == targetY
