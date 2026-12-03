@@ -51,11 +51,13 @@
          row during that layout pass, scrolling the list up. -->
     <TextView
         android:id="@+id/prefRowValue"
-        android:layout_width="48dp"
+        android:layout_width="52dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:fontFamily="sans-serif"
         android:gravity="end"
+        android:paddingStart="2dp"
+        android:paddingEnd="3dp"
         android:textColor="?attr/mpvAccentHot"
         android:textSize="13sp"
         android:textStyle="bold"

@@ -27,7 +27,7 @@ private const val PREF_ROW_POOL_SIZE = 20
 private const val BUTTON_ROW_POOL_SIZE = 10
 private const val PREF_ROW_OFF_ALPHA = 0.55f
 private const val PREF_ROW_DISABLED_ALPHA = 0.4f
-private const val PREF_ROW_VALUE_WIDTH_DP = 48f
+private const val PREF_ROW_VALUE_WIDTH_DP = 52f
 private const val OPTION_ROW_VALUE_MIN_WIDTH_DP = 72f
 private const val OPTION_ROW_VALUE_MAX_WIDTH_DP = 112f
 
@@ -547,13 +547,14 @@ private fun MPVActivity.applyOptionValueLayout(valueView: TextView) {
     if (valueView.minWidth != targetMinWidth) valueView.minWidth = targetMinWidth
     if (valueView.maxWidth != targetWidth) valueView.maxWidth = targetWidth
     if (valueView.maxLines != 1) valueView.maxLines = 1
-    valueView.setHorizontallyScrolling(true)
-    if (valueView.ellipsize != TextUtils.TruncateAt.MARQUEE) {
-        valueView.ellipsize = TextUtils.TruncateAt.MARQUEE
-    }
-    if (valueView.marqueeRepeatLimit != -1) valueView.marqueeRepeatLimit = -1
     val availableTextWidth = targetWidth - valueView.paddingStart - valueView.paddingEnd
     val overflows = valueView.paint.measureText(valueView.text.toString()) > availableTextWidth
+    valueView.setHorizontallyScrolling(overflows)
+    val targetEllipsize = if (overflows) TextUtils.TruncateAt.MARQUEE else null
+    if (valueView.ellipsize != targetEllipsize) {
+        valueView.ellipsize = targetEllipsize
+    }
+    if (overflows && valueView.marqueeRepeatLimit != -1) valueView.marqueeRepeatLimit = -1
     val targetGravity = Gravity.CENTER_VERTICAL or if (overflows) Gravity.START else Gravity.END
     if (valueView.gravity != targetGravity) valueView.gravity = targetGravity
 }

@@ -60,11 +60,12 @@
             android:overScrollMode="never"
             android:paddingStart="12dp"
             android:paddingTop="12dp"
-            android:paddingEnd="12dp"
+            android:paddingEnd="24dp"
             android:paddingBottom="12dp"
             android:scrollbars="none"
             android:visibility="gone"
             app:layoutManager="app.mpvnova.player.TvWeightedLinearLayoutManager"
+            tools:ignore="RtlSymmetry"
             tools:listitem="@layout/dialog_setting_option_item" />
 
         <View

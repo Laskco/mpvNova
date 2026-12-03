@@ -193,6 +193,7 @@ private fun Fragment.createThemeLabel(
     typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     gravity = Gravity.CENTER
     includeFontPadding = false
+    setPadding(dp(THEME_LABEL_HORIZONTAL_PADDING_DP), 0, dp(THEME_LABEL_HORIZONTAL_PADDING_DP), 0)
     UiFont.applyToTextView(this)
 }
 
@@ -253,6 +254,7 @@ private const val THEME_SWATCH_STROKE_DP = 1
 private const val THEME_SWATCH_SIZE_DP = 40
 private const val THEME_LABEL_TEXT_SIZE_SP = 12f
 private const val THEME_LABEL_TOP_MARGIN_DP = 8
+private const val THEME_LABEL_HORIZONTAL_PADDING_DP = 2
 private const val THEME_SCROLLBAR_MIN_THUMB_DP = 48
 
 private const val NOVA_BORDER_CHANNEL = 210
