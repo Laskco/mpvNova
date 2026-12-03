@@ -9,6 +9,7 @@ internal fun MPVActivity.adjustPlayerTitleEffects(
 ): PlayerTitleTextStyle = when (control) {
     PlayerTitleStyleControl.COLOR -> style.copy(
         color = cyclePlayerTitleValue(PlayerTitleColor.entries, style.color, delta),
+        customColorHex = null,
     )
     PlayerTitleStyleControl.OPACITY -> style.copy(
         opacityPercent = (style.opacityPercent + delta * PLAYER_TITLE_OPACITY_STEP_PERCENT)
@@ -32,6 +33,7 @@ internal fun MPVActivity.adjustPlayerTitleEffects(
     )
     PlayerTitleStyleControl.OUTLINE_COLOR -> style.copy(
         outlineColor = cyclePlayerTitleValue(PlayerTitleColor.entries, style.outlineColor, delta),
+        customOutlineColorHex = null,
     )
     PlayerTitleStyleControl.BACKGROUND_PLATE -> style.copy(
         backgroundEnabled = !style.backgroundEnabled,
@@ -52,7 +54,7 @@ internal fun MPVActivity.playerTitleEffectControlValue(
     control: PlayerTitleStyleControl,
     style: PlayerTitleTextStyle,
 ): String = when (control) {
-    PlayerTitleStyleControl.COLOR -> playerTitleColorLabel(style.color)
+    PlayerTitleStyleControl.COLOR -> style.customColorHex ?: playerTitleColorLabel(style.color)
     PlayerTitleStyleControl.OPACITY -> percentLabel(style.opacityPercent)
     PlayerTitleStyleControl.SHADOW -> playerTitleShadowLabel(style.shadow)
     PlayerTitleStyleControl.SHADOW_STRENGTH -> percentLabel(style.shadowStrengthPercent)
@@ -60,7 +62,9 @@ internal fun MPVActivity.playerTitleEffectControlValue(
         R.string.player_title_style_value_outline_thickness,
         style.outlineWidthDp,
     )
-    PlayerTitleStyleControl.OUTLINE_COLOR -> if (style.outlineColor == PlayerTitleColor.APP_COLOR) {
+    PlayerTitleStyleControl.OUTLINE_COLOR -> style.customOutlineColorHex ?: if (
+        style.outlineColor == PlayerTitleColor.APP_COLOR
+    ) {
         getString(R.string.player_title_style_value_black)
     } else {
         playerTitleColorLabel(style.outlineColor)

@@ -199,6 +199,8 @@ internal data class PlayerTitleTextStyle(
     val wrappedLineSpacingDp: Int = 0,
     val horizontalOffsetDp: Int = 0,
     val verticalOffsetDp: Int = 0,
+    val customColorHex: String? = null,
+    val customOutlineColorHex: String? = null,
 )
 
 internal data class PlayerTitleStyle(
@@ -414,6 +416,7 @@ internal object PlayerTitleStyleStore {
             .putInt("${PREFIX}_${key}_weight", style.weight.value)
             .putFloat("${PREFIX}_${key}_spacing", style.letterSpacing)
             .putString("${PREFIX}_${key}_color", style.color.name)
+            .putString("${PREFIX}_${key}_custom_color_hex", normalizeCustomHex(style.customColorHex))
             .putString("${PREFIX}_${key}_shadow", style.shadow.name)
             .putBoolean("${PREFIX}_${key}_italic", style.italic)
             .putInt("${PREFIX}_${key}_opacity", style.opacityPercent)
@@ -425,6 +428,7 @@ internal object PlayerTitleStyleStore {
             )
             .putFloat("${PREFIX}_${key}_text_outline_width", style.outlineWidthDp)
             .putString("${PREFIX}_${key}_outline_color", style.outlineColor.name)
+            .putString("${PREFIX}_${key}_custom_outline_color_hex", normalizeCustomHex(style.customOutlineColorHex))
             .putInt("${PREFIX}_${key}_shadow_strength", style.shadowStrengthPercent)
             .putBoolean("${PREFIX}_${key}_background_enabled", style.backgroundEnabled)
             .putInt("${PREFIX}_${key}_background_strength", style.backgroundStrengthPercent)
@@ -524,6 +528,10 @@ internal object PlayerTitleStyleStore {
                 .coerceIn(-200, 200),
             verticalOffsetDp = values.numericInt("${PREFIX}_${key}_text_offset_y", 0)
                 .coerceIn(-200, 200),
+            customColorHex = normalizeCustomHex(values.getString("${PREFIX}_${key}_custom_color_hex", null)),
+            customOutlineColorHex = normalizeCustomHex(
+                values.getString("${PREFIX}_${key}_custom_outline_color_hex", null),
+            ),
         )
     }
 
@@ -696,7 +704,7 @@ private fun MPVActivity.applyPlayerTitleTextStyle(
         italic = style.italic,
         fallback = view.typeface ?: Typeface.DEFAULT,
     )
-    val baseColor = resolvePlayerTitleColor(style.color)
+    val baseColor = resolvePlayerTitleTextColor(style)
     view.setTextColor(
         Color.argb(
             PLAYER_TITLE_MAX_COLOR_CHANNEL * style.opacityPercent / PLAYER_TITLE_MAX_OPACITY_PERCENT,
@@ -707,7 +715,7 @@ private fun MPVActivity.applyPlayerTitleTextStyle(
     )
     val shadowAlpha = style.shadow.alpha * style.shadowStrengthPercent /
         PLAYER_TITLE_MAX_EFFECT_STRENGTH_PERCENT
-    val outlineColor = resolvePlayerOutlineColor(style.outlineColor)
+    val outlineColor = resolvePlayerTitleOutlineColor(style)
     (view as? OutlinedTextView)?.setTextEffects(
         outlineWidthDp = style.outlineWidthDp,
         outlineColor = outlineColor,
@@ -722,6 +730,12 @@ private fun MPVActivity.applyPlayerTitleTextStyle(
     )
     view.applyPlayerTitleBackground(style)
 }
+
+internal fun MPVActivity.resolvePlayerTitleTextColor(style: PlayerTitleTextStyle): Int =
+    parseCustomHexColor(style.customColorHex) ?: resolvePlayerTitleColor(style.color)
+
+internal fun MPVActivity.resolvePlayerTitleOutlineColor(style: PlayerTitleTextStyle): Int =
+    parseCustomHexColor(style.customOutlineColorHex) ?: resolvePlayerOutlineColor(style.outlineColor)
 
 private fun MPVActivity.resolvePlayerOutlineColor(color: PlayerTitleColor): Int =
     if (color == PlayerTitleColor.APP_COLOR) {
@@ -764,14 +778,8 @@ private fun MPVActivity.resolvePlayerTitleColor(color: PlayerTitleColor): Int {
 
 private fun Context.color(@ColorRes colorRes: Int): Int = ContextCompat.getColor(this, colorRes)
 
-internal fun Context.themedColor(attribute: Int, @ColorRes fallback: Int): Int {
-    val value = TypedValue()
-    return if (theme.resolveAttribute(attribute, value, true)) {
-        if (value.resourceId != 0) ContextCompat.getColor(this, value.resourceId) else value.data
-    } else {
-        ContextCompat.getColor(this, fallback)
-    }
-}
+internal fun Context.themedColor(attribute: Int, @ColorRes fallback: Int): Int =
+    AppearanceTheme.resolveColorRes(this, attribute, fallback)
 
 internal const val PLAYER_TITLE_MIN_CUSTOM_SIZE_SP = 10f
 internal const val PLAYER_TITLE_MAX_LINES = 8

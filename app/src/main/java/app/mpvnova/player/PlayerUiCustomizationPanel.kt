@@ -167,6 +167,9 @@ private class PlayerUiCustomizationPanelController(
             PlayerUiEditorTab.PRESETS -> presets.updatePresetsInPlace()
             PlayerUiEditorTab.SURFACE, PlayerUiEditorTab.LAYOUT -> editorControlViews.forEach { controlView ->
                 controlView.binding.titleStyleControlValue.setTextIfChanged(controlView.control.value())
+                controlView.binding.titleStyleControlValue.applyColorPillSwatch(
+                    controlView.control.colorPreview?.invoke(),
+                )
             }
             PlayerUiEditorTab.CONTROLS -> updateControlsInPlace()
         }

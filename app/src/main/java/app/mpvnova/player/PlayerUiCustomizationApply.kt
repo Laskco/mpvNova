@@ -94,14 +94,22 @@ private fun PlayerUiCustomization.hasSeekbarGeometryDiff(other: PlayerUiCustomiz
         seekbarThumbSize != other.seekbarThumbSize ||
         seekbarThumbShape != other.seekbarThumbShape ||
         seekbarThumbGlowEnabled != other.seekbarThumbGlowEnabled ||
-        seekbarThumbColor != other.seekbarThumbColor
+        seekbarThumbColor != other.seekbarThumbColor ||
+        seekbarThumbCustomHex != other.seekbarThumbCustomHex ||
+        seekbarThumbOutlineEnabled != other.seekbarThumbOutlineEnabled ||
+        seekbarThumbOutlineColor != other.seekbarThumbOutlineColor ||
+        seekbarThumbOutlineCustomHex != other.seekbarThumbOutlineCustomHex
 
 private fun PlayerUiCustomization.hasSeekbarAppearanceDiff(other: PlayerUiCustomization): Boolean =
     chapterMarkersVisible != other.chapterMarkersVisible ||
         seekbarPlayedColor != other.seekbarPlayedColor ||
+        seekbarPlayedCustomHex != other.seekbarPlayedCustomHex ||
         seekbarBufferedColor != other.seekbarBufferedColor ||
+        seekbarBufferedCustomHex != other.seekbarBufferedCustomHex ||
         seekbarUnplayedColor != other.seekbarUnplayedColor ||
+        seekbarUnplayedCustomHex != other.seekbarUnplayedCustomHex ||
         chapterMarkerColor != other.chapterMarkerColor ||
+        chapterMarkerCustomHex != other.chapterMarkerCustomHex ||
         chapterMarkerShape != other.chapterMarkerShape ||
         chapterMarkerSizePercent != other.chapterMarkerSizePercent ||
         currentChapterEmphasis != other.currentChapterEmphasis
@@ -218,6 +226,8 @@ private fun MPVActivity.applySeekbarGeometry(
             centerColor = style.seekbarThumbColor,
             outlineEnabled = style.seekbarThumbOutlineEnabled,
             outlineColor = style.seekbarThumbOutlineColor,
+            centerCustomHex = style.seekbarThumbCustomHex,
+            outlineCustomHex = style.seekbarThumbOutlineCustomHex,
         ),
     )
     binding.playbackSeekbar.setChapterMarkersVisible(style.chapterMarkersVisible)

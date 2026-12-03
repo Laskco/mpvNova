@@ -220,8 +220,10 @@ internal data class PlayerUiCustomization(
     val seekbarThumbShape: PlayerSeekbarThumbShape = PlayerSeekbarThumbShape.RING,
     val seekbarThumbGlowEnabled: Boolean = true,
     val seekbarThumbColor: PlayerSeekbarThumbColor = PlayerSeekbarThumbColor.WHITE,
+    val seekbarThumbCustomHex: String? = null,
     val seekbarThumbOutlineEnabled: Boolean = true,
     val seekbarThumbOutlineColor: PlayerSeekbarThumbColor? = null,
+    val seekbarThumbOutlineCustomHex: String? = null,
     val seekbarVisible: Boolean = true,
     val chapterMarkersVisible: Boolean = true,
     val timeVisible: Boolean = true,
@@ -237,9 +239,13 @@ internal data class PlayerUiCustomization(
     val hiddenControls: Set<PlayerBarControl> = DEFAULT_HIDDEN_PLAYER_CONTROLS,
     val controlOrder: List<PlayerBarControl> = PlayerBarControl.entries,
     val seekbarPlayedColor: PlayerSeekbarThumbColor? = null,
+    val seekbarPlayedCustomHex: String? = null,
     val seekbarBufferedColor: PlayerSeekbarThumbColor? = null,
+    val seekbarBufferedCustomHex: String? = null,
     val seekbarUnplayedColor: PlayerSeekbarThumbColor? = null,
+    val seekbarUnplayedCustomHex: String? = null,
     val chapterMarkerColor: PlayerSeekbarThumbColor? = null,
+    val chapterMarkerCustomHex: String? = null,
     val chapterMarkerShape: PlayerChapterMarkerShape = PlayerChapterMarkerShape.TICKS,
     val chapterMarkerSizePercent: Int = DEFAULT_PLAYER_BAR_SCALE_PERCENT,
     val currentChapterEmphasis: Boolean = false,
@@ -284,6 +290,12 @@ internal data class PlayerUiCustomization(
         otherIconSizePercent = otherIconSizePercent.coerceIn(
             MIN_PLAYER_ICON_SIZE_PERCENT, MAX_PLAYER_ICON_SIZE_PERCENT,
         ),
+        seekbarThumbCustomHex = normalizeCustomHex(seekbarThumbCustomHex),
+        seekbarThumbOutlineCustomHex = normalizeCustomHex(seekbarThumbOutlineCustomHex),
+        seekbarPlayedCustomHex = normalizeCustomHex(seekbarPlayedCustomHex),
+        seekbarBufferedCustomHex = normalizeCustomHex(seekbarBufferedCustomHex),
+        seekbarUnplayedCustomHex = normalizeCustomHex(seekbarUnplayedCustomHex),
+        chapterMarkerCustomHex = normalizeCustomHex(chapterMarkerCustomHex),
     )
 
     fun isControlVisible(control: PlayerBarControl): Boolean = !control.canHide || control !in hiddenControls
@@ -545,11 +557,15 @@ internal object PlayerUiCustomizationStore {
             PlayerUiCustomization.DEFAULT.seekbarThumbGlowEnabled,
         ),
         seekbarThumbColor = readThumbColor(values),
+        seekbarThumbCustomHex = normalizeCustomHex(values.getString("${PREFIX}_seekbarThumbCustomHex", null)),
         seekbarThumbOutlineEnabled = values.getBoolean(
             SEEKBAR_THUMB_OUTLINE,
             PlayerUiCustomization.DEFAULT.seekbarThumbOutlineEnabled,
         ),
         seekbarThumbOutlineColor = readOptionalThumbColor(values, SEEKBAR_THUMB_OUTLINE_COLOR),
+        seekbarThumbOutlineCustomHex = normalizeCustomHex(
+            values.getString("${PREFIX}_seekbarThumbOutlineCustomHex", null),
+        ),
         seekbarVisible = values.getBoolean(SEEKBAR_VISIBLE, PlayerUiCustomization.DEFAULT.seekbarVisible),
         chapterMarkersVisible = values.getBoolean(
             CHAPTER_MARKERS_VISIBLE,
@@ -574,9 +590,13 @@ internal object PlayerUiCustomizationStore {
         hiddenControls = readHiddenControls(values),
         controlOrder = readControlOrder(values),
         seekbarPlayedColor = values.playerBarEnum<PlayerSeekbarThumbColor>("seekbarPlayedColor"),
+        seekbarPlayedCustomHex = normalizeCustomHex(values.getString("${PREFIX}_seekbarPlayedCustomHex", null)),
         seekbarBufferedColor = values.playerBarEnum<PlayerSeekbarThumbColor>("seekbarBufferedColor"),
+        seekbarBufferedCustomHex = normalizeCustomHex(values.getString("${PREFIX}_seekbarBufferedCustomHex", null)),
         seekbarUnplayedColor = values.playerBarEnum<PlayerSeekbarThumbColor>("seekbarUnplayedColor"),
+        seekbarUnplayedCustomHex = normalizeCustomHex(values.getString("${PREFIX}_seekbarUnplayedCustomHex", null)),
         chapterMarkerColor = values.playerBarEnum<PlayerSeekbarThumbColor>("chapterMarkerColor"),
+        chapterMarkerCustomHex = normalizeCustomHex(values.getString("${PREFIX}_chapterMarkerCustomHex", null)),
         chapterMarkerShape = values.playerBarEnum<PlayerChapterMarkerShape>("chapterMarkerShape")
             ?: PlayerChapterMarkerShape.TICKS,
         chapterMarkerSizePercent = values.playerBarInt("chapterMarkerSizePercent", DEFAULT_PLAYER_BAR_SCALE_PERCENT),
@@ -597,6 +617,7 @@ internal object PlayerUiCustomizationStore {
         timeMode = values.playerBarEnum<PlayerTimeMode>("timeMode") ?: PlayerTimeMode.PLAYER_DEFAULT,
     ).normalized()
 
+    @Suppress("LongMethod")
     fun write(prefs: SharedPreferences, style: PlayerUiCustomization) {
         val normalized = style.normalized()
         prefs.edit()
@@ -622,8 +643,10 @@ internal object PlayerUiCustomizationStore {
             .putString(SEEKBAR_THUMB_SHAPE, normalized.seekbarThumbShape.prefValue)
             .putBoolean(SEEKBAR_THUMB_GLOW, normalized.seekbarThumbGlowEnabled)
             .putString(SEEKBAR_THUMB_COLOR, normalized.seekbarThumbColor.name)
+            .putString("${PREFIX}_seekbarThumbCustomHex", normalized.seekbarThumbCustomHex)
             .putBoolean(SEEKBAR_THUMB_OUTLINE, normalized.seekbarThumbOutlineEnabled)
             .putString(SEEKBAR_THUMB_OUTLINE_COLOR, normalized.seekbarThumbOutlineColor?.name)
+            .putString("${PREFIX}_seekbarThumbOutlineCustomHex", normalized.seekbarThumbOutlineCustomHex)
             .putBoolean(SEEKBAR_VISIBLE, normalized.seekbarVisible)
             .putBoolean(CHAPTER_MARKERS_VISIBLE, normalized.chapterMarkersVisible)
             .putBoolean(TIME_VISIBLE, normalized.timeVisible)
@@ -639,9 +662,13 @@ internal object PlayerUiCustomizationStore {
             .putStringSet(HIDDEN_CONTROLS, normalized.hiddenControls.mapTo(mutableSetOf()) { it.prefValue })
             .putString(CONTROL_ORDER, normalized.controlOrder.joinToString(",") { it.prefValue })
             .putString("${PREFIX}_seekbarPlayedColor", normalized.seekbarPlayedColor?.name)
+            .putString("${PREFIX}_seekbarPlayedCustomHex", normalized.seekbarPlayedCustomHex)
             .putString("${PREFIX}_seekbarBufferedColor", normalized.seekbarBufferedColor?.name)
+            .putString("${PREFIX}_seekbarBufferedCustomHex", normalized.seekbarBufferedCustomHex)
             .putString("${PREFIX}_seekbarUnplayedColor", normalized.seekbarUnplayedColor?.name)
+            .putString("${PREFIX}_seekbarUnplayedCustomHex", normalized.seekbarUnplayedCustomHex)
             .putString("${PREFIX}_chapterMarkerColor", normalized.chapterMarkerColor?.name)
+            .putString("${PREFIX}_chapterMarkerCustomHex", normalized.chapterMarkerCustomHex)
             .putString("${PREFIX}_chapterMarkerShape", normalized.chapterMarkerShape.name)
             .putInt("${PREFIX}_chapterMarkerSizePercent", normalized.chapterMarkerSizePercent)
             .putBoolean("${PREFIX}_currentChapterEmphasis", normalized.currentChapterEmphasis)

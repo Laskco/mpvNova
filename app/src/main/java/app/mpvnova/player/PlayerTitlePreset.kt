@@ -96,6 +96,8 @@ private fun PlayerTitleTextStyle.normalized(defaults: PlayerTitleTextStyle, forP
     verticalOffsetDp = verticalOffsetDp.coerceIn(
         -PLAYER_TITLE_MAX_TEXT_OFFSET_DP, PLAYER_TITLE_MAX_TEXT_OFFSET_DP,
     ),
+    customColorHex = normalizeCustomHex(customColorHex),
+    customOutlineColorHex = normalizeCustomHex(customOutlineColorHex),
 )
 
 private fun <T> List<T>.validOrderOr(defaults: List<T>): List<T> =
@@ -124,6 +126,7 @@ private fun PlayerTitleTextStyle.toJson() = JSONObject().apply {
     put("weight", weight.name)
     put("spacing", letterSpacing.toDouble())
     put("color", color.name)
+    put("customColorHex", normalizeCustomHex(customColorHex))
     put("shadow", shadow.name)
     put("italic", italic)
     put("opacity", opacityPercent)
@@ -131,6 +134,7 @@ private fun PlayerTitleTextStyle.toJson() = JSONObject().apply {
     put("textCase", textCase.name)
     put("outlineWidth", outlineWidthDp.toDouble())
     put("outlineColor", outlineColor.name)
+    put("customOutlineColorHex", normalizeCustomHex(customOutlineColorHex))
     put("shadowStrength", shadowStrengthPercent)
     put("backgroundEnabled", backgroundEnabled)
     put("backgroundStrength", backgroundStrengthPercent)
@@ -206,6 +210,8 @@ private fun JSONObject?.toTextStyle(defaults: PlayerTitleTextStyle): PlayerTitle
         wrappedLineSpacingDp = optInt("wrappedLineSpacing", defaults.wrappedLineSpacingDp),
         horizontalOffsetDp = optInt("textOffsetX", defaults.horizontalOffsetDp),
         verticalOffsetDp = optInt("textOffsetY", defaults.verticalOffsetDp),
+        customColorHex = normalizeCustomHex(nullableString("customColorHex")),
+        customOutlineColorHex = normalizeCustomHex(nullableString("customOutlineColorHex")),
     ).normalized(defaults)
 }
 

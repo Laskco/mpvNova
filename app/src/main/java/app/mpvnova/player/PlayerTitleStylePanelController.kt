@@ -20,7 +20,7 @@ internal class PlayerTitleStylePanelController(
         preferences,
         ::applyPreset,
     )
-    private val controls = activity.buildPlayerTitleStyleControls(panel, ::adjust)
+    private val controls = activity.buildPlayerTitleStyleControls(panel, ::adjust, ::pickCustomColor)
     private val tabs by lazy {
         mapOf(
             PlayerTitlePart.SEASON to panel.titleStyleSeasonTab,
@@ -153,6 +153,51 @@ internal class PlayerTitleStylePanelController(
             PlayerTitleStyleStore.writePart(preferences, selectedPart, updated)
         }
         refreshPreview()
+    }
+
+    private fun pickCustomColor(control: PlayerTitleStyleControl) {
+        val part = selectedPart
+        val style = activity.playerTitleStyle.forPart(part)
+        val isOutline = control == PlayerTitleStyleControl.OUTLINE_COLOR
+        val initialColor = if (isOutline) {
+            activity.resolvePlayerTitleOutlineColor(style)
+        } else {
+            activity.resolvePlayerTitleTextColor(style)
+        }
+        val hasCustom = if (isOutline) style.customOutlineColorHex != null else style.customColorHex != null
+        val title = "${activity.playerTitlePartLabel(part)} · ${activity.getString(control.labelRes)}"
+        showCustomColorPickerDialog(
+            context = activity,
+            options = CustomColorPickerOptions(
+                title = title,
+                initialColor = initialColor,
+                allowClear = hasCustom,
+                clearLabel = activity.getString(R.string.custom_color_use_default),
+                onColorApplied = { picked ->
+                    val hex = formatColorHex(picked)
+                    val current = activity.playerTitleStyle.forPart(part)
+                    val updated = if (isOutline) {
+                        current.copy(customOutlineColorHex = hex)
+                    } else {
+                        current.copy(customColorHex = hex)
+                    }
+                    activity.playerTitleStyle = activity.playerTitleStyle.withPart(part, updated)
+                    PlayerTitleStyleStore.writePart(preferences, part, updated)
+                    refreshPreview()
+                },
+                onCleared = {
+                    val current = activity.playerTitleStyle.forPart(part)
+                    val updated = if (isOutline) {
+                        current.copy(customOutlineColorHex = null)
+                    } else {
+                        current.copy(customColorHex = null)
+                    }
+                    activity.playerTitleStyle = activity.playerTitleStyle.withPart(part, updated)
+                    PlayerTitleStyleStore.writePart(preferences, part, updated)
+                    refreshPreview()
+                },
+            ),
+        )
     }
 
     private fun resetStyles(all: Boolean) {

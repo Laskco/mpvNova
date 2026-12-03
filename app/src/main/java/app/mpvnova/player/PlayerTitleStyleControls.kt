@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.content.res.ResourcesCompat
 import app.mpvnova.player.databinding.DialogPlayerTitleStyleBinding
 import app.mpvnova.player.databinding.DialogPlayerTitleStyleControlBinding
 
@@ -57,6 +58,7 @@ internal data class PlayerTitleStyleControlView(
 internal fun MPVActivity.buildPlayerTitleStyleControls(
     panel: DialogPlayerTitleStyleBinding,
     onAdjust: (PlayerTitleStyleControl, Int) -> Unit,
+    onPickColor: (PlayerTitleStyleControl) -> Unit,
 ): List<PlayerTitleStyleControlView> {
     panel.titleStyleControlsContainer.removeAllViews()
     return buildList {
@@ -87,6 +89,16 @@ internal fun MPVActivity.buildPlayerTitleStyleControls(
                     binding.titleStyleControlLabel.setText(control.labelRes)
                     binding.titleStyleControlPrevious.setOnClickListener { onAdjust(control, -1) }
                     binding.titleStyleControlNext.setOnClickListener { onAdjust(control, 1) }
+                    if (control.isColorControl()) {
+                        binding.titleStyleControlValue.isFocusable = true
+                        binding.titleStyleControlValue.isClickable = true
+                        binding.titleStyleControlValue.background = ResourcesCompat.getDrawable(
+                            resources,
+                            R.drawable.bg_player_title_style_step,
+                            theme,
+                        )
+                        binding.titleStyleControlValue.setOnClickListener { onPickColor(control) }
+                    }
                     row.addView(binding.root)
                     add(PlayerTitleStyleControlView(control, binding))
                 }
@@ -191,6 +203,12 @@ internal fun MPVActivity.renderPlayerTitleStyleControls(
                 part,
             )
         )
+        val swatchColor = when (controlView.control) {
+            PlayerTitleStyleControl.COLOR -> resolvePlayerTitleTextColor(style)
+            PlayerTitleStyleControl.OUTLINE_COLOR -> resolvePlayerTitleOutlineColor(style)
+            else -> null
+        }
+        controlView.binding.titleStyleControlValue.applyColorPillSwatch(swatchColor)
     }
 }
 
@@ -280,6 +298,9 @@ internal fun MPVActivity.adjustPlayerTitleStyle(
     PlayerTitleStyleControl.PANEL_VERTICAL_OFFSET,
     -> style
 }
+
+internal fun PlayerTitleStyleControl.isColorControl(): Boolean =
+    this == PlayerTitleStyleControl.COLOR || this == PlayerTitleStyleControl.OUTLINE_COLOR
 
 internal fun PlayerTitleStyleControl.isPanelControl(): Boolean = when (this) {
     PlayerTitleStyleControl.PANEL_SURFACE,

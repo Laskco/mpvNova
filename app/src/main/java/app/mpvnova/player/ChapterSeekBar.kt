@@ -40,9 +40,13 @@ class ChapterSeekBar @JvmOverloads constructor(
     private var thumbSpec: PlayerSeekbarThumbSpec? = null
     private var trackDrawableRes = 0
     private var playedColor: PlayerSeekbarThumbColor? = null
+    private var playedCustomHex: String? = null
     private var bufferedColor: PlayerSeekbarThumbColor? = null
+    private var bufferedCustomHex: String? = null
     private var unplayedColor: PlayerSeekbarThumbColor? = null
+    private var unplayedCustomHex: String? = null
     private var chapterMarkerColor: PlayerSeekbarThumbColor? = null
+    private var chapterMarkerCustomHex: String? = null
     private var markerShape = PlayerChapterMarkerShape.TICKS
     private var markerSizePercent = DEFAULT_PLAYER_BAR_SCALE_PERCENT
     private var emphasizeCurrentChapter = false
@@ -182,7 +186,8 @@ class ChapterSeekBar @JvmOverloads constructor(
             )
             applyTrackColors(themedContext)
         }
-        markerPaint.color = chapterMarkerColor?.resolvePlayerBarColor(themedContext) ?: MARKER_COLOR
+        markerPaint.color = resolvePlayerBarColor(themedContext, chapterMarkerColor, chapterMarkerCustomHex)
+            ?: MARKER_COLOR
         thumbSpec?.let { spec ->
             thumb = PlayerSeekbarThumbDrawable(themedContext, spec)
         }
@@ -205,23 +210,21 @@ class ChapterSeekBar @JvmOverloads constructor(
         val clampedMarkerSize = style.chapterMarkerSizePercent.coerceIn(
             MIN_CHAPTER_MARKER_SIZE_PERCENT, MAX_CHAPTER_MARKER_SIZE_PERCENT,
         )
-        val paletteChanged = !hasAppliedBarAppearance ||
-            playedColor != style.seekbarPlayedColor ||
-            bufferedColor != style.seekbarBufferedColor ||
-            unplayedColor != style.seekbarUnplayedColor
-        val markersChanged = !hasAppliedBarAppearance ||
-            chapterMarkerColor != style.chapterMarkerColor ||
-            markerShape != style.chapterMarkerShape ||
-            markerSizePercent != clampedMarkerSize ||
-            emphasizeCurrentChapter != style.currentChapterEmphasis
+        val paletteChanged = !hasAppliedBarAppearance || hasPaletteChanged(style)
+        val markersChanged = !hasAppliedBarAppearance || hasMarkersChanged(style, clampedMarkerSize)
         if (!force && !paletteChanged && !markersChanged) return
 
         hasAppliedBarAppearance = true
         playedColor = style.seekbarPlayedColor
+        playedCustomHex = style.seekbarPlayedCustomHex
         bufferedColor = style.seekbarBufferedColor
+        bufferedCustomHex = style.seekbarBufferedCustomHex
         unplayedColor = style.seekbarUnplayedColor
+        unplayedCustomHex = style.seekbarUnplayedCustomHex
         chapterMarkerColor = style.chapterMarkerColor
-        markerPaint.color = chapterMarkerColor?.resolvePlayerBarColor(themedContext) ?: MARKER_COLOR
+        chapterMarkerCustomHex = style.chapterMarkerCustomHex
+        markerPaint.color = resolvePlayerBarColor(themedContext, chapterMarkerColor, chapterMarkerCustomHex)
+            ?: MARKER_COLOR
         applySegmentColors(themedContext)
         markerShape = style.chapterMarkerShape
         markerPaint.isAntiAlias = markerShape == PlayerChapterMarkerShape.DOTS
@@ -232,17 +235,35 @@ class ChapterSeekBar @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun hasPaletteChanged(style: PlayerUiCustomization): Boolean =
+        playedColor != style.seekbarPlayedColor ||
+            playedCustomHex != style.seekbarPlayedCustomHex ||
+            bufferedColor != style.seekbarBufferedColor ||
+            bufferedCustomHex != style.seekbarBufferedCustomHex ||
+            unplayedColor != style.seekbarUnplayedColor ||
+            unplayedCustomHex != style.seekbarUnplayedCustomHex
+
+    private fun hasMarkersChanged(style: PlayerUiCustomization, clampedMarkerSize: Int): Boolean =
+        chapterMarkerColor != style.chapterMarkerColor ||
+            chapterMarkerCustomHex != style.chapterMarkerCustomHex ||
+            markerShape != style.chapterMarkerShape ||
+            markerSizePercent != clampedMarkerSize ||
+            emphasizeCurrentChapter != style.currentChapterEmphasis
+
     private fun applyTrackColors(themedContext: Context) {
         val layers = progressDrawable?.mutate() as? LayerDrawable ?: return
+        val resolvedPlayed = resolvePlayerBarColor(themedContext, playedColor, playedCustomHex)
+            ?: parseCustomHexColor(AppearanceTheme.currentCustomization(themedContext).customAccentHex)
+        val resolvedUnplayed = resolvePlayerBarColor(themedContext, unplayedColor, unplayedCustomHex)
         listOf(
-            android.R.id.progress to playedColor,
-            android.R.id.background to unplayedColor,
+            android.R.id.progress to resolvedPlayed,
+            android.R.id.background to resolvedUnplayed,
         ).forEach { (id, color) ->
             layers.findDrawableByLayerId(id)?.let { layer ->
                 if (color == null) {
                     layer.setTintList(null)
                 } else {
-                    layer.setTint(color.resolvePlayerBarColor(themedContext))
+                    layer.setTint(color)
                 }
             }
         }
@@ -250,12 +271,16 @@ class ChapterSeekBar @JvmOverloads constructor(
     }
 
     private fun resolveBufferedColor(themedContext: Context): Int {
-        val color = (bufferedColor ?: PlayerSeekbarThumbColor.APP_COLOR).resolvePlayerBarColor(themedContext)
+        val color = resolvePlayerBarColor(
+            themedContext,
+            bufferedColor ?: PlayerSeekbarThumbColor.APP_COLOR,
+            bufferedCustomHex,
+        ) ?: PlayerSeekbarThumbColor.APP_COLOR.resolvePlayerBarColor(themedContext)
         return Color.argb(BUFFERED_ALPHA, Color.red(color), Color.green(color), Color.blue(color))
     }
 
     private fun applySegmentColors(themedContext: Context) {
-        segmentTrackPaint.color = unplayedColor?.resolvePlayerBarColor(themedContext) ?: run {
+        segmentTrackPaint.color = resolvePlayerBarColor(themedContext, unplayedColor, unplayedCustomHex) ?: run {
             val base = AppearanceTheme.resolveColor(
                 themedContext,
                 R.attr.mpvSurfaceSoft,
@@ -265,7 +290,7 @@ class ChapterSeekBar @JvmOverloads constructor(
                 .roundToInt().coerceAtMost(MAX_ALPHA)
             Color.argb(alpha, Color.red(base), Color.green(base), Color.blue(base))
         }
-        segmentFillPaint.color = playedColor?.resolvePlayerBarColor(themedContext)
+        segmentFillPaint.color = resolvePlayerBarColor(themedContext, playedColor, playedCustomHex)
             ?: AppearanceTheme.resolveColor(
                 themedContext,
                 R.attr.mpvAccent,

@@ -97,8 +97,10 @@ internal fun PlayerUiCustomization.toJson() = JSONObject().apply {
     put("thumbShape", seekbarThumbShape.prefValue)
     put("thumbGlow", seekbarThumbGlowEnabled)
     put("thumbColor", seekbarThumbColor.name)
+    put("thumbCustomHex", seekbarThumbCustomHex)
     put("thumbOutline", seekbarThumbOutlineEnabled)
     put("thumbOutlineColor", seekbarThumbOutlineColor?.name)
+    put("thumbOutlineCustomHex", seekbarThumbOutlineCustomHex)
     put("seekbarVisible", seekbarVisible)
     put("chapterMarkers", chapterMarkersVisible)
     put("timeVisible", timeVisible)
@@ -114,9 +116,13 @@ internal fun PlayerUiCustomization.toJson() = JSONObject().apply {
     put("hiddenControls", JSONArray(hiddenControls.map(PlayerBarControl::prefValue)))
     put("controlOrder", JSONArray(controlOrder.map(PlayerBarControl::prefValue)))
     put("seekbarPlayedColor", seekbarPlayedColor?.name)
+    put("seekbarPlayedCustomHex", seekbarPlayedCustomHex)
     put("seekbarBufferedColor", seekbarBufferedColor?.name)
+    put("seekbarBufferedCustomHex", seekbarBufferedCustomHex)
     put("seekbarUnplayedColor", seekbarUnplayedColor?.name)
+    put("seekbarUnplayedCustomHex", seekbarUnplayedCustomHex)
     put("chapterMarkerColor", chapterMarkerColor?.name)
+    put("chapterMarkerCustomHex", chapterMarkerCustomHex)
     put("chapterMarkerShape", chapterMarkerShape.name)
     put("chapterMarkerSizePercent", chapterMarkerSizePercent)
     put("currentChapterEmphasis", currentChapterEmphasis)
@@ -155,11 +161,13 @@ internal fun JSONObject.toPlayerUiStyle(): PlayerUiCustomization = PlayerUiCusto
         nullableString("thumbColor"),
         PlayerUiCustomization.DEFAULT.seekbarThumbColor,
     ),
+    seekbarThumbCustomHex = normalizeCustomHex(nullableString("thumbCustomHex")),
     seekbarThumbOutlineEnabled = optBoolean(
         "thumbOutline",
         PlayerUiCustomization.DEFAULT.seekbarThumbOutlineEnabled,
     ),
     seekbarThumbOutlineColor = playerBarColor("thumbOutlineColor"),
+    seekbarThumbOutlineCustomHex = normalizeCustomHex(nullableString("thumbOutlineCustomHex")),
     seekbarVisible = optBoolean("seekbarVisible", PlayerUiCustomization.DEFAULT.seekbarVisible),
     chapterMarkersVisible = optBoolean("chapterMarkers", PlayerUiCustomization.DEFAULT.chapterMarkersVisible),
     timeVisible = optBoolean("timeVisible", PlayerUiCustomization.DEFAULT.timeVisible),
@@ -177,9 +185,13 @@ internal fun JSONObject.toPlayerUiStyle(): PlayerUiCustomization = PlayerUiCusto
         ?.takeIf(List<PlayerBarControl>::isNotEmpty)
         ?: PlayerUiCustomization.DEFAULT.controlOrder,
     seekbarPlayedColor = playerBarColor("seekbarPlayedColor"),
+    seekbarPlayedCustomHex = normalizeCustomHex(nullableString("seekbarPlayedCustomHex")),
     seekbarBufferedColor = playerBarColor("seekbarBufferedColor"),
+    seekbarBufferedCustomHex = normalizeCustomHex(nullableString("seekbarBufferedCustomHex")),
     seekbarUnplayedColor = playerBarColor("seekbarUnplayedColor"),
+    seekbarUnplayedCustomHex = normalizeCustomHex(nullableString("seekbarUnplayedCustomHex")),
     chapterMarkerColor = playerBarColor("chapterMarkerColor"),
+    chapterMarkerCustomHex = normalizeCustomHex(nullableString("chapterMarkerCustomHex")),
     chapterMarkerShape = enumValueOrDefault(nullableString("chapterMarkerShape"), PlayerChapterMarkerShape.TICKS),
     chapterMarkerSizePercent = optInt("chapterMarkerSizePercent", DEFAULT_PLAYER_BAR_SCALE_PERCENT),
     currentChapterEmphasis = optBoolean("currentChapterEmphasis", false),

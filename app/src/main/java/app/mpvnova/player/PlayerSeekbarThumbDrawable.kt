@@ -21,6 +21,8 @@ internal data class PlayerSeekbarThumbSpec(
     val centerColor: PlayerSeekbarThumbColor,
     val outlineEnabled: Boolean = true,
     val outlineColor: PlayerSeekbarThumbColor? = null,
+    val centerCustomHex: String? = null,
+    val outlineCustomHex: String? = null,
 )
 
 internal class PlayerSeekbarThumbDrawable(
@@ -32,7 +34,7 @@ internal class PlayerSeekbarThumbDrawable(
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO_COLOR }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SHADOW_COLOR }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = spec.outlineColor?.let { resolveThumbColor(context, it) }
+        color = resolvePlayerBarColor(context, spec.outlineColor, spec.outlineCustomHex)
             ?: AppearanceTheme.resolveColor(
                 context,
                 R.attr.mpvAccent,
@@ -40,10 +42,10 @@ internal class PlayerSeekbarThumbDrawable(
             )
     }
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = resolveThumbColor(context, spec.centerColor)
+        color = parseCustomHexColor(spec.centerCustomHex) ?: resolveThumbColor(context, spec.centerColor)
     }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = spec.outlineColor?.let { resolveThumbColor(context, it) }
+        color = resolvePlayerBarColor(context, spec.outlineColor, spec.outlineCustomHex)
             ?: AppearanceTheme.resolveColor(
                 context,
                 R.attr.mpvAccentDeep,
