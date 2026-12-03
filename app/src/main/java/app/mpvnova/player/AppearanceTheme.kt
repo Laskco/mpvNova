@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
@@ -33,7 +34,6 @@ object AppearanceTheme {
     private const val TEXT_ROLE_DIM = 2
     private const val TEXT_ROLE_MUTE = 3
     private const val MAX_ALPHA = 255
-    private const val DIALOG_SHELL_RADIUS_DP = 28f
 
     val RECREATE_PREF_KEYS: Set<String>
         get() = ColorThemeCustomizationStore.ALL_PREF_KEYS
@@ -156,10 +156,22 @@ object AppearanceTheme {
                 Color.argb(alpha, Color.red(end), Color.green(end), Color.blue(end)),
             ),
         ).apply {
-            cornerRadius = DIALOG_SHELL_RADIUS_DP * density
+            cornerRadius = style.cornerStyle.dialogRadiusDp * density
             if (Color.alpha(stroke) > 0) {
                 setStroke(density.roundToInt().coerceAtLeast(1), stroke)
             }
+        }
+    }
+
+    fun applyDialogBackdropDim(context: Context, dialog: Dialog, allowDim: Boolean = true) {
+        val window = dialog.window ?: return
+        val dim = currentCustomization(context).dialogDim
+        if (!allowDim || dim == ColorDialogDimStrength.OFF) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.setDimAmount(0f)
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.setDimAmount(dim.dimAmount)
         }
     }
 
@@ -192,11 +204,48 @@ object AppearanceTheme {
         @AttrRes attr: Int,
         fallback: () -> Int,
     ): Int {
+        resolveCustomAccentOverride(context, attr)?.let { return it }
         val value = scratchTypedValue.get() ?: TypedValue().also(scratchTypedValue::set)
         return if (context.theme.resolveAttribute(attr, value, true)) {
             if (value.resourceId != 0) ContextCompat.getColor(context, value.resourceId) else value.data
         } else {
             fallback()
+        }
+    }
+
+    @ColorInt
+    private fun resolveCustomAccentOverride(context: Context, @AttrRes attr: Int): Int? {
+        val style = currentCustomization(context)
+        val base = parseCustomHexColor(style.customAccentHex) ?: return null
+        val palette = deriveCustomAccentPalette(base, style.focusWash)
+        return when (attr) {
+            R.attr.mpvAccent -> palette.accent
+            R.attr.mpvAccentHot -> palette.accentHot
+            R.attr.mpvAccentDeep -> palette.accentDeep
+            R.attr.mpvStrokeFocus -> if (style.focusOutline == ColorFocusOutlineMode.FOLLOW_ACCENT) {
+                palette.accentHot
+            } else {
+                null
+            }
+            R.attr.mpvFocusWash -> if (style.focusWash != ColorFocusWashStrength.OFF) {
+                palette.focusWash
+            } else {
+                null
+            }
+            R.attr.mpvFocusWashSoft -> palette.focusWashSoft
+            R.attr.mpvFilterActiveIcon -> if (style.activeIndicator == ColorActiveIndicatorMode.FOLLOW_ACCENT) {
+                palette.accentHot
+            } else {
+                null
+            }
+            R.attr.mpvStroke,
+            R.attr.mpvStrokeStrong,
+            -> if (style.borderStyle == ColorBorderStyle.ACCENT_TINTED) {
+                palette.borderAccent
+            } else {
+                null
+            }
+            else -> null
         }
     }
 
@@ -237,10 +286,18 @@ object AppearanceTheme {
         theme.applyStyle(surfaceOverlayFor(style.surfaceBase, accent), true)
         windowOverlayFor(style.windowBackdrop)?.let { theme.applyStyle(it, true) }
         theme.applyStyle(borderOverlayFor(style.borderStyle, accent, style.surfaceBase), true)
+        theme.applyStyle(cornerOverlayFor(style.cornerStyle), true)
         focusOutlineOverlayFor(style.focusOutline)?.let { theme.applyStyle(it, true) }
         focusWashOverlayFor(style.focusWash, accent)?.let { theme.applyStyle(it, true) }
         activeIndicatorOverlayFor(style.activeIndicator)?.let { theme.applyStyle(it, true) }
         theme.applyStyle(textOverlayFor(style.textTone, style.textContrast), true)
+    }
+
+    @StyleRes
+    private fun cornerOverlayFor(cornerStyle: ColorCornerStyle): Int = when (cornerStyle) {
+        ColorCornerStyle.SHARP -> R.style.MpvThemeOverlay_Corners_Sharp
+        ColorCornerStyle.SUBTLE -> R.style.MpvThemeOverlay_Corners_Subtle
+        ColorCornerStyle.ROUNDED -> R.style.MpvThemeOverlay_Corners_Rounded
     }
 
     @StyleRes

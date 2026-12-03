@@ -268,6 +268,7 @@ internal fun Dialog.styleAsTvPanel(
     if (applyDepth) {
         AppearanceTheme.applyDialogShellDepth(context, this)
     }
+    AppearanceTheme.applyDialogBackdropDim(context, this)
     val metrics = context.resources.displayMetrics
     val maxWidthPx = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, DIALOG_MAX_WIDTH_DP, metrics

@@ -19,7 +19,7 @@ internal fun MPVActivity.openColorThemeStudioPanel() {
     val panel = DialogColorThemeStudioBinding.inflate(layoutInflater)
     val preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     lateinit var dialog: AlertDialog
-    val controller = ColorThemeStudioController(this, panel, preferences)
+    val controller = ColorThemeStudioController(this, panel, preferences) { dialog }
 
     dialog = AlertDialog.Builder(this).setView(panel.root).create()
     panel.colorThemeDoneBtn.setOnClickListener { dialog.dismiss() }
@@ -50,6 +50,7 @@ private class ColorThemeStudioController(
     private val activity: MPVActivity,
     private val panel: DialogColorThemeStudioBinding,
     private val preferences: SharedPreferences,
+    private val dialogProvider: () -> AlertDialog,
 ) {
     private var tab = ColorThemeStudioTab.PRESETS
     private var style = AppearanceTheme.currentCustomization(activity).normalized()
@@ -93,6 +94,7 @@ private class ColorThemeStudioController(
     }
 
     fun refreshDialogTheme() {
+        AppearanceTheme.applyDialogBackdropDim(activity, dialogProvider())
         panel.root.background = AppearanceTheme.createDialogShellDrawable(activity)
         panel.colorThemeCard.background = themedDrawable(R.drawable.bg_tv_panel_card)
         panel.colorThemeEyebrow.setTextColor(activity.themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))

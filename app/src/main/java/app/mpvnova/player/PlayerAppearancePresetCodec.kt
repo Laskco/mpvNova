@@ -71,11 +71,20 @@ internal object PlayerAppearancePresetCodec {
 
     private fun template(type: AppearancePresetType) = when (type) {
         AppearancePresetType.PLAYER_BAR -> PlayerUiCustomization.DEFAULT.toJson().apply {
-            // JSONObject.put(key, null) omits theme-default colors from serialized styles.
-            OPTIONAL_COLOR_FIELDS.forEach { put(it, "") }
+            // JSONObject.put(key, null) omits optional color/hex fields from serialized styles.
+            OPTIONAL_PLAYER_BAR_FIELDS.forEach { put(it, "") }
         }
-        AppearancePresetType.TITLE -> PlayerTitleStyle.DEFAULT.toJson()
-        AppearancePresetType.COLOR_THEME -> ColorThemeCustomization.DEFAULT.toJson()
+        AppearancePresetType.TITLE -> titleTemplate()
+        AppearancePresetType.COLOR_THEME -> ColorThemeCustomization.DEFAULT.toJson().apply {
+            OPTIONAL_COLOR_THEME_FIELDS.forEach { put(it, "") }
+        }
+    }
+
+    private fun titleTemplate() = PlayerTitleStyle.DEFAULT.toJson().apply {
+        for (partKey in TITLE_TEXT_PART_KEYS) {
+            val part = optJSONObject(partKey) ?: continue
+            OPTIONAL_TITLE_TEXT_FIELDS.forEach { part.put(it, "") }
+        }
     }
 
     private fun readBounded(input: InputStream): ByteArray {
@@ -181,6 +190,28 @@ private fun validatePresetInteger(actual: Any) {
 private const val MAX_DEPTH = 8
 private const val MAX_ARRAY_ITEMS = 64
 private const val MAX_STRING_LENGTH = 256
-private val OPTIONAL_COLOR_FIELDS = setOf(
-    "seekbarPlayedColor", "seekbarBufferedColor", "seekbarUnplayedColor", "chapterMarkerColor",
+private val OPTIONAL_PLAYER_BAR_FIELDS = setOf(
+    "thumbOutlineColor",
+    "seekbarPlayedColor",
+    "seekbarBufferedColor",
+    "seekbarUnplayedColor",
+    "chapterMarkerColor",
+    "thumbCustomHex",
+    "thumbOutlineCustomHex",
+    "seekbarPlayedCustomHex",
+    "seekbarBufferedCustomHex",
+    "seekbarUnplayedCustomHex",
+    "chapterMarkerCustomHex",
 )
+private val OPTIONAL_TITLE_TEXT_FIELDS = setOf(
+    "customColorHex",
+    "customOutlineColorHex",
+)
+private val OPTIONAL_COLOR_THEME_FIELDS = setOf(
+    "customAccentHex",
+)
+private val TITLE_TEXT_PART_KEYS = setOf(
+    "season", "episodeNumber", "title", "episodeTitle", "date", "clock", "endsAt",
+)
+private val OPTIONAL_COLOR_FIELDS =
+    OPTIONAL_PLAYER_BAR_FIELDS + OPTIONAL_TITLE_TEXT_FIELDS + OPTIONAL_COLOR_THEME_FIELDS

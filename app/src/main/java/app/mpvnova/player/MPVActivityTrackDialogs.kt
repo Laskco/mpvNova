@@ -76,6 +76,7 @@ internal fun MPVActivity.showPlayerDialog(
     // truly stops moving; navigating a menu keeps the screensaver away.
     dialog.setOnKeyListener { _, _, _ -> noteScreensaverActivity(); false }
     dialog.show()
+    AppearanceTheme.applyDialogBackdropDim(this, dialog)
     if (dialog !in overlayChrome.playerDialogStack) {
         overlayChrome.playerDialogStack += dialog
     }

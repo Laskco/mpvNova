@@ -22,6 +22,9 @@ internal class ColorThemeStudioControls(
     private val swatchTiles = mutableListOf<Pair<AppearanceColorChoice, View>>()
     private val controlViews = mutableListOf<ColorThemeControlView>()
     private val sectionHeadings = mutableListOf<TextView>()
+    private var customAccentTile: LinearLayout? = null
+    private var customAccentDot: View? = null
+    private var customAccentValue: TextView? = null
     private var previewCard: LinearLayout? = null
     private var previewEyebrow: TextView? = null
     private var previewFocusChip: TextView? = null
@@ -31,6 +34,7 @@ internal class ColorThemeStudioControls(
     fun buildAccentTab(container: LinearLayout) {
         sectionHeadings += addHeading(container, R.string.color_theme_section_accent_palette, false)
         buildAccentGrid(container)
+        buildCustomAccentRow(container)
         sectionHeadings += addHeading(container, R.string.color_theme_section_focus_active, true)
         renderControls(container, focusAndActiveControls(), FOCUS_CONTROLS_PER_ROW)
         updateValuesInPlace()
@@ -54,12 +58,28 @@ internal class ColorThemeStudioControls(
     }
 
     fun updateValuesInPlace() {
-        val activeAccent = currentStyle().accentId
+        val style = currentStyle()
+        val activeAccent = style.accentId
+        val hasCustomAccent = style.customAccentHex != null
         swatchTiles.forEach { (choice, tile) ->
-            val selected = choice.value == activeAccent
+            val selected = !hasCustomAccent && choice.value == activeAccent
             if (tile.isSelected != selected) tile.isSelected = selected
             if (tile.isActivated != selected) tile.isActivated = selected
         }
+        customAccentTile?.let { tile ->
+            if (tile.isSelected != hasCustomAccent) tile.isSelected = hasCustomAccent
+            if (tile.isActivated != hasCustomAccent) tile.isActivated = hasCustomAccent
+        }
+        val dotColor = parseCustomHexColor(style.customAccentHex)
+            ?: appearanceColorChoice(activeAccent).color
+        customAccentDot?.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(dotColor)
+            setStroke(activity.playerUiDp(1).coerceAtLeast(1), SWATCH_RIM_OVERLAY)
+        }
+        customAccentValue?.setTextIfChanged(
+            style.customAccentHex ?: activity.getString(R.string.custom_color_pick_hint),
+        )
         controlViews.forEach { entry ->
             entry.binding.titleStyleControlValue.setTextIfChanged(entry.control.value())
         }
@@ -73,6 +93,7 @@ internal class ColorThemeStudioControls(
         swatchTiles.forEach { (_, tile) ->
             tile.background = themedDrawable(R.drawable.bg_player_title_style_tab)
         }
+        customAccentTile?.background = themedDrawable(R.drawable.bg_player_title_style_tab)
         controlViews.forEach { entry ->
             val b = entry.binding
             b.root.background = themedDrawable(R.drawable.bg_player_title_style_control)
@@ -144,9 +165,93 @@ internal class ColorThemeStudioControls(
                 AppearanceTheme.applyTextPalette(this)
             })
             setOnClickListener { view ->
-                onApplyStyle(currentStyle().copy(accentId = choice.value), view.tag as String)
+                onApplyStyle(
+                    currentStyle().copy(accentId = choice.value, customAccentHex = null),
+                    view.tag as String,
+                )
             }
         }
+    }
+
+    private fun buildCustomAccentRow(container: LinearLayout) {
+        val dp = activity::playerUiDp
+        val row = activity.newPlayerUiEditorRow(container)
+        val dot = View(activity).apply {
+            val dotSize = dp(SWATCH_DOT_SIZE_DP)
+            layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+                marginEnd = dp(SWATCH_DOT_GAP_DP)
+            }
+        }
+        val titleView = TextView(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setText(R.string.custom_color_button)
+            setTextColor(activity.getColor(R.color.tv_text))
+            setTypeface(typeface, Typeface.BOLD)
+            textSize = SWATCH_LABEL_SP
+            includeFontPadding = false
+            UiFont.applyToTextView(this)
+            AppearanceTheme.applyTextPalette(this)
+        }
+        val valueView = TextView(activity).apply {
+            setTextColor(activity.getColor(R.color.tv_text_dim))
+            textSize = SWATCH_LABEL_SP
+            typeface = Typeface.MONOSPACE
+            setTypeface(typeface, Typeface.BOLD)
+            includeFontPadding = false
+            UiFont.applyToTextView(this)
+            AppearanceTheme.applyTextPalette(this)
+        }
+        val tile = LinearLayout(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(SWATCH_TILE_HEIGHT_DP),
+            ).apply {
+                marginStart = dp(SWATCH_TILE_MARGIN_DP)
+                marginEnd = dp(SWATCH_TILE_MARGIN_DP)
+            }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            tag = CUSTOM_ACCENT_FOCUS_TAG
+            setPadding(dp(SWATCH_PAD_H_DP), dp(SWATCH_PAD_V_DP), dp(SWATCH_PAD_H_DP), dp(SWATCH_PAD_V_DP))
+            background = themedDrawable(R.drawable.bg_player_title_style_tab)
+            addView(dot)
+            addView(titleView)
+            addView(valueView)
+            setOnClickListener { openCustomAccentPicker() }
+        }
+        row.addView(tile)
+        customAccentTile = tile
+        customAccentDot = dot
+        customAccentValue = valueView
+    }
+
+    private fun openCustomAccentPicker() {
+        val style = currentStyle()
+        val initialColor = parseCustomHexColor(style.customAccentHex)
+            ?: appearanceColorChoice(style.accentId).color
+        showCustomColorPickerDialog(
+            context = activity,
+            options = CustomColorPickerOptions(
+                title = activity.getString(R.string.color_theme_section_accent_palette),
+                initialColor = initialColor,
+                allowClear = style.customAccentHex != null,
+                clearLabel = activity.getString(R.string.custom_color_use_default),
+                onColorApplied = { picked ->
+                    onApplyStyle(
+                        currentStyle().copy(customAccentHex = formatColorHex(picked)),
+                        CUSTOM_ACCENT_FOCUS_TAG,
+                    )
+                },
+                onCleared = {
+                    onApplyStyle(
+                        currentStyle().copy(customAccentHex = null),
+                        CUSTOM_ACCENT_FOCUS_TAG,
+                    )
+                },
+            ),
+        )
     }
 
     private fun focusAndActiveControls(): List<ColorThemeControl> = listOf(
@@ -192,6 +297,18 @@ internal class ColorThemeStudioControls(
     )
 
     private fun windowAndSystemControls(): List<ColorThemeControl> = listOf(
+        cycleControl(
+            R.string.color_theme_control_corner_style,
+            ColorCornerStyle.entries,
+            { it.cornerStyle },
+            { activity.getString(it.labelRes) },
+        ) { style, value -> style.copy(cornerStyle = value) },
+        cycleControl(
+            R.string.color_theme_control_dialog_dim,
+            ColorDialogDimStrength.entries,
+            { it.dialogDim },
+            { activity.getString(it.labelRes) },
+        ) { style, value -> style.copy(dialogDim = value) },
         cycleControl(
             R.string.color_theme_control_window_backdrop,
             ColorWindowBackdrop.entries,
@@ -364,7 +481,7 @@ internal class ColorThemeStudioControls(
         val focusWash = activity.themedColor(R.attr.mpvFocusWash, R.color.tv_focus_wash)
         val focusStroke = activity.themedColor(R.attr.mpvStrokeFocus, R.color.tv_stroke_focus)
         previewFocusChip?.background = GradientDrawable().apply {
-            cornerRadius = PREVIEW_CHIP_RADIUS_DP * density
+            cornerRadius = currentStyle().cornerStyle.controlRadiusDp * density
             setColor(focusWash)
             setStroke((PREVIEW_FOCUS_STROKE_DP * density).toInt().coerceAtLeast(2), focusStroke)
         }
@@ -425,10 +542,11 @@ private data class ColorThemeControlView(
     val binding: DialogPlayerTitleStyleControlBinding,
 )
 
+private const val CUSTOM_ACCENT_FOCUS_TAG = "color-swatch:custom"
 private const val SWATCHES_PER_ROW = 5
 private const val FOCUS_CONTROLS_PER_ROW = 3
 private const val SURFACE_CONTROLS_PER_ROW = 3
-private const val WINDOW_CONTROLS_PER_ROW = 2
+private const val WINDOW_CONTROLS_PER_ROW = 3
 private const val TEXT_CONTROLS_PER_ROW = 2
 private const val SWATCH_TILE_HEIGHT_DP = 46
 private const val SWATCH_TILE_MARGIN_DP = 4
@@ -454,7 +572,6 @@ private const val PREVIEW_CHIP_GAP_DP = 14
 private const val PREVIEW_CHIP_PAD_H_DP = 12
 private const val PREVIEW_CHIP_PAD_V_DP = 6
 private const val PREVIEW_CHIP_SP = 11f
-private const val PREVIEW_CHIP_RADIUS_DP = 10f
 private const val PREVIEW_FOCUS_STROKE_DP = 1.75f
 private const val PREVIEW_DOT_SIZE_DP = 9
 private const val PREVIEW_DOT_GAP_DP = 6

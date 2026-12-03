@@ -17,7 +17,7 @@
     <string name="color_theme_section_accent_palette">Accent palette</string>
     <string name="color_theme_section_focus_active">Focus &amp; active cues</string>
     <string name="color_theme_section_surface_glass">Panels &amp; glass</string>
-    <string name="color_theme_section_window_system">Window backdrop</string>
+    <string name="color_theme_section_window_system">Shape &amp; backdrop</string>
     <string name="color_theme_section_text_palette">Text readability</string>
     <string name="color_theme_section_preview">Live sample</string>
 
@@ -106,6 +106,8 @@
     <string name="color_theme_control_surface_base">Surface base</string>
     <string name="color_theme_control_surface_depth">Panel depth</string>
     <string name="color_theme_control_border_style">Panel borders</string>
+    <string name="color_theme_control_corner_style">Panel corners</string>
+    <string name="color_theme_control_dialog_dim">Dialog dim</string>
     <string name="color_theme_control_window_backdrop">Window backdrop</string>
     <string name="color_theme_control_focus_outline">Focus outline</string>
     <string name="color_theme_control_focus_wash">Focus wash</string>
@@ -119,6 +121,8 @@
     <string name="color_theme_settings_surface_base_summary">Choose neutral dark glass, subtle tint, rich tint, or pure black panels</string>
     <string name="color_theme_settings_surface_depth_summary">Adjust dialog glass opacity from translucent glass to solid</string>
     <string name="color_theme_settings_border_style_summary">Remove borders or control hairline visibility and accent tinting</string>
+    <string name="color_theme_settings_corner_style_summary">Choose sharp, subtle, or rounded corners for dialogs, cards, and toasts</string>
+    <string name="color_theme_settings_dialog_dim_summary">Control how much the playing video dims behind open dialogs and drawers</string>
     <string name="color_theme_settings_window_backdrop_summary">Ambient glow, clean dark gradient, or true black AMOLED backdrop</string>
     <string name="color_theme_settings_focus_outline_summary">Pick the D-pad focus outline color across menus and controls</string>
     <string name="color_theme_settings_focus_wash_summary">Set how much inner accent glow fills focused items</string>
@@ -182,6 +186,36 @@
     <string name="color_theme_contrast_soft">Soft</string>
     <string name="color_theme_contrast_balanced">Balanced</string>
     <string name="color_theme_contrast_high">High</string>
+
+    <!-- Option values: Panel Corners -->
+    <string name="color_theme_corners_sharp">Sharp</string>
+    <string name="color_theme_corners_subtle">Subtle</string>
+    <string name="color_theme_corners_rounded">Rounded</string>
+
+    <!-- Option values: Dialog Backdrop Dim -->
+    <string name="color_theme_dim_off">Off</string>
+    <string name="color_theme_dim_light">Light</string>
+    <string name="color_theme_dim_standard">Standard</string>
+    <string name="color_theme_dim_heavy">Heavy</string>
+
+    <!-- Custom Color Picker -->
+    <string name="custom_color_eyebrow">CUSTOM COLOR</string>
+    <string name="custom_color_button">Custom color</string>
+    <string name="custom_color_pick_hint">Pick any hex color</string>
+    <string name="custom_color_quick_swatches">Quick swatches</string>
+    <string name="custom_color_hue">Hue</string>
+    <string name="custom_color_saturation">Saturation</string>
+    <string name="custom_color_brightness">Brightness</string>
+    <string name="custom_color_slider_hint">Press Left or Right to adjust · OK on Enter Hex to type a code</string>
+    <string name="custom_color_enter_hex">Enter hex</string>
+    <string name="custom_color_hex_title">Enter hex color</string>
+    <string name="custom_color_hex_subtitle">Use the keypad to enter a 6-digit hex code</string>
+    <string name="custom_color_hex_delete">Delete</string>
+    <string name="custom_color_hex_clear">Clear</string>
+    <string name="custom_color_apply">Apply</string>
+    <string name="custom_color_use_default">Use default</string>
+    <string name="custom_color_value_degrees">%1$d°</string>
+    <string name="custom_color_value_percent">%1$d%%</string>
 
     <!-- Text tab live sample -->
     <string name="color_theme_preview_eyebrow">NOW PLAYING · 4K HDR10</string>

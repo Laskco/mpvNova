@@ -58,10 +58,13 @@ internal object ColorThemeCustomPresetStore {
 internal fun ColorThemeCustomization.toJson(): JSONObject = JSONObject().apply {
     val clean = normalized()
     put("accentId", clean.accentId)
+    put("customAccentHex", clean.customAccentHex)
     put("surfaceBase", clean.surfaceBase.prefValue)
     put("surfaceDepth", clean.surfaceDepth.prefValue)
     put("windowBackdrop", clean.windowBackdrop.prefValue)
     put("borderStyle", clean.borderStyle.prefValue)
+    put("cornerStyle", clean.cornerStyle.prefValue)
+    put("dialogDim", clean.dialogDim.prefValue)
     put("focusOutline", clean.focusOutline.prefValue)
     put("focusWash", clean.focusWash.prefValue)
     put("activeIndicator", clean.activeIndicator.prefValue)
@@ -71,10 +74,13 @@ internal fun ColorThemeCustomization.toJson(): JSONObject = JSONObject().apply {
 
 internal fun JSONObject.toColorThemeStyle(): ColorThemeCustomization = ColorThemeCustomization(
     accentId = appearanceColorChoice(nullableString("accentId")).value,
+    customAccentHex = normalizeCustomHex(nullableString("customAccentHex")),
     surfaceBase = ColorSurfaceBase.fromPref(nullableString("surfaceBase")),
     surfaceDepth = ColorSurfaceDepth.fromPref(nullableString("surfaceDepth")),
     windowBackdrop = ColorWindowBackdrop.fromPref(nullableString("windowBackdrop")),
     borderStyle = ColorBorderStyle.fromPref(nullableString("borderStyle")),
+    cornerStyle = ColorCornerStyle.fromPref(nullableString("cornerStyle")),
+    dialogDim = ColorDialogDimStrength.fromPref(nullableString("dialogDim")),
     focusOutline = ColorFocusOutlineMode.fromPref(nullableString("focusOutline")),
     focusWash = ColorFocusWashStrength.fromPref(nullableString("focusWash")),
     activeIndicator = ColorActiveIndicatorMode.fromPref(nullableString("activeIndicator")),

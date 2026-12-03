@@ -25,6 +25,8 @@ import app.mpvnova.player.AppearanceColorChoice
 import app.mpvnova.player.AppearanceTheme
 import app.mpvnova.player.ColorActiveIndicatorMode
 import app.mpvnova.player.ColorBorderStyle
+import app.mpvnova.player.ColorCornerStyle
+import app.mpvnova.player.ColorDialogDimStrength
 import app.mpvnova.player.ColorFocusOutlineMode
 import app.mpvnova.player.ColorFocusWashStrength
 import app.mpvnova.player.ColorSurfaceBase
@@ -36,11 +38,16 @@ import app.mpvnova.player.ColorThemeCustomPresetStore
 import app.mpvnova.player.ColorThemeCustomization
 import app.mpvnova.player.ColorThemeCustomizationStore
 import app.mpvnova.player.ColorWindowBackdrop
+import app.mpvnova.player.CustomColorPickerOptions
 import app.mpvnova.player.OutlinedTextView
 import app.mpvnova.player.R
 import app.mpvnova.player.TvScrollbars
 import app.mpvnova.player.UiFont
+import app.mpvnova.player.appearanceColorChoice
 import app.mpvnova.player.appearanceColorChoices
+import app.mpvnova.player.formatColorHex
+import app.mpvnova.player.parseCustomHexColor
+import app.mpvnova.player.showCustomColorPickerDialog
 
 private object AppearanceFocusMemory {
     var pendingFocusTag: String? = null
@@ -111,6 +118,22 @@ private fun Fragment.populateSurfaceSettingsRows(
         style.borderStyle,
         ColorBorderStyle::labelRes,
     ) { value -> ColorThemeCustomizationStore.write(preferences, style.copy(borderStyle = value)) }
+    addEnumChoiceRow(
+        container,
+        R.string.color_theme_control_corner_style,
+        R.string.color_theme_settings_corner_style_summary,
+        ColorCornerStyle.entries,
+        style.cornerStyle,
+        ColorCornerStyle::labelRes,
+    ) { value -> ColorThemeCustomizationStore.write(preferences, style.copy(cornerStyle = value)) }
+    addEnumChoiceRow(
+        container,
+        R.string.color_theme_control_dialog_dim,
+        R.string.color_theme_settings_dialog_dim_summary,
+        ColorDialogDimStrength.entries,
+        style.dialogDim,
+        ColorDialogDimStrength::labelRes,
+    ) { value -> ColorThemeCustomizationStore.write(preferences, style.copy(dialogDim = value)) }
     addEnumChoiceRow(
         container,
         R.string.color_theme_control_window_backdrop,
@@ -335,14 +358,117 @@ private fun Fragment.populateColorThemes(
     focusSelected: Boolean,
 ) {
     row.removeAllViews()
-    val selectedTheme = AppearanceTheme.currentValue(requireContext())
+    val style = AppearanceTheme.currentCustomization(requireContext())
+    val hasCustomAccent = style.customAccentHex != null
     appearanceColorChoices.forEach { choice ->
-        val isSelected = selectedTheme == choice.value
+        val isSelected = !hasCustomAccent && style.accentId == choice.value
         row.addView(createThemeTile(choice, isSelected, preferences).apply {
             if (isSelected && focusSelected) requestFocus()
         })
     }
+    row.addView(createCustomAccentTile(style, hasCustomAccent, preferences).apply {
+        if (hasCustomAccent && focusSelected) requestFocus()
+    })
 }
+
+private fun Fragment.createCustomAccentTile(
+    style: ColorThemeCustomization,
+    selected: Boolean,
+    preferences: SharedPreferences,
+): View {
+    val context = requireContext()
+    val displayColor = parseCustomHexColor(style.customAccentHex)
+        ?: appearanceColorChoice(style.accentId).color
+    val label = style.customAccentHex ?: getString(R.string.color_theme_preset_custom)
+    val tile = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        isSelected = selected
+        tag = FOCUS_TAG_CUSTOM_ACCENT
+        background = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
+        contentDescription = getString(R.string.custom_color_button)
+        setPadding(
+            dp(THEME_TILE_PADDING_DP),
+            dp(THEME_TILE_PADDING_DP),
+            dp(THEME_TILE_PADDING_DP),
+            dp(THEME_TILE_PADDING_DP),
+        )
+        setOnClickListener { openSettingsCustomAccentPicker(preferences) }
+    }
+    tile.layoutParams = LinearLayout.LayoutParams(dp(THEME_TILE_WIDTH_DP), dp(THEME_TILE_HEIGHT_DP)).apply {
+        marginEnd = dp(THEME_TILE_MARGIN_END_DP)
+    }
+    tile.addView(
+        createCustomSwatchCircle(displayColor),
+        LinearLayout.LayoutParams(dp(THEME_SWATCH_SIZE_DP), dp(THEME_SWATCH_SIZE_DP)),
+    )
+    tile.addView(
+        createCustomAccentLabel(label, selected),
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            topMargin = dp(THEME_LABEL_TOP_MARGIN_DP)
+        },
+    )
+    return tile
+}
+
+private fun Fragment.openSettingsCustomAccentPicker(preferences: SharedPreferences) {
+    val context = requireContext()
+    val current = AppearanceTheme.currentCustomization(context)
+    val initial = parseCustomHexColor(current.customAccentHex)
+        ?: appearanceColorChoice(current.accentId).color
+    showCustomColorPickerDialog(
+        context = requireActivity(),
+        options = CustomColorPickerOptions(
+            title = getString(R.string.color_theme_section_accent_palette),
+            initialColor = initial,
+            allowClear = current.customAccentHex != null,
+            clearLabel = getString(R.string.custom_color_use_default),
+            onColorApplied = { picked ->
+                AppearanceFocusMemory.pendingFocusTag = FOCUS_TAG_CUSTOM_ACCENT
+                ColorThemeCustomizationStore.write(
+                    preferences,
+                    current.copy(customAccentHex = formatColorHex(picked)),
+                )
+            },
+            onCleared = {
+                AppearanceFocusMemory.pendingFocusTag = FOCUS_TAG_CUSTOM_ACCENT
+                ColorThemeCustomizationStore.write(
+                    preferences,
+                    current.copy(customAccentHex = null),
+                )
+            },
+        ),
+    )
+}
+
+private fun Fragment.createCustomSwatchCircle(displayColor: Int): FrameLayout =
+    FrameLayout(requireContext()).apply {
+        val rim = Color.rgb(NOVA_BORDER_CHANNEL, NOVA_BORDER_CHANNEL, NOVA_BORDER_CHANNEL)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(displayColor)
+            setStroke(dp(THEME_SWATCH_STROKE_DP), rim)
+        }
+    }
+
+private fun Fragment.createCustomAccentLabel(label: String, selected: Boolean): OutlinedTextView =
+    OutlinedTextView(requireContext()).apply {
+        text = label
+        setTextColor(requireContext().getColor(if (selected) R.color.tv_text else R.color.tv_text_dim))
+        textSize = THEME_LABEL_TEXT_SIZE_SP
+        typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        maxLines = 1
+        setPadding(dp(THEME_LABEL_HORIZONTAL_PADDING_DP), 0, dp(THEME_LABEL_HORIZONTAL_PADDING_DP), 0)
+        UiFont.applyToTextView(this)
+        AppearanceTheme.applyTextPalette(this)
+    }
 
 private fun Fragment.createThemeTile(
     choice: AppearanceColorChoice,
@@ -368,9 +494,12 @@ private fun Fragment.createThemeTile(
         )
         setOnClickListener {
             val current = AppearanceTheme.currentCustomization(context)
-            if (current.accentId == choice.value) return@setOnClickListener
+            if (current.customAccentHex == null && current.accentId == choice.value) return@setOnClickListener
             AppearanceFocusMemory.pendingFocusTag = focusTag
-            ColorThemeCustomizationStore.write(preferences, current.copy(accentId = choice.value))
+            ColorThemeCustomizationStore.write(
+                preferences,
+                current.copy(accentId = choice.value, customAccentHex = null),
+            )
         }
     }
     tile.layoutParams = LinearLayout.LayoutParams(dp(THEME_TILE_WIDTH_DP), dp(THEME_TILE_HEIGHT_DP)).apply {
@@ -477,6 +606,7 @@ private fun Fragment.dp(value: Int): Int = TypedValue.applyDimension(
     resources.displayMetrics,
 ).toInt()
 
+private const val FOCUS_TAG_CUSTOM_ACCENT = "appearance-swatch:custom"
 private const val FOCUS_TAG_UI_FONT = "appearance-row:ui_font"
 private const val FOCUS_TAG_MATERIAL_YOU = "appearance-row:material_you"
 private const val THEME_TILE_PADDING_DP = 8

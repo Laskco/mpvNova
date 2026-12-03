@@ -5,19 +5,28 @@ import androidx.annotation.StringRes
 
 data class ColorThemeCustomization(
     val accentId: String = AppearanceTheme.DEFAULT_VALUE,
+    val customAccentHex: String? = null,
     val surfaceBase: ColorSurfaceBase = ColorSurfaceBase.OBSIDIAN,
     val surfaceDepth: ColorSurfaceDepth = ColorSurfaceDepth.STANDARD,
     val windowBackdrop: ColorWindowBackdrop = ColorWindowBackdrop.AMBIENT,
     val borderStyle: ColorBorderStyle = ColorBorderStyle.STANDARD,
+    val cornerStyle: ColorCornerStyle = ColorCornerStyle.ROUNDED,
+    val dialogDim: ColorDialogDimStrength = ColorDialogDimStrength.STANDARD,
     val focusOutline: ColorFocusOutlineMode = ColorFocusOutlineMode.FOLLOW_ACCENT,
     val focusWash: ColorFocusWashStrength = ColorFocusWashStrength.STANDARD,
     val activeIndicator: ColorActiveIndicatorMode = ColorActiveIndicatorMode.FOLLOW_ACCENT,
     val textTone: ColorTextTone = ColorTextTone.CRISP_WHITE,
     val textContrast: ColorTextContrast = ColorTextContrast.BALANCED,
 ) {
-    fun normalized(): ColorThemeCustomization = copy(
-        accentId = appearanceColorChoice(accentId).value,
-    )
+    fun normalized(): ColorThemeCustomization {
+        val cleanHex = normalizeCustomHex(customAccentHex)
+        val resolvedAccentId = cleanHex?.let(::parseCustomHexColor)?.let(::nearestAppearanceAccentId)
+            ?: appearanceColorChoice(accentId).value
+        return copy(
+            accentId = resolvedAccentId,
+            customAccentHex = cleanHex,
+        )
+    }
 
     companion object {
         val DEFAULT = ColorThemeCustomization()
@@ -94,6 +103,39 @@ enum class ColorBorderStyle(
 
     companion object {
         fun fromPref(value: String?): ColorBorderStyle =
+            entries.firstOrNull { it.prefValue == value } ?: STANDARD
+    }
+}
+
+enum class ColorCornerStyle(
+    val prefValue: String,
+    @param:StringRes val labelRes: Int,
+    val dialogRadiusDp: Float,
+    val panelRadiusDp: Float,
+    val controlRadiusDp: Float,
+) {
+    SHARP("sharp", R.string.color_theme_corners_sharp, 6f, 4f, 3f),
+    SUBTLE("subtle", R.string.color_theme_corners_subtle, 16f, 12f, 8f),
+    ROUNDED("rounded", R.string.color_theme_corners_rounded, 28f, 22f, 14f);
+
+    companion object {
+        fun fromPref(value: String?): ColorCornerStyle =
+            entries.firstOrNull { it.prefValue == value } ?: ROUNDED
+    }
+}
+
+enum class ColorDialogDimStrength(
+    val prefValue: String,
+    @param:StringRes val labelRes: Int,
+    val dimAmount: Float,
+) {
+    OFF("off", R.string.color_theme_dim_off, 0.0f),
+    LIGHT("light", R.string.color_theme_dim_light, 0.25f),
+    STANDARD("standard", R.string.color_theme_dim_standard, 0.55f),
+    HEAVY("heavy", R.string.color_theme_dim_heavy, 0.80f);
+
+    companion object {
+        fun fromPref(value: String?): ColorDialogDimStrength =
             entries.firstOrNull { it.prefValue == value } ?: STANDARD
     }
 }
@@ -175,10 +217,13 @@ enum class ColorTextContrast(
 }
 
 object ColorThemeCustomizationStore {
+    const val PREF_CUSTOM_ACCENT_HEX = "ui_theme_custom_accent_hex"
     const val PREF_SURFACE_BASE = "ui_theme_surface_base"
     const val PREF_SURFACE_DEPTH = "ui_theme_surface_depth"
     const val PREF_WINDOW_BACKDROP = "ui_theme_window_backdrop"
     const val PREF_BORDER_STYLE = "ui_theme_border_style"
+    const val PREF_CORNER_STYLE = "ui_theme_corner_style"
+    const val PREF_DIALOG_DIM = "ui_theme_dialog_dim"
     const val PREF_FOCUS_OUTLINE = "ui_theme_focus_outline"
     const val PREF_FOCUS_WASH = "ui_theme_focus_wash"
     const val PREF_ACTIVE_INDICATOR = "ui_theme_active_indicator"
@@ -187,12 +232,15 @@ object ColorThemeCustomizationStore {
 
     val ALL_PREF_KEYS: Set<String> = setOf(
         AppearanceTheme.PREF_KEY,
+        PREF_CUSTOM_ACCENT_HEX,
         AppearanceTheme.PREF_AMOLED_MODE,
         AppearanceTheme.PREF_PURE_BLACK_SURFACES,
         PREF_SURFACE_BASE,
         PREF_SURFACE_DEPTH,
         PREF_WINDOW_BACKDROP,
         PREF_BORDER_STYLE,
+        PREF_CORNER_STYLE,
+        PREF_DIALOG_DIM,
         PREF_FOCUS_OUTLINE,
         PREF_FOCUS_WASH,
         PREF_ACTIVE_INDICATOR,
@@ -219,10 +267,13 @@ object ColorThemeCustomizationStore {
         }
         return ColorThemeCustomization(
             accentId = appearanceColorChoice(rawAccent).value,
+            customAccentHex = normalizeCustomHex(prefs.getString(PREF_CUSTOM_ACCENT_HEX, null)),
             surfaceBase = surfaceBase,
             surfaceDepth = ColorSurfaceDepth.fromPref(prefs.getString(PREF_SURFACE_DEPTH, null)),
             windowBackdrop = windowBackdrop,
             borderStyle = ColorBorderStyle.fromPref(prefs.getString(PREF_BORDER_STYLE, null)),
+            cornerStyle = ColorCornerStyle.fromPref(prefs.getString(PREF_CORNER_STYLE, null)),
+            dialogDim = ColorDialogDimStrength.fromPref(prefs.getString(PREF_DIALOG_DIM, null)),
             focusOutline = ColorFocusOutlineMode.fromPref(prefs.getString(PREF_FOCUS_OUTLINE, null)),
             focusWash = ColorFocusWashStrength.fromPref(prefs.getString(PREF_FOCUS_WASH, null)),
             activeIndicator = ColorActiveIndicatorMode.fromPref(prefs.getString(PREF_ACTIVE_INDICATOR, null)),
@@ -235,6 +286,13 @@ object ColorThemeCustomizationStore {
         val normalized = style.normalized()
         prefs.edit()
             .putString(AppearanceTheme.PREF_KEY, normalized.accentId)
+            .apply {
+                if (normalized.customAccentHex != null) {
+                    putString(PREF_CUSTOM_ACCENT_HEX, normalized.customAccentHex)
+                } else {
+                    remove(PREF_CUSTOM_ACCENT_HEX)
+                }
+            }
             .putBoolean(AppearanceTheme.PREF_AMOLED_MODE, normalized.windowBackdrop == ColorWindowBackdrop.AMOLED)
             .putBoolean(
                 AppearanceTheme.PREF_PURE_BLACK_SURFACES,
@@ -244,6 +302,8 @@ object ColorThemeCustomizationStore {
             .putString(PREF_SURFACE_DEPTH, normalized.surfaceDepth.prefValue)
             .putString(PREF_WINDOW_BACKDROP, normalized.windowBackdrop.prefValue)
             .putString(PREF_BORDER_STYLE, normalized.borderStyle.prefValue)
+            .putString(PREF_CORNER_STYLE, normalized.cornerStyle.prefValue)
+            .putString(PREF_DIALOG_DIM, normalized.dialogDim.prefValue)
             .putString(PREF_FOCUS_OUTLINE, normalized.focusOutline.prefValue)
             .putString(PREF_FOCUS_WASH, normalized.focusWash.prefValue)
             .putString(PREF_ACTIVE_INDICATOR, normalized.activeIndicator.prefValue)

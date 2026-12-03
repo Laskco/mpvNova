@@ -25,7 +25,8 @@ internal fun MPVActivity.playerBarButtonBackground(
     val iconPercent = if (view.id == R.id.playBtn) style.primaryPlayIconSizePercent else style.otherIconSizePercent
     val customFocus = style.buttonFocusOutlineWidthDp != DEFAULT_BUTTON_FOCUS_OUTLINE_WIDTH_DP ||
         style.buttonFocusHighlightOpacityPercent != DEFAULT_BUTTON_FOCUS_HIGHLIGHT_OPACITY_PERCENT ||
-        style.buttonFocusEnlargementPercent != DEFAULT_PLAYER_BAR_SCALE_PERCENT
+        style.buttonFocusEnlargementPercent != DEFAULT_PLAYER_BAR_SCALE_PERCENT ||
+        AppearanceTheme.currentCustomization(this).customAccentHex != null
     val background = if (customFocus) {
         val focused = playerBarFocusDrawable(style, image != null)
         StateListDrawable().apply {

@@ -58,7 +58,8 @@ internal object BackupPreferenceCompatibility {
             "player_controls_timeout", "remote_next_chapter_button", "video_filter_preset",
             "video_debanding", "video_sync", "ui_color_theme", "ui_font_family", "opensubtitles_language",
             "ui_theme_surface_base", "ui_theme_surface_depth", "ui_theme_window_backdrop",
-            "ui_theme_border_style", "ui_theme_focus_outline", "ui_theme_focus_wash",
+            "ui_theme_border_style", "ui_theme_corner_style", "ui_theme_dialog_dim",
+            "ui_theme_custom_accent_hex", "ui_theme_focus_outline", "ui_theme_focus_wash",
             "ui_theme_active_indicator", "ui_theme_text_tone", "ui_theme_text_contrast",
             "shader_manager_entries", "series_track_selections_v1", "series_sub_delays_v1",
             "sub_style_extras", "sub_style_presets",
@@ -130,6 +131,8 @@ internal object BackupPreferenceCompatibility {
             "control_alignment", "control_size",
             "button_treatment", "control_order", "seekbarPlayedColor", "seekbarBufferedColor", "seekbarUnplayedColor",
             "chapterMarkerColor", "chapterMarkerShape", "timeMode",
+            "seekbarThumbCustomHex", "seekbarThumbOutlineCustomHex", "seekbarPlayedCustomHex",
+            "seekbarBufferedCustomHex", "seekbarUnplayedCustomHex", "chapterMarkerCustomHex",
         )
         keys(Type.INT,
             "panel_opacity", "scrim_strength", "panel_outline_width", "corner_radius", "width", "vertical_offset",
@@ -150,7 +153,11 @@ internal object BackupPreferenceCompatibility {
         put("combined_panels", Type.BOOLEAN)
         listOf("season", "episode_number", "title", "episode_title", "date", "clock", "ends_at").forEach { part ->
             val fields = buildMap {
-                keys(Type.STRING, "font", "color", "shadow", "text_case", "outline_color", "long_text")
+                keys(
+                    Type.STRING,
+                    "font", "color", "custom_color_hex", "shadow", "text_case",
+                    "outline_color", "custom_outline_color_hex", "long_text",
+                )
                 keys(Type.BOOLEAN, "italic", "visible", "uppercase", "background_enabled")
                 keys(Type.INT, "weight", "opacity", "shadow_strength", "background_strength")
                 keys(Type.NUMBER, "size", "spacing", "text_outline_width", "outline_width",

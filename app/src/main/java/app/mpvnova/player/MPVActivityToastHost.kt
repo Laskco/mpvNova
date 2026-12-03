@@ -17,7 +17,6 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import kotlin.math.roundToInt
 
-private const val TOAST_CORNER_RADIUS_DP = 22f
 private const val TOAST_SOLID_ALPHA = 255
 
 internal fun currentToastUptimeMs(): Long = SystemClock.uptimeMillis()
@@ -129,6 +128,7 @@ private fun MPVActivity.createToastBackground(solid: Boolean): Drawable? {
     val end = themedColor(R.attr.mpvSurfaceAltEnd, R.color.tv_surface_alt)
     val stroke = themedColor(R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
     val density = resources.displayMetrics.density
+    val toastRadiusDp = AppearanceTheme.currentCustomization(this).cornerStyle.panelRadiusDp
     return GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(
@@ -136,7 +136,7 @@ private fun MPVActivity.createToastBackground(solid: Boolean): Drawable? {
             Color.argb(TOAST_SOLID_ALPHA, Color.red(end), Color.green(end), Color.blue(end)),
         ),
     ).apply {
-        cornerRadius = TOAST_CORNER_RADIUS_DP * density
+        cornerRadius = toastRadiusDp * density
         if (Color.alpha(stroke) > 0) {
             setStroke(density.roundToInt().coerceAtLeast(1), stroke)
         }
