@@ -24,23 +24,33 @@ This describes the source on main, which may be ahead of the latest published AP
 
 ## Where To Find Settings
 
-Open Settings from the home screen for the full settings pages. During playback, the Settings button opens the player drawer. The Audio and Subtitles buttons open their own panels. Player UI customization and Clock & title customization have separate live editors in the player interface settings.
+Open Settings from the home screen for the full settings pages. During playback, the Settings button opens the player drawer. The Audio and Subtitles buttons open their own panels. **Color Scheme Studio** (Color Theme Studio), **Player UI customization**, and **Clock & title customization** have separate live editors in the player drawer's **Interface** tab.
 
 The settings drawer shares stored preferences with the main settings pages; it is not a separate profile. Live appearance changes are visible during editing. Decoder changes can interrupt playback while the pipeline is reconfigured. Network controls marked for the next stream do not change an already-open connection.
 
-The player bar and clock/title editors provide **Editor actions** for undo, redo, reverting to the state when the editor opened, and preset import/export. Saving a named preset gives you a reusable setup; copying a surface copies appearance, not the other panel's position or layout.
+The color theme, player bar, and clock/title editors provide **Editor actions** for undo, redo, reverting to the state when the editor opened, and preset import/export. Saving a named preset gives you a reusable setup; copying a surface in the player bar or clock/title editors copies appearance, not the other panel's position or layout.
 
 ## Appearance
 
-Open **Settings > Appearance**, or the appearance controls in the player drawer.
+Open **Settings > Appearance**, or **Color Scheme Studio** in the player drawer's **Interface** tab. All color theme controls are shared live between both screens.
+
+The live **Color Theme Studio** organizes controls into **Presets**, **Accent & Focus**, **Surfaces**, and **Text** tabs with a live sample card, built-in and saved custom presets, **Editor actions** (undo, redo, revert, export/import), and **Reset all** (restores the default **Obsidian Cinema** preset).
 
 | Setting | What it changes |
 | --- | --- |
-| Color Theme | The accent used across the app. Choose White, Crimson, Ocean, Cyan, Violet, Emerald, Lime, Amber, Gold, Copper, Indigo, Rose, Slate, Chrome, Oyster, or Ivory. |
-| Interface font | The typeface used by the app interface, independently of subtitle fonts and title/clock styling. |
-| Material You | Uses system dynamic colors where supported. |
-| AMOLED Mode | Makes app backgrounds pure black. |
-| Pure Black Surfaces | Extends pure black to cards, panels, and containers. |
+| Color preset | 39 built-in presets (20 non-OLED cinema, glass, matte, and borderless presets starting with **Obsidian Cinema** default, plus 19 OLED presets including **OG OLED**, **OG OLED Outline**, smoked OLED, solid OLED, and **OLED Borderless**) and your saved custom presets. |
+| Color Theme (Accent palette) | The accent used across the app: White, Crimson, Coral, Amber, Gold, Copper, Lime, Emerald, Teal, Cyan, Glacier, Ocean, Indigo, Violet, Rose, Blush, Slate, Chrome, Oyster, or Ivory. |
+| Surface base | Panel and card material: Obsidian (default), Pitch Graphite, Warm Carbon, Cool Slate, Accent Subtle, Accent Rich, Pure Black (smoked black glass), OG Pure Black (original black glass rows and smoked panels), OLED Black (deeper near-opaque black), or OLED Void (solid `#000000` surfaces). |
+| Panel depth | Dialog glass opacity: Glass, Airy, Standard (default), Deep, or Solid. |
+| Panel borders | Border hairline style: None (removes panel, card, and unfocused row borders while keeping D-pad focus rings visible), Minimal, Standard (default), Defined, or Accent Tint. |
+| Window backdrop | Background behind settings and launcher screens: Ambient Glow (default), Clean Dark, or AMOLED Black. |
+| Focus outline | D-pad focus ring color: Match Accent (default), Pure White, Soft Silver, or Warm White. |
+| Focus wash | Inner fill strength on focused items: Outline Only (keeps normal row fill and draws only the outline), Subtle, Standard (default), or Vivid. |
+| Active indicator | Color for active filter dots and status icons: Match Accent (default), White, Gold, Emerald, Glacier, or Crimson. |
+| Text tone | Interface text palette: Crisp White (default, neutral white and gray), Warm White, Cool Ice, or Soft Paper. |
+| Secondary contrast | Brightness of secondary labels and muted hints: Soft, Balanced (default), or High. |
+| Interface font | The typeface used by the app interface, independently of subtitle fonts and title/clock styling. Also available directly in the player drawer's **Interface** tab. |
+| Material You | Uses system dynamic colors on Android 12 and newer (Settings > Appearance only). |
 | UI scale | Overall interface sizing. Default is 100%. Large values, especially 125% or above, can make panels too large for the screen. |
 
 ## Player Controls And Remote Navigation
@@ -101,7 +111,7 @@ Open **Player UI customization** during playback. The tabs are **Presets**, **Su
 | Chapter markers | Show or hide chapter positions. |
 | Chapter marker color, shape, and size | Color, Ticks or Dots, and marker sizing. |
 | Current chapter emphasis | Emphasizes the current chapter marker. |
-| Scrubber size, shape, glow, and color | The seek position indicator: Small/Standard/Large; Ring/Solid/Diamond/Pill; optional glow; independent color. |
+| Seekbar thumb size, shape, glow, center color, outline, and outline color | The seek position indicator: Small/Standard/Large; Ring/Solid/Diamond/Vertical pill; optional glow; independent center color; **Thumb outline** toggle (On/Off); and **Thumb outline color** (Theme default, App color, White, Black, or any accent color). |
 | Time visibility | Shows or hides the playback-time readout. |
 | Time mode | Player default, elapsed/total, elapsed/remaining, or remaining only. |
 | Time text size | Size of the playback-time text, not the clock. |
@@ -201,7 +211,8 @@ Open the player's **Subtitles** panel for tracks, **Open external subtitle**, an
 | Preserve Signs & Songs / forced styling | Temporarily bypasses custom styling when the primary subtitle track is identified as Signs & Songs or forced. Default off. Works with automatic and manual track selection, independently of the selection preference above. |
 | Primary / secondary track | Selects the main subtitle and an optional second subtitle. |
 | Swap primary and secondary | Exchanges the selected tracks. |
-| Size, position, and delay | Adjusts subtitle scale, vertical placement, and synchronization through the custom panel. Secondary controls are separate where offered. |
+| Size, position, and delay / auto-sync | Adjusts subtitle scale, vertical placement, and synchronization. **Subtitle delay / auto-sync** opens a live unpaused HUD with `-500 ms`/`-50 ms`/`+50 ms`/`+500 ms` nudges, live Play/Pause, **Sync line now** (1-tap sync to the visible line), **Voice heard** / **Text seen** 2-tap sync, **Auto-sync** (matches external text subtitles against an embedded text subtitle track in local or HTTP MKV/MP4 containers, applying offset or drift retiming), and **Save global** or **Save for series** delay memory. Secondary controls are separate where offered. |
+| Auto-sync downloaded subtitles | Automatically runs embedded-reference subtitle auto-sync when an external subtitle is downloaded from OpenSubtitles.com. Default off (**Settings > General**). |
 | Subtitle wrap | Wraps long subtitle lines sooner using a narrower centered width from 40% to 90% (or Default), placed above Secondary track. Works on plain text and native ASS subtitles while respecting preserved Signs & Songs / forced styling, and is also available inside the optional Subtitle Adjust player bar dialog. |
 | Persist subtitle settings | Keeps subtitle tweaks and remembered manual track choices for following files. Matching uses language and track identity/title information rather than assuming track numbers stay the same. |
 
@@ -456,6 +467,8 @@ Any remote button wakes the screensaver.
 | Export config bundle | Exports configuration and support diagnostics. Review the contents before sharing; configuration can contain private URLs or credentials you added yourself. |
 | Export full backup | Backs up preferences and supported user files, including config files, fonts, screensaver artwork, and managed shaders. TMDB credentials are excluded. |
 | Import full backup | Replaces the current installation's supported settings and user files with the backup. |
+| Open-source licenses | View licenses and notices for mpvNova and its bundled libraries (**Settings > Support**). |
+| Privacy summary | Summary of what data stays on-device and when optional online services are contacted (**Settings > Support**). |
 | Show stats | Selects the playback-statistics display. This is useful for checking the actual codec/decoder and dropped frames. |
 | Enable OpenGL debugging | Extra graphics diagnostics; normally leave off. |
 | Ignore audio focus | Prevents normal pausing/ducking when another app requests audio. Normally leave off. |
