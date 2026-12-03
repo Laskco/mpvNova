@@ -37,10 +37,10 @@
     </item>
     <item android:state_activated="true">
         <shape android:shape="rectangle">
-            <solid android:color="?attr/mpvSurfaceSoft" />
+            <solid android:color="?attr/mpvFocusWashSoft" />
             <stroke
-                android:width="1dp"
-                android:color="?attr/mpvAccentDeep" />
+                android:width="1.5dp"
+                android:color="?attr/mpvAccentHot" />
             <corners android:radius="14dp" />
         </shape>
     </item>

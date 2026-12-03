@@ -89,11 +89,7 @@ object AppearanceTheme {
     fun migrateLegacyOled(context: Context) {
         val prefs = preferences(context)
         if (prefs.getString(PREF_KEY, DEFAULT_VALUE) != LEGACY_OLED_VALUE) return
-        val migrated = ColorThemeCustomizationStore.read(prefs).copy(
-            accentId = DEFAULT_VALUE,
-            surfaceBase = ColorSurfaceBase.PURE_BLACK,
-            windowBackdrop = ColorWindowBackdrop.AMOLED,
-        )
+        val migrated = ColorThemeBuiltInPreset.OLED_PITCH.style
         ColorThemeCustomizationStore.write(prefs, migrated)
         cachedCustomization = migrated
     }
@@ -238,7 +234,7 @@ object AppearanceTheme {
         theme.applyStyle(accent.accent, true)
         theme.applyStyle(surfaceOverlayFor(style.surfaceBase, accent), true)
         windowOverlayFor(style.windowBackdrop)?.let { theme.applyStyle(it, true) }
-        theme.applyStyle(borderOverlayFor(style.borderStyle, accent), true)
+        theme.applyStyle(borderOverlayFor(style.borderStyle, accent, style.surfaceBase), true)
         focusOutlineOverlayFor(style.focusOutline)?.let { theme.applyStyle(it, true) }
         focusWashOverlayFor(style.focusWash, accent)?.let { theme.applyStyle(it, true) }
         activeIndicatorOverlayFor(style.activeIndicator)?.let { theme.applyStyle(it, true) }
@@ -264,11 +260,30 @@ object AppearanceTheme {
     }
 
     @StyleRes
-    private fun borderOverlayFor(border: ColorBorderStyle, accent: AccentOverlays): Int = when (border) {
-        ColorBorderStyle.MINIMAL -> R.style.MpvThemeOverlay_Border_Minimal
-        ColorBorderStyle.STANDARD -> R.style.MpvThemeOverlay_Border_Standard
-        ColorBorderStyle.DEFINED -> R.style.MpvThemeOverlay_Border_Defined
-        ColorBorderStyle.ACCENT_TINTED -> accent.borderAccent
+    private fun borderOverlayFor(
+        border: ColorBorderStyle,
+        accent: AccentOverlays,
+        surfaceBase: ColorSurfaceBase,
+    ): Int {
+        val pureBlack = surfaceBase == ColorSurfaceBase.PURE_BLACK
+        return when (border) {
+            ColorBorderStyle.MINIMAL -> if (pureBlack) {
+                R.style.MpvThemeOverlay_BorderPureBlack_Minimal
+            } else {
+                R.style.MpvThemeOverlay_Border_Minimal
+            }
+            ColorBorderStyle.STANDARD -> if (pureBlack) {
+                R.style.MpvThemeOverlay_BorderPureBlack_Standard
+            } else {
+                R.style.MpvThemeOverlay_Border_Standard
+            }
+            ColorBorderStyle.DEFINED -> if (pureBlack) {
+                R.style.MpvThemeOverlay_BorderPureBlack_Defined
+            } else {
+                R.style.MpvThemeOverlay_Border_Defined
+            }
+            ColorBorderStyle.ACCENT_TINTED -> accent.borderAccent
+        }
     }
 
     @StyleRes

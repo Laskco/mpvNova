@@ -8,6 +8,7 @@
     <style name="MpvThemeOverlay.SurfaceRich" />
     <style name="MpvThemeOverlay.Window" />
     <style name="MpvThemeOverlay.Border" />
+    <style name="MpvThemeOverlay.BorderPureBlack" />
     <style name="MpvThemeOverlay.BorderAccent" />
     <style name="MpvThemeOverlay.FocusOutline" />
     <style name="MpvThemeOverlay.FocusWash" />
@@ -481,7 +482,7 @@
         <item name="mpvSurfaceEnd">#F6050608</item>
         <item name="mpvSurfaceAltStart">#CC0E1015</item>
         <item name="mpvSurfaceAltEnd">#BE08090C</item>
-        <item name="mpvSurfaceSoft">#0DFFFFFF</item>
+        <item name="mpvSurfaceSoft">#14FFFFFF</item>
         <item name="mpvSurfaceStrongStart">#F60B0D11</item>
         <item name="mpvSurfaceStrongEnd">#F6050608</item>
         <item name="mpvHeroStart">#F20E1015</item>
@@ -492,18 +493,18 @@
     </style>
 
     <style name="MpvThemeOverlay.Surface.PureBlack">
-        <item name="mpvSurfaceStart">#F6000000</item>
-        <item name="mpvSurfaceEnd">#FA000000</item>
-        <item name="mpvSurfaceAltStart">#EA040406</item>
-        <item name="mpvSurfaceAltEnd">#F0000000</item>
-        <item name="mpvSurfaceSoft">#0AFFFFFF</item>
-        <item name="mpvSurfaceStrongStart">#FA000000</item>
-        <item name="mpvSurfaceStrongEnd">#FF000000</item>
-        <item name="mpvHeroStart">#F8040406</item>
-        <item name="mpvHeroEnd">#FA000000</item>
-        <item name="mpvOverlayStart">#E8000000</item>
-        <item name="mpvOverlayCenter">#DE000000</item>
-        <item name="mpvOverlayEnd">#D2000000</item>
+        <item name="mpvSurfaceStart">#F0000000</item>
+        <item name="mpvSurfaceEnd">#F6000000</item>
+        <item name="mpvSurfaceAltStart">#B8000000</item>
+        <item name="mpvSurfaceAltEnd">#A8000000</item>
+        <item name="mpvSurfaceSoft">#16FFFFFF</item>
+        <item name="mpvSurfaceStrongStart">#F6000000</item>
+        <item name="mpvSurfaceStrongEnd">#F6000000</item>
+        <item name="mpvHeroStart">#F2000000</item>
+        <item name="mpvHeroEnd">#E8000000</item>
+        <item name="mpvOverlayStart">#DC000000</item>
+        <item name="mpvOverlayCenter">#CC000000</item>
+        <item name="mpvOverlayEnd">#C0000000</item>
     </style>
 
     <!-- Legacy aliases kept for compatibility -->
@@ -1210,96 +1211,108 @@
 
     <!-- 5. Panel Border Styles -->
     <style name="MpvThemeOverlay.Border.Minimal">
-        <item name="mpvStroke">#10FFFFFF</item>
-        <item name="mpvStrokeStrong">#1EFFFFFF</item>
-    </style>
-    <style name="MpvThemeOverlay.Border.Standard">
         <item name="mpvStroke">#1AFFFFFF</item>
         <item name="mpvStrokeStrong">#2EFFFFFF</item>
     </style>
-    <style name="MpvThemeOverlay.Border.Defined">
-        <item name="mpvStroke">#2EFFFFFF</item>
-        <item name="mpvStrokeStrong">#4CFFFFFF</item>
+    <style name="MpvThemeOverlay.Border.Standard">
+        <item name="mpvStroke">#22FFFFFF</item>
+        <item name="mpvStrokeStrong">#38FFFFFF</item>
     </style>
-    <style name="MpvThemeOverlay.BorderAccent.Nova">
-        <item name="mpvStroke">#26FFFFFF</item>
+    <style name="MpvThemeOverlay.Border.Defined">
+        <item name="mpvStroke">#30FFFFFF</item>
+        <item name="mpvStrokeStrong">#50FFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderPureBlack.Minimal">
+        <item name="mpvStroke">#20FFFFFF</item>
+        <item name="mpvStrokeStrong">#36FFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderPureBlack.Standard">
+        <item name="mpvStroke">#28FFFFFF</item>
         <item name="mpvStrokeStrong">#44FFFFFF</item>
     </style>
+    <style name="MpvThemeOverlay.BorderPureBlack.Defined">
+        <item name="mpvStroke">#38FFFFFF</item>
+        <item name="mpvStrokeStrong">#5CFFFFFF</item>
+    </style>
+    <style name="MpvThemeOverlay.BorderAccent.Nova">
+        <item name="mpvStroke">#30FFFFFF</item>
+        <item name="mpvStrokeStrong">#52FFFFFF</item>
+    </style>
     <style name="MpvThemeOverlay.BorderAccent.Crimson">
-        <item name="mpvStroke">#26FF7A87</item>
-        <item name="mpvStrokeStrong">#44FF7A87</item>
+        <item name="mpvStroke">#30FF7A87</item>
+        <item name="mpvStrokeStrong">#52FF7A87</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Coral">
-        <item name="mpvStroke">#26FF9E82</item>
-        <item name="mpvStrokeStrong">#44FF9E82</item>
+        <item name="mpvStroke">#30FF9E82</item>
+        <item name="mpvStrokeStrong">#52FF9E82</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Amber">
-        <item name="mpvStroke">#26FFBC66</item>
-        <item name="mpvStrokeStrong">#44FFBC66</item>
+        <item name="mpvStroke">#30FFBC66</item>
+        <item name="mpvStrokeStrong">#52FFBC66</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Gold">
-        <item name="mpvStroke">#26FFD875</item>
-        <item name="mpvStrokeStrong">#44FFD875</item>
+        <item name="mpvStroke">#30FFD875</item>
+        <item name="mpvStrokeStrong">#52FFD875</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Copper">
-        <item name="mpvStroke">#26DF9F6B</item>
-        <item name="mpvStrokeStrong">#44DF9F6B</item>
+        <item name="mpvStroke">#30DF9F6B</item>
+        <item name="mpvStrokeStrong">#52DF9F6B</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Lime">
-        <item name="mpvStroke">#26C6D86A</item>
-        <item name="mpvStrokeStrong">#44C6D86A</item>
+        <item name="mpvStroke">#30C6D86A</item>
+        <item name="mpvStrokeStrong">#52C6D86A</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Emerald">
-        <item name="mpvStroke">#2678E0A7</item>
-        <item name="mpvStrokeStrong">#4478E0A7</item>
+        <item name="mpvStroke">#3078E0A7</item>
+        <item name="mpvStrokeStrong">#5278E0A7</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Teal">
-        <item name="mpvStroke">#266CE6D6</item>
-        <item name="mpvStrokeStrong">#446CE6D6</item>
+        <item name="mpvStroke">#306CE6D6</item>
+        <item name="mpvStrokeStrong">#526CE6D6</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Cyan">
-        <item name="mpvStroke">#2670DCF5</item>
-        <item name="mpvStrokeStrong">#4470DCF5</item>
+        <item name="mpvStroke">#3070DCF5</item>
+        <item name="mpvStrokeStrong">#5270DCF5</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Glacier">
-        <item name="mpvStroke">#269BD0FF</item>
-        <item name="mpvStrokeStrong">#449BD0FF</item>
+        <item name="mpvStroke">#309BD0FF</item>
+        <item name="mpvStrokeStrong">#529BD0FF</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Ocean">
-        <item name="mpvStroke">#2679B0FF</item>
-        <item name="mpvStrokeStrong">#4479B0FF</item>
+        <item name="mpvStroke">#3079B0FF</item>
+        <item name="mpvStrokeStrong">#5279B0FF</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Indigo">
-        <item name="mpvStroke">#2696A3FF</item>
-        <item name="mpvStrokeStrong">#4496A3FF</item>
+        <item name="mpvStroke">#3096A3FF</item>
+        <item name="mpvStrokeStrong">#5296A3FF</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Violet">
-        <item name="mpvStroke">#26C7A6FF</item>
-        <item name="mpvStrokeStrong">#44C7A6FF</item>
+        <item name="mpvStroke">#30C7A6FF</item>
+        <item name="mpvStrokeStrong">#52C7A6FF</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Rose">
-        <item name="mpvStroke">#26FF84B2</item>
-        <item name="mpvStrokeStrong">#44FF84B2</item>
+        <item name="mpvStroke">#30FF84B2</item>
+        <item name="mpvStrokeStrong">#52FF84B2</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Blush">
-        <item name="mpvStroke">#26F4B0C8</item>
-        <item name="mpvStrokeStrong">#44F4B0C8</item>
+        <item name="mpvStroke">#30F4B0C8</item>
+        <item name="mpvStrokeStrong">#52F4B0C8</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Slate">
-        <item name="mpvStroke">#26B3C7D6</item>
-        <item name="mpvStrokeStrong">#44B3C7D6</item>
+        <item name="mpvStroke">#30B3C7D6</item>
+        <item name="mpvStrokeStrong">#52B3C7D6</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Chrome">
-        <item name="mpvStroke">#26E0E7F0</item>
-        <item name="mpvStrokeStrong">#44E0E7F0</item>
+        <item name="mpvStroke">#30E0E7F0</item>
+        <item name="mpvStrokeStrong">#52E0E7F0</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Oyster">
-        <item name="mpvStroke">#26E3D4C6</item>
-        <item name="mpvStrokeStrong">#44E3D4C6</item>
+        <item name="mpvStroke">#30E3D4C6</item>
+        <item name="mpvStrokeStrong">#52E3D4C6</item>
     </style>
     <style name="MpvThemeOverlay.BorderAccent.Ivory">
-        <item name="mpvStroke">#26F2E4BE</item>
-        <item name="mpvStrokeStrong">#44F2E4BE</item>
+        <item name="mpvStroke">#30F2E4BE</item>
+        <item name="mpvStrokeStrong">#52F2E4BE</item>
     </style>
 
     <!-- 6. Focus Outline Color Overrides (outline-first TV focus) -->
@@ -1499,86 +1512,86 @@
     <!-- 9. Text Tone & Contrast Overlays -->
     <style name="MpvThemeOverlay.Text.CrispSoft">
         <item name="mpvTextPrimary">#FFF5F7FA</item>
-        <item name="mpvTextDim">#FF9CA4B0</item>
-        <item name="mpvTextMute">#FF6D7480</item>
+        <item name="mpvTextDim">#FFAEB6C2</item>
+        <item name="mpvTextMute">#FF828A96</item>
         <item name="colorOnSurface">#FFF5F7FA</item>
-        <item name="colorOnSurfaceVariant">#FF9CA4B0</item>
+        <item name="colorOnSurfaceVariant">#FFAEB6C2</item>
     </style>
     <style name="MpvThemeOverlay.Text.CrispBalanced">
         <item name="mpvTextPrimary">#FFF7F8FA</item>
-        <item name="mpvTextDim">#FFB5BDC9</item>
-        <item name="mpvTextMute">#FF828A96</item>
+        <item name="mpvTextDim">#FFC2CAD6</item>
+        <item name="mpvTextMute">#FF929BA8</item>
         <item name="colorOnSurface">#FFF7F8FA</item>
-        <item name="colorOnSurfaceVariant">#FFB5BDC9</item>
+        <item name="colorOnSurfaceVariant">#FFC2CAD6</item>
     </style>
     <style name="MpvThemeOverlay.Text.CrispHigh">
         <item name="mpvTextPrimary">#FFFFFFFF</item>
-        <item name="mpvTextDim">#FFD4DBE6</item>
-        <item name="mpvTextMute">#FFA2AAB8</item>
+        <item name="mpvTextDim">#FFD8DFE9</item>
+        <item name="mpvTextMute">#FFABB3C0</item>
         <item name="colorOnSurface">#FFFFFFFF</item>
-        <item name="colorOnSurfaceVariant">#FFD4DBE6</item>
+        <item name="colorOnSurfaceVariant">#FFD8DFE9</item>
     </style>
     <style name="MpvThemeOverlay.Text.WarmSoft">
         <item name="mpvTextPrimary">#FFF4F0E8</item>
-        <item name="mpvTextDim">#FFA0988C</item>
-        <item name="mpvTextMute">#FF736B60</item>
+        <item name="mpvTextDim">#FFB0A89C</item>
+        <item name="mpvTextMute">#FF867E72</item>
         <item name="colorOnSurface">#FFF4F0E8</item>
-        <item name="colorOnSurfaceVariant">#FFA0988C</item>
+        <item name="colorOnSurfaceVariant">#FFB0A89C</item>
     </style>
     <style name="MpvThemeOverlay.Text.WarmBalanced">
         <item name="mpvTextPrimary">#FFF6F2EA</item>
-        <item name="mpvTextDim">#FFB8B0A4</item>
-        <item name="mpvTextMute">#FF888075</item>
+        <item name="mpvTextDim">#FFC4BCB0</item>
+        <item name="mpvTextMute">#FF968E82</item>
         <item name="colorOnSurface">#FFF6F2EA</item>
-        <item name="colorOnSurfaceVariant">#FFB8B0A4</item>
+        <item name="colorOnSurfaceVariant">#FFC4BCB0</item>
     </style>
     <style name="MpvThemeOverlay.Text.WarmHigh">
         <item name="mpvTextPrimary">#FFFFFAF2</item>
-        <item name="mpvTextDim">#FFD6CFC2</item>
-        <item name="mpvTextMute">#FFA89F92</item>
+        <item name="mpvTextDim">#FFDAD3C6</item>
+        <item name="mpvTextMute">#FFB0A79A</item>
         <item name="colorOnSurface">#FFFFFAF2</item>
-        <item name="colorOnSurfaceVariant">#FFD6CFC2</item>
+        <item name="colorOnSurfaceVariant">#FFDAD3C6</item>
     </style>
     <style name="MpvThemeOverlay.Text.CoolSoft">
         <item name="mpvTextPrimary">#FFEEF4FC</item>
-        <item name="mpvTextDim">#FF92A0B2</item>
-        <item name="mpvTextMute">#FF667385</item>
+        <item name="mpvTextDim">#FFA4B2C4</item>
+        <item name="mpvTextMute">#FF7C8A9C</item>
         <item name="colorOnSurface">#FFEEF4FC</item>
-        <item name="colorOnSurfaceVariant">#FF92A0B2</item>
+        <item name="colorOnSurfaceVariant">#FFA4B2C4</item>
     </style>
     <style name="MpvThemeOverlay.Text.CoolBalanced">
         <item name="mpvTextPrimary">#FFF1F6FF</item>
-        <item name="mpvTextDim">#FFAAB8CC</item>
-        <item name="mpvTextMute">#FF7A889C</item>
+        <item name="mpvTextDim">#FFB8C6DA</item>
+        <item name="mpvTextMute">#FF8C9AB0</item>
         <item name="colorOnSurface">#FFF1F6FF</item>
-        <item name="colorOnSurfaceVariant">#FFAAB8CC</item>
+        <item name="colorOnSurfaceVariant">#FFB8C6DA</item>
     </style>
     <style name="MpvThemeOverlay.Text.CoolHigh">
         <item name="mpvTextPrimary">#FFF8FBFF</item>
-        <item name="mpvTextDim">#FFCBD7EA</item>
-        <item name="mpvTextMute">#FF9BA9BF</item>
+        <item name="mpvTextDim">#FFD0DCEF</item>
+        <item name="mpvTextMute">#FFA4B2C8</item>
         <item name="colorOnSurface">#FFF8FBFF</item>
-        <item name="colorOnSurfaceVariant">#FFCBD7EA</item>
+        <item name="colorOnSurfaceVariant">#FFD0DCEF</item>
     </style>
     <style name="MpvThemeOverlay.Text.SoftSoft">
-        <item name="mpvTextPrimary">#FFDFE3E8</item>
-        <item name="mpvTextDim">#FF8D949E</item>
-        <item name="mpvTextMute">#FF636A73</item>
-        <item name="colorOnSurface">#FFDFE3E8</item>
-        <item name="colorOnSurfaceVariant">#FF8D949E</item>
+        <item name="mpvTextPrimary">#FFE4E8EE</item>
+        <item name="mpvTextDim">#FFA2AAB6</item>
+        <item name="mpvTextMute">#FF7A828E</item>
+        <item name="colorOnSurface">#FFE4E8EE</item>
+        <item name="colorOnSurfaceVariant">#FFA2AAB6</item>
     </style>
     <style name="MpvThemeOverlay.Text.SoftBalanced">
-        <item name="mpvTextPrimary">#FFE6E9EE</item>
-        <item name="mpvTextDim">#FFA4ABB5</item>
-        <item name="mpvTextMute">#FF787F8A</item>
-        <item name="colorOnSurface">#FFE6E9EE</item>
-        <item name="colorOnSurfaceVariant">#FFA4ABB5</item>
+        <item name="mpvTextPrimary">#FFECEFF4</item>
+        <item name="mpvTextDim">#FFB4BCC6</item>
+        <item name="mpvTextMute">#FF8B939E</item>
+        <item name="colorOnSurface">#FFECEFF4</item>
+        <item name="colorOnSurfaceVariant">#FFB4BCC6</item>
     </style>
     <style name="MpvThemeOverlay.Text.SoftHigh">
-        <item name="mpvTextPrimary">#FFEDEFF2</item>
-        <item name="mpvTextDim">#FFC0C6D0</item>
-        <item name="mpvTextMute">#FF9299A3</item>
-        <item name="colorOnSurface">#FFEDEFF2</item>
-        <item name="colorOnSurfaceVariant">#FFC0C6D0</item>
+        <item name="mpvTextPrimary">#FFF2F4F7</item>
+        <item name="mpvTextDim">#FFC8CED8</item>
+        <item name="mpvTextMute">#FF9DA5B0</item>
+        <item name="colorOnSurface">#FFF2F4F7</item>
+        <item name="colorOnSurfaceVariant">#FFC8CED8</item>
     </style>
 </resources>
