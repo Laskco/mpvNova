@@ -54,9 +54,7 @@ internal class MediaPickerDialog {
         val voiceBoost: ValueState,
         val volumeBoost: ValueState,
         val nightMode: ValueState,
-        val audioNorm: ValueState,
         val downmix: ValueState,
-        val centerBoost: ValueState,
     )
     data class SubFilterStates(
         val subScale: ValueState,
@@ -78,9 +76,7 @@ internal class MediaPickerDialog {
         val initialVoiceBoostState: ValueState = ValueState("", active = false),
         val initialVolumeBoostState: ValueState = ValueState("", active = false),
         val initialNightModeState: ValueState = ValueState("", active = false),
-        val initialAudioNormState: ValueState = ValueState("", active = false),
         val initialDownmixState: ValueState = ValueState("", active = false),
-        val initialCenterBoostState: ValueState = ValueState("", active = false),
         val persistFiltersOn: Boolean = false,
         val showSubFilters: Boolean = false,
         val initialSubScaleState: ValueState = ValueState("", active = false),
@@ -110,9 +106,7 @@ internal class MediaPickerDialog {
     private var voiceBoostState = ValueState("", false)
     private var volumeBoostState = ValueState("", false)
     private var nightModeState = ValueState("", false)
-    private var audioNormState = ValueState("", false)
     private var downmixState = ValueState("", false)
-    private var centerBoostState = ValueState("", false)
     private var persistFiltersEnabled = false
     private var subScaleState = ValueState("", false)
     private var subPosState = ValueState("", false)
@@ -142,9 +136,7 @@ internal class MediaPickerDialog {
     var onVoiceBoostAdjust: ((Int) -> ValueState)? = null
     var onVolumeBoostAdjust: ((Int) -> ValueState)? = null
     var onNightModeAdjust: ((Int) -> ValueState)? = null
-    var onAudioNormAdjust: ((Int) -> ValueState)? = null
     var onDownmixAdjust: ((Int) -> ValueState)? = null
-    var onCenterBoostAdjust: ((Int) -> ValueState)? = null
     var onPersistClick: (() -> Unit)? = null
     var onFilterStatesRefresh: (() -> FilterStates)? = null
 
@@ -335,9 +327,7 @@ internal class MediaPickerDialog {
         voiceBoostState = options.initialVoiceBoostState
         volumeBoostState = options.initialVolumeBoostState
         nightModeState = options.initialNightModeState
-        audioNormState = options.initialAudioNormState
         downmixState = options.initialDownmixState
-        centerBoostState = options.initialCenterBoostState
         persistFiltersEnabled = options.persistFiltersOn
         syncFilterChecks()
     }
@@ -367,28 +357,12 @@ internal class MediaPickerDialog {
             nightModeState = onNightModeAdjust?.invoke(1) ?: nightModeState
             refreshFilterStates()
         }
-        audio.audioNormMinusBtn.setOnClickListener {
-            audioNormState = onAudioNormAdjust?.invoke(-1) ?: audioNormState
-            refreshFilterStates()
-        }
-        audio.audioNormPlusBtn.setOnClickListener {
-            audioNormState = onAudioNormAdjust?.invoke(1) ?: audioNormState
-            refreshFilterStates()
-        }
         audio.downmixMinusBtn.setOnClickListener {
             downmixState = onDownmixAdjust?.invoke(-1) ?: downmixState
             refreshFilterStates()
         }
         audio.downmixPlusBtn.setOnClickListener {
             downmixState = onDownmixAdjust?.invoke(1) ?: downmixState
-            refreshFilterStates()
-        }
-        audio.centerBoostMinusBtn.setOnClickListener {
-            centerBoostState = onCenterBoostAdjust?.invoke(-1) ?: centerBoostState
-            refreshFilterStates()
-        }
-        audio.centerBoostPlusBtn.setOnClickListener {
-            centerBoostState = onCenterBoostAdjust?.invoke(1) ?: centerBoostState
             refreshFilterStates()
         }
     }
@@ -411,9 +385,7 @@ internal class MediaPickerDialog {
             voiceBoostState = states.voiceBoost
             volumeBoostState = states.volumeBoost
             nightModeState = states.nightMode
-            audioNormState = states.audioNorm
             downmixState = states.downmix
-            centerBoostState = states.centerBoost
         }
         syncFilterChecks()
     }
@@ -423,9 +395,7 @@ internal class MediaPickerDialog {
         syncValueRow(audio.voiceBoostRow, audio.voiceBoostValue, voiceBoostState)
         syncValueRow(audio.volumeBoostRow, audio.volumeBoostValue, volumeBoostState)
         syncValueRow(audio.nightModeRow, audio.nightModeValue, nightModeState)
-        syncValueRow(audio.audioNormRow, audio.audioNormValue, audioNormState)
         syncValueRow(audio.downmixRow, audio.downmixValue, downmixState)
-        syncValueRow(audio.centerBoostRow, audio.centerBoostValue, centerBoostState)
         val onTint = enabledButtonTint
         val offTint = disabledButtonTint
         syncAdjustButton(audio.voiceBoostMinusBtn, voiceBoostState.canDecrease, onTint, offTint)
@@ -434,12 +404,8 @@ internal class MediaPickerDialog {
         syncAdjustButton(audio.volumeBoostPlusBtn, volumeBoostState.canIncrease, onTint, offTint)
         syncAdjustButton(audio.nightModeMinusBtn, nightModeState.canDecrease, onTint, offTint)
         syncAdjustButton(audio.nightModePlusBtn, nightModeState.canIncrease, onTint, offTint)
-        syncAdjustButton(audio.audioNormMinusBtn, audioNormState.canDecrease, onTint, offTint)
-        syncAdjustButton(audio.audioNormPlusBtn, audioNormState.canIncrease, onTint, offTint)
         syncAdjustButton(audio.downmixMinusBtn, downmixState.canDecrease, onTint, offTint)
         syncAdjustButton(audio.downmixPlusBtn, downmixState.canIncrease, onTint, offTint)
-        syncAdjustButton(audio.centerBoostMinusBtn, centerBoostState.canDecrease, onTint, offTint)
-        syncAdjustButton(audio.centerBoostPlusBtn, centerBoostState.canIncrease, onTint, offTint)
         val persistVis = if (persistFiltersEnabled) View.VISIBLE else View.INVISIBLE
         audio.persistFiltersCheck.setVisibilityIfChanged(persistVis)
     }
@@ -562,9 +528,7 @@ private fun DialogMediaPickerBinding.configurePanelVisibility(
         it.voiceBoostRow.isVisible = options.showFilters
         it.volumeBoostRow.isVisible = options.showFilters
         it.nightModeRow.isVisible = options.showFilters
-        it.audioNormRow.isVisible = options.showFilters
         it.downmixRow.isVisible = options.showFilters
-        it.centerBoostRow.isVisible = options.showFilters
     }
     sub?.let {
         it.root.isVisible = options.showSubFilters

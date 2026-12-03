@@ -108,27 +108,101 @@ private fun MPVActivity.readScreensaverSettings(prefs: SharedPreferences) {
 
 internal fun MPVActivity.readAudioFilterSettings(prefs: SharedPreferences) {
     audioFilters.persistAudioFilters = prefs.getBoolean("persist_audio_filters", false)
-    audioFilters.voiceBoostLevel = persistedAudioLevel(prefs, "voice_boost_level", "voice_boost_on")
-    audioFilters.volumeBoostDb = if (audioFilters.persistAudioFilters) prefs.getInt("volume_boost_db", 0) else 0
+    val storedSchema = prefs.getInt("audio_filters_schema_version", 1)
+    if (storedSchema < AUDIO_FILTERS_SCHEMA_VERSION) {
+        migrateLegacyAudioFilterSettings(prefs)
+    }
+    audioFilters.voiceBoostLevel = persistedAudioLevel(
+        prefs,
+        levelKey = "voice_boost_level",
+        legacyToggleKey = "voice_boost_on",
+        legacyEnabledLevel = 1,
+    )
+    audioFilters.volumeBoostDb = if (audioFilters.persistAudioFilters) {
+        nearestVolumeBoostStep(prefs.getInt("volume_boost_db", 0))
+    } else {
+        0
+    }
     audioFilters.nightModeLevel = persistedAudioLevel(
         prefs,
         levelKey = "night_mode_level",
         legacyToggleKey = "night_mode_on",
-        legacyEnabledLevel = NIGHT_MODE_DRC_LEVEL
+        legacyEnabledLevel = NIGHT_MODE_DRC_LEVEL,
     )
-    audioFilters.audioNormLevel = persistedAudioLevel(prefs, "audio_norm_level", "audio_norm_on")
     audioFilters.downmixLevel = persistedAudioLevel(
         prefs,
         levelKey = "downmix_level",
         legacyToggleKey = "downmix_on",
-        legacyEnabledLevel = 1
+        legacyEnabledLevel = DOWNMIX_BALANCED_LEVEL,
     )
-    audioFilters.centerBoostLevel = persistedAudioLevel(
-        prefs,
-        levelKey = "center_boost_level",
-        legacyToggleKey = "center_boost_on",
-        legacyEnabledLevel = 1
-    )
+}
+
+private fun migrateLegacyAudioFilterSettings(prefs: SharedPreferences) {
+    val persist = prefs.getBoolean("persist_audio_filters", false)
+    val oldVoice = readLegacyLevel(prefs, "voice_boost_level", "voice_boost_on", legacyEnabled = 2)
+    val newVoice = migrateLegacyVoiceLevel(oldVoice)
+    val newVolume = nearestVolumeBoostStep(prefs.getInt("volume_boost_db", 0))
+    val oldNight = readLegacyLevel(prefs, "night_mode_level", "night_mode_on", legacyEnabled = 1)
+    val oldNorm = readLegacyLevel(prefs, "audio_norm_level", "audio_norm_on", legacyEnabled = 2)
+    val newNight = migrateLegacyDynamicsLevel(oldNight, oldNorm)
+    val oldDownmix = readLegacyLevel(prefs, "downmix_level", "downmix_on", legacyEnabled = 1)
+    val oldCenter = readLegacyLevel(prefs, "center_boost_level", "center_boost_on", legacyEnabled = 1)
+    val newDownmix = migrateLegacyDownmixLevel(oldDownmix, oldCenter)
+
+    with(prefs.edit()) {
+        putInt("audio_filters_schema_version", AUDIO_FILTERS_SCHEMA_VERSION)
+        if (persist) {
+            putInt("voice_boost_level", newVoice)
+            putBoolean("voice_boost_on", newVoice > 0)
+            putInt("volume_boost_db", newVolume)
+            putInt("night_mode_level", newNight)
+            putBoolean("night_mode_on", newNight > 0)
+            putInt("downmix_level", newDownmix)
+            putBoolean("downmix_on", newDownmix > 0)
+        }
+        remove("audio_norm_on")
+        remove("audio_norm_level")
+        remove("center_boost_on")
+        remove("center_boost_level")
+        apply()
+    }
+}
+
+private fun readLegacyLevel(
+    prefs: SharedPreferences,
+    levelKey: String,
+    toggleKey: String,
+    legacyEnabled: Int,
+): Int = when {
+    prefs.contains(levelKey) -> prefs.getInt(levelKey, 0)
+    prefs.getBoolean(toggleKey, false) -> legacyEnabled
+    else -> 0
+}
+
+@Suppress("MagicNumber")
+private fun migrateLegacyVoiceLevel(oldLevel: Int): Int = when {
+    oldLevel <= 0 -> 0
+    oldLevel <= 2 -> 1
+    oldLevel <= 4 -> 2
+    else -> 3
+}
+
+@Suppress("MagicNumber")
+private fun migrateLegacyDynamicsLevel(oldNightLevel: Int, oldAudioNormLevel: Int): Int = when {
+    oldNightLevel == 1 -> NIGHT_MODE_DRC_LEVEL
+    oldNightLevel == 2 -> NIGHT_MODE_DRC_PLUS_LEVEL
+    oldNightLevel >= 3 -> NIGHT_MODE_DRC_VOICE_LEVEL
+    oldAudioNormLevel > 0 -> NIGHT_MODE_LEVELER_LEVEL
+    else -> NIGHT_MODE_OFF_LEVEL
+}
+
+@Suppress("MagicNumber")
+private fun migrateLegacyDownmixLevel(oldDownmixLevel: Int, oldCenterBoostLevel: Int): Int = when {
+    oldDownmixLevel in 1..2 -> DOWNMIX_BALANCED_LEVEL
+    oldDownmixLevel in 3..4 -> DOWNMIX_DIALOGUE_LEVEL
+    oldDownmixLevel >= 5 -> DOWNMIX_STRONG_CENTER_LEVEL
+    oldCenterBoostLevel > 0 -> DOWNMIX_MAX_CENTER_LEVEL
+    else -> 0
 }
 
 internal fun MPVActivity.persistedAudioLevel(

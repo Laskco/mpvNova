@@ -183,7 +183,6 @@ internal enum class PlayerBarControl(
     VOICE_BOOST("voice_boost", R.id.voiceBoostBtn, R.string.btn_voice_boost, true),
     VOLUME_BOOST("volume_boost", R.id.volumeBoostBtn, R.string.btn_volume_boost, true),
     NIGHT_MODE("night_mode", R.id.nightModeBtn, R.string.btn_night_mode, true),
-    AUDIO_NORMALIZATION("audio_norm", R.id.audioNormBtn, R.string.btn_audio_norm, true),
     PICTURE_IN_PICTURE("pip", R.id.topPiPBtn, R.string.action_pip, true);
 
     companion object {
@@ -362,7 +361,6 @@ private val CINEMA_PLAYER_UI_PRESET = PlayerUiCustomization(
         PlayerBarControl.VOICE_BOOST,
         PlayerBarControl.VOLUME_BOOST,
         PlayerBarControl.NIGHT_MODE,
-        PlayerBarControl.AUDIO_NORMALIZATION,
         PlayerBarControl.PICTURE_IN_PICTURE,
     ),
 )

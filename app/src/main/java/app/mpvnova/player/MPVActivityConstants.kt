@@ -122,8 +122,6 @@ internal const val SURROUND_7_1_CHANNEL_COUNT = 8
 internal const val MIN_SURROUND_CHANNELS = 6
 internal const val TRACK_MEMORY_MIN_SCORE = 0.5
 internal const val GPU_NEXT_FALLBACK_TOAST_MS = 5_200L
-internal const val DB_TO_LINEAR_BASE = 10.0
-internal const val DB_POWER_DIVISOR = 20.0
 internal const val PERCENT_SCALE_DOUBLE = 100.0
 internal const val PERCENT_SCALE_FLOAT = 100f
 internal const val MIN_PLAYER_SCREEN_BRIGHTNESS_PERCENT = 1
@@ -202,25 +200,22 @@ internal const val PREF_BACK_HIDES_CONTROLS_FIRST = "back_hides_controls_first"
 internal const val PREF_TOP_ACTIONS_IN_PLAYERBAR = "top_actions_in_playerbar"
 internal const val PREF_DPAD_UP_JUMPS_TO_TOP_CONTROLS = "dpad_up_jumps_to_top_controls"
 internal const val REMOTE_BUTTON_DISABLED = "off"
-internal const val BOOST_LIMIT_LIGHT_DB = 4
-internal const val BOOST_LIMIT_MODERATE_DB = 8
+internal const val BOOST_LIMIT_LIGHT_DB = 3
+internal const val BOOST_LIMIT_MODERATE_DB = 6
 internal const val BOOST_LIMIT_STRONG_DB = 12
 internal const val BOOST_LIMIT_HIGH_DB = 15
-internal const val DOWNMIX_LIGHT_LEVEL = 1
-internal const val DOWNMIX_BALANCED_LEVEL = 2
-internal const val DOWNMIX_STRONG_LEVEL = 3
-internal const val DOWNMIX_HIGH_LEVEL = 4
-internal const val DOWNMIX_MAX_LEVEL = 5
+internal const val DOWNMIX_BALANCED_LEVEL = 1
+internal const val DOWNMIX_DIALOGUE_LEVEL = 2
+internal const val DOWNMIX_STRONG_CENTER_LEVEL = 3
+internal const val DOWNMIX_MAX_CENTER_LEVEL = 4
 internal const val VOLUME_BOOST_STEP_OFF_DB = 0
-internal const val VOLUME_BOOST_STEP_SOFT_DB = 2
-internal const val VOLUME_BOOST_STEP_LIGHT_DB = 4
+internal const val VOLUME_BOOST_STEP_LIGHT_DB = 3
 internal const val VOLUME_BOOST_STEP_MODERATE_DB = 6
-internal const val VOLUME_BOOST_STEP_STRONG_DB = 8
-internal const val VOLUME_BOOST_STEP_HIGH_DB = 10
-internal const val VOLUME_BOOST_STEP_VERY_HIGH_DB = 12
-internal const val VOLUME_BOOST_STEP_MAX_SAFE_DB = 15
-internal const val VOLUME_BOOST_STEP_EXTRA_DB = 18
-internal const val VOLUME_BOOST_STEP_EXTREME_DB = 21
+internal const val VOLUME_BOOST_STEP_STRONG_DB = 9
+internal const val VOLUME_BOOST_STEP_HIGH_DB = 12
+internal const val VOLUME_BOOST_STEP_VERY_HIGH_DB = 15
+internal const val VOLUME_BOOST_STEP_MAX_DB = 18
+internal const val AUDIO_FILTERS_SCHEMA_VERSION = 2
 internal const val SUB_SCALE_MIN_HUNDREDTHS = 50
 internal const val SUB_SCALE_MAX_HUNDREDTHS = 200
 internal const val SUB_SCALE_STEP_HUNDREDTHS = 5
@@ -231,15 +226,12 @@ internal val MEDIA_TITLE_EXTRA_KEYS = arrayOf(
 )
 internal val VOLUME_BOOST_STEPS_DB = intArrayOf(
     VOLUME_BOOST_STEP_OFF_DB,
-    VOLUME_BOOST_STEP_SOFT_DB,
     VOLUME_BOOST_STEP_LIGHT_DB,
     VOLUME_BOOST_STEP_MODERATE_DB,
     VOLUME_BOOST_STEP_STRONG_DB,
     VOLUME_BOOST_STEP_HIGH_DB,
     VOLUME_BOOST_STEP_VERY_HIGH_DB,
-    VOLUME_BOOST_STEP_MAX_SAFE_DB,
-    VOLUME_BOOST_STEP_EXTRA_DB,
-    VOLUME_BOOST_STEP_EXTREME_DB,
+    VOLUME_BOOST_STEP_MAX_DB,
 )
 internal val SUB_SCALE_STEPS = buildSubScaleSteps()
 internal val SUB_POSITION_STEPS =

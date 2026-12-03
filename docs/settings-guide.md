@@ -127,7 +127,7 @@ Open **Player UI customization** during playback. The tabs are **Presets**, **Su
 
 ### Controls And Editor Actions
 
-Reorder the controls and hide optional ones: Previous, Next, Speed, Decoder, Color filters, Vertical Scale, Subtitle Adjust, Stats, Voice Boost, Volume Boost, DRC, Audio Normalization, and PiP. Play, Chapters, Audio, Subtitles, and Settings are protected. Settings/PiP placement also depends on **Place Settings and PiP in player bar**.
+Reorder the controls and hide optional ones: Previous, Next, Speed, Decoder, Color filters, Vertical Scale, Subtitle Adjust, Stats, Voice Boost, Volume Boost, DRC, and PiP. Play, Chapters, Audio, Subtitles, and Settings are protected. Settings/PiP placement also depends on **Place Settings and PiP in player bar**.
 
 Vertical Scale is hidden by default. Enable it in the Controls tab to adjust picture height in 0.01 steps, or Reset to 1.00x. Changes apply to the current file; enable **Remember choice** to use the chosen scale for future playback too.
 
@@ -302,19 +302,14 @@ Open the player's **Audio** panel. These are audio-processing tools, not separat
 
 | Control | Behavior |
 | --- | --- |
-| Voice Boost | Speech-focused presets: Speech +4, +6, +8, +10, and Speech max. |
-| Volume Boost | Raises overall gain, including music and effects. |
-| Channel Downmix | Dialogue-weighted surround-to-stereo mixing, with Center 72%, 84%, 96%, 104%, and 110% presets. Requires a suitable multichannel source to be active. |
-| Center Boost | Raises the center-channel contribution on supported multichannel audio. |
-| DRC | Reduces differences between quiet and loud passages. |
-| DRC+ | An alternative compression/limiting setup; its perceived volume can differ from DRC. |
-| DRC Voice | Dialogue-focused compression and limiting. |
-| DRC Voice High | Stronger version of DRC Voice; last in the DRC list. Reduce it if voices become harsh or the mix sounds unnatural. |
-| Audio Normalization | Loudness presets from -18 through -14 LUFS, plus Loudnorm -22 LUFS. Less-negative targets are louder. |
+| Voice boost | Speech-focused EQ presets: **Light**, **Clear**, and **Strong**. |
+| Volume boost | Raises overall loudness (`+3` to `+18 dB` in `3 dB` steps) after dynamics processing, with a safe peak limiter. |
+| DRC | Unified dynamics control with **Leveler** (smooth real-time leveling), **DRC**, **DRC+** (E-AC3 native DRC / peak compression), and **DRC Voice** (dialogue-focused compression and bass cut). |
+| Surround downmix | Dialogue-weighted surround-to-stereo downmixing (**Balanced**, **Dialogue**, **Strong center**, and **Max center**). Active on 5.1/7.1 multichannel sources. |
 | Persist filters | Keeps the current filter setup for the next file. |
 | Audio delay | Adjusts audio synchronization. |
 
-DRC and Audio Normalization are mutually exclusive in the panel. Turn one off before selecting the other. Processing applies to decoded audio, not an untouched compressed passthrough bitstream. Start with one tool at a time and avoid stacking boosts unnecessarily.
+Processing applies to decoded audio, not an untouched compressed passthrough bitstream. Start with one tool at a time and avoid stacking boosts unnecessarily.
 
 ## Network And Buffering
 

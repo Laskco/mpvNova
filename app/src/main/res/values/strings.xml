@@ -50,18 +50,14 @@
     <string name="btn_pause">Pause</string>
     <string name="btn_voice_boost">Voice boost</string>
     <string name="btn_volume_boost">Volume boost</string>
-    <string name="btn_dialogue_downmix">Channel Downmix</string>
-    <string name="btn_center_boost">Center Boost</string>
+    <string name="btn_dialogue_downmix">Surround downmix</string>
     <string name="btn_decrease" translatable="false">-</string>
     <string name="btn_increase" translatable="false">+</string>
     <string name="btn_night_mode">DRC</string>
-    <string name="btn_audio_norm">Audio normalization</string>
-    <string name="btn_voice_boost_summary">Pull speech forward with cleanup, presence, and light compression.</string>
-    <string name="btn_volume_boost_summary">Add loudness after dynamics processing.</string>
-    <string name="btn_dialogue_downmix_summary">Fold surround channels to stereo with center focus.</string>
-    <string name="btn_center_boost_summary">Boost center-channel dialogue in surround audio.</string>
-    <string name="btn_night_mode_summary">Compress peaks with matched gain and center focus.</string>
-    <string name="btn_audio_norm_summary">Even quiet and loud passages in real time.</string>
+    <string name="btn_voice_boost_summary">Pull speech forward with vocal cleanup and presence EQ.</string>
+    <string name="btn_volume_boost_summary">Add loudness after dynamics processing with peak limiting.</string>
+    <string name="btn_dialogue_downmix_summary">Fold surround audio to stereo with adjustable center dialogue focus.</string>
+    <string name="btn_night_mode_summary">Level quiet and loud passages\n(Leveler, DRC, DRC+, or DRC Voice).</string>
     <string name="btn_next_chapter">Next chapter</string>
     <string name="dialog_title_chapter">Go to chapter</string>
     <string name="stats_picker_eyebrow">Stats</string>
@@ -79,7 +75,7 @@
     <string name="toast_no_next_chapter">No next chapter</string>
     <string name="toast_no_previous_chapter">No previous chapter</string>
     <string name="toast_no_chapters_in_file">No chapter markers in this file</string>
-    <string name="toast_audio_norm_surround_hint">Surround track is heavy to process. Try Channel Downmix for smoother playback.</string>
+    <string name="toast_audio_norm_surround_hint">Surround track is heavy to process. Try Surround downmix for smoother playback.</string>
     <string name="player_ends_at">Ends at %1$s</string>
     <string name="player_loading_stream">Opening stream</string>
     <string name="player_buffering_stream">Buffering stream</string>
@@ -136,32 +132,21 @@
     <string name="ui_track_title_lang">#%1$d: %2$s (%3$s)</string>
     <string name="format_fixed_number" translatable="false">%.0f</string>
     <string name="format_db">+%1$d dB</string>
-    <string name="format_downmix_active">%1$s · Active (%2$dch)</string>
-    <string name="format_downmix_stereo">%1$s · Already stereo</string>
-    <string name="format_downmix_multichannel">%1$s · %2$dch source</string>
+    <string name="format_downmix_active">%1$s\nActive (%2$dch)</string>
+    <string name="format_downmix_stereo">%1$s\nStereo</string>
+    <string name="format_downmix_multichannel">%1$s\n%2$dch source</string>
     <string name="filter_value_off">Off</string>
-    <string name="voice_boost_preset_soft">Speech +4</string>
-    <string name="voice_boost_preset_light">Speech +6</string>
-    <string name="voice_boost_preset_clear">Speech +8</string>
-    <string name="dialogue_downmix_preset_soft">Center 72%</string>
-    <string name="dialogue_downmix_preset_strong">Center 84%</string>
-    <string name="dialogue_downmix_preset_tv">Center 96%</string>
-    <string name="dialogue_downmix_preset_focus">Center 104%</string>
-    <string name="dialogue_downmix_preset_anchor">Center 110%</string>
-    <string name="voice_boost_preset_speech">Speech +10</string>
-    <string name="voice_boost_preset_loud">Speech max</string>
+    <string name="voice_boost_preset_light">Light</string>
+    <string name="voice_boost_preset_clear">Clear</string>
+    <string name="voice_boost_preset_strong">Strong</string>
+    <string name="dialogue_downmix_preset_balanced">Balanced</string>
+    <string name="dialogue_downmix_preset_dialogue">Dialogue</string>
+    <string name="dialogue_downmix_preset_strong_center">Strong center</string>
+    <string name="dialogue_downmix_preset_max_center">Max center</string>
+    <string name="night_mode_preset_leveler">Leveler</string>
     <string name="night_mode_preset_drc">DRC</string>
     <string name="night_mode_preset_drc_plus" translatable="false">DRC+</string>
     <string name="night_mode_preset_drc_voice">DRC Voice</string>
-    <string name="night_mode_preset_drc_voice_high">DRC Voice High</string>
-    <string name="filter_blocked_by_drc">Blocked by\nDRC</string>
-    <string name="filter_blocked_by_audio_norm">Blocked by\nAudio\nNormalization</string>
-    <string name="audio_norm_preset_light">-18 LUFS</string>
-    <string name="audio_norm_preset_smooth">-17 LUFS</string>
-    <string name="audio_norm_preset_speech">-16 LUFS</string>
-    <string name="audio_norm_preset_balanced">-15 LUFS</string>
-    <string name="audio_norm_preset_strong">-14 LUFS</string>
-    <string name="audio_norm_preset_loudnorm_22">Loudnorm -22 LUFS</string>
 
     <!-- Less simple strings -->
     <string name="title_speed_dialog">Playback speed</string>

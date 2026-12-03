@@ -1,48 +1,35 @@
 package app.mpvnova.player
 
 import android.util.Log
-import java.util.Locale
 
 internal const val AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT = "flt"
+private const val MAX_CENTER_MIX_LEVEL = "3.5"
 
-internal fun stableAudioAresampleOptions(
-    controlledDownmixActive: Boolean,
-    centerBoostMixLevel: String?,
-): String {
+internal fun stableAudioAresampleOptions(controlledDownmixActive: Boolean): String {
     val options = mutableListOf<String>()
     if (controlledDownmixActive) {
         options += "in_chlayout=stereo"
         options += "out_chlayout=stereo"
-    } else if (centerBoostMixLevel != null) {
-        options += "out_chlayout=stereo"
     }
     options += "out_sample_fmt=$AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT"
-    centerBoostMixLevel?.let { options += "center_mix_level=$it" }
     return options.joinToString(":")
 }
 
-internal fun MPVActivity.centerBoostMixLevelLabel(): String {
-    return String.format(Locale.US, "%.1f", centerBoostMixLevels[audioFilters.centerBoostLevel])
-}
+internal fun maxCenterDownmixAresampleFilter(): String =
+    "aresample=out_chlayout=stereo:out_sample_fmt=$AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT:" +
+        "center_mix_level=$MAX_CENTER_MIX_LEVEL:rematrix_maxval=1.0"
 
-private fun MPVActivity.buildAudioAresampleFilter(owner: String, preInit: Boolean = false): String {
+internal fun MPVActivity.buildDrcAresampleFilter(preInit: Boolean = false): String {
     val sourceChannels = if (preInit) STEREO_CHANNEL_COUNT else currentAudioChannelCount()
     val controlledDownmixActive = isDownmixOn() && sourceChannels >= MIN_SURROUND_CHANNELS
-    val centerBoostMixLevel = if (isCenterBoostOn()) centerBoostMixLevelLabel() else null
-    val options = stableAudioAresampleOptions(controlledDownmixActive, centerBoostMixLevel)
+    val options = stableAudioAresampleOptions(controlledDownmixActive)
     Log.i(
         MPV_ACTIVITY_TAG,
-        if (controlledDownmixActive)
-            "$owner using controlled Channel Downmix output: ${sourceChannels}ch -> stereo"
-        else
-            "$owner active without forced center downmix: ${sourceChannels}ch source"
+        if (controlledDownmixActive) {
+            "DRC using controlled Surround Downmix output: ${sourceChannels}ch -> stereo"
+        } else {
+            "DRC active without forced surround downmix: ${sourceChannels}ch source"
+        },
     )
     return "aresample=$options"
-}
-
-internal fun MPVActivity.buildDrcAresampleFilter(preInit: Boolean = false): String =
-    buildAudioAresampleFilter("DRC", preInit)
-
-internal fun MPVActivity.buildCenterBoostAudioStageFilter(preInit: Boolean = false): String {
-    return "$centerBoostFilterLabel:lavfi=[${buildAudioAresampleFilter("Center Boost", preInit)}]"
 }

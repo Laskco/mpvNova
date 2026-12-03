@@ -23,7 +23,6 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
     voiceBoostBtn.setOnClickListener { adjustVoiceBoost(1, wrap = true) }
     volumeBoostBtn.setOnClickListener { adjustVolumeBoost(1, wrap = true) }
     nightModeBtn.setOnClickListener { adjustNightMode(1, wrap = true) }
-    audioNormBtn.setOnClickListener { adjustAudioNorm(1, wrap = true) }
     nextChapterBtn.setOnClickListener { seekChapterRelative(1) }
     topPiPBtn.setOnClickListener { goIntoPiP() }
     topMenuBtn.setOnClickListener { openPlayerDrawer() }
@@ -42,7 +41,6 @@ internal fun MPVActivity.bindLongClickListeners() = with(binding) {
     voiceBoostBtn.setOnLongClickListener { adjustVoiceBoost(-1, wrap = true); true }
     volumeBoostBtn.setOnLongClickListener { adjustVolumeBoost(-1, wrap = true); true }
     nightModeBtn.setOnLongClickListener { adjustNightMode(-1, wrap = true); true }
-    audioNormBtn.setOnLongClickListener { adjustAudioNorm(-1, wrap = true); true }
     nextChapterBtn.setOnLongClickListener { showChapterPickerDialog(); true }
 }
 

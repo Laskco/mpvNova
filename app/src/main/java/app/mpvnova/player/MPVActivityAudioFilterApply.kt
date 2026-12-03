@@ -2,40 +2,33 @@ package app.mpvnova.player
 
 import android.util.Log
 
-
 internal fun MPVActivity.refreshAllFilterTints() {
     refreshFilterTint(binding.voiceBoostBtn, isVoiceBoostOn())
     refreshFilterTint(binding.volumeBoostBtn, isVolumeBoostOn())
     refreshFilterTint(binding.nightModeBtn, isNightModeOn())
-    refreshFilterTint(binding.audioNormBtn, isAudioNormOn())
 }
 
 internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String {
     val filters = mutableListOf<String>()
+    if (isDownmixOn()) {
+        surroundDialogueDownmixFilter(preInit)?.let { filters += it }
+    }
     if (isNightModeOn()) {
-        if (isDownmixOn())
-            surroundDialogueDownmixFilter(preInit)?.let { filters += it }
         filters += buildNightModeAudioStageFilter(preInit)
-        if (isVoiceBoostOn())
-            filters += drcVoiceBoostPresets[audioFilters.voiceBoostLevel]
-        if (isVoiceBoostOn() &&
-            (
-                audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL ||
-                    audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_HIGH_LEVEL
-                )
-        )
+    }
+    if (isVoiceBoostOn()) {
+        val useDrcVoiceEq = audioFilters.nightModeLevel >= NIGHT_MODE_DRC_LEVEL
+        filters += if (useDrcVoiceEq) {
+            drcVoiceBoostPresets[audioFilters.voiceBoostLevel]
+        } else {
+            voiceBoostPresets[audioFilters.voiceBoostLevel]
+        }
+        if (audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL && !isVolumeBoostOn()) {
             filters += "@drcvoicepeak:lavfi=[$drcVoiceLimiterFilterBody]"
-    } else {
-        if (isDownmixOn())
-            surroundDialogueDownmixFilter(preInit)?.let { filters += it }
-        if (isCenterBoostOn())
-            filters += buildCenterBoostAudioStageFilter(preInit)
-        if (isAudioNormOn())
-            filters += audioNormPresets[audioFilters.audioNormLevel]
-        if (isVoiceBoostOn())
-            filters += voiceBoostPresets[audioFilters.voiceBoostLevel]
-        if (isVolumeBoostOn())
-            filters += volumeBoostFilter()
+        }
+    }
+    if (isVolumeBoostOn()) {
+        filters += volumeBoostFilter()
     }
     return filters.joinToString(",")
 }
@@ -89,7 +82,7 @@ internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): Me
     writeSettings()
     showToast(
         getString(R.string.btn_voice_boost),
-        if (isVoiceBoostOn()) getVoiceBoostLabel() else getString(R.string.status_off)
+        if (isVoiceBoostOn()) getVoiceBoostLabel() else getString(R.string.status_off),
     )
     return currentVoiceBoostState()
 }
@@ -113,7 +106,7 @@ internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): M
     writeSettings()
     showToast(
         getString(R.string.btn_volume_boost),
-        if (isVolumeBoostOn()) getVolumeBoostLabel() else getString(R.string.status_off)
+        if (isVolumeBoostOn()) getVolumeBoostLabel() else getString(R.string.status_off),
     )
     return currentVolumeBoostState()
 }
@@ -136,29 +129,7 @@ internal fun MPVActivity.adjustDownmix(delta: Int, wrap: Boolean = false): Media
     val state = currentDownmixState()
     showToast(
         getString(R.string.btn_dialogue_downmix),
-        state.label
+        state.label.replace("\n", " · "),
     )
     return state
-}
-
-internal fun MPVActivity.adjustCenterBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val maxLevel = centerBoostMixLevels.lastIndex
-    val nextLevel = when {
-        wrap -> {
-            when {
-                audioFilters.centerBoostLevel + delta > maxLevel -> 0
-                audioFilters.centerBoostLevel + delta < 0 -> maxLevel
-                else -> audioFilters.centerBoostLevel + delta
-            }
-        }
-        else -> (audioFilters.centerBoostLevel + delta).coerceIn(0, maxLevel)
-    }
-    audioFilters.centerBoostLevel = nextLevel
-    rebuildAudioFilters()
-    writeSettings()
-    showToast(
-        getString(R.string.btn_center_boost),
-        if (isCenterBoostOn()) getCenterBoostLabel() else getString(R.string.status_off)
-    )
-    return currentCenterBoostState()
 }

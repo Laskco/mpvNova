@@ -15,9 +15,7 @@ internal fun MPVActivity.configureAudioPickerCallbacks(
     impl.onVoiceBoostAdjust = { delta -> adjustVoiceBoost(delta) }
     impl.onVolumeBoostAdjust = { delta -> adjustVolumeBoost(delta) }
     impl.onNightModeAdjust = { delta -> adjustNightMode(delta) }
-    impl.onAudioNormAdjust = { delta -> adjustAudioNorm(delta) }
     impl.onDownmixAdjust = { delta -> adjustDownmix(delta) }
-    impl.onCenterBoostAdjust = { delta -> adjustCenterBoost(delta) }
     impl.onFilterStatesRefresh = { currentFilterStates() }
     impl.onPersistClick = {
         audioFilters.persistAudioFilters = !audioFilters.persistAudioFilters
@@ -39,9 +37,7 @@ internal fun MPVActivity.audioPickerOptions(items: List<MediaPickerDialog.Item>)
         initialVoiceBoostState = currentVoiceBoostState(),
         initialVolumeBoostState = currentVolumeBoostState(),
         initialNightModeState = currentNightModeState(),
-        initialAudioNormState = currentAudioNormState(),
         initialDownmixState = currentDownmixState(),
-        initialCenterBoostState = currentCenterBoostState(),
         persistFiltersOn = audioFilters.persistAudioFilters,
     )
 }

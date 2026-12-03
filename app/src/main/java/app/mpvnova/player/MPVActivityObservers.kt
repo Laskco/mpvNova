@@ -151,7 +151,7 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
         if (activityIsDestroying || level > MpvLogLevel.MPV_LOG_LEVEL_WARN) return@run
         maybeReportHardwareDecoderFailure(prefix, text)
         maybeApplyGpuNextRenderFallback(prefix, level, text)
-        maybeShowAudioNormUnderrunHint(prefix, text)
+        maybeShowDynamicsUnderrunHint(prefix, text)
     }
 
     private fun MPVActivity.maybeReportHardwareDecoderFailure(prefix: String, text: String) {
@@ -173,23 +173,23 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
     }
 
     /**
-     * "Audio device underrun" + normalisation + non-downmixed surround →
+     * "Audio device underrun" + dynamics filter + non-downmixed surround →
      * suggest the downmix toggle (one-shot hint).
      */
-    private fun MPVActivity.maybeShowAudioNormUnderrunHint(prefix: String, text: String) {
-        val shouldShowHint = !audioFilters.audioNormUnderrunHintShown &&
+    private fun MPVActivity.maybeShowDynamicsUnderrunHint(prefix: String, text: String) {
+        val shouldShowHint = !audioFilters.dynamicsUnderrunHintShown &&
             activityIsForeground &&
             prefix == "cplayer" &&
             text.contains("Audio device underrun detected", ignoreCase = true) &&
-            isAudioNormOn() &&
+            isNightModeOn() &&
             !isDownmixOn() &&
             currentAudioChannelCount() >= MIN_SURROUND_CHANNELS
         if (!shouldShowHint) return
-        audioFilters.audioNormUnderrunHintShown = true
+        audioFilters.dynamicsUnderrunHintShown = true
         eventUiHandler.post {
             showToast(
-                getString(R.string.btn_audio_norm),
-                getString(R.string.toast_audio_norm_surround_hint)
+                getString(R.string.btn_night_mode),
+                getString(R.string.toast_audio_norm_surround_hint),
             )
         }
     }

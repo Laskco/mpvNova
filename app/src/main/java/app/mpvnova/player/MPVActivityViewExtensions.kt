@@ -48,7 +48,3 @@ internal fun MPVActivity.isVoiceBoostOn() = audioFilters.isVoiceBoostOn
 internal fun MPVActivity.isVolumeBoostOn() = audioFilters.isVolumeBoostOn
 
 internal fun MPVActivity.isNightModeOn() = audioFilters.isNightModeOn
-
-internal fun MPVActivity.isAudioNormOn() = audioFilters.isAudioNormOn
-
-internal fun MPVActivity.isCenterBoostOn() = audioFilters.isCenterBoostOn

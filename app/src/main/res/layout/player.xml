@@ -7,7 +7,7 @@
 
     All @+id values that existed in the legacy layout are preserved so
     MPVActivity.kt binds unchanged; new buttons (controlsScrim,
-    voiceBoostBtn, nightModeBtn, audioNormBtn) are wired in MPVActivity.kt.
+    voiceBoostBtn, volumeBoostBtn, nightModeBtn) are wired in MPVActivity.kt.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -369,15 +369,6 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/btn_night_mode"
                         app:srcCompat="@drawable/ic_night_mode_24dp"
-                        app:tint="@color/tv_text" />
-
-                    <app.mpvnova.player.ShadowImageButton
-                        android:id="@+id/audioNormBtn"
-                        style="@style/MpvPlayer.ButtonBarIconButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@string/btn_audio_norm"
-                        app:srcCompat="@drawable/ic_audio_norm_24dp"
                         app:tint="@color/tv_text" />
 
                 </LinearLayout>

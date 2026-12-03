@@ -72,17 +72,14 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
     with (prefs.edit()) {
         putBoolean("use_time_remaining", useTimeRemaining)
         putBoolean("persist_audio_filters", audioFilters.persistAudioFilters)
+        putInt("audio_filters_schema_version", AUDIO_FILTERS_SCHEMA_VERSION)
         putBoolean("voice_boost_on", persistedAudioFilterEnabled(isVoiceBoostOn()))
         putInt("voice_boost_level", persistedAudioFilterLevel(audioFilters.voiceBoostLevel))
         putInt("volume_boost_db", persistedAudioFilterLevel(audioFilters.volumeBoostDb))
         putBoolean("night_mode_on", persistedAudioFilterEnabled(isNightModeOn()))
         putInt("night_mode_level", persistedAudioFilterLevel(audioFilters.nightModeLevel))
-        putBoolean("audio_norm_on", persistedAudioFilterEnabled(isAudioNormOn()))
-        putInt("audio_norm_level", persistedAudioFilterLevel(audioFilters.audioNormLevel))
         putBoolean("downmix_on", persistedAudioFilterEnabled(isDownmixOn()))
         putInt("downmix_level", persistedAudioFilterLevel(audioFilters.downmixLevel))
-        putBoolean("center_boost_on", persistedAudioFilterEnabled(isCenterBoostOn()))
-        putInt("center_boost_level", persistedAudioFilterLevel(audioFilters.centerBoostLevel))
 
         putBoolean("persist_sub_filters", subtitleState.persistSubFilters)
         putInt(

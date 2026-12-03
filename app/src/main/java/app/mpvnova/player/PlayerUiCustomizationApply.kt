@@ -429,7 +429,6 @@ private fun MPVActivity.playerBarControlView(control: PlayerBarControl): View = 
     PlayerBarControl.VOICE_BOOST -> binding.voiceBoostBtn
     PlayerBarControl.VOLUME_BOOST -> binding.volumeBoostBtn
     PlayerBarControl.NIGHT_MODE -> binding.nightModeBtn
-    PlayerBarControl.AUDIO_NORMALIZATION -> binding.audioNormBtn
     PlayerBarControl.PICTURE_IN_PICTURE -> binding.topPiPBtn
 }
 

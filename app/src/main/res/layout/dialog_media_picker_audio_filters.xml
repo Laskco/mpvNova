@@ -361,106 +361,6 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/audioNormRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_tv_panel_card"
-        android:minHeight="82dp"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="10dp">
-
-        <FrameLayout
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:background="@drawable/bg_tv_icon_chip">
-
-            <ImageView
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_audio_norm_24dp"
-                app:tint="@color/tv_text" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/btn_audio_norm"
-                android:textColor="@color/tv_text"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:text="@string/btn_audio_norm_summary"
-                android:textColor="@color/tv_text_dim"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/audioNormMinusBtn"
-            style="@style/MpvPlayer.ButtonBarIconButton"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/btn_decrease"
-            android:minWidth="34dp"
-            android:minHeight="34dp"
-            app:srcCompat="@drawable/ic_remove_24dp"
-            app:tint="@color/tv_text" />
-
-        <TextView
-            android:id="@+id/audioNormValue"
-            android:layout_width="72dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:breakStrategy="simple"
-            android:gravity="center"
-            android:hyphenationFrequency="none"
-            android:lineSpacingMultiplier="0.95"
-            android:maxLines="3"
-            android:textColor="@color/tv_text"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="9sp"
-            app:autoSizeMaxTextSize="12sp"
-            app:autoSizeStepGranularity="1sp"
-            tools:text="Balanced" />
-
-        <ImageButton
-            android:id="@+id/audioNormPlusBtn"
-            style="@style/MpvPlayer.ButtonBarIconButton"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/btn_increase"
-            android:minWidth="34dp"
-            android:minHeight="34dp"
-            app:srcCompat="@drawable/ic_add_24dp"
-            app:tint="@color/tv_text" />
-    </LinearLayout>
-
-    <LinearLayout
         android:id="@+id/downmixRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -533,106 +433,22 @@
             android:layout_width="72dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+            android:breakStrategy="simple"
             android:gravity="center"
+            android:hyphenationFrequency="none"
+            android:lineSpacingMultiplier="0.95"
+            android:maxLines="2"
             android:textColor="@color/tv_text"
             android:textSize="12sp"
             android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeMaxTextSize="12sp"
+            app:autoSizeStepGranularity="1sp"
             tools:text="Balanced" />
 
         <ImageButton
             android:id="@+id/downmixPlusBtn"
-            style="@style/MpvPlayer.ButtonBarIconButton"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/btn_increase"
-            android:minWidth="34dp"
-            android:minHeight="34dp"
-            app:srcCompat="@drawable/ic_add_24dp"
-            app:tint="@color/tv_text" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/centerBoostRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_tv_panel_card"
-        android:minHeight="76dp"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="10dp">
-
-        <FrameLayout
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:background="@drawable/bg_tv_icon_chip">
-
-            <ImageView
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_center_boost_24dp"
-                app:tint="@color/tv_text" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/btn_center_boost"
-                android:textColor="@color/tv_text"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="@string/btn_center_boost_summary"
-                android:textColor="@color/tv_text_dim"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/centerBoostMinusBtn"
-            style="@style/MpvPlayer.ButtonBarIconButton"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/btn_decrease"
-            android:minWidth="34dp"
-            android:minHeight="34dp"
-            app:srcCompat="@drawable/ic_remove_24dp"
-            app:tint="@color/tv_text" />
-
-        <TextView
-            android:id="@+id/centerBoostValue"
-            android:layout_width="72dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:gravity="center"
-            android:textColor="@color/tv_text"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            tools:text="3.0" />
-
-        <ImageButton
-            android:id="@+id/centerBoostPlusBtn"
             style="@style/MpvPlayer.ButtonBarIconButton"
             android:layout_width="34dp"
             android:layout_height="34dp"
