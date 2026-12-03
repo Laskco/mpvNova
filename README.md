@@ -58,6 +58,10 @@ For phones and tablets, see [mpvEx](https://github.com/marlboro-advance/mpvEx), 
 </div>
 
 <div align="center">
+  <img src="docs/screenshots/player-color-theme-studio.png" alt="Color Theme Studio with live accent, surface, and preset customization" width="96%" />
+</div>
+
+<div align="center">
   <img src="docs/screenshots/shader-manager.png" alt="Managed GPU shader library with ordering and per-shader controls" width="96%" />
 </div>
 
