@@ -39,10 +39,12 @@ The live **Color Theme Studio** organizes controls into **Presets**, **Accent & 
 | Setting | What it changes |
 | --- | --- |
 | Color preset | 39 built-in presets (20 non-OLED cinema, glass, matte, and borderless presets starting with **Obsidian Cinema** default, plus 19 OLED presets including **OG OLED**, **OG OLED Outline**, smoked OLED, solid OLED, and **OLED Borderless**) and your saved custom presets. |
-| Color Theme (Accent palette) | The accent used across the app: White, Crimson, Coral, Amber, Gold, Copper, Lime, Emerald, Teal, Cyan, Glacier, Ocean, Indigo, Violet, Rose, Blush, Slate, Chrome, Oyster, or Ivory. |
+| Color Theme (Accent palette) | The accent used across the app: 20 calibrated tones (White, Crimson, Coral, Amber, Gold, Copper, Lime, Emerald, Teal, Cyan, Glacier, Ocean, Indigo, Violet, Rose, Blush, Slate, Chrome, Oyster, Ivory), plus **Custom color** to pick any `#RRGGBB` hex color with quick swatches, D-pad Hue/Saturation/Brightness sliders, and a 4x4 hex keypad. |
 | Surface base | Panel and card material: Obsidian (default), Pitch Graphite, Warm Carbon, Cool Slate, Accent Subtle, Accent Rich, Pure Black (smoked black glass), OG Pure Black (original black glass rows and smoked panels), OLED Black (deeper near-opaque black), or OLED Void (solid `#000000` surfaces). |
 | Panel depth | Dialog glass opacity: Glass, Airy, Standard (default), Deep, or Solid. |
 | Panel borders | Border hairline style: None (removes panel, card, and unfocused row borders while keeping D-pad focus rings visible), Minimal, Standard (default), Defined, or Accent Tint. |
+| Panel corners | Global corner shape for dialogs, drawer panels, cards, rows, buttons, and toasts: Sharp, Subtle, or Rounded (default). Player bar and clock/title keep their own independent corner radius sliders. |
+| Dialog dim | Controls how much the playing video dims behind open dialogs and drawers: Off, Light, Standard (default), or Heavy. |
 | Window backdrop | Background behind settings and launcher screens: Ambient Glow (default), Clean Dark, or AMOLED Black. |
 | Focus outline | D-pad focus ring color: Match Accent (default), Pure White, Soft Silver, or Warm White. |
 | Focus wash | Inner fill strength on focused items: Outline Only (keeps normal row fill and draws only the outline), Subtle, Standard (default), or Vivid. |
@@ -107,11 +109,11 @@ Open **Player UI customization** during playback. The tabs are **Presets**, **Su
 | Seekbar position | Above or below the buttons; remote navigation follows that placement. |
 | Seekbar inset | Horizontal inset of the track. |
 | Seekbar visibility | Shows or hides the normal seekbar. |
-| Played, buffered, and unplayed colors | Independent colors for the track's three portions. |
+| Played, buffered, and unplayed colors | Independent colors for the track's three portions. Step Left/Right through built-in colors or press OK on the value pill to open the custom hex color picker. |
 | Chapter markers | Show or hide chapter positions. |
-| Chapter marker color, shape, and size | Color, Ticks or Dots, and marker sizing. |
+| Chapter marker color, shape, and size | Color (built-in or custom `#RRGGBB`), Ticks or Dots, and marker sizing. |
 | Current chapter emphasis | Emphasizes the current chapter marker. |
-| Seekbar thumb size, shape, glow, center color, outline, and outline color | The seek position indicator: Small/Standard/Large; Ring/Solid/Diamond/Vertical pill; optional glow; independent center color; **Thumb outline** toggle (On/Off); and **Thumb outline color** (Theme default, App color, White, Black, or any accent color). |
+| Seekbar thumb size, shape, glow, center color, outline, and outline color | The seek position indicator: Small/Standard/Large; Ring/Solid/Diamond/Vertical pill; optional glow; independent center color (built-in or custom `#RRGGBB`); **Thumb outline** toggle (On/Off); and **Thumb outline color** (Theme default, App color, White, Black, any accent color, or custom `#RRGGBB`). |
 | Time visibility | Shows or hides the playback-time readout. |
 | Time mode | Player default, elapsed/total, elapsed/remaining, or remaining only. |
 | Time text size | Size of the playback-time text, not the clock. |
@@ -156,7 +158,7 @@ Select the part to edit before adjusting the following controls. Part-specific c
 | --- | --- |
 | Font, size, weight, italic | Typography for the selected element. |
 | Letter spacing | Space between characters. |
-| Color / opacity | Text color and transparency. |
+| Color / opacity | Text color (step built-in colors or press OK on the value pill for the custom `#RRGGBB` color picker) and transparency. |
 | Text case | Original, uppercase, lowercase, or title case. |
 | Position | Reorders the selected text element within its group. Use Content alignment for alignment inside the panel. |
 | Long text | Default handling, Wrap, Ellipsis, or Marquee. |
@@ -165,7 +167,7 @@ Select the part to edit before adjusting the following controls. Part-specific c
 | Horizontal / vertical text offset | Fine positioning of the selected text. |
 | Metadata format | Worded, padded, or compact season/episode formatting. |
 | Shadow / shadow strength | Shadow treatment and intensity. |
-| Outline thickness / color | Border around the letters. |
+| Outline thickness / color | Border around the letters, supporting built-in colors or a custom `#RRGGBB` hex color. |
 | Background plate / strength | Background immediately behind the text, separate from the enclosing panel. |
 | Panel mode | Separate title and clock panels, or a combined panel. |
 | Panel surface, opacity, accent strength, gradient | Background treatment of the relevant panel. |
