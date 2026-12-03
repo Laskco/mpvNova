@@ -35,11 +35,15 @@ enum class ColorSurfaceBase(
     ACCENT_SUBTLE("accent_subtle", R.string.color_theme_surface_accent_subtle),
     ACCENT_RICH("accent_rich", R.string.color_theme_surface_accent_rich),
     PURE_BLACK("pure_black", R.string.color_theme_surface_pure_black),
+    OG_PURE_BLACK("og_pure_black", R.string.color_theme_surface_og_pure_black),
     OLED_BLACK("oled_black", R.string.color_theme_surface_oled_black),
     OLED_VOID("oled_void", R.string.color_theme_surface_oled_void);
 
     val isPureBlackFamily: Boolean
-        get() = this == PURE_BLACK || this == OLED_BLACK || this == OLED_VOID
+        get() = this == PURE_BLACK ||
+            this == OG_PURE_BLACK ||
+            this == OLED_BLACK ||
+            this == OLED_VOID
 
     companion object {
         fun fromPref(value: String?): ColorSurfaceBase =

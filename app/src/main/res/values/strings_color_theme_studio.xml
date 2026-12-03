@@ -24,6 +24,10 @@
     <!-- Built-in preset labels & summaries -->
     <string name="color_theme_preset_obsidian_cinema">Obsidian Cinema</string>
     <string name="color_theme_preset_obsidian_cinema_summary">Smoked dark glass · White outline</string>
+    <string name="color_theme_preset_og_oled">OG OLED</string>
+    <string name="color_theme_preset_og_oled_summary">Original OLED · Black glass · White focus</string>
+    <string name="color_theme_preset_og_oled_outline">OG OLED Outline</string>
+    <string name="color_theme_preset_og_oled_outline_summary">Original black glass · White ring only</string>
     <string name="color_theme_preset_oled_pitch">OLED Pitch</string>
     <string name="color_theme_preset_oled_pitch_summary">True black · Pure white outline</string>
     <string name="color_theme_preset_oled_stealth">OLED Stealth</string>
@@ -94,6 +98,8 @@
     <string name="color_theme_preset_champagne_carbon_summary">Warm carbon · Gold &amp; warm white</string>
     <string name="color_theme_preset_paper_slate">Paper Slate</string>
     <string name="color_theme_preset_paper_slate_summary">Matte obsidian · Borderless paper</string>
+    <string name="color_theme_preset_monochrome_matte">Monochrome Matte</string>
+    <string name="color_theme_preset_monochrome_matte_summary">Deep obsidian · Crisp white outline</string>
     <string name="color_theme_preset_custom">Custom</string>
 
     <!-- Control labels -->
@@ -128,6 +134,7 @@
     <string name="color_theme_surface_accent_subtle">Accent Subtle</string>
     <string name="color_theme_surface_accent_rich">Accent Rich</string>
     <string name="color_theme_surface_pure_black">Pure Black</string>
+    <string name="color_theme_surface_og_pure_black">OG Pure Black</string>
     <string name="color_theme_surface_oled_black">OLED Black</string>
     <string name="color_theme_surface_oled_void">OLED Void</string>
 

@@ -252,6 +252,7 @@ object AppearanceTheme {
         ColorSurfaceBase.ACCENT_SUBTLE -> accent.surfaceSubtle
         ColorSurfaceBase.ACCENT_RICH -> accent.surfaceRich
         ColorSurfaceBase.PURE_BLACK -> R.style.MpvThemeOverlay_Surface_PureBlack
+        ColorSurfaceBase.OG_PURE_BLACK -> R.style.MpvThemeOverlay_Surface_OgPureBlack
         ColorSurfaceBase.OLED_BLACK -> R.style.MpvThemeOverlay_Surface_OledBlack
         ColorSurfaceBase.OLED_VOID -> R.style.MpvThemeOverlay_Surface_OledVoid
     }
