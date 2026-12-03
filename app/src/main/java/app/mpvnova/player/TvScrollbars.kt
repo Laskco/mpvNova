@@ -37,7 +37,8 @@ object TvScrollbars {
     fun bind(scrollView: ScrollView, thumb: View) {
         scrollView.isVerticalScrollBarEnabled = false
         lastOffsets[scrollView] = scrollView.scrollY
-        scrollView.viewTreeObserver.addOnScrollChangedListener {
+        val scrollListener = android.view.ViewTreeObserver.OnScrollChangedListener {
+            if (!scrollView.isAttachedToWindow) return@OnScrollChangedListener
             val offset = scrollView.scrollY
             updateScrollViewThumb(
                 thumb = thumb,
@@ -46,9 +47,24 @@ object TvScrollbars {
             )
             lastOffsets[scrollView] = offset
         }
-        scrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!scrollView.isAttachedToWindow) return@OnLayoutChangeListener
             updateScrollViewThumb(thumb, scrollView, reveal = false)
         }
+        scrollView.viewTreeObserver.addOnScrollChangedListener(scrollListener)
+        scrollView.addOnLayoutChangeListener(layoutListener)
+        scrollView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+
+            override fun onViewDetachedFromWindow(v: View) {
+                v.removeOnAttachStateChangeListener(this)
+                if (scrollView.viewTreeObserver.isAlive) {
+                    scrollView.viewTreeObserver.removeOnScrollChangedListener(scrollListener)
+                }
+                scrollView.removeOnLayoutChangeListener(layoutListener)
+                lastOffsets.remove(scrollView)
+            }
+        })
         revealAfterLayout(scrollView, thumb)
     }
 
@@ -96,19 +112,20 @@ object TvScrollbars {
 
     @JvmStatic
     fun syncAfterLayout(scrollView: View, thumb: View) {
-        thumb.post { sync(scrollView, thumb) }
-        thumb.postDelayed({ sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
-        thumb.postDelayed({ sync(scrollView, thumb) }, SYNC_RESCHEDULE_LONG_MS)
+        thumb.post { if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }
+        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
+        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_LONG_MS)
     }
 
     @JvmStatic
     fun revealAfterLayout(scrollView: View, thumb: View) {
-        thumb.post { sync(scrollView, thumb) }
-        thumb.postDelayed({ sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
-        thumb.postDelayed({ refresh(scrollView, thumb) }, SYNC_RESCHEDULE_MEDIUM_MS)
+        thumb.post { if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }
+        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
+        thumb.postDelayed({ if (scrollView.isAttachedToWindow) refresh(scrollView, thumb) }, SYNC_RESCHEDULE_MEDIUM_MS)
     }
 
     private fun updateScrollViewThumb(thumb: View, scrollView: ScrollView, reveal: Boolean) {
+        if (!scrollView.isAttachedToWindow) return
         val child = scrollView.getChildAt(0) ?: run {
             hideThumb(thumb)
             return
