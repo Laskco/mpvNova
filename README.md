@@ -131,7 +131,7 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 - Subtitle styling, custom fonts, dual subtitles, live subtitle delay HUD (1-tap sync, voice/text sync, per-series delay), and embedded-reference subtitle auto-sync
 - Built-in OpenSubtitles.com search
 - Intro, outro, recap, and credits skipping
-- Audio filters, Bluetooth delay, and video adjustments
+- Audio filters (Voice boost, Volume boost, unified DRC/Leveler, Surround downmix), Bluetooth delay, and video adjustments
 - Automatic Hi10P/MPEG2 fallbacks and decoder controls
 - Network and buffering presets
 - GPU shader management
