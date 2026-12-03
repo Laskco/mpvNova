@@ -54,6 +54,8 @@ private val RAINBOW_HUE_COLORS = intArrayOf(
 
 private const val PICKER_WIDTH_FRACTION = 0.64f
 private const val PICKER_MAX_WIDTH_DP = 660f
+private const val PLACEMENT_TOP_OFFSET_DP = 10f
+private const val PLACEMENT_BOTTOM_OFFSET_DP = 14f
 private const val HUE_MAX = 359
 private const val HUE_STEP = 3
 private const val HUE_FAST_STEP = 9
@@ -61,13 +63,20 @@ private const val PERCENT_MAX = 100
 private const val PERCENT_STEP = 2
 private const val PERCENT_FAST_STEP = 6
 private const val FAST_REPEAT_THRESHOLD = 4
-private const val BAR_HEIGHT_DP = 20
-private const val SWATCH_OUTER_DP = 44
-private const val SWATCH_DOT_DP = 28
+private const val BAR_HEIGHT_DP = 18
+private const val SWATCH_OUTER_DP = 42
+private const val SWATCH_DOT_DP = 26
+
+internal enum class CustomColorPickerPlacement {
+    CENTER,
+    ABOVE_BAR,
+    BELOW_TOP_BAR,
+}
 
 internal data class CustomColorPickerOptions(
     val title: String,
     @param:ColorInt val initialColor: Int,
+    val placement: CustomColorPickerPlacement = CustomColorPickerPlacement.CENTER,
     val allowClear: Boolean = false,
     val clearLabel: String? = null,
     val onColorApplied: (Int) -> Unit,
@@ -85,19 +94,59 @@ internal fun showCustomColorPickerDialog(
     controller.bindDialog(dialog)
     dialog.show()
     dialog.styleAsTvPanel(applyDepth = true)
+    applyCustomColorDialogPlacement(
+        context = context,
+        dialog = dialog,
+        widthFraction = PICKER_WIDTH_FRACTION,
+        maxWidthDp = PICKER_MAX_WIDTH_DP,
+        placement = options.placement,
+    )
+    controller.requestInitialFocus()
+}
+
+internal fun applyCustomColorDialogPlacement(
+    context: Context,
+    dialog: AlertDialog,
+    widthFraction: Float,
+    maxWidthDp: Float,
+    placement: CustomColorPickerPlacement,
+) {
     dialog.window?.apply {
         val metrics = context.resources.displayMetrics
         val maxWidthPx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
-            PICKER_MAX_WIDTH_DP,
+            maxWidthDp,
             metrics,
         ).toInt()
         setLayout(
-            minOf((metrics.widthPixels * PICKER_WIDTH_FRACTION).toInt(), maxWidthPx),
+            minOf((metrics.widthPixels * widthFraction).toInt(), maxWidthPx),
             WindowManager.LayoutParams.WRAP_CONTENT,
         )
+        when (placement) {
+            CustomColorPickerPlacement.CENTER -> setGravity(Gravity.CENTER)
+            CustomColorPickerPlacement.ABOVE_BAR -> {
+                setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+                attributes = attributes.apply {
+                    y = TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        PLACEMENT_TOP_OFFSET_DP,
+                        metrics,
+                    ).roundToInt()
+                }
+            }
+            CustomColorPickerPlacement.BELOW_TOP_BAR -> {
+                setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                attributes = attributes.apply {
+                    y = TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        PLACEMENT_BOTTOM_OFFSET_DP,
+                        metrics,
+                    ).roundToInt()
+                }
+                clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            }
+        }
     }
-    controller.requestInitialFocus()
 }
 
 private class CustomColorPickerController(
@@ -127,7 +176,11 @@ private class CustomColorPickerController(
 
     fun bindDialog(dialog: AlertDialog) {
         hexButton.setOnClickListener {
-            showHexColorKeypadDialog(context, formatColorHex(currentColor())) { pickedColor ->
+            showHexColorKeypadDialog(
+                context = context,
+                initialHex = formatColorHex(currentColor()),
+                placement = options.placement,
+            ) { pickedColor ->
                 setColor(pickedColor)
                 applyButton.requestFocus()
             }
@@ -174,7 +227,7 @@ private class CustomColorPickerController(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = AppearanceTheme.createDialogShellDrawable(context)
-            setPadding(dp(24), dp(20), dp(24), dp(20))
+            setPadding(dp(22), dp(16), dp(22), dp(16))
         }
         root.addView(buildHeader())
         root.addView(buildQuickSwatchesSection())
@@ -258,7 +311,7 @@ private class CustomColorPickerController(
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(14) }
+            ).apply { topMargin = dp(10) }
         }
         section.addView(TextView(context).apply {
             setText(R.string.custom_color_quick_swatches)
@@ -272,7 +325,7 @@ private class CustomColorPickerController(
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(8) }
+            ).apply { topMargin = dp(6) }
         }
         swatchViews.clear()
         QUICK_COLOR_SWATCHES.forEachIndexed { index, swatchColor ->

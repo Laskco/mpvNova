@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.graphics.Typeface
@@ -64,7 +65,7 @@ internal fun MPVActivity.buildPlayerTitleStyleControls(
     return buildList {
         playerTitleControlSections().forEachIndexed { sectionIndex, section ->
             panel.titleStyleControlsContainer.addView(
-                playerTitleSectionHeader(section.labelRes, sectionIndex > 0),
+                playerTitleSectionHeader(section.labelRes, sectionIndex > 0, section.hintRes),
             )
             section.controls.chunked(CONTROLS_PER_ROW).forEachIndexed { rowIndex, chunk ->
                 val row = LinearLayout(this@buildPlayerTitleStyleControls).apply {
@@ -111,6 +112,7 @@ internal fun MPVActivity.buildPlayerTitleStyleControls(
 private data class PlayerTitleControlSection(
     @StringRes val labelRes: Int,
     val controls: List<PlayerTitleStyleControl>,
+    @StringRes val hintRes: Int? = null,
 )
 
 private fun playerTitleControlSections() = listOf(
@@ -132,7 +134,7 @@ private fun playerTitleControlSections() = listOf(
             PlayerTitleStyleControl.TEXT_OFFSET_X,
             PlayerTitleStyleControl.TEXT_OFFSET_Y,
             PlayerTitleStyleControl.METADATA_FORMAT,
-        ),
+        ), R.string.custom_color_pill_hint,
     ),
     PlayerTitleControlSection(
         R.string.player_title_style_section_readability,
@@ -143,7 +145,7 @@ private fun playerTitleControlSections() = listOf(
             PlayerTitleStyleControl.OUTLINE_COLOR,
             PlayerTitleStyleControl.BACKGROUND_PLATE,
             PlayerTitleStyleControl.BACKGROUND_STRENGTH,
-        ),
+        ), R.string.custom_color_pill_hint,
     ),
     PlayerTitleControlSection(
         R.string.player_title_style_section_panel_appearance,
@@ -176,7 +178,8 @@ private fun playerTitleControlSections() = listOf(
 private fun MPVActivity.playerTitleSectionHeader(
     @StringRes labelRes: Int,
     hasTopGap: Boolean,
-) = TextView(this).apply {
+    @StringRes hintRes: Int? = null,
+) = LinearLayout(this).apply {
     layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -184,10 +187,23 @@ private fun MPVActivity.playerTitleSectionHeader(
         topMargin = Utils.convertDp(context, if (hasTopGap) SECTION_TOP_GAP_DP else 0f)
         bottomMargin = Utils.convertDp(context, SECTION_BOTTOM_GAP_DP)
     }
-    setText(labelRes)
-    setTextColor(themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))
-    setTypeface(typeface, Typeface.BOLD)
-    textSize = SECTION_TEXT_SIZE_SP
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER_VERTICAL
+    addView(TextView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        setText(labelRes)
+        setTextColor(themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))
+        setTypeface(typeface, Typeface.BOLD)
+        textSize = SECTION_TEXT_SIZE_SP
+    })
+    if (hintRes != null) {
+        addView(TextView(context).apply {
+            setText(hintRes)
+            setTextColor(getColor(R.color.tv_text_dim))
+            textSize = SECTION_HINT_TEXT_SIZE_SP
+            AppearanceTheme.applyTextPalette(this)
+        })
+    }
 }
 
 internal fun MPVActivity.renderPlayerTitleStyleControls(
@@ -333,3 +349,4 @@ private const val CONTROL_ROW_GAP_DP = 8f
 private const val SECTION_TOP_GAP_DP = 12f
 private const val SECTION_BOTTOM_GAP_DP = 6f
 private const val SECTION_TEXT_SIZE_SP = 11f
+private const val SECTION_HINT_TEXT_SIZE_SP = 10.5f

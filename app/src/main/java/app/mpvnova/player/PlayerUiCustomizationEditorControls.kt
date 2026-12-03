@@ -18,6 +18,7 @@ internal data class EditorControl(
 internal data class EditorSection(
     @StringRes val labelRes: Int,
     val controls: List<EditorControl>,
+    @StringRes val hintRes: Int? = null,
 )
 
 internal data class EditorControlView(
@@ -34,9 +35,9 @@ internal fun MPVActivity.playerUiLayoutSections(): List<EditorSection> = listOf(
     EditorSection(R.string.player_ui_section_panel_layout, layoutGeometryControls()),
     EditorSection(R.string.player_ui_section_panel_spacing, layoutSpacingControls()),
     EditorSection(R.string.player_ui_section_seekbar, seekbarControls()),
-    EditorSection(R.string.player_bar_colors, barColorControls()),
+    EditorSection(R.string.player_bar_colors, barColorControls(), R.string.custom_color_pill_hint),
     EditorSection(R.string.player_bar_chapters, chapterStyleControls()),
-    EditorSection(R.string.player_ui_section_thumb, thumbControls()),
+    EditorSection(R.string.player_ui_section_thumb, thumbControls(), R.string.custom_color_pill_hint),
     EditorSection(R.string.player_ui_section_time, timeControls()),
     EditorSection(R.string.player_ui_section_button_row, controlRowControls()),
     EditorSection(R.string.player_bar_button_focus, buttonFocusControls()),
@@ -48,7 +49,7 @@ internal fun MPVActivity.renderPlayerUiEditorSections(
     onApply: (PlayerUiCustomization, String) -> Unit,
 ): List<EditorControlView> = buildList {
     sections.forEachIndexed { index, section ->
-        addPlayerUiSectionHeading(container, section.labelRes, index > 0)
+        addPlayerUiSectionHeading(container, section.labelRes, index > 0, section.hintRes)
         addAll(renderEditorControls(container, section.controls, onApply))
     }
 }
@@ -392,6 +393,7 @@ private fun MPVActivity.requiredBarColorControl(
             options = CustomColorPickerOptions(
                 title = getString(label),
                 initialColor = initial,
+                placement = CustomColorPickerPlacement.ABOVE_BAR,
                 allowClear = customHex(style) != null,
                 clearLabel = getString(R.string.custom_color_use_default),
                 onColorApplied = { picked ->
@@ -436,6 +438,7 @@ private fun MPVActivity.barColorControl(
             options = CustomColorPickerOptions(
                 title = getString(label),
                 initialColor = initial,
+                placement = CustomColorPickerPlacement.ABOVE_BAR,
                 allowClear = customHex(style) != null || color(style) != null,
                 clearLabel = getString(R.string.player_bar_theme_default),
                 onColorApplied = { picked ->

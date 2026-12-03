@@ -6,12 +6,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -34,6 +32,7 @@ private const val HEX_DIALOG_MAX_WIDTH_DP = 460f
 internal fun showHexColorKeypadDialog(
     context: Context,
     initialHex: String,
+    placement: CustomColorPickerPlacement = CustomColorPickerPlacement.CENTER,
     onColorConfirmed: (Int) -> Unit,
 ) {
     val controller = HexColorKeypadController(context, initialHex, onColorConfirmed)
@@ -44,18 +43,13 @@ internal fun showHexColorKeypadDialog(
     dialog.show()
     dialog.styleAsTvPanel(applyDepth = true)
     controller.attachKeyListener(dialog)
-    dialog.window?.apply {
-        val metrics = context.resources.displayMetrics
-        val maxWidthPx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            HEX_DIALOG_MAX_WIDTH_DP,
-            metrics,
-        ).toInt()
-        setLayout(
-            minOf((metrics.widthPixels * HEX_DIALOG_WIDTH_FRACTION).toInt(), maxWidthPx),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-        )
-    }
+    applyCustomColorDialogPlacement(
+        context = context,
+        dialog = dialog,
+        widthFraction = HEX_DIALOG_WIDTH_FRACTION,
+        maxWidthDp = HEX_DIALOG_MAX_WIDTH_DP,
+        placement = placement,
+    )
     controller.requestInitialFocus()
 }
 

@@ -201,6 +201,7 @@
     <!-- Custom Color Picker -->
     <string name="custom_color_eyebrow">CUSTOM COLOR</string>
     <string name="custom_color_button">Custom color</string>
+    <string name="custom_color_pill_hint">Press OK on a color value for custom color picker</string>
     <string name="custom_color_quick_swatches">Quick swatches</string>
     <string name="custom_color_hue">Hue</string>
     <string name="custom_color_saturation">Saturation</string>

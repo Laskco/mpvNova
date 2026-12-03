@@ -171,6 +171,7 @@ internal class PlayerTitleStylePanelController(
             options = CustomColorPickerOptions(
                 title = title,
                 initialColor = initialColor,
+                placement = CustomColorPickerPlacement.BELOW_TOP_BAR,
                 allowClear = hasCustom,
                 clearLabel = activity.getString(R.string.custom_color_use_default),
                 onColorApplied = { picked ->

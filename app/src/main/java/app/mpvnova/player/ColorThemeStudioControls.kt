@@ -229,6 +229,7 @@ internal class ColorThemeStudioControls(
             options = CustomColorPickerOptions(
                 title = activity.getString(R.string.color_theme_section_accent_palette),
                 initialColor = initialColor,
+                placement = CustomColorPickerPlacement.ABOVE_BAR,
                 allowClear = style.customAccentHex != null,
                 clearLabel = activity.getString(R.string.custom_color_use_default),
                 onColorApplied = { picked ->

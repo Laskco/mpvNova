@@ -292,8 +292,9 @@ internal fun MPVActivity.addPlayerUiSectionHeading(
     parent: LinearLayout,
     @StringRes labelRes: Int,
     hasTopGap: Boolean,
+    @StringRes hintRes: Int? = null,
 ) {
-    parent.addView(TextView(this).apply {
+    val row = LinearLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -301,12 +302,27 @@ internal fun MPVActivity.addPlayerUiSectionHeading(
             topMargin = if (hasTopGap) playerUiDp(SECTION_TOP_GAP_DP) else 0
             bottomMargin = playerUiDp(SECTION_BOTTOM_GAP_DP)
         }
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    row.addView(TextView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         setText(labelRes)
         setTextColor(themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))
         setTypeface(typeface, Typeface.BOLD)
         textSize = SECTION_TEXT_SIZE_SP
         UiFont.applyToTextView(this)
     })
+    if (hintRes != null) {
+        row.addView(TextView(this).apply {
+            setText(hintRes)
+            setTextColor(getColor(R.color.tv_text_dim))
+            textSize = SECTION_HINT_TEXT_SIZE_SP
+            UiFont.applyToTextView(this)
+            AppearanceTheme.applyTextPalette(this)
+        })
+    }
+    parent.addView(row)
 }
 
 internal fun MPVActivity.playerUiDp(value: Int): Int =
@@ -318,3 +334,4 @@ private const val PROTECTED_CONTROL_ALPHA = 0.68f
 private const val SECTION_TOP_GAP_DP = 12
 private const val SECTION_BOTTOM_GAP_DP = 6
 private const val SECTION_TEXT_SIZE_SP = 11f
+private const val SECTION_HINT_TEXT_SIZE_SP = 10.5f
