@@ -1657,4 +1657,31 @@
         <item name="colorOnSurfaceVariant">#FFCCCCCC</item>
         <item name="colorControlNormal">#FFF4F4F4</item>
     </style>
+
+    <!-- Global panel corner styles -->
+    <style name="MpvThemeOverlay.Corners" />
+    <style name="MpvThemeOverlay.Corners.Sharp">
+        <item name="mpvCornerShell">6dp</item>
+        <item name="mpvCornerPanel">4dp</item>
+        <item name="mpvCornerRow">4dp</item>
+        <item name="mpvCornerRowInner">2dp</item>
+        <item name="mpvCornerControl">3dp</item>
+        <item name="mpvCornerControlInner">2dp</item>
+    </style>
+    <style name="MpvThemeOverlay.Corners.Subtle">
+        <item name="mpvCornerShell">16dp</item>
+        <item name="mpvCornerPanel">12dp</item>
+        <item name="mpvCornerRow">10dp</item>
+        <item name="mpvCornerRowInner">7dp</item>
+        <item name="mpvCornerControl">8dp</item>
+        <item name="mpvCornerControlInner">5dp</item>
+    </style>
+    <style name="MpvThemeOverlay.Corners.Rounded">
+        <item name="mpvCornerShell">28dp</item>
+        <item name="mpvCornerPanel">22dp</item>
+        <item name="mpvCornerRow">18dp</item>
+        <item name="mpvCornerRowInner">15dp</item>
+        <item name="mpvCornerControl">14dp</item>
+        <item name="mpvCornerControlInner">11dp</item>
+    </style>
 </resources>

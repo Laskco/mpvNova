@@ -8,7 +8,7 @@
                     <stroke
                         android:width="2.5dp"
                         android:color="?attr/mpvStrokeFocus" />
-                    <corners android:radius="18dp" />
+                    <corners android:radius="?attr/mpvCornerRow" />
                 </shape>
             </item>
             <item
@@ -21,7 +21,7 @@
                     <stroke
                         android:width="1dp"
                         android:color="?attr/mpvStrokeStrong" />
-                    <corners android:radius="15dp" />
+                    <corners android:radius="?attr/mpvCornerRowInner" />
                 </shape>
             </item>
         </layer-list>
@@ -33,14 +33,14 @@
             <stroke
                 android:width="2dp"
                 android:color="?attr/mpvStrokeFocus" />
-            <corners android:radius="18dp" />
+            <corners android:radius="?attr/mpvCornerRow" />
         </shape>
     </item>
 
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="?attr/mpvFocusWashSoft" />
-            <corners android:radius="18dp" />
+            <corners android:radius="?attr/mpvCornerRow" />
         </shape>
     </item>
 
@@ -50,7 +50,7 @@
             <stroke
                 android:width="1dp"
                 android:color="?attr/mpvAccent" />
-            <corners android:radius="18dp" />
+            <corners android:radius="?attr/mpvCornerRow" />
         </shape>
     </item>
 
@@ -60,7 +60,7 @@
             <stroke
                 android:width="1dp"
                 android:color="?attr/mpvStroke" />
-            <corners android:radius="18dp" />
+            <corners android:radius="?attr/mpvCornerRow" />
         </shape>
     </item>
 </selector>

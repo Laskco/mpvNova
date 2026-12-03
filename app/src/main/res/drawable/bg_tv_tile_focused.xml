@@ -3,7 +3,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="?attr/mpvFocusWash" />
-            <corners android:radius="28dp" />
+            <corners android:radius="?attr/mpvCornerShell" />
         </shape>
     </item>
 
@@ -15,7 +15,7 @@
                 android:startColor="?attr/mpvSurfaceStrongStart"
                 android:endColor="?attr/mpvSurfaceStrongEnd" />
             <stroke android:width="2dp" android:color="?attr/mpvStrokeFocus" />
-            <corners android:radius="24dp" />
+            <corners android:radius="?attr/mpvCornerPanel" />
         </shape>
     </item>
 </layer-list>

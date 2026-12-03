@@ -60,4 +60,10 @@
     <attr name="mpvTextPrimary" format="color" />
     <attr name="mpvTextDim" format="color" />
     <attr name="mpvTextMute" format="color" />
+    <attr name="mpvCornerShell" format="dimension" />
+    <attr name="mpvCornerPanel" format="dimension" />
+    <attr name="mpvCornerRow" format="dimension" />
+    <attr name="mpvCornerRowInner" format="dimension" />
+    <attr name="mpvCornerControl" format="dimension" />
+    <attr name="mpvCornerControlInner" format="dimension" />
 </resources>
