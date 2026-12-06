@@ -439,6 +439,7 @@ open class MPVActivity : AppCompatActivity() {
     internal var pendingDpadLongClickView: View? = null
     internal var pendingDpadLongClickRunnable: Runnable? = null
     internal var dpadLongClickPerformed = false
+    internal var touchController: PlayerTouchController? = null
 
     /** true if we're actually outputting any audio (includes the mute state, but not pausing) */
     internal var isPlayingAudio = false
@@ -448,6 +449,12 @@ open class MPVActivity : AppCompatActivity() {
     internal var clockFormatter: SimpleDateFormat? = null
     internal var clockFormatterIs24: Boolean? = null
     internal var clockLabels: ClockLabels? = null
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        val inPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N && isInPictureInPictureMode
+        if (!inPip) touchController?.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
         // A key-down may have reached mpv before a dialog, overlay, or controls transition

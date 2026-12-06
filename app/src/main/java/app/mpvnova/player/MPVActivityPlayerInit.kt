@@ -12,6 +12,7 @@ internal fun MPVActivity.initListeners() {
     bindSeekbarListeners()
     bindTouchAndInsetsListeners()
     bindActivityCallbacks()
+    initTouchGestures()
 }
 
 internal fun MPVActivity.finishWithResult(code: Int, includeTimePos: Boolean = false) {
