@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 env:
-  LIBASS_REF: 96c4a188d1797f4b58f85e2341dc2d3ac8f3bdf8
+  LIBASS_REF: 40dd004399ba28fa53caae85b605b7d8ff4ca2d4
 jobs:
   shield:
     runs-on: ubuntu-24.04
