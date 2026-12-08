@@ -110,14 +110,16 @@ void *event_thread(void *arg)
         }
         case MPV_EVENT_HOOK: {
             const auto *hook = static_cast<mpv_event_hook*>(mp_event->data);
-            if (hook && hook->name) {
-                const std::string name = std::string("hook/") + hook->name;
-                int64_t hook_id = static_cast<int64_t>(hook->id);
-                mpv_event_property prop = {name.c_str(), MPV_FORMAT_INT64, &hook_id};
-                sendPropertyUpdateToJava(env, &prop);
-                if (env->ExceptionCheck()) {
-                    ALOGE("Unhandled exception in hook %s", hook->name);
-                    env->ExceptionClear();
+            if (hook) {
+                if (hook->name) {
+                    const std::string name = std::string("hook/") + hook->name;
+                    int64_t hook_id = static_cast<int64_t>(hook->id);
+                    mpv_event_property prop = {name.c_str(), MPV_FORMAT_INT64, &hook_id};
+                    sendPropertyUpdateToJava(env, &prop);
+                    if (env->ExceptionCheck()) {
+                        ALOGE("Unhandled exception in hook %s", hook->name);
+                        env->ExceptionClear();
+                    }
                 }
                 mpv_hook_continue(g_mpv, hook->id);
             }
