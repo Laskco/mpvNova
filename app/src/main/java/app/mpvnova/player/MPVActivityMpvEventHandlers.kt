@@ -163,6 +163,15 @@ internal fun MPVActivity.handleMpvOnPreloadedHook() = synchronized(playbackSessi
     playbackSession.preloadedTracksApplied = true
 }
 
+private const val OSD_STATS_PREWARM_CHARS =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.:/%()-_+[],;=|<> \u279C"
+private const val OSD_STATS_PREWARM_ASS =
+    "{\\r\\an7\\fs8\\bord0.66\\alpha&HFE&}$OSD_STATS_PREWARM_CHARS\\N" +
+        "{\\b1}$OSD_STATS_PREWARM_CHARS{\\b0}\\N" +
+        "{\\i1}abcdefghijklmnopqrstuvwxyz{\\i0}\\N" +
+        "{\\fnmonospace}$OSD_STATS_PREWARM_CHARS{\\fn}\\N" +
+        "{\\fs5.28}$OSD_STATS_PREWARM_CHARS"
+
 internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.fileReplacementLock) {
     if (playbackSession.suppressEndFileFinishForReplace) return@synchronized
     applySeriesAspectRatio()
@@ -172,7 +181,18 @@ internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.
     applyCustomSubtitleStyleOnFileLoad(preLoad = true)
     // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.
     applySubPosProperty()
+    prewarmStatsOsdOnce()
     playbackSession.prePlaybackSetupApplied = true
+}
+
+private fun MPVActivity.prewarmStatsOsdOnce() {
+    if (playbackSession.osdPrewarmed || statsLuaMode > 0 || activeStatsPage != 0) return
+    val assStart = mpvGetPropertyString("osd-ass-cc/0").orEmpty()
+    val assStop = mpvGetPropertyString("osd-ass-cc/1").orEmpty()
+    if (assStart.isEmpty() || assStop.isEmpty()) return
+    playbackSession.osdPrewarmed = true
+    // Warm mpv's lazy OSD libass renderer, stats font faces, and OSD shader before playback starts.
+    mpvCommand(arrayOf("show-text", "$assStart$OSD_STATS_PREWARM_ASS$assStop", "1"))
 }
 
 private fun MPVActivity.handleMpvFileLoaded() {

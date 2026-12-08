@@ -94,6 +94,8 @@ internal class PlaybackSessionState(
     @Volatile
     var initialFileLoadApplied = false
     @Volatile
+    var osdPrewarmed = false
+    @Volatile
     var diagnosticAudioTrack = "unavailable"
     var playlistExitWarning = true
     var preferExternalForwardedSubtitles = false
