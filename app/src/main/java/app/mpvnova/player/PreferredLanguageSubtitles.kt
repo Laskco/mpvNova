@@ -55,8 +55,13 @@ private fun MPVActivity.resolveAudioLanguageForPreferredSubtitles(
     }
     if (!preSelect) return null
     val audioTracks = listTrackMeta("audio")
-    return audioTracks.firstNotNullOfOrNull { track ->
-        normalizedLanguage(track.lang)?.takeIf { it in preferredAudioCodes }
+    val effectiveAlang = mpvGetPropertyString("alang")
+        ?.takeIf { it.isNotBlank() }
+        ?.let(::preferredLanguageCodes)
+        ?.takeIf { it.isNotEmpty() }
+        ?: preferredAudioCodes
+    return effectiveAlang.firstNotNullOfOrNull { langCode ->
+        langCode.takeIf { code -> audioTracks.any { normalizedLanguage(it.lang) == code } }
     } ?: audioTracks.firstOrNull()?.lang?.let(::normalizedLanguage)
 }
 

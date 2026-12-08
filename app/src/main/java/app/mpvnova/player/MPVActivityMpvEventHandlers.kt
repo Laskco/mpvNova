@@ -227,7 +227,11 @@ private fun MPVActivity.handleMpvFileLoaded() {
         applySubPosProperty()
     }
     playbackSession.initialFileLoadApplied = true
-    eventUiHandler.post { updateSubtitleControlsPosition() }
+    eventUiHandler.post {
+        updateSubtitleControlsPosition()
+        refreshCompanionSubtitleStyle()
+        refreshSubWidthAssOverrides()
+    }
 }
 
 private fun MPVActivity.guardNearEndStartPosition() {
