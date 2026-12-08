@@ -82,6 +82,9 @@ jni_func(void, init) {
     if (mpv_initialize(g_mpv) < 0)
         die("mpv init failed");
 
+    mpv_hook_add(g_mpv, 0, "on_preloaded", 50);
+    mpv_hook_add(g_mpv, 0, "on_loaded", 50);
+
     g_event_thread_request_exit = false;
     if (pthread_create(&event_thread_id, NULL, event_thread, NULL) != 0)
         die("thread create failed");
