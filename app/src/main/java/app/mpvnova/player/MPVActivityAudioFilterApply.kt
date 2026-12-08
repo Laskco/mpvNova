@@ -40,9 +40,10 @@ internal fun MPVActivity.applyInitialAudioFilterDefaults() {
     if (result < 0) {
         Log.w(MPV_ACTIVITY_TAG, "Failed to configure initial audio filters: $result")
     }
-    // Track metadata is unavailable before initialization. The post-load pass
-    // must still reconcile codec- and channel-dependent filters at runtime.
-    audioFilters.lastAppliedAudioFilterChain = null
+    // Track metadata is unavailable before initialization; recording the pre-init
+    // chain lets post-load reconciliation skip redundant writes when unchanged
+    // while still applying codec- or channel-dependent updates.
+    audioFilters.lastAppliedAudioFilterChain = if (result >= 0) filterChain else null
 }
 
 internal fun MPVActivity.applySavedAudioFilterDefaults() {

@@ -85,8 +85,10 @@ private fun MPVActivity.runTrackListUiUpdate() {
     player.invalidateHi10pH264Cache()
     player.loadTracks()
     refreshSubPickerAfterTrackChange(tracksChanged = true)
-    refreshCompanionSubtitleStyle()
-    refreshSubWidthAssOverrides()
+    if (playbackSession.initialFileLoadApplied) {
+        refreshCompanionSubtitleStyle()
+        refreshSubWidthAssOverrides()
+    }
     applyFireTvVideoEdgeCropIfNeeded()
     maybeApplyHi10pFallback()
 }
@@ -119,8 +121,10 @@ private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
         maybeApplyHi10pFallback()
     },
     "sid" to {
-        refreshCompanionSubtitleStyle()
-        refreshSubWidthAssOverrides()
+        if (playbackSession.initialFileLoadApplied) {
+            refreshCompanionSubtitleStyle()
+            refreshSubWidthAssOverrides()
+        }
         refreshSubPickerAfterTrackChange()
     },
     "current-tracks/video/image" to {

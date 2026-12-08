@@ -4,7 +4,10 @@ import java.util.Locale
 
 private val NATIVE_ASS_CODECS = setOf("ass", "ssa")
 
-internal fun MPVActivity.applyAssStyleOverrides(styleEnabled: Boolean) {
+internal fun MPVActivity.applyAssStyleOverrides(
+    styleEnabled: Boolean,
+    preLoad: Boolean = false,
+) {
     val state = subtitleState
     val overrides = currentAssStyleOverrides(styleEnabled)
     val baseline = state.subStyleSavedDefaults?.get("sub-ass-style-overrides").orEmpty()
@@ -18,19 +21,48 @@ internal fun MPVActivity.applyAssStyleOverrides(styleEnabled: Boolean) {
     val wasCustom = previous?.startsWith("custom:") == true
     val wasOriginal = previous?.startsWith("original:") == true
 
+    writeAssStyleOverrides(overrides, baseline, wasCustom || wasOriginal)
+    if (preLoad) return
+    refreshSubtitlesAfterAssOverrideChange(
+        preservingCompanion = state.subStylePreservingCompanionTrack,
+        hadPrevious = previous != null,
+        wasOriginal = wasOriginal,
+        shouldReloadExternal = overrides != null || wasCustom,
+    )
+}
+
+private fun MPVActivity.writeAssStyleOverrides(
+    overrides: List<String>?,
+    baseline: String,
+    restoreBaseline: Boolean,
+) {
     if (overrides != null) {
-        mpvCommand(arrayOf("change-list", "sub-ass-style-overrides", "clr", ""))
-        overrides.forEach { value ->
-            mpvCommand(arrayOf("change-list", "sub-ass-style-overrides", "append", value))
+        if (overrides.none { ',' in it }) {
+            // Apply atomically in one property write so mpv does not reinit libass per item.
+            mpvSetPropertyString("sub-ass-style-overrides", overrides.joinToString(","))
+        } else {
+            mpvCommand(arrayOf("change-list", "sub-ass-style-overrides", "clr", ""))
+            overrides.forEach { value ->
+                mpvCommand(arrayOf("change-list", "sub-ass-style-overrides", "append", value))
+            }
         }
-    } else if (wasCustom || wasOriginal) {
+    } else if (restoreBaseline) {
         mpvSetPropertyString("sub-ass-style-overrides", baseline)
     }
+}
 
-    if (state.subStylePreservingCompanionTrack || wasOriginal) {
+private fun MPVActivity.refreshSubtitlesAfterAssOverrideChange(
+    preservingCompanion: Boolean,
+    hadPrevious: Boolean,
+    wasOriginal: Boolean,
+    shouldReloadExternal: Boolean,
+) {
+    if ((preservingCompanion && hadPrevious) || wasOriginal) {
         // Unlike sub-reload, reselecting also rebuilds embedded ASS/bitmap subtitle decoders.
         rebuildSelectedSubtitleTracks()
-    } else if (overrides != null || wasCustom) {
+    } else if (shouldReloadExternal &&
+        mpvGetPropertyBoolean("current-tracks/sub/external") == true
+    ) {
         mpvCommand(arrayOf("sub-reload"))
     }
 }

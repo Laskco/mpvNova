@@ -42,7 +42,10 @@ internal fun MPVActivity.saveSeriesTrackPick(type: String, id: Int): Boolean {
     return true
 }
 
-internal fun MPVActivity.applyFileTrackSelections(preserveForwardedSubtitles: Boolean) {
+internal fun MPVActivity.applyFileTrackSelections(
+    preserveForwardedSubtitles: Boolean,
+    preSelect: Boolean = false,
+) {
     val prefs = getDefaultSharedPreferences(applicationContext)
     if (!prefs.getBoolean(PREF_LIMIT_PREFERRED_LANGUAGE_SUBTITLES, false)) {
         currentTrackSeriesKey = null
@@ -62,7 +65,7 @@ internal fun MPVActivity.applyFileTrackSelections(preserveForwardedSubtitles: Bo
     when {
         subId != null -> selectTrackForFile("sub", subId)
         preserveForwardedSubtitles -> Unit
-        else -> applyPreferredLanguageSubtitles()
+        else -> applyPreferredLanguageSubtitles(preSelect = preSelect, preSelectAudioId = audioId)
     }
 }
 

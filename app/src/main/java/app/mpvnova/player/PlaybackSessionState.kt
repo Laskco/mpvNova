@@ -88,6 +88,12 @@ internal class PlaybackSessionState(
 
     // Session-level flags.
     @Volatile
+    var preloadedTracksApplied = false
+    @Volatile
+    var prePlaybackSetupApplied = false
+    @Volatile
+    var initialFileLoadApplied = false
+    @Volatile
     var diagnosticAudioTrack = "unavailable"
     var playlistExitWarning = true
     var preferExternalForwardedSubtitles = false

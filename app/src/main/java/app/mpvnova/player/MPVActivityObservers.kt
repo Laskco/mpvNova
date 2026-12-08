@@ -61,6 +61,14 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             pendingFileEntryId = value.takeUnless { it == -1L }
             return
         }
+        if (property == HOOK_ON_PRELOADED_PROPERTY) {
+            handleMpvOnPreloadedHook()
+            return
+        }
+        if (property == HOOK_ON_LOADED_PROPERTY) {
+            handleMpvOnLoadedHook()
+            return
+        }
         if (psc.update(property, value)) updateMediaSession()
         if (!activityIsForeground) return
         postLongPropertyUi(property)
@@ -142,6 +150,8 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
     private companion object {
         const val END_FILE_REASON_PROPERTY = "end-file-reason"
         const val FILE_EVENT_ENTRY_ID_PROPERTY = "file-event-entry-id"
+        const val HOOK_ON_PRELOADED_PROPERTY = "hook/on_preloaded"
+        const val HOOK_ON_LOADED_PROPERTY = "hook/on_loaded"
         const val MPV_END_FILE_REASON_REDIRECT = 5L
     }
 }

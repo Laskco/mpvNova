@@ -31,6 +31,7 @@ private const val SUB_TRANSPARENT = 0x000000
 
 internal fun MPVActivity.applyCustomSubtitleStyle(
     preserveCompanionTrack: Boolean = shouldPreserveSelectedSubtitleStyle(),
+    preLoad: Boolean = false,
 ) {
     subtitleState.subStylePreservingCompanionTrack = preserveCompanionTrack
     val styleEnabled = subtitleState.isCustomStyleActive
@@ -46,13 +47,13 @@ internal fun MPVActivity.applyCustomSubtitleStyle(
     applySubMarginX(styleEnabled)
     val graySubs = subtitleState.subStyleGrayImageSubs && !subtitleState.subStylePreservingCompanionTrack
     mpvSetPropertyString("sub-gray", if (graySubs) "yes" else "no")
-    applyAssStyleOverrides(styleEnabled)
+    applyAssStyleOverrides(styleEnabled, preLoad = preLoad)
 }
 
 // Only carries to the next file when persist is on; the saved design sticks around either way.
-internal fun MPVActivity.applyCustomSubtitleStyleOnFileLoad() {
+internal fun MPVActivity.applyCustomSubtitleStyleOnFileLoad(preLoad: Boolean = false) {
     subtitleState.resetNonPersistedOnFileLoad()
-    applyCustomSubtitleStyle()
+    applyCustomSubtitleStyle(preLoad = preLoad)
 }
 
 internal fun MPVActivity.snapshotSubStyleBaselineIfNeeded() {

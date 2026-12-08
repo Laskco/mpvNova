@@ -84,6 +84,9 @@ private fun MPVActivity.handleMpvStartFile() {
         closeOpenSubtitlesSearch(restorePlayback = false)
         releaseOpenSubtitlesPlaybackFiles()
     }
+    playbackSession.preloadedTracksApplied = false
+    playbackSession.prePlaybackSetupApplied = false
+    playbackSession.initialFileLoadApplied = false
     playbackSession.diagnosticAudioTrack = "unavailable"
     recordPlaybackDiagnostic("start-file")
     restoreLocalAutoNextLaunchTitle()
@@ -144,6 +147,34 @@ private fun MPVActivity.runOnloadCommands() {
         showConfiguredStatsPage()
 }
 
+internal fun MPVActivity.handleMpvOnPreloadedHook() = synchronized(playbackSession.fileReplacementLock) {
+    if (playbackSession.suppressEndFileFinishForReplace) return@synchronized
+    val preserveForwardedSubtitles = playbackSession.preferExternalForwardedSubtitles &&
+        playbackSession.onloadCommands.any {
+            it.firstOrNull() == "sub-add" && it.getOrNull(2) == "select"
+        }
+    val localSubtitles = playbackSession.automaticSubtitleCommands.filter {
+        it.firstOrNull() == "sub-add"
+    }
+    playbackSession.automaticSubtitleCommands.clear()
+    // Add confined local subtitle files before mpv selects tracks so track selection runs once.
+    localSubtitles.forEach { mpvCommand(it) }
+    applyFileTrackSelections(preserveForwardedSubtitles, preSelect = true)
+    playbackSession.preloadedTracksApplied = true
+}
+
+internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.fileReplacementLock) {
+    if (playbackSession.suppressEndFileFinishForReplace) return@synchronized
+    applySeriesAspectRatio()
+    applySeriesSubDelay()
+    applyRememberedVerticalScale()
+    refreshAudioFiltersAfterFileLoad()
+    applyCustomSubtitleStyleOnFileLoad(preLoad = true)
+    // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.
+    applySubPosProperty()
+    playbackSession.prePlaybackSetupApplied = true
+}
+
 private fun MPVActivity.handleMpvFileLoaded() {
     playbackSession.chapterCache.fileLoaded = true
     restoreWatchLaterResumeAfterLoad()
@@ -156,20 +187,26 @@ private fun MPVActivity.handleMpvFileLoaded() {
         it.firstOrNull() == "sub-add"
     }
     playbackSession.clearOnloadQueues()
-    // These are confined local files, not forwarded URLs. Finish adding them before
-    // remembered/preferred track selection runs so a delayed add cannot override it.
-    localSubtitles.forEach { mpvCommand(it) }
+    if (!playbackSession.preloadedTracksApplied) {
+        // Fallback when hooks did not run (e.g. legacy runtime).
+        localSubtitles.forEach { mpvCommand(it) }
+        applyFileTrackSelections(preserveForwardedSubtitles)
+    }
     applyFireTvVideoEdgeCropIfNeeded()
-    applyFileTrackSelections(preserveForwardedSubtitles)
-    applySeriesAspectRatio()
-    applySeriesSubDelay()
-    applyRememberedVerticalScale()
+    if (!playbackSession.prePlaybackSetupApplied) {
+        applySeriesAspectRatio()
+        applySeriesSubDelay()
+        applyRememberedVerticalScale()
+    }
     guardNearEndStartPosition()
     showResumeToastIfNeeded()
-    refreshAudioFiltersAfterFileLoad()
-    applyCustomSubtitleStyleOnFileLoad()
-    // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.
-    applySubPosProperty()
+    if (!playbackSession.prePlaybackSetupApplied) {
+        refreshAudioFiltersAfterFileLoad()
+        applyCustomSubtitleStyleOnFileLoad()
+        // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.
+        applySubPosProperty()
+    }
+    playbackSession.initialFileLoadApplied = true
     eventUiHandler.post { updateSubtitleControlsPosition() }
 }
 
@@ -214,7 +251,7 @@ private fun MPVActivity.refreshAudioFiltersAfterFileLoad() {
     if (!audioFilters.persistAudioFilters) {
         audioFilters.resetLevelsToOff()
     }
-    rebuildAudioFilters(force = true)
+    rebuildAudioFilters(force = false)
     if (audioFilters.persistAudioFilters || filterStateChanged) {
         eventUiHandler.post { refreshAllFilterTints() }
     }
