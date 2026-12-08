@@ -115,6 +115,8 @@ android {
                 "**/libavfilter.so",
                 "**/libavformat.so",
                 "**/libavutil.so",
+                "**/libcrypto.so",
+                "**/libssl.so",
                 "**/libmpv.so",
                 "**/libplayer.so",
                 "**/libmpvnova_anitomy.so",

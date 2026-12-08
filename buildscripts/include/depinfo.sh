@@ -14,7 +14,7 @@ v_unibreak=8.0.1
 v_harfbuzz=15.2.0
 v_fribidi=1.0.18
 v_freetype=2.15.0
-v_mbedtls=3.6.8
+v_openssl=3.5.10
 v_dav1d=1.5.5
 v_libxml2=2.15.4
 v_fontconfig=2.18.4
@@ -28,10 +28,10 @@ v_mpv=97f1d50712d2f1256a6a99a5031a91ba9804e65b
 
 ## Dependency tree
 
-dep_mbedtls=()
+dep_openssl=()
 dep_dav1d=()
 dep_libxml2=()
-dep_ffmpeg=(mbedtls dav1d libxml2)
+dep_ffmpeg=(openssl dav1d libxml2)
 dep_freetype2=()
 dep_fontconfig=(libxml2 freetype2)
 dep_fribidi=()
@@ -40,7 +40,7 @@ dep_unibreak=()
 dep_libass=(freetype2 fontconfig fribidi harfbuzz unibreak)
 dep_lua=()
 dep_libplacebo=()
-dep_curl=(mbedtls)
+dep_curl=(openssl)
 dep_mpv=(ffmpeg libass lua libplacebo curl)
 dep_mpvnova=(mpv)
 
@@ -54,4 +54,4 @@ v_ci_arches=armv7l-arm64-x86-x86_64
 v_ci_prefix_mode=full-mpv
 
 # filename used to uniquely identify a build prefix
-ci_tarball="prefix-upstream-ndk-${v_ndk}-arches-${v_ci_arches}-mode-${v_ci_prefix_mode}-lua-${v_lua}-unibreak-${v_unibreak}-harfbuzz-${v_harfbuzz}-fribidi-${v_fribidi}-freetype-${v_freetype}-libxml2-${v_libxml2}-fontconfig-${v_fontconfig}-mbedtls-${v_mbedtls}-dav1d-${v_dav1d}-libass-fork-${v_libass:0:12}-threads1-asm1-libplacebo-${v_libplacebo}-${v_ci_libplacebo:0:8}-curl-${v_curl}-ffmpeg-${v_ci_ffmpeg}-mpv-${v_mpv:0:8}-feloff2-urlsubs2-fadeatlas2-16krelro1-pcmresume1-mcdrain1.tgz"
+ci_tarball="prefix-upstream-ndk-${v_ndk}-arches-${v_ci_arches}-mode-${v_ci_prefix_mode}-lua-${v_lua}-unibreak-${v_unibreak}-harfbuzz-${v_harfbuzz}-fribidi-${v_fribidi}-freetype-${v_freetype}-libxml2-${v_libxml2}-fontconfig-${v_fontconfig}-openssl-${v_openssl}-dav1d-${v_dav1d}-libass-fork-${v_libass:0:12}-threads1-asm1-libplacebo-${v_libplacebo}-${v_ci_libplacebo:0:8}-curl-${v_curl}-ffmpeg-${v_ci_ffmpeg}-mpv-${v_mpv:0:8}-feloff2-urlsubs2-fadeatlas2-16krelro1-pcmresume1-mcdrain1.tgz"

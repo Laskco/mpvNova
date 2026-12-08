@@ -101,6 +101,7 @@ jobs:
           test "$(git -C buildscripts/deps/libplacebo rev-parse HEAD)" = "$v_ci_libplacebo"
           git -C buildscripts/deps/libplacebo diff --exit-code
           grep -qx '#define HAVE_LIBCURL 1' "buildscripts/deps/mpv/_build_${{ matrix.arch }}/config.h"
+          grep -qx '#define CONFIG_OPENSSL 1' "buildscripts/deps/ffmpeg/_build_${{ matrix.arch }}/config.h"
           grep -qx '#define CONFIG_ACOMPRESSOR_FILTER 1' "buildscripts/deps/ffmpeg/_build_${{ matrix.arch }}/config_components.h"
           git -C buildscripts/deps/ffmpeg apply --reverse ../../patches/ffmpeg-mediacodec-reconfig-yield.patch
           git -C buildscripts/deps/ffmpeg diff --exit-code
@@ -126,9 +127,26 @@ jobs:
 
           cp buildscripts/prefix/$arch/lib/*.so collected/
           cp app/src/main/libs/$abi/*.so collected/
-          for lib in libplayer libmpv libavcodec libavdevice libavfilter libavformat libavutil libswresample libswscale libc++_shared; do
+          for lib in libplayer libmpv libcrypto libssl libavcodec libavdevice libavfilter libavformat libavutil libswresample libswscale libc++_shared; do
             test -s "collected/$lib.so"
           done
+
+      - name: Verify dynamic ELF hygiene (${{ matrix.arch }})
+        run: |
+          NDK_DIR=$(echo buildscripts/sdk/android-ndk-*)
+          readelf="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          for lib in collected/*.so; do
+            dyn=$("$readelf" -d "$lib")
+            if printf '%s\n' "$dyn" | grep -qE '\(TEXTREL\)|TEXTREL'; then
+              echo "Forbidden TEXTREL detected in $lib" >&2
+              exit 1
+            fi
+            if printf '%s\n' "$dyn" | grep -qE 'Shared library: \[lib(crypto|ssl)\.so\.[0-9]+\]'; then
+              echo "Versioned OpenSSL DT_NEEDED detected in $lib" >&2
+              exit 1
+            fi
+          done
+          echo "ELF dynamic checks passed (${{ matrix.arch }})"
 
       - name: Verify 16 KB ELF and RELRO alignment (${{ matrix.arch }})
         if: matrix.arch == 'arm64' || matrix.arch == 'x86_64'

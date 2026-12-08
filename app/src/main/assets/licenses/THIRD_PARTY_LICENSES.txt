@@ -32,7 +32,7 @@ Application & UI Components
 Native Playback Libraries
 -------------------------
 * LLVM libc++ (libc++_shared.so, Android NDK): Apache-2.0 WITH LLVM-exception
-* Mbed TLS: Apache-2.0 or GPL-2.0-or-later
+* OpenSSL: Apache-2.0
 * dav1d: BSD-2-Clause
 * FFmpeg: GPL-3.0-or-later (--enable-gpl --enable-version3)
 * libxml2: MIT
