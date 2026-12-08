@@ -42,7 +42,7 @@ Native Playback Libraries
 * harfbuzz: MIT
 * libunibreak: Zlib
 * mpvNova-libass (fork of libass): ISC
-* lua: MIT
+* LuaJIT: MIT
 * libplacebo: LGPL-2.1-or-later
 * curl: MIT
 * libmpv: GPL-2.0-or-later

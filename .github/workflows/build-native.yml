@@ -33,7 +33,7 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake pkgconf libtool ninja-build python3-pip gperf nasm
+          sudo apt-get install -y autoconf automake pkgconf libtool ninja-build python3-pip gperf nasm gcc-multilib libc6-dev-i386
           python3 -m pip install --break-system-packages meson
 
       - name: Prepare Android toolchain
@@ -99,7 +99,9 @@ jobs:
         run: |
           . buildscripts/include/depinfo.sh
           test "$(git -C buildscripts/deps/libplacebo rev-parse HEAD)" = "$v_ci_libplacebo"
+          test "$(git -C buildscripts/deps/luajit rev-parse HEAD)" = "$v_luajit"
           git -C buildscripts/deps/libplacebo diff --exit-code
+          grep -qx '#define HAVE_LUA 1' "buildscripts/deps/mpv/_build_${{ matrix.arch }}/config.h"
           grep -qx '#define HAVE_LIBCURL 1' "buildscripts/deps/mpv/_build_${{ matrix.arch }}/config.h"
           grep -qx '#define CONFIG_OPENSSL 1' "buildscripts/deps/ffmpeg/_build_${{ matrix.arch }}/config.h"
           grep -qx '#define CONFIG_ACOMPRESSOR_FILTER 1' "buildscripts/deps/ffmpeg/_build_${{ matrix.arch }}/config_components.h"

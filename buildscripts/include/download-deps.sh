@@ -83,11 +83,14 @@ if [ "$(git -C libass rev-parse HEAD)" != "$v_libass" ]; then
 	exit 1
 fi
 
-# lua
-if [ ! -d lua ]; then
-	mkdir lua
-	curl --fail --location --retry 3 https://www.lua.org/ftp/lua-$v_lua.tar.gz | \
-		tar -xz -C lua --strip-components=1
+# luajit
+if [ ! -d luajit ]; then
+	git clone https://github.com/LuaJIT/LuaJIT luajit
+	git -C luajit checkout "$v_luajit"
+fi
+if [ "$(git -C luajit rev-parse HEAD)" != "$v_luajit" ]; then
+	echo >&2 "luajit does not match pinned revision $v_luajit. Use a clean dependency checkout."
+	exit 1
 fi
 
 # libplacebo
