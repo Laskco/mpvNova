@@ -13,14 +13,10 @@ on:
         description: Export standalone baseline and candidate timing tools
         type: boolean
         default: false
-      tls_arm32_acceleration:
-        description: Test runtime-dispatched Armv8 crypto in the ARMv7 candidate
-        type: boolean
-        default: false
 permissions:
   contents: read
 env:
-  LIBASS_REF: 40dd004399ba28fa53caae85b605b7d8ff4ca2d4
+  LIBASS_REF: 6dc26f5d55be50c23ad2fac714b3cff865a1e922
 jobs:
   shield:
     runs-on: ubuntu-24.04
@@ -38,7 +34,7 @@ jobs:
       - name: Install native build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y autoconf automake pkgconf libtool ninja-build gperf nasm
+          sudo apt-get install -y autoconf automake pkgconf libtool ninja-build gperf nasm gcc-multilib libc6-dev-i386
           python3 -m pip install --break-system-packages meson
       - uses: actions/cache/restore@v5
         id: native-cache
@@ -47,7 +43,7 @@ jobs:
             buildscripts/prefix
             buildscripts/deps
             buildscripts/sdk
-          key: fle-native-${{ env.ARCH }}-current-stack-v1
+          key: fle-native-${{ env.ARCH }}-current-stack-v2
       - name: Prepare Android toolchain
         run: |
           set -euo pipefail
@@ -83,7 +79,7 @@ jobs:
             buildscripts/prefix
             buildscripts/deps
             buildscripts/sdk
-          key: fle-native-${{ env.ARCH }}-current-stack-v1
+          key: fle-native-${{ env.ARCH }}-current-stack-v2
       - uses: gradle/actions/setup-gradle@v5
       - name: Build baseline debug app
         run: |
@@ -107,10 +103,6 @@ jobs:
           make -j2 CPPFLAGS=-DASS_EVENT_THREADS
           make DESTDIR="$GITHUB_WORKSPACE/buildscripts/prefix/$ARCH" install
           cd ../../..
-          if [[ "$ARCH" = armv7l && '${{ inputs.tls_arm32_acceleration }}' = true ]]; then
-            MPVNOVA_ARM32_TLS_ACCELERATION=1 ./buildall.sh --arch "$ARCH" -n mbedtls
-            cp "prefix/$ARCH/lib/libmbedcrypto.a" ../comparison/tls-libmbedcrypto.a
-          fi
           ./buildall.sh --arch "$ARCH" -n --clean mpv
           cp "prefix/$ARCH/lib/libmpv.so" "../app/src/main/jniLibs/$ABI/libmpv.so"
       - name: Build candidate debug app
