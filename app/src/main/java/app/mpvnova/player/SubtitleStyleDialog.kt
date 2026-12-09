@@ -94,6 +94,13 @@ internal class SubtitleStyleDialog {
             if (::binding.isInitialized && value != null) binding.stylePreview.reportContentHeight()
         }
 
+    fun preinflate(layoutInflater: LayoutInflater) {
+        if (!::binding.isInitialized) {
+            binding = DialogSubtitleStyleBinding.inflate(layoutInflater)
+            bindControls()
+        }
+    }
+
     fun buildView(layoutInflater: LayoutInflater): View {
         val firstBuild = !::binding.isInitialized
         if (firstBuild) {

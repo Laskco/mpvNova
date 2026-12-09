@@ -20,10 +20,7 @@ import app.mpvnova.player.preferences.AppUpdateAvailability
 private const val FIRST_FOCUSABLE_DRAWER_ROW_POSITION = 0
 private const val DRAWER_LIST_VIEW_CACHE_SIZE = 10
 
-internal fun MPVActivity.openPlayerDrawer() {
-    val restoreState = keepPlaybackForDialog()
-    // Cache the inflated view tree across opens; only pay the inflation
-    // cost once per session.
+internal fun MPVActivity.ensurePlayerDrawerBinding(): DialogPlayerDrawerBinding {
     val binding = dialogCache.drawerBinding ?: DialogPlayerDrawerBinding.inflate(LayoutInflater.from(this)).also {
         handleInsetsAsPadding(it.root)
         it.drawerContentList.itemAnimator = null
@@ -33,13 +30,20 @@ internal fun MPVActivity.openPlayerDrawer() {
         TvScrollbars.bind(it.drawerContentList, it.drawerContentScrollbarThumb)
         dialogCache.drawerBinding = it
     }
-    // Detach from prior dialog's window tree if needed before setView.
-    binding.root.detachFromParent()
-
     if (!dialogCache.drawerHandlersBound) {
         bindDrawerTabSwitching(binding)
         dialogCache.drawerHandlersBound = true
     }
+    return binding
+}
+
+internal fun MPVActivity.openPlayerDrawer() {
+    val restoreState = keepPlaybackForDialog()
+    // Cache the inflated view tree across opens; only pay the inflation
+    // cost once per session.
+    val binding = ensurePlayerDrawerBinding()
+    // Detach from prior dialog's window tree if needed before setView.
+    binding.root.detachFromParent()
     syncUpdateTabVisibility(binding)
     triggerSilentAppUpdateCheckNow()
     selectDrawerTab(binding, overlayChrome.lastDrawerTab, revealScrollbar = false)

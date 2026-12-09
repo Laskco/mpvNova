@@ -183,6 +183,33 @@ internal fun MPVActivity.pickVideoInterpolation() {
     ) { value -> setVideoInterpolation(value) }
 }
 
+internal fun MPVActivity.ensureChoicePanelBinding(): DialogVideoProcessingBinding =
+    dialogCache.choicePanelBinding ?: DialogVideoProcessingBinding.inflate(layoutInflater).also {
+        configureChoicePanelListOnce(it)
+        dialogCache.choicePanelBinding = it
+    }
+
+private fun MPVActivity.acquireChoicePanelBinding(): DialogVideoProcessingBinding {
+    val cached = dialogCache.choicePanelBinding
+    return if (cached == null) {
+        ensureChoicePanelBinding()
+    } else if (!cached.root.isAttachedToWindow) {
+        cached.root.detachFromParent()
+        cached
+    } else {
+        DialogVideoProcessingBinding.inflate(layoutInflater).also(::configureChoicePanelListOnce)
+    }
+}
+
+private fun configureChoicePanelListOnce(binding: DialogVideoProcessingBinding) {
+    binding.videoProcessingList.apply {
+        itemAnimator = null
+        setHasFixedSize(true)
+        setItemViewCacheSize(VIDEO_PROCESSING_LIST_VIEW_CACHE_SIZE)
+    }
+    TvScrollbars.bind(binding.videoProcessingList, binding.videoProcessingScrollbarThumb)
+}
+
 internal fun MPVActivity.openPlayerChoicePanel(
     @StringRes eyebrowRes: Int,
     @StringRes titleRes: Int,
@@ -198,7 +225,7 @@ internal fun MPVActivity.openPlayerChoicePanel(
     onSelected: (String) -> Unit,
 ) {
     val restore = keepPlaybackForDialog()
-    val binding = DialogVideoProcessingBinding.inflate(layoutInflater)
+    val binding = acquireChoicePanelBinding()
     lateinit var dialog: AlertDialog
     binding.videoProcessingEyebrow.setText(eyebrowRes)
     binding.videoProcessingTitle.setText(titleRes)
@@ -222,7 +249,10 @@ internal fun MPVActivity.openPlayerChoicePanel(
         },
         onToggled = onToggled,
     )
-    configureChoicePanelRecyclerView(binding, adapter)
+    binding.videoProcessingList.stopScroll()
+    binding.videoProcessingList.clearFocus()
+    binding.videoProcessingList.adapter = adapter
+    TvScrollbars.revealAfterLayout(binding.videoProcessingList, binding.videoProcessingScrollbarThumb)
 
     dialog = AlertDialog.Builder(this).setView(binding.root).create()
     dialog.setOnDismissListener {
@@ -240,19 +270,6 @@ private fun buildChoicePanelRows(
 ): List<ChoicePanelRow> = buildList(choices.size + toggles.size) {
     choices.forEach { add(ChoicePanelRow.Choice(it)) }
     toggles.forEachIndexed { index, toggle -> add(ChoicePanelRow.Toggle(toggle, index)) }
-}
-
-private fun configureChoicePanelRecyclerView(
-    binding: DialogVideoProcessingBinding,
-    adapter: PlayerChoicePanelAdapter,
-) {
-    binding.videoProcessingList.apply {
-        itemAnimator = null
-        setHasFixedSize(true)
-        setItemViewCacheSize(VIDEO_PROCESSING_LIST_VIEW_CACHE_SIZE)
-        this.adapter = adapter
-    }
-    TvScrollbars.bind(binding.videoProcessingList, binding.videoProcessingScrollbarThumb)
 }
 
 private fun focusInitialChoiceRow(

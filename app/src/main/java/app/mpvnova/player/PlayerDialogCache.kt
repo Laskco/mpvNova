@@ -2,11 +2,13 @@ package app.mpvnova.player
 
 import app.mpvnova.player.databinding.DialogPlayerDrawerBinding
 import app.mpvnova.player.databinding.DialogPlayerPickerBinding
+import app.mpvnova.player.databinding.DialogVideoProcessingBinding
 
 internal class PlayerDialogCache {
     var drawerBinding: DialogPlayerDrawerBinding? = null
     var drawerHandlersBound = false
     var playerPickerBinding: DialogPlayerPickerBinding? = null
+    var choicePanelBinding: DialogVideoProcessingBinding? = null
     var speedPickerDialog: SpeedPickerDialog? = null
     var subDelayDialog: SubDelayPanelDialog? = null
     var audioDelayDialog: AudioDelayDialog? = null
@@ -19,11 +21,16 @@ internal class PlayerDialogCache {
     val videoAdjustmentDialogs = mutableMapOf<String, VideoAdjustmentDialog>()
     var playerBrightnessDialog: VideoAdjustmentDialog? = null
     var cachedActiveFilterColor: Int? = null
+    var panelsPrewarmScheduled = false
+    var panelsPrewarmGeneration = 0
 
     fun invalidateAll() {
+        panelsPrewarmGeneration++
+        panelsPrewarmScheduled = false
         drawerBinding = null
         drawerHandlersBound = false
         playerPickerBinding = null
+        choicePanelBinding = null
         speedPickerDialog = null
         subDelayDialog = null
         audioDelayDialog = null

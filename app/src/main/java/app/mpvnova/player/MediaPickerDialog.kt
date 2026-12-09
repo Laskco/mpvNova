@@ -163,7 +163,20 @@ internal class MediaPickerDialog {
             }
         }
 
-    fun buildView(layoutInflater: LayoutInflater, options: Options): View {
+    fun preinflate(
+        layoutInflater: LayoutInflater,
+        showFilters: Boolean = false,
+        showSubFilters: Boolean = false,
+    ) {
+        ensureBaseBinding(layoutInflater)
+        if (showFilters) ensureAudioBinding()
+        if (showSubFilters) ensureSubBinding()
+        if (binding.list.adapter == null) {
+            binding.list.adapter = Adapter(this)
+        }
+    }
+
+    private fun ensureBaseBinding(layoutInflater: LayoutInflater): Boolean {
         val firstBuild = !::binding.isInitialized
         if (firstBuild) {
             binding = DialogMediaPickerBinding.inflate(layoutInflater)
@@ -175,7 +188,12 @@ internal class MediaPickerDialog {
                 ContextCompat.getColor(binding.root.context, R.color.tint_disabled),
             )
             handleInsetsAsPadding(binding.root)
-        } else {
+        }
+        return firstBuild
+    }
+
+    fun buildView(layoutInflater: LayoutInflater, options: Options): View {
+        if (!ensureBaseBinding(layoutInflater)) {
             binding.root.detachFromParent()
         }
 

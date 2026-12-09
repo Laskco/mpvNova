@@ -25,8 +25,13 @@ internal class PlaylistDialog(private val player: MPVView) {
 
     var listeners: Listeners? = null
 
-    fun buildView(layoutInflater: LayoutInflater): View {
-        if (!::binding.isInitialized) {
+    fun preinflate(layoutInflater: LayoutInflater) {
+        ensureBinding(layoutInflater)
+    }
+
+    private fun ensureBinding(layoutInflater: LayoutInflater): Boolean {
+        val firstBuild = !::binding.isInitialized
+        if (firstBuild) {
             binding = DialogPlaylistBinding.inflate(layoutInflater)
             binding.list.itemAnimator = null
             binding.list.setItemViewCacheSize(PLAYLIST_LIST_VIEW_CACHE_SIZE)
@@ -47,7 +52,12 @@ internal class PlaylistDialog(private val player: MPVView) {
                 refreshRepeatButton()
             }
             handleInsetsAsPadding(binding.root)
-        } else {
+        }
+        return firstBuild
+    }
+
+    fun buildView(layoutInflater: LayoutInflater): View {
+        if (!ensureBinding(layoutInflater)) {
             binding.root.detachFromParent()
         }
 
