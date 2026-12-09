@@ -21,7 +21,7 @@ internal class MpvNovaApplication : Application() {
         super.onCreate()
         CrashReporter.install(this)
         MpvLogRingBuffer.install(this)
-        getDefaultSharedPreferences(this).apply {
+        val prefs = getDefaultSharedPreferences(this).apply {
             migrateRetiredPreferences()
             migratePreferredSubtitleOptIn()
         }
@@ -31,6 +31,14 @@ internal class MpvNovaApplication : Application() {
                 Utils.copyAssets(appContext)
                 ensureNativeLibrariesLoaded()
                 createBackgroundPlaybackNotificationChannel(appContext)
+                runCatching {
+                    if (prefs.getBoolean(TmdbSettings.ENABLED, false)) {
+                        TmdbSettings.token(appContext)
+                    }
+                }
+                runCatching {
+                    OpenSubtitlesSettings.isAvailable(appContext)
+                }
             },
             "mpvNova-startup-warm",
         ).apply {
