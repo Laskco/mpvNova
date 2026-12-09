@@ -6,12 +6,17 @@ import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import androidx.appcompat.app.AlertDialog
+import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.DialogPlayerPickerBinding
 
 private const val PANEL_PREWARM_INITIAL_DELAY_MS = 1_200L
 private const val PANEL_PREWARM_STEP_DELAY_MS = 250L
 private const val PANEL_PREWARM_BUSY_RETRY_MS = 1_500L
 private const val PANEL_PREWARM_MAX_BUSY_RETRIES = 10
+private const val SUBTITLE_PICKER_PREWARM_ROWS = 6
+private const val AUDIO_PICKER_PREWARM_ROWS = 5
+private const val DECODER_PICKER_PREWARM_ROWS = 4
+private const val PLAYLIST_PICKER_PREWARM_ROWS = 4
 
 private class PanelPrewarmInflaters(
     val activityInflater: LayoutInflater,
@@ -22,14 +27,22 @@ private val PANEL_PREWARM_STEPS: List<MPVActivity.(PanelPrewarmInflaters) -> Uni
     { inflaters ->
         if (dialogCache.subtitlePickerDialog == null) {
             dialogCache.subtitlePickerDialog = MediaPickerDialog().apply {
-                preinflate(inflaters.dialogInflater, showSubFilters = true)
+                preinflate(
+                    inflaters.dialogInflater,
+                    showSubFilters = true,
+                    prewarmRowCount = SUBTITLE_PICKER_PREWARM_ROWS,
+                )
             }
         }
     },
     { inflaters ->
         if (dialogCache.audioPickerDialog == null) {
             dialogCache.audioPickerDialog = MediaPickerDialog().apply {
-                preinflate(inflaters.dialogInflater, showFilters = true)
+                preinflate(
+                    inflaters.dialogInflater,
+                    showFilters = true,
+                    prewarmRowCount = AUDIO_PICKER_PREWARM_ROWS,
+                )
             }
         }
     },
@@ -38,10 +51,20 @@ private val PANEL_PREWARM_STEPS: List<MPVActivity.(PanelPrewarmInflaters) -> Uni
             ensurePlayerDrawerBinding()
         }
     },
+    { _ ->
+        val drawer = dialogCache.drawerBinding
+        val adapter = drawer?.drawerContentList?.adapter as? PlayerDrawerAdapter
+        if (drawer != null && adapter != null) {
+            adapter.prewarmViewPool(drawer.drawerContentList)
+        }
+    },
     { inflaters ->
         if (dialogCache.decoderPickerDialog == null) {
             dialogCache.decoderPickerDialog = MediaPickerDialog().apply {
-                preinflate(inflaters.dialogInflater)
+                preinflate(
+                    inflaters.dialogInflater,
+                    prewarmRowCount = DECODER_PICKER_PREWARM_ROWS,
+                )
             }
         }
     },
@@ -71,10 +94,29 @@ private val PANEL_PREWARM_STEPS: List<MPVActivity.(PanelPrewarmInflaters) -> Uni
             dialogCache.subtitleStyleDialog = SubtitleStyleDialog().apply { preinflate(inflaters.dialogInflater) }
         }
         if (dialogCache.playlistDialog == null) {
-            dialogCache.playlistDialog = PlaylistDialog(player).apply { preinflate(inflaters.dialogInflater) }
+            dialogCache.playlistDialog = PlaylistDialog(player).apply {
+                preinflate(inflaters.dialogInflater, prewarmRowCount = PLAYLIST_PICKER_PREWARM_ROWS)
+            }
         }
     },
 )
+
+internal fun seedRecycledViewPool(
+    recyclerView: RecyclerView,
+    viewType: Int,
+    targetCount: Int,
+    maxPoolSize: Int = targetCount,
+) {
+    val adapter = recyclerView.adapter ?: return
+    val pool = recyclerView.recycledViewPool
+    if (maxPoolSize > 0) {
+        pool.setMaxRecycledViews(viewType, maxPoolSize)
+    }
+    val missing = targetCount - pool.getRecycledViewCount(viewType)
+    repeat(missing.coerceAtLeast(0)) {
+        pool.putRecycledView(adapter.createViewHolder(recyclerView, viewType))
+    }
+}
 
 /**
  * Staggered post-playback pre-inflation of player panels into [PlayerDialogCache].

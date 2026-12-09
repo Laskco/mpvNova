@@ -25,6 +25,10 @@ private const val VIEW_TYPE_PREF_ROW = 3
 private const val VIEW_TYPE_SPACER = 4
 private const val PREF_ROW_POOL_SIZE = 20
 private const val BUTTON_ROW_POOL_SIZE = 10
+private const val DRAWER_PREWARM_PREF_ROWS = 6
+private const val DRAWER_PREWARM_BUTTON_ROWS = 4
+private const val DRAWER_PREWARM_BUTTON_PAIR_ROWS = 2
+private const val DRAWER_PREWARM_SPACER_ROWS = 1
 private const val PREF_ROW_OFF_ALPHA = 0.55f
 private const val PREF_ROW_DISABLED_ALPHA = 0.4f
 private const val PREF_ROW_VALUE_WIDTH_DP = 52f
@@ -73,6 +77,13 @@ internal class PlayerDrawerAdapter(
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         boundRecyclerView = null
+    }
+
+    fun prewarmViewPool(recyclerView: RecyclerView) {
+        seedRecycledViewPool(recyclerView, VIEW_TYPE_PREF_ROW, DRAWER_PREWARM_PREF_ROWS, PREF_ROW_POOL_SIZE)
+        seedRecycledViewPool(recyclerView, VIEW_TYPE_BUTTON, DRAWER_PREWARM_BUTTON_ROWS, BUTTON_ROW_POOL_SIZE)
+        seedRecycledViewPool(recyclerView, VIEW_TYPE_BUTTON_PAIR, DRAWER_PREWARM_BUTTON_PAIR_ROWS)
+        seedRecycledViewPool(recyclerView, VIEW_TYPE_SPACER, DRAWER_PREWARM_SPACER_ROWS)
     }
 
     fun submitRows(newRows: List<PlayerDrawerRow>) {

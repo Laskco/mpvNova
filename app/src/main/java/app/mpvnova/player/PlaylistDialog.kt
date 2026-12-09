@@ -25,8 +25,16 @@ internal class PlaylistDialog(private val player: MPVView) {
 
     var listeners: Listeners? = null
 
-    fun preinflate(layoutInflater: LayoutInflater) {
+    fun preinflate(layoutInflater: LayoutInflater, prewarmRowCount: Int = 0) {
         ensureBinding(layoutInflater)
+        if (prewarmRowCount > 0) {
+            seedRecycledViewPool(
+                recyclerView = binding.list,
+                viewType = 0,
+                targetCount = prewarmRowCount,
+                maxPoolSize = PLAYLIST_LIST_VIEW_CACHE_SIZE,
+            )
+        }
     }
 
     private fun ensureBinding(layoutInflater: LayoutInflater): Boolean {

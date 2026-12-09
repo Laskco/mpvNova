@@ -167,12 +167,21 @@ internal class MediaPickerDialog {
         layoutInflater: LayoutInflater,
         showFilters: Boolean = false,
         showSubFilters: Boolean = false,
+        prewarmRowCount: Int = 0,
     ) {
         ensureBaseBinding(layoutInflater)
         if (showFilters) ensureAudioBinding()
         if (showSubFilters) ensureSubBinding()
         if (binding.list.adapter == null) {
             binding.list.adapter = Adapter(this)
+        }
+        if (prewarmRowCount > 0) {
+            seedRecycledViewPool(
+                recyclerView = binding.list,
+                viewType = 0,
+                targetCount = prewarmRowCount,
+                maxPoolSize = PICKER_LIST_VIEW_CACHE_SIZE,
+            )
         }
     }
 
