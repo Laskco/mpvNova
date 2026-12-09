@@ -3,7 +3,6 @@ package app.mpvnova.player
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import androidx.preference.PreferenceManager
 import org.json.JSONException
@@ -16,7 +15,8 @@ import java.util.concurrent.TimeUnit
 /** Main-thread state; only the bounded HTTPS request runs on the worker. */
 internal class TmdbTitleController(
     context: Context,
-    private val lookup: TmdbTitleLookup = TmdbTitleLookup(),
+    private val cache: TmdbTitleCache = TmdbTitleCache.shared,
+    private val lookup: TmdbTitleLookup = TmdbTitleLookup(cache = cache),
     private val onChanged: () -> Unit,
 ) {
     private val context = context.applicationContext
@@ -30,11 +30,11 @@ internal class TmdbTitleController(
     private var prepareGeneration = 0
     private var activeQuery: TmdbTitleQuery? = null
     private var activeToken = ""
+    private var activeTokenFingerprint = ""
     private var closed = false
     private var lastSkippedInput: Pair<PlayerTitlePresentation, String?>? = null
     private var lastParsedQueryInput: Pair<PlayerTitlePresentation, String?>? = null
     private var lastParsedQuery: TmdbTitleQuery? = null
-    private val cache = LinkedHashMap<TmdbTitleQuery, CachedMatch>()
 
     @Suppress("ReturnCount") // Fast paths return the cached or fallback presentation without blocking UI.
     fun resolveInputs(
@@ -95,17 +95,19 @@ internal class TmdbTitleController(
         logSkippedIdentity(local, filename, token.isNotBlank() && query == null)
         if (query != activeQuery || token != activeToken) {
             cancelPending()
-            if (token != activeToken) cache.clear()
+            if (token != activeToken) {
+                activeToken = token
+                activeTokenFingerprint = tmdbTokenFingerprint(token)
+            }
             activeQuery = query
-            activeToken = token
         }
         if (query == null) return local
-        val cached = cache[query]?.takeIf { SystemClock.elapsedRealtime() < it.expiresAt }
+        val cached = cache.getMatch(activeTokenFingerprint, query)
         if (cached != null) {
             val match = cached.match ?: return local
             return applyMatch(local, query, match)
         }
-        if (pending == null) schedule(query, token)
+        if (pending == null) schedule(query, token, activeTokenFingerprint)
         return local
     }
 
@@ -126,7 +128,7 @@ internal class TmdbTitleController(
         return cleanEpisodeTitle(local.copy(title = title, episodeTitle = match.episodeTitle ?: local.episodeTitle))
     }
 
-    private fun schedule(query: TmdbTitleQuery, token: String) {
+    private fun schedule(query: TmdbTitleQuery, token: String, tokenFingerprint: String) {
         val requestGeneration = generation
         val description = query.logDescription()
         Log.i(LOG_TAG, "Lookup started: $description")
@@ -149,8 +151,7 @@ internal class TmdbTitleController(
                     Log.i(LOG_TAG, "Lookup result: $outcome; $description")
                     pending = null
                     val lifetime = if (match == null) FAILURE_CACHE_MS else SUCCESS_CACHE_MS
-                    cache[query] = CachedMatch(match, SystemClock.elapsedRealtime() + lifetime)
-                    if (cache.size > MAX_CACHE_ENTRIES) cache.remove(cache.keys.first())
+                    cache.putMatch(tokenFingerprint, query, match, lifetime)
                     onChanged()
                 }
             }
@@ -192,14 +193,10 @@ internal class TmdbTitleController(
         cancelPending()
         worker.shutdownNow()
         handler.removeCallbacksAndMessages(null)
-        cache.clear()
     }
-
-    private data class CachedMatch(val match: TmdbTitleMatch?, val expiresAt: Long)
 
     companion object {
         private const val LOG_TAG = "mpv-tmdb"
-        private const val MAX_CACHE_ENTRIES = 64
         private const val FAILURE_CACHE_MS = 5 * 60 * 1000L
         private const val SUCCESS_CACHE_MS = 24 * 60 * 60 * 1000L
     }

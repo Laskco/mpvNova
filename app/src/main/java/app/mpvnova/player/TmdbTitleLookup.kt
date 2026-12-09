@@ -23,44 +23,124 @@ internal data class TmdbTitleQuery(
 
 internal data class TmdbTitleMatch(val title: String, val episodeTitle: String?)
 
-internal class TmdbTitleLookup(private val request: (String, String) -> JSONObject = ::requestTmdbJson) {
+internal class TmdbTitleLookup(
+    private val request: (String, String) -> JSONObject = ::requestTmdbJson,
+    private val cache: TmdbTitleCache? = TmdbTitleCache.shared,
+) {
     @Suppress("ReturnCount") // Each guard preserves the local title on an incomplete response.
     fun lookup(query: TmdbTitleQuery, token: String, report: (String) -> Unit = {}): TmdbTitleMatch? {
         report("no verified title match")
+        val tokenFingerprint = if (cache != null) tmdbTokenFingerprint(token) else ""
+        cachedVerifiedSeries(query, tokenFingerprint)?.let { cachedSeries ->
+            return resolveEpisodeForSeries(
+                seriesId = cachedSeries.id,
+                seriesTitle = cachedSeries.title,
+                preloadedEpisode = null,
+                query = query,
+                token = token,
+                tokenFingerprint = tokenFingerprint,
+                report = report,
+            )
+        }
+
         val type = if (query.isEpisode) "tv" else "movie"
-        val yearParameter = if (query.isEpisode) "first_air_date_year" else "year"
-        val encoded = URLEncoder.encode(query.title, "UTF-8")
-        val yearFilter = query.year?.let { "&$yearParameter=$it" }.orEmpty()
-        val path = "search/$type?query=$encoded&include_adult=false&language=en-US$yearFilter"
+        val path = buildSearchPath(query, type)
         val candidates = searchCandidates(path, token, report) ?: return null
         val match = TmdbCandidateMatching(query, type, token, request, report).select(candidates) ?: return null
         val id = match.item.strictInt("id")?.takeIf { it > 0 } ?: return null
-        val titleKey = if (query.isEpisode) "name" else "title"
-        val title = match.item.safeTitle(titleKey) ?: return null
+        val title = match.item.safeTitle(if (query.isEpisode) "name" else "title") ?: return null
         if (!query.isEpisode) {
             report("matched movie")
             return TmdbTitleMatch(title, null)
         }
+        if (match.episode == null) {
+            cacheVerifiedSeries(tokenFingerprint, query, CachedTmdbSeries(id, title))
+        }
+        return resolveEpisodeForSeries(
+            seriesId = id,
+            seriesTitle = title,
+            preloadedEpisode = match.episode,
+            query = query,
+            token = token,
+            tokenFingerprint = tokenFingerprint,
+            report = report,
+        )
+    }
+
+    private fun buildSearchPath(query: TmdbTitleQuery, type: String): String {
+        val yearParameter = if (query.isEpisode) "first_air_date_year" else "year"
+        val encoded = URLEncoder.encode(query.title, "UTF-8")
+        val yearFilter = query.year?.let { "&$yearParameter=$it" }.orEmpty()
+        return "search/$type?query=$encoded&include_adult=false&language=en-US$yearFilter"
+    }
+
+    private fun cachedVerifiedSeries(
+        query: TmdbTitleQuery,
+        tokenFingerprint: String,
+    ): CachedTmdbSeries? {
+        if (!query.isEpisode || cache == null || tokenFingerprint.isEmpty()) return null
+        val seriesKey = TmdbSeriesCacheKey(normalizedTmdbTitle(query.title), query.year)
+        return cache.getVerifiedSeries(tokenFingerprint, seriesKey)
+    }
+
+    private fun cacheVerifiedSeries(
+        tokenFingerprint: String,
+        query: TmdbTitleQuery,
+        series: CachedTmdbSeries,
+    ) {
+        if (cache == null || tokenFingerprint.isEmpty()) return
+        val seriesKey = TmdbSeriesCacheKey(normalizedTmdbTitle(query.title), query.year)
+        cache.putVerifiedSeries(tokenFingerprint, seriesKey, series)
+    }
+
+    @Suppress("ReturnCount", "LongParameterList") // Preserves local title on missing or mismatched episode details.
+    private fun resolveEpisodeForSeries(
+        seriesId: Int,
+        seriesTitle: String,
+        preloadedEpisode: JSONObject?,
+        query: TmdbTitleQuery,
+        token: String,
+        tokenFingerprint: String,
+        report: (String) -> Unit,
+    ): TmdbTitleMatch? {
         report("verified series; episode unavailable")
-        val details = episodeDetails(match, id, query, token)
+        val season = query.season
+        val episode = query.episode
+        if (preloadedEpisode == null && season != null && episode != null && cache != null) {
+            cache.getEpisodeGroupSeason(tokenFingerprint, seriesId, season)?.let { cachedSeason ->
+                return resolveCachedEpisodeGroupTitle(cachedSeason, episode, report)?.let {
+                    report("matched series and episode via cached episode group")
+                    TmdbTitleMatch(seriesTitle, it)
+                }
+            }
+        }
+        val details = episodeDetails(preloadedEpisode, seriesId, query, token)
         if (details != null) {
-            if (details.strictInt("season_number") != query.season ||
-                details.strictInt("episode_number") != query.episode
+            if (details.strictInt("season_number") != season ||
+                details.strictInt("episode_number") != episode
             ) return null
             return details.safeTitle("name")?.let {
                 report("matched series and episode")
-                TmdbTitleMatch(title, it)
+                TmdbTitleMatch(seriesTitle, it)
             }
         }
-        return resolveTmdbEpisodeGroupTitle(id, query, token, request, report)?.let {
+        return resolveTmdbEpisodeGroupTitle(
+            seriesId = seriesId,
+            query = query,
+            token = token,
+            request = request,
+            report = report,
+            cache = cache,
+            tokenFingerprint = tokenFingerprint,
+        )?.let {
             report("matched series and episode via episode group")
-            TmdbTitleMatch(title, it)
+            TmdbTitleMatch(seriesTitle, it)
         }
     }
 
     private fun episodeDetails(
-        match: VerifiedTmdbCandidate, id: Int, query: TmdbTitleQuery, token: String,
-    ): JSONObject? = match.episode ?: try {
+        preloadedEpisode: JSONObject?, id: Int, query: TmdbTitleQuery, token: String,
+    ): JSONObject? = preloadedEpisode ?: try {
         request("tv/$id/season/${query.season}/episode/${query.episode}?language=en-US", token)
     } catch (error: TmdbHttpException) {
         if (error.status == HttpURLConnection.HTTP_NOT_FOUND) null else throw error

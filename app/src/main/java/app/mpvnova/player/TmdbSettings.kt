@@ -81,6 +81,7 @@ internal object TmdbSettings {
         cachedToken = value
         verification = null
         TmdbVerificationStore(context).clear()
+        TmdbTitleCache.shared.clear()
     }
 
     // Separate from preferences/config files collected by backups and support bundles.

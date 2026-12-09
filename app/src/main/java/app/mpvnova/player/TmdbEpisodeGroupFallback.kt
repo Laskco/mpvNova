@@ -32,13 +32,15 @@ private data class EpisodeGroupRef(
  * multiple seasons into Season 1 while preserving the standard season split in TMDB Episode Groups.
  * Only called after the direct `tv/{id}/season/{s}/episode/{e}` endpoint returns HTTP 404.
  */
-@Suppress("ReturnCount") // Each guard keeps the local title on missing or ambiguous TMDB group metadata.
+@Suppress("ReturnCount", "LongParameterList") // Guards keep local title on missing or ambiguous TMDB group metadata.
 internal fun resolveTmdbEpisodeGroupTitle(
     seriesId: Int,
     query: TmdbTitleQuery,
     token: String,
     request: (String, String) -> JSONObject,
     report: (String) -> Unit,
+    cache: TmdbTitleCache? = null,
+    tokenFingerprint: String = "",
 ): String? {
     val season = query.season?.takeIf { it > 0 } ?: return null
     val episode = query.episode?.takeIf { it > 0 } ?: return null
@@ -46,21 +48,57 @@ internal fun resolveTmdbEpisodeGroupTitle(
     val candidates = seasonalGroupRefs(listResponse, season)
     if (candidates.isEmpty() || candidates.size > MAX_EPISODE_GROUP_LOOKUPS) return null
 
-    val resolvedTitles = candidates.mapNotNull { ref ->
+    val candidateMaps = candidates.mapNotNull { ref ->
         val encodedId = URLEncoder.encode(ref.id, "UTF-8")
         val groupResponse = requestOrNull("tv/episode_group/$encodedId?language=en-US", token, request)
             ?: return@mapNotNull null
         if (groupResponse.optString("id") != ref.id) return@mapNotNull null
-        extractEpisodeTitleFromGroup(groupResponse, season, episode)
+        extractSeasonEpisodeTitlesFromGroup(groupResponse, season)
     }
-    if (resolvedTitles.isEmpty()) return null
+    if (candidateMaps.isEmpty()) return null
 
-    val distinctNormalized = resolvedTitles.map(::normalizedTmdbTitle).distinct()
-    if (distinctNormalized.size > 1) {
+    val seasonData = mergeCandidateSeasonMaps(candidateMaps)
+    val resolved = resolveCachedEpisodeGroupTitle(seasonData, episode, report)
+    // Only cache the season group when it genuinely resolved the 404'd episode, so a misnumbered
+    // episode on a normal season never overrides TMDB's default season endpoint.
+    if (resolved != null && cache != null && tokenFingerprint.isNotEmpty()) {
+        cache.putEpisodeGroupSeason(tokenFingerprint, seriesId, season, seasonData)
+    }
+    return resolved
+}
+
+internal fun resolveCachedEpisodeGroupTitle(
+    seasonData: CachedTmdbEpisodeGroupSeason,
+    episode: Int,
+    report: (String) -> Unit,
+): String? {
+    if (episode in seasonData.ambiguousEpisodes) {
         report("verified series; ambiguous episode groups")
         return null
     }
-    return resolvedTitles.first()
+    return seasonData.titles[episode]
+}
+
+private fun mergeCandidateSeasonMaps(
+    candidateMaps: List<Map<Int, String>>,
+): CachedTmdbEpisodeGroupSeason {
+    val titlesByEpisode = LinkedHashMap<Int, MutableList<String>>()
+    for (episodeMap in candidateMaps) {
+        for ((episodeNumber, title) in episodeMap) {
+            titlesByEpisode.getOrPut(episodeNumber) { mutableListOf() }.add(title)
+        }
+    }
+    val resolvedTitles = LinkedHashMap<Int, String>()
+    val ambiguousEpisodes = hashSetOf<Int>()
+    for ((episodeNumber, titles) in titlesByEpisode) {
+        val distinctNormalized = titles.map(::normalizedTmdbTitle).distinct()
+        if (distinctNormalized.size > 1) {
+            ambiguousEpisodes.add(episodeNumber)
+        } else if (titles.isNotEmpty()) {
+            resolvedTitles[episodeNumber] = titles.first()
+        }
+    }
+    return CachedTmdbEpisodeGroupSeason(resolvedTitles, ambiguousEpisodes)
 }
 
 private fun requestOrNull(
@@ -90,16 +128,15 @@ private fun parseSeasonalGroupRef(entry: JSONObject?, season: Int): EpisodeGroup
 }
 
 @Suppress("ReturnCount") // Rejects malformed or ambiguous season/episode numbering inside a group.
-private fun extractEpisodeTitleFromGroup(
+private fun extractSeasonEpisodeTitlesFromGroup(
     groupResponse: JSONObject,
     season: Int,
-    episode: Int,
-): String? {
+): Map<Int, String>? {
     val groups = groupResponse.optJSONArray("groups") ?: return null
     val nonSpecialGroups = collectNonSpecialGroups(groups)
     val seasonGroup = selectSeasonGroup(nonSpecialGroups, season) ?: return null
     val episodes = seasonGroup.optJSONArray("episodes") ?: return null
-    return findEpisodeTitleByOrder(episodes, episode - 1)
+    return extractEpisodeTitlesByNumber(episodes).takeIf { it.isNotEmpty() }
 }
 
 private fun collectNonSpecialGroups(groups: JSONArray): List<JSONObject> =
@@ -132,14 +169,21 @@ private fun explicitSeasonNumber(name: String): Int? {
     return digits.toIntOrNull()
 }
 
-private fun findEpisodeTitleByOrder(episodes: JSONArray, targetOrder: Int): String? {
-    var matched: String? = null
+private fun extractEpisodeTitlesByNumber(episodes: JSONArray): Map<Int, String> {
+    val titles = LinkedHashMap<Int, String>()
+    val invalidOrders = hashSetOf<Int>()
     for (index in 0 until episodes.length()) {
-        val ep = episodes.optJSONObject(index) ?: continue
-        if (ep.strictInt("order") == targetOrder) {
-            if (matched != null) return null // Duplicate order is ambiguous.
-            matched = ep.safeTitle("name") ?: return null
+        val ep = episodes.optJSONObject(index)
+        val order = ep?.strictInt("order")?.takeIf { it >= 0 }
+        if (ep != null && order != null) {
+            val title = ep.safeTitle("name")
+            if (order in invalidOrders || title == null || titles.containsKey(order)) {
+                titles.remove(order)
+                invalidOrders.add(order)
+            } else {
+                titles[order] = title
+            }
         }
     }
-    return matched
+    return titles.entries.associate { (order, title) -> (order + 1) to title }
 }
