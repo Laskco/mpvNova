@@ -42,12 +42,18 @@ internal class TmdbTitleLookup(private val request: (String, String) -> JSONObje
             return TmdbTitleMatch(title, null)
         }
         report("verified series; episode unavailable")
-        val details = episodeDetails(match, id, query, token) ?: return null
-        if (details.strictInt("season_number") != query.season ||
-            details.strictInt("episode_number") != query.episode
-        ) return null
-        return details.safeTitle("name")?.let {
-            report("matched series and episode")
+        val details = episodeDetails(match, id, query, token)
+        if (details != null) {
+            if (details.strictInt("season_number") != query.season ||
+                details.strictInt("episode_number") != query.episode
+            ) return null
+            return details.safeTitle("name")?.let {
+                report("matched series and episode")
+                TmdbTitleMatch(title, it)
+            }
+        }
+        return resolveTmdbEpisodeGroupTitle(id, query, token, request, report)?.let {
+            report("matched series and episode via episode group")
             TmdbTitleMatch(title, it)
         }
     }
