@@ -1,6 +1,9 @@
 package app.mpvnova.player
 
 import android.util.Log
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 internal fun MPVView.addObserver(observer: MpvEventObserver) {
     addMpvObserver(observer)
@@ -16,6 +19,50 @@ internal fun MPVView.loadTracks() {
         list.clear()
         list.add(off)
     }
+    val jsonTracks = mpvGetPropertyString("track-list")?.let { parseTracksJson(it) }
+    if (jsonTracks != null) {
+        for ((type, track) in jsonTracks) {
+            tracks.getValue(type).add(track)
+        }
+        return
+    }
+    loadTracksByIndex()
+}
+
+private fun MPVView.parseTracksJson(rawJson: String): List<Pair<String, MPVView.Track>>? {
+    val array = try {
+        JSONArray(rawJson)
+    } catch (_: JSONException) {
+        return null
+    }
+    return buildList(array.length()) {
+        for (index in 0 until array.length()) {
+            val entry = array.optJSONObject(index)
+            if (entry != null) {
+                trackFromJsonEntry(entry)?.let(::add)
+            }
+        }
+    }
+}
+
+private fun MPVView.trackFromJsonEntry(entry: JSONObject): Pair<String, MPVView.Track>? {
+    val type = entry.opt("type") as? String
+    return when {
+        type == null -> null
+        !tracks.containsKey(type) -> {
+            Log.w(MPV_VIEW_LOG_TAG, "Got unknown track type: $type")
+            null
+        }
+        else -> {
+            val mpvId = entry.strictInt("id")
+            val lang = entry.opt("lang") as? String
+            val title = entry.opt("title") as? String
+            mpvId?.let { type to MPVView.Track(mpvId = it, name = formatTrackName(it, lang, title)) }
+        }
+    }
+}
+
+private fun MPVView.loadTracksByIndex() {
     val count = mpvGetPropertyInt("track-list/count") ?: return
     // Note that because events are async, properties might disappear at any moment
     // so skip incomplete entries instead of asserting them.
@@ -36,14 +83,14 @@ private fun MPVView.trackFromPropertyIndex(index: Int): Pair<String, MPVView.Tra
         }
         else -> {
             val mpvId = mpvGetPropertyInt("track-list/$index/id")
-            mpvId?.let { type to MPVView.Track(mpvId = it, name = trackName(index, it)) }
+            val lang = mpvGetPropertyString("track-list/$index/lang")
+            val title = mpvGetPropertyString("track-list/$index/title")
+            mpvId?.let { type to MPVView.Track(mpvId = it, name = formatTrackName(it, lang, title)) }
         }
     }
 }
 
-private fun MPVView.trackName(index: Int, mpvId: Int): String {
-    val lang = mpvGetPropertyString("track-list/$index/lang")
-    val title = mpvGetPropertyString("track-list/$index/title")
+private fun MPVView.formatTrackName(mpvId: Int, lang: String?, title: String?): String {
     return if (!lang.isNullOrEmpty() && !title.isNullOrEmpty())
         context.getString(R.string.ui_track_title_lang, mpvId, title, lang)
     else if (!lang.isNullOrEmpty() || !title.isNullOrEmpty())
