@@ -1,0 +1,12 @@
+diff --git a/sub/sd_ass.c b/sub/sd_ass.c
+--- a/sub/sd_ass.c
++++ b/sub/sd_ass.c
+@@ -587,6 +587,8 @@ static void configure_ass(struct sd *sd, struct mp_osd_res *dim,
+                             | ASS_OVERRIDE_BIT_FONT_SIZE_FIELDS
+                             | ASS_OVERRIDE_BIT_COLORS
+                             | ASS_OVERRIDE_BIT_BORDER;
++        if (opts->sub_style && (opts->sub_style->bold || opts->sub_style->italic))
++            set_force_flags |= ASS_OVERRIDE_BIT_ATTRIBUTES;
+         if (!opts->sub_scale_signs)
+             set_force_flags |= ASS_OVERRIDE_BIT_SELECTIVE_FONT_SCALE;
+ #if LIBASS_VERSION >= 0x01703020
