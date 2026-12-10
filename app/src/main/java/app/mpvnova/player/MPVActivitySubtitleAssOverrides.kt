@@ -84,12 +84,12 @@ private fun MPVActivity.assWidthOverrides(styleEnabled: Boolean): List<String> {
 }
 
 // Selective ASS mode omits style names to restyle all definitions while keeping inline tags/positioning.
-// Force ASS mode scopes Bold/Italic to dialogue style names so OP/ED/sign/title styles stay intact.
+// Force ASS mode applies Bold/Italic natively via libmpv's selective style overrides on non-positioned lines.
 private fun MPVActivity.currentAssStyleOverrides(styleEnabled: Boolean): List<String>? {
     val state = subtitleState
     if (state.subStylePreservingCompanionTrack) return emptyList()
-    val base = when {
-        styleEnabled && state.subStyleSelectiveAss -> buildAssStyleOverrides(
+    val base = if (styleEnabled && state.subStyleSelectiveAss) {
+        buildAssStyleOverrides(
             AssStyleOverrideSpec(
                 fontFamily = state.subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY },
                 textRgb = SUBTITLE_COLOR_OPTIONS[state.subStyleTextColorIndex].rgb,
@@ -109,11 +109,8 @@ private fun MPVActivity.currentAssStyleOverrides(styleEnabled: Boolean): List<St
                 shadowOpacity = state.subStyleExtras.shadowOpacity,
             ),
         )
-        styleEnabled && state.subStyleOverrideAss -> buildAssAttributeOverrides(
-            bold = state.subStyleBold,
-            italic = state.subStyleItalic,
-        )
-        else -> null
+    } else {
+        null
     }
     val widthOverrides = assWidthOverrides(styleEnabled)
     return when {
