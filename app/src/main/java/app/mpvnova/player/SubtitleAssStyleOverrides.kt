@@ -13,12 +13,79 @@ private val ASS_DIALOGUE_STYLE_NAMES = listOf(
     "Dialogue",
     "Dialog",
     "Overlap",
+    "Overlaps",
+    "Top",
+    "Alt",
+    "Alternative",
     "DefaultTop",
+    "Default-Top",
+    "Default - Top",
     "MainTop",
+    "Main-Top",
+    "Main_Top",
+    "Main - Top",
     "DefaultAlt",
+    "Default-Alt",
+    "Default - Alt",
     "MainAlt",
+    "Main-Alt",
+    "Main - Alt",
     "Default2",
     "Main2",
+    "Default-Left",
+    "Default-Right",
+    "Dialogue Top",
+    "Dialogue Overlap",
+    "Dialogue Flashback",
+    "Dialogue - Main",
+    "Dialogue - Alt",
+    "Dialogue - Top",
+    "Dialogue1",
+    "Dialogue2",
+    "Main Text",
+    "Alt Text",
+    "Top Text",
+    "Flashback",
+    "FlashbackTop",
+    "Flashback Top",
+    "Flashback - Top",
+    "Gen_Main",
+    "Gen_Main_Up",
+    "GJM_Main",
+    "GJM_Overlap",
+    "GJM_Main_1080p",
+    "GJM_Overlap_1080p",
+)
+
+// Dedicated italic/internal/narration dialogue styles receive Bold overrides without forcing Italic=0
+// when Italic is off, preserving intentional monologue/thought/narration italics.
+private val ASS_ITALIC_DIALOGUE_STYLE_NAMES = listOf(
+    "Italics",
+    "Italic",
+    "Italique",
+    "ItalicsTop",
+    "Italics - Top",
+    "Italics Top",
+    "Top Italics",
+    "Flashback_Italics",
+    "Flashback Italics",
+    "FlashbackItalics",
+    "FlashbackItalicsTop",
+    "Flashback_Italics - Top",
+    "Flashback Italics - Top",
+    "Dialogue Italics",
+    "Dialogue - Italics",
+    "Dialogue Overlap Italics",
+    "Dialogue Flashback Italics",
+    "Dialogue Top Italics",
+    "Gen_Italics",
+    "Gen_Italics_top",
+    "Main Text Italic",
+    "Narration",
+    "Narrator",
+    "Internal",
+    "Flashback Internal",
+    "Top Internal",
 )
 
 internal data class AssStyleOverrideSpec(
@@ -76,10 +143,18 @@ internal fun buildAssStyleOverrides(spec: AssStyleOverrideSpec): List<String> {
 internal fun buildAssAttributeOverrides(bold: Boolean, italic: Boolean): List<String> {
     val boldValue = if (bold) -1 else 0
     val italicValue = if (italic) -1 else 0
-    return ASS_DIALOGUE_STYLE_NAMES.flatMap { styleName ->
+    val dialogueOverrides = ASS_DIALOGUE_STYLE_NAMES.flatMap { styleName ->
         listOf(
             "$styleName.Bold=$boldValue",
             "$styleName.Italic=$italicValue",
         )
     }
+    val italicStyleOverrides = ASS_ITALIC_DIALOGUE_STYLE_NAMES.flatMap { styleName ->
+        if (italic) {
+            listOf("$styleName.Bold=$boldValue", "$styleName.Italic=-1")
+        } else {
+            listOf("$styleName.Bold=$boldValue")
+        }
+    }
+    return dialogueOverrides + italicStyleOverrides
 }
