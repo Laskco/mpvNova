@@ -190,6 +190,7 @@ internal class SubtitleStyleDialog {
                 ),
             )
         }
+        UiFont.applyToViewTree(container)
         return CachedTabGrid(container, editor)
     }
 
