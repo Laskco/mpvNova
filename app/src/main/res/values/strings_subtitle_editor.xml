@@ -22,6 +22,6 @@
     <string name="sub_editor_pixels">%1$d px</string>
     <string name="sub_editor_reset">Reset style</string>
     <string name="sub_editor_reset_confirm">Reset subtitle styling? Saved presets, subtitle size and position will be kept.</string>
-    <string name="sub_editor_ass_note">ASS overrides can alter signs and typesetting. Force on all subtitles removes original styling and positioning. Size and line spacing can also affect ASS. Bitmap subtitles only support size, position and grayscale. The sample previews text styling; authored rendering may differ.</string>
-    <string name="sub_editor_fonts_note">Custom fonts may render incorrectly or reduce readability. Font hinting can affect ASS positioning and animation. Judge hinting on the playing subtitles; the sample does not reproduce libass hinting.</string>
+    <string name="sub_editor_ass_note">Apply to advanced (ASS) subtitles restyles dialogue while keeping positioned signs and OP/ED lyrics intact. Restyle all ASS styles replaces every style definition, which can also affect signs and lyrics. Force on all subtitles removes all ASS tags and positioning. Image subtitles (PGS/VobSub) only support size, position, and grayscale.</string>
+    <string name="sub_editor_fonts_note">Custom fonts are loaded from your imported fonts and may look slightly different from the preview. Font hinting only applies to live playback (not the preview) and can slightly shift ASS positioning.</string>
 </resources>

@@ -263,11 +263,11 @@
     <string name="sub_style_preset_include_layout_summary">Store the subtitle size and vertical position selected below.</string>
     <string name="sub_style_preset_name_required">Enter a name for the preset.</string>
     <string name="sub_style_override_ass">Apply to advanced (ASS) subtitles</string>
-    <string name="sub_style_override_ass_summary">Force this style onto ASS/SSA subtitles. May change signs and typesetting.</string>
+    <string name="sub_style_override_ass_summary">Applies your style to ASS/SSA dialogue while keeping positioned signs, OP/ED lyrics, and typesetting intact.</string>
     <string name="sub_style_force_all_ass">Force on all subtitles</string>
-    <string name="sub_style_force_all_ass_summary">Strips the subtitle\'s own styling so your style applies everywhere. Use if Apply doesn\'t change them. Removes signs and positioning.</string>
-    <string name="sub_style_selective_ass">Keep inline typesetting</string>
-    <string name="sub_style_selective_ass_summary">Keep authored positioning and inline tags while applying your style definitions. Named sign styles may also inherit the selected font and colors.</string>
+    <string name="sub_style_force_all_ass_summary">Strips all ASS styling, signs, and positioning so every line uses your style.</string>
+    <string name="sub_style_selective_ass">Restyle all ASS styles</string>
+    <string name="sub_style_selective_ass_summary">Replaces every ASS style definition with yours while keeping inline tags and positioning. Can change signs and OP/ED lyrics.</string>
 
     <!-- App chrome -->
     <string name="tv_brand">mpvNova</string>
