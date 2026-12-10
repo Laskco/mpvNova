@@ -83,8 +83,8 @@ private fun MPVActivity.assWidthOverrides(styleEnabled: Boolean): List<String> {
     return listOf("MarginL=$margin", "MarginR=$margin")
 }
 
-// Omitting a style name covers all definitions, including "Main" and "Dialogue".
-// Inline tags and positioning remain authored by the subtitle script.
+// Selective ASS mode omits style names to restyle all definitions while keeping inline tags/positioning.
+// Force ASS mode scopes Bold/Italic to dialogue style names so OP/ED/sign/title styles stay intact.
 private fun MPVActivity.currentAssStyleOverrides(styleEnabled: Boolean): List<String>? {
     val state = subtitleState
     if (state.subStylePreservingCompanionTrack) return emptyList()

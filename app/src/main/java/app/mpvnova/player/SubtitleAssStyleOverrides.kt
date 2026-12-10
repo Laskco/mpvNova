@@ -5,6 +5,22 @@ private const val ASS_BORDER_STYLE_OPAQUE_BOX = 3
 private const val FULL_OPACITY_PERCENT = 100
 private const val TRANSPARENT_RGB = 0x000000
 
+// Common dialogue style names targeted when sub-ass-override=force needs Bold/Italic overrides.
+// Scoping avoids mutating OP/ED/sign/title styles that sub-ass-override=force intentionally leaves untouched.
+private val ASS_DIALOGUE_STYLE_NAMES = listOf(
+    "Default",
+    "Main",
+    "Dialogue",
+    "Dialog",
+    "Overlap",
+    "DefaultTop",
+    "MainTop",
+    "DefaultAlt",
+    "MainAlt",
+    "Default2",
+    "Main2",
+)
+
 internal data class AssStyleOverrideSpec(
     val fontFamily: String,
     val textRgb: Int,
@@ -57,7 +73,13 @@ internal fun buildAssStyleOverrides(spec: AssStyleOverrideSpec): List<String> {
     )
 }
 
-internal fun buildAssAttributeOverrides(bold: Boolean, italic: Boolean): List<String> = listOf(
-    "Bold=${if (bold) -1 else 0}",
-    "Italic=${if (italic) -1 else 0}",
-)
+internal fun buildAssAttributeOverrides(bold: Boolean, italic: Boolean): List<String> {
+    val boldValue = if (bold) -1 else 0
+    val italicValue = if (italic) -1 else 0
+    return ASS_DIALOGUE_STYLE_NAMES.flatMap { styleName ->
+        listOf(
+            "$styleName.Bold=$boldValue",
+            "$styleName.Italic=$italicValue",
+        )
+    }
+}
