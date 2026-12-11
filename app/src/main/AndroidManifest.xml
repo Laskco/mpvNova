@@ -302,6 +302,13 @@
             android:launchMode="singleTop"
             android:label="@string/pref_header_about_mpv" />
 
+        <activity
+            android:name=".preferences.SupportMpvNovaActivity"
+            android:theme="@style/AppTheme.Preference"
+            android:parentActivityName=".preferences.PreferenceActivity"
+            android:launchMode="singleTop"
+            android:label="@string/pref_support_mpvnova_title" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

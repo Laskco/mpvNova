@@ -321,6 +321,23 @@
     <string name="pref_check_updates_summary">Check GitHub releases, download the latest APK, and hand it to Android\'s installer.</string>
     <string name="pref_release_history_title">Release notes history</string>
     <string name="pref_release_history_summary">View recently fetched mpvNova changelogs again.</string>
+    <string name="pref_support_mpvnova_title">Support mpvNova</string>
+    <string name="pref_support_mpvnova_summary">Donate or use my TorBox referral link.</string>
+    <string name="support_hero_message">mpvNova is free and open source. If you\'d like to support development, pick an option below and scan the QR code.</string>
+    <string name="support_badge_zero_fee" formatted="false">0% fees</string>
+    <string name="support_badge_free">No cost</string>
+    <string name="support_option_kofi_title">Ko-fi</string>
+    <string name="support_option_kofi_summary">One-time or monthly tip</string>
+    <string name="support_option_bmc_title">Buy Me a Coffee</string>
+    <string name="support_option_bmc_summary">Quick one-time tip</string>
+    <string name="support_option_paypal_title">PayPal</string>
+    <string name="support_option_paypal_summary">Direct PayPal or card donation</string>
+    <string name="support_option_torbox_title">TorBox Referral</string>
+    <string name="support_option_torbox_summary">Bonus days for both of us at no extra cost</string>
+    <string name="support_qr_content_desc">QR code for selected support link</string>
+    <string name="support_qr_scan_hint">Scan with your phone camera</string>
+    <string name="support_open_link">Open in browser</string>
+    <string name="support_no_browser_toast">No browser installed on this device. Scan the QR code with your phone.</string>
     <string name="update_available_title">App Update</string>
     <string name="update_checking">Checking for the latest release&#8230;</string>
     <string name="update_new_version">New version: %1$s</string>

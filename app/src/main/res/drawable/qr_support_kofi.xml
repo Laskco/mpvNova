@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="220dp"
+    android:viewportWidth="31"
+    android:viewportHeight="31">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,0h31v31h-31z" />
+    <path
+        android:fillColor="#FF111111"
+        android:pathData="M3,3h7v1h-7zM13,3h1v1h-1zM16,3h4v1h-4zM21,3h7v1h-7zM3,4h1v1h-1zM9,4h1v1h-1zM12,4h1v1h-1zM14,4h1v1h-1zM16,4h3v1h-3zM21,4h1v1h-1zM27,4h1v1h-1zM3,5h1v1h-1zM5,5h3v1h-3zM9,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM21,5h1v1h-1zM23,5h3v1h-3zM27,5h1v1h-1zM3,6h1v1h-1zM5,6h3v1h-3zM9,6h1v1h-1zM12,6h1v1h-1zM17,6h1v1h-1zM21,6h1v1h-1zM23,6h3v1h-3zM27,6h1v1h-1zM3,7h1v1h-1zM5,7h3v1h-3zM9,7h1v1h-1zM12,7h2v1h-2zM15,7h1v1h-1zM17,7h3v1h-3zM21,7h1v1h-1zM23,7h3v1h-3zM27,7h1v1h-1zM3,8h1v1h-1zM9,8h1v1h-1zM11,8h1v1h-1zM16,8h1v1h-1zM18,8h2v1h-2zM21,8h1v1h-1zM27,8h1v1h-1zM3,9h7v1h-7zM11,9h1v1h-1zM13,9h1v1h-1zM15,9h1v1h-1zM17,9h1v1h-1zM19,9h1v1h-1zM21,9h7v1h-7zM12,10h1v1h-1zM3,11h1v1h-1zM6,11h1v1h-1zM8,11h2v1h-2zM11,11h4v1h-4zM16,11h5v1h-5zM22,11h1v1h-1zM3,12h1v1h-1zM7,12h1v1h-1zM14,12h3v1h-3zM19,12h3v1h-3zM27,12h1v1h-1zM3,13h7v1h-7zM12,13h2v1h-2zM15,13h3v1h-3zM19,13h2v1h-2zM26,13h2v1h-2zM3,14h1v1h-1zM7,14h1v1h-1zM10,14h2v1h-2zM13,14h4v1h-4zM20,14h3v1h-3zM3,15h2v1h-2zM8,15h3v1h-3zM12,15h1v1h-1zM15,15h2v1h-2zM19,15h1v1h-1zM21,15h1v1h-1zM24,15h1v1h-1zM26,15h2v1h-2zM4,16h1v1h-1zM6,16h1v1h-1zM12,16h4v1h-4zM17,16h1v1h-1zM20,16h3v1h-3zM24,16h2v1h-2zM27,16h1v1h-1zM3,17h1v1h-1zM5,17h9v1h-9zM15,17h2v1h-2zM19,17h1v1h-1zM22,17h2v1h-2zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM7,18h1v1h-1zM11,18h1v1h-1zM15,18h3v1h-3zM19,18h1v1h-1zM23,18h1v1h-1zM26,18h1v1h-1zM3,19h3v1h-3zM7,19h3v1h-3zM13,19h3v1h-3zM18,19h8v1h-8zM11,20h3v1h-3zM17,20h3v1h-3zM23,20h2v1h-2zM27,20h1v1h-1zM3,21h7v1h-7zM12,21h1v1h-1zM15,21h5v1h-5zM21,21h1v1h-1zM23,21h2v1h-2zM26,21h2v1h-2zM3,22h1v1h-1zM9,22h1v1h-1zM11,22h1v1h-1zM14,22h1v1h-1zM17,22h3v1h-3zM23,22h4v1h-4zM3,23h1v1h-1zM5,23h3v1h-3zM9,23h1v1h-1zM14,23h4v1h-4zM19,23h6v1h-6zM26,23h1v1h-1zM3,24h1v1h-1zM5,24h3v1h-3zM9,24h1v1h-1zM11,24h2v1h-2zM14,24h1v1h-1zM16,24h1v1h-1zM22,24h4v1h-4zM3,25h1v1h-1zM5,25h3v1h-3zM9,25h1v1h-1zM13,25h1v1h-1zM17,25h1v1h-1zM19,25h1v1h-1zM22,25h2v1h-2zM25,25h1v1h-1zM27,25h1v1h-1zM3,26h1v1h-1zM9,26h1v1h-1zM12,26h1v1h-1zM14,26h3v1h-3zM18,26h3v1h-3zM24,26h1v1h-1zM3,27h7v1h-7zM11,27h6v1h-6zM18,27h2v1h-2zM22,27h1v1h-1zM26,27h2v1h-2z" />
+</vector>
