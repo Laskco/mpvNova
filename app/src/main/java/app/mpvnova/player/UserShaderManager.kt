@@ -73,10 +73,6 @@ internal object UserShaderManager {
         load(context)
     }
 
-    fun shaderUrisInTree(context: Context, treeUri: Uri): List<Uri> = runCatching {
-        queryShaderUrisInTree(context, treeUri)
-    }.getOrDefault(emptyList())
-
     fun shaderUrisInDirectory(directory: File): List<Uri> =
         runCatching { scanShaderDirectory(directory) }.getOrDefault(emptyList())
 

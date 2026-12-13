@@ -134,23 +134,6 @@ internal fun PlayerTitleStyle.withPanelStyle(
     copy(clockPanel = panelStyle.normalized())
 }
 
-internal fun PlayerTitleStyle.adjustPanelOpacity(
-    part: PlayerTitlePart,
-    delta: Int,
-): PlayerTitleStyle {
-    val panel = panelStyleFor(part)
-    return withPanelStyle(
-        part,
-        panel.copy(
-            opacityPercent = stepPlayerUiValue(
-                panel.opacityPercent,
-                delta,
-                PLAYER_TITLE_PANEL_OPACITY_STEP_PERCENT,
-            ),
-        ),
-    )
-}
-
 internal fun MPVActivity.applyPlayerTitlePanelGlass() {
     binding.playerTitleOverlay.applyThemedPanelStyle(playerTitleStyle.titlePanel, this)
     binding.timeInfoPanel.applyThemedPanelStyle(playerTitleStyle.clockPanel, this)

@@ -11,10 +11,8 @@
     <string name="track_audio">Audio</string>
     <string name="track_subs">Subtítulos</string>
     <string name="track_off">Desactivados</string>
-    <string name="track_primary">Principal</string>
     <string name="btn_play">Reproducir</string>
     <string name="btn_pause">Pausar</string>
-    <string name="track_secondary">Secundario</string>
     <string name="ui_fps">%.3f FPS</string>
     <string name="ui_speed">%.2fx</string>
     <string name="ui_track">#%d</string>
@@ -45,7 +43,6 @@
     <string name="action_open_doc">Abrir documento</string>
     <string name="action_pick_file">Seleccionar archivo</string>
     <string name="action_pick_file_old">Seleccionar archivo (heredado)</string>
-    <string name="action_toggle_filter">Alternar filtro</string>
     <string name="pref_header_general">General</string>
     <string name="pref_header_video">Vídeo</string>
     <string name="pref_header_ui">Interfaz de usuario</string>

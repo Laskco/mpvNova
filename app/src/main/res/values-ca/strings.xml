@@ -15,8 +15,6 @@
     <string name="track_audio">Àudio</string>
     <string name="track_subs">Subtítols</string> <!-- short for "Subtitles" -->
     <string name="track_off">Desactivats</string>
-    <string name="track_primary">Principal</string>
-    <string name="track_secondary">Secundari</string>
     <string name="btn_play">Reprodueix</string>
     <string name="btn_pause">Pausa</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -53,7 +51,6 @@
     <string name="action_open_doc">Obre el document</string>
     <string name="action_pick_file">Escull el fitxer</string>
     <string name="action_pick_file_old">Escull el fitxer (heretat)</string>
-    <string name="action_toggle_filter">Commuta el filtre</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">General</string>

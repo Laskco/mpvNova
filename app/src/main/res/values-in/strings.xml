@@ -12,8 +12,6 @@
     <string name="track_audio">Audio</string>
     <string name="track_subs">Sub</string>
     <string name="track_off">Mati</string>
-    <string name="track_primary">Utama</string>
-    <string name="track_secondary">Sekunder</string>
     <string name="btn_play">Putar</string>
     <string name="btn_pause">Jeda</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -48,7 +46,6 @@
     <string name="action_open_doc">Buka dokumen</string>
     <string name="action_pick_file">Pilih file</string>
     <string name="action_pick_file_old">Pilih file (lama)</string>
-    <string name="action_toggle_filter">Alihkan filter</string>
     <string name="pref_header_general">Umum</string>
     <string name="pref_header_general_summary" />
     <string name="pref_header_video">Video</string>

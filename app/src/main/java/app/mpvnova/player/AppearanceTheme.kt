@@ -56,8 +56,6 @@ object AppearanceTheme {
     private enum class Target {
         Player,
         Preference,
-        FilePicker,
-        FilePickerSpecial,
     }
 
     private data class AccentOverlays(
@@ -101,14 +99,6 @@ object AppearanceTheme {
 
     fun applyPreferences(activity: Activity) {
         applyTheme(activity, Target.Preference)
-    }
-
-    fun applyFilePicker(activity: Activity) {
-        applyTheme(activity, Target.FilePicker)
-    }
-
-    fun applySpecialFilePicker(activity: Activity) {
-        applyTheme(activity, Target.FilePickerSpecial)
     }
 
     @ColorInt
@@ -278,8 +268,6 @@ object AppearanceTheme {
     private fun baseStyleFor(target: Target): Int = when (target) {
         Target.Player -> R.style.AppTheme
         Target.Preference -> R.style.AppTheme_Preference
-        Target.FilePicker -> R.style.FilePickerTheme
-        Target.FilePickerSpecial -> R.style.FilePickerThemeSpecial
     }
 
     private fun applyColorThemeOverlays(theme: Resources.Theme, style: ColorThemeCustomization) {

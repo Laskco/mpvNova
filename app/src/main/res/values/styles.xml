@@ -77,10 +77,6 @@
         <item name="materialToolbarStyle">@style/AppTheme.Toolbar.Style</item>
     </style>
 
-    <style name="FilePickerThemeSpecial" parent="FilePickerTheme">
-        <item name="android:windowTranslucentNavigation">true</item>
-    </style>
-
     <style name="MpvTv.DialogWindowAnimation">
         <item name="android:windowEnterAnimation">@anim/dialog_tv_enter</item>
         <item name="android:windowExitAnimation">@anim/dialog_tv_exit</item>

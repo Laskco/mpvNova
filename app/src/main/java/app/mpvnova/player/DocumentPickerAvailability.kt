@@ -9,13 +9,6 @@ internal fun hasDocumentTreePicker(context: Context): Boolean {
     return canResolveDocumentIntent(context, Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
 }
 
-internal fun hasDocumentFilePicker(context: Context): Boolean {
-    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        .addCategory(Intent.CATEGORY_OPENABLE)
-        .setType("*/*")
-    return canResolveDocumentIntent(context, intent)
-}
-
 private fun canResolveDocumentIntent(context: Context, intent: Intent): Boolean {
     val packageManager = context.packageManager
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

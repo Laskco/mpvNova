@@ -198,5 +198,3 @@ class OutlinedAppCompatViewInflater : AppCompatViewInflater() {
         AppearanceTheme.applyTextPalette(view)
     }
 }
-
-internal fun TextView.applyUiTextShadow() = OutlinedTextPainter.applyShadow(this)

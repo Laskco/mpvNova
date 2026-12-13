@@ -43,8 +43,6 @@
     <string name="status_off">Off</string>
     <string name="resume_toast_title">Resumed playback</string>
     <string name="resume_toast_detail">From %1$s</string>
-    <string name="track_primary">Primary</string>
-    <string name="track_secondary">Secondary</string>
     <string name="btn_play">Play</string>
     <string name="btn_pause">Pause</string>
     <string name="btn_voice_boost">Voice boost</string>
@@ -89,15 +87,7 @@
     <string name="dialog_section_modes">Available modes</string>
     <string name="dialog_section_timing_summary">Nudge timing, tap to sync, or auto-sync without pausing.</string>
     <string name="dialog_audio_timing_summary">Adjust audio sync without leaving playback.</string>
-    <string name="dialog_subtitle_section_label">Available subtitles</string>
     <string name="external_subtitles_unavailable">Some external subtitles could not be loaded.</string>
-    <string name="dialog_subtitle_mode_label">Listening mode</string>
-    <string name="dialog_subtitle_primary_summary">Choose the main subtitle track or keep a second one ready.</string>
-    <string name="dialog_subtitle_secondary_summary">Pick a backup subtitle track that can stay separate from the primary one.</string>
-    <string name="dialog_subtitle_focus_title">Primary or backup</string>
-    <string name="dialog_subtitle_focus_summary">Use Primary for your main subtitle lane, or Secondary when you want a second track ready without replacing the first.</string>
-    <string name="dialog_subtitle_tip_title">Better for TV viewing</string>
-    <string name="dialog_subtitle_tip_summary">This layout keeps subtitle choices on one side and mode switching on the other, so it is easier to scan from the couch.</string>
     <string name="dialog_persist_filters_summary">Keep your current filter setup for the next file.</string>
     <string name="decoder_mode_auto_safe">Auto (safe)</string>
     <string name="decoder_mode_hw_plus">HW+ (direct)</string>
@@ -183,7 +173,6 @@
     <string name="action_pick_file">Pick file</string>
     <string name="action_pick_file_old">Pick file (legacy)</string>
     <string name="action_select_folder">Select this folder</string>
-    <string name="action_toggle_filter">Toggle filter</string>
     <string name="pref_persist_filters_title">Persist filters</string>
     <string name="pref_persist_sub_filters_title">Persist subtitle settings</string>
     <string name="dialog_persist_sub_filters_summary">Keep your current subtitle tweaks for the next file.</string>
@@ -280,13 +269,13 @@
     <string name="pref_header_appearance_summary">Color theme for the home screen, settings, and player controls.</string>
 
     <string name="pref_header_general">General</string>
-    <string name="pref_header_general_summary">Languages, defaults, background playback, and startup behavior.</string>
+    <string name="pref_header_general_summary">Languages, defaults, background playback, and playlist behavior.</string>
 
     <string name="pref_header_video">Video</string>
     <string name="pref_header_video_summary">Scaling, interpolation, debanding, and decode quality.</string>
 
     <string name="pref_header_ui">Player UI</string>
-    <string name="pref_header_ui_summary">Controls, titles, popups, and playlist confirmations.</string>
+    <string name="pref_header_ui_summary">UI scale, player controls, titles, popups, and remote behavior.</string>
 
     <string name="pref_header_developer">Developer</string>
     <string name="pref_header_developer_summary">Stats overlays, audio focus handling, and debugging tools.</string>
@@ -347,7 +336,6 @@
     <string name="update_install_permission_title">Allow app installs</string>
     <string name="update_install_permission_message">Android needs permission before mpvNova can open a downloaded APK. Turn on \"Allow from this source\", then return here and the installer will open.</string>
     <string name="update_open_permission_settings">Open settings</string>
-    <string name="update_history_title">Release notes history</string>
     <string name="update_history_empty">No release notes have been fetched yet. Check for updates once, then they will appear here.</string>
     <string name="update_history_unknown_version">Unknown version</string>
     <string name="drawer_tab_update">Update</string>
@@ -483,7 +471,6 @@
     <string name="delay_remember_not_set">Remembered delay: not set</string>
     <string name="delay_remember_saved">Remembered delay: %1$s</string>
     <string name="delay_remember_cleared">Remembered delay cleared.</string>
-    <string name="sub_delay_primary">Primary</string>
     <string name="sub_delay_secondary">Secondary</string>
     <string name="sub_delay_minus_coarse">-500 ms</string>
     <string name="sub_delay_minus_fine">-50 ms</string>

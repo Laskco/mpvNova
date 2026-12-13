@@ -14,8 +14,6 @@
     <string name="track_audio">Аудио</string>
     <string name="track_subs">Субтитры</string>
     <string name="track_off">Откл.</string>
-    <string name="track_primary">Основной</string>
-    <string name="track_secondary">Дополнительный</string>
     <string name="btn_play">Воспроизведение</string>
     <string name="btn_pause">Пауза</string>
 
@@ -48,7 +46,6 @@
     <string name="action_open_doc">Открыть документ</string>
     <string name="action_pick_file">Выбрать файл</string>
     <string name="action_pick_file_old">Выбрать файл (устаревшее)</string>
-    <string name="action_toggle_filter">Переключить фильтр</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Основные</string>

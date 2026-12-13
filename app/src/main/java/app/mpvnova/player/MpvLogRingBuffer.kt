@@ -85,9 +85,6 @@ internal object MpvLogRingBuffer {
     /** Snapshot of the current buffer, oldest first. Safe to call from any thread. */
     fun snapshot(): List<String> = synchronized(lock) { lines.toList() }
 
-    /** Snapshot rendered as a single string with line breaks, ready to write to a file. */
-    fun snapshotText(): String = snapshot().joinToString(separator = "\n")
-
     fun recordPlaybackEvent(message: String) {
         observer.logMessage("mpvnova/playback", MpvLogLevel.MPV_LOG_LEVEL_INFO, message)
         // Exit details should not wait for the periodic write after playback shuts down.

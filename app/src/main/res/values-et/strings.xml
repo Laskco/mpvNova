@@ -15,8 +15,6 @@
     <string name="track_audio">Audio</string>
     <string name="track_subs">Subtiitrid</string>
     <string name="track_off">Välja</string>
-    <string name="track_primary">Esimene</string>
-    <string name="track_secondary">Teine</string>
     <string name="btn_play">Esita</string>
     <string name="btn_pause">Paus</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -53,7 +51,6 @@
     <string name="action_open_doc">Ava Dokument</string>
     <string name="action_pick_file">Vali fail</string>
     <string name="action_pick_file_old">Vali fail (vana)</string>
-    <string name="action_toggle_filter">Lülita filtri</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Üldine</string>

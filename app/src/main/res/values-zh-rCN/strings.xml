@@ -15,8 +15,6 @@
     <string name="track_audio">音频</string>
     <string name="track_subs">字幕</string>
     <string name="track_off">关</string>
-    <string name="track_primary">主要</string>
-    <string name="track_secondary">次要</string>
     <string name="btn_play">播放</string>
     <string name="btn_pause">暂停</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -53,7 +51,6 @@
     <string name="action_open_url">打开 URL</string>
     <string name="action_pick_file">打开文件</string>
     <string name="action_pick_file_old">打开文件 (旧版)</string>
-    <string name="action_toggle_filter">切换过滤器</string>
     <string name="action_open_doc">打开目录</string>
 
     <!-- Strings related to Settings -->

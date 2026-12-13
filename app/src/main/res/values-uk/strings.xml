@@ -15,8 +15,6 @@
     <string name="track_audio">Аудіо</string>
     <string name="track_subs">Субтитри</string> <!-- short for "Subtitles" -->
     <string name="track_off">Вимкнути</string>
-    <string name="track_primary">Основне</string>
-    <string name="track_secondary">Додаткове</string>
     <string name="btn_play">Відтворення</string>
     <string name="btn_pause">Пауза</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -53,7 +51,6 @@
     <string name="action_open_doc">Відкрити документ</string>
     <string name="action_pick_file">Вибір файлів</string>
     <string name="action_pick_file_old">Вибір файлів (застарілий)</string>
-    <string name="action_toggle_filter">Увімкнути/вимкнути фільтр</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Загальне</string>

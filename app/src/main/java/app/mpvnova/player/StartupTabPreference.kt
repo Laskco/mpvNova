@@ -7,10 +7,6 @@ const val PREF_LAST_USED_MAIN_TAB = "last_used_main_tab"
 const val DEFAULT_LAST_USED_MAIN_TAB = "recent"
 
 object StartupTabPreference {
-    const val KEY_REMEMBER_LAST_TAB = PREF_REMEMBER_LAST_TAB
-    const val KEY_LAST_USED_MAIN_TAB = PREF_LAST_USED_MAIN_TAB
-    const val DEFAULT_LAST_USED = DEFAULT_LAST_USED_MAIN_TAB
-
     fun isRememberTabEnabled(prefs: SharedPreferences): Boolean {
         RetiredPreferences.migrate(prefs)
         return prefs.getBoolean(PREF_REMEMBER_LAST_TAB, false)

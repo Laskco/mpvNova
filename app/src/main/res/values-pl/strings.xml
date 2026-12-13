@@ -15,8 +15,6 @@
     <string name="track_audio">Dźwięk</string>
     <string name="track_subs">Napisy</string>
     <string name="track_off">Wyłączone</string>
-    <string name="track_primary">Podstawowe</string>
-    <string name="track_secondary">Dodatkowe</string>
     <string name="btn_play">Odtwórz</string>
     <string name="btn_pause">Wstrzymaj</string>
     <string name="ui_fps">%.3f fps</string>
@@ -55,7 +53,6 @@
     <string name="action_open_doc">Otwórz dokument</string>
     <string name="action_pick_file">Wybierz plik</string>
     <string name="action_pick_file_old">Wybierz plik (starsza wersja)</string>
-    <string name="action_toggle_filter">Przełącz filtr</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Ogólne</string>

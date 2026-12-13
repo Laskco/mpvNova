@@ -8,9 +8,6 @@ enum class MainSection(val prefValue: String) {
     SETTINGS("settings");
 
     companion object {
-        fun fromPrefValue(value: String?): MainSection? =
-            entries.firstOrNull { it.prefValue == value }
-
         fun fromStartupTarget(target: StartupTabTarget): MainSection = when (target) {
             StartupTabTarget.RECENT -> RECENT
             StartupTabTarget.STORAGE -> STORAGE
@@ -38,9 +35,6 @@ enum class SettingsCategory(val index: Int) {
     ABOUT_MPVNOVA(11);
 
     companion object {
-        fun fromIndex(index: Int): SettingsCategory =
-            entries.firstOrNull { it.index == index } ?: APPEARANCE
-
         fun fromIndexOrNull(index: Int): SettingsCategory? =
             entries.firstOrNull { it.index == index }
     }

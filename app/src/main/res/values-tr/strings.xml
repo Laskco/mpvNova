@@ -47,7 +47,6 @@
     <string name="action_playlist">Oynatma Listesi</string>
     <string name="action_open_url">URL Aç</string>
     <string name="action_pick_file">Dosya Seç</string>
-    <string name="action_toggle_filter">Filtreyi Aç/Kapat</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Genel</string>

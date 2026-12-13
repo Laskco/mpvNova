@@ -45,8 +45,6 @@
     <string name="shell_open_folder_badge_add">Add</string>
     <string name="shell_open_folder_badge_saved">Saved</string>
     <string name="shell_open_folder_back_to_folders">Back to folders</string>
-    <string name="shell_open_folder_remove">Remove folder</string>
-    <string name="shell_open_folder_empty_saved">No saved folders yet. Grant access above to browse a folder.</string>
     <string name="shell_open_folder_root_label">Root folder</string>
 
     <!-- Open URL pane -->
@@ -55,7 +53,6 @@
     <string name="shell_open_url_entry_subtitle">HTTP, HTTPS, HLS, RTSP, or other link</string>
     <string name="shell_open_url_badge_input">Input</string>
     <string name="shell_open_url_badge_recent">Recent</string>
-    <string name="shell_open_url_empty">Previously opened stream URLs will appear here.</string>
 
     <!-- Settings overview pane -->
     <string name="shell_settings_overview_subtitle">Choose a category to configure mpvNova</string>
@@ -67,9 +64,7 @@
     <string name="shell_updates_check_button">Check for updates</string>
     <string name="shell_updates_download_button">Download update</string>
     <string name="shell_updates_install_button">Install update</string>
-    <string name="shell_updates_ignore_button">Ignore</string>
     <string name="shell_release_notes_installed_badge">Latest</string>
-    <string name="shell_about_version_title">Version</string>
     <string name="shell_about_version_format">mpvNova %1$s / %2$d (%3$s)</string>
     <string name="shell_about_features_heading">Enabled playback-core features</string>
     <string name="shell_about_loading_features">Reading bundled playback-core features…</string>

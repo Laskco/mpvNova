@@ -65,16 +65,6 @@ private fun MPVActivity.resolveAudioLanguageForPreferredSubtitles(
     } ?: audioTracks.firstOrNull()?.lang?.let(::normalizedLanguage)
 }
 
-internal fun limitedSubtitlesForPreferredAudio(
-    audioLanguage: String, preferredAudio: String, preferredSubtitles: String, tracks: List<TrackMeta>,
-    currentSubtitle: Int? = null,
-): List<TrackMeta>? {
-    val audio = normalizedLanguage(audioLanguage) ?: return null
-    return if (audio in preferredLanguageCodes(preferredAudio)) {
-        rankPreferredSubtitles(audio, preferredSubtitles, tracks, currentSubtitle)
-    } else null
-}
-
 private fun rankPreferredSubtitles(
     audioLanguage: String, preferredSubtitles: String, tracks: List<TrackMeta>, currentSubtitle: Int?,
 ): List<TrackMeta> {

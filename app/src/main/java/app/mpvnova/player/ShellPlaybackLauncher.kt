@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Parcelable
-import android.view.KeyEvent
 import android.view.View
 import androidx.core.content.ContextCompat
 import java.io.File
@@ -119,17 +117,6 @@ internal object ShellPlaybackLauncher {
     }
 }
 
-internal fun View.bindPaneLeftReturnToRail(onReturn: () -> Unit) {
-    setOnKeyListener { _, keyCode, event ->
-        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && event.action == KeyEvent.ACTION_DOWN) {
-            onReturn()
-            true
-        } else {
-            false
-        }
-    }
-}
-
 internal fun resolveAttrOrColor(context: Context, attrRes: Int, fallbackColorRes: Int): Int =
     AppearanceTheme.resolveColorRes(context, attrRes, fallbackColorRes)
 
@@ -178,6 +165,3 @@ internal fun Bundle.readShellState(): ShellUiState? {
         openFolderDirectoryDepth = getInt("shell_open_folder_depth", 0),
     )
 }
-
-internal inline fun <reified T : Parcelable> Bundle.getTypedParcelable(key: String): T? =
-    androidx.core.os.BundleCompat.getParcelable(this, key, T::class.java)

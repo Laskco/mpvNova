@@ -26,10 +26,6 @@ internal fun MPVActivity.titleSourceFromIntentExtras(intent: Intent?): String? {
     }
 }
 
-internal fun MPVActivity.titleFromIntentExtras(intent: Intent?): String? {
-    return titleSourceFromIntentExtras(intent)?.let(MediaTitleResolver::itemTitleFromExtra)
-}
-
 internal fun MPVActivity.resolveVideoTitle(): String? {
     currentItemTitle?.let { return it }
     val path = currentMpvPath()

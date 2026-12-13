@@ -16,12 +16,6 @@ internal var MPVView.timePos: Double?
 internal val MPVView.hwdecActive: String
     get() = mpvGetPropertyString("hwdec-current") ?: "no"
 
-/** name of the active video output backend, if available */
-internal val MPVView.activeVideoOutput: String
-    get() = mpvGetPropertyString("current-vo")
-        ?: mpvGetPropertyString("options/vo")
-        ?: ""
-
 /** name of the requested video output backend */
 internal val MPVView.requestedVideoOutput: String
     get() = getOptionString("vo")

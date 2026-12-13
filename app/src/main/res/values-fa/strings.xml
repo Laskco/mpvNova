@@ -15,8 +15,6 @@
     <string name="track_audio">صدا</string>
     <string name="track_subs">زیرنویس</string> <!-- short for "Subtitles" -->
     <string name="track_off">خاموش</string>
-    <string name="track_primary">اولیه</string>
-    <string name="track_secondary">ثانویه</string>
     <string name="btn_play">پخش</string>
     <string name="btn_pause">مکث</string>
 
@@ -55,7 +53,6 @@
     <string name="action_open_doc">گشودن اسناد</string>
     <string name="action_pick_file">گزینش پرونده</string>
     <string name="action_pick_file_old">گزینش پرونده (قدیمی)</string>
-    <string name="action_toggle_filter">تغییر پالایه</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">عمومی</string>
