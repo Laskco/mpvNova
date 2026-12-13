@@ -46,6 +46,10 @@ For phones and tablets, see [mpvEx](https://github.com/marlboro-advance/mpvEx), 
 </div>
 
 <div align="center">
+  <img src="docs/screenshots/settings-overview.png" alt="Settings overview" width="96%" />
+</div>
+
+<div align="center">
   <img src="docs/screenshots/player-controls.png" alt="Player UI with updated decoder badge and audio controls" width="96%" />
 </div>
 
@@ -86,19 +90,7 @@ For phones and tablets, see [mpvEx](https://github.com/marlboro-advance/mpvEx), 
 </div>
 
 <div align="center">
-  <img src="docs/screenshots/player-decoder-mode.png" alt="Decoder picker with selected decoder mode" width="96%" />
-</div>
-
-<div align="center">
-  <img src="docs/screenshots/settings-overview.png" alt="Settings overview" width="96%" />
-</div>
-
-<div align="center">
   <img src="docs/screenshots/settings-appearance.png" alt="Settings appearance color theme picker" width="96%" />
-</div>
-
-<div align="center">
-  <img src="docs/screenshots/settings-decoder-mode-dialog.png" alt="Preferred decoder mode settings dialog" width="96%" />
 </div>
 
 <div align="center">
