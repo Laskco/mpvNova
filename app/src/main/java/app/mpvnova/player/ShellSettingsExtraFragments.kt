@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -30,11 +29,11 @@ import app.mpvnova.player.databinding.ShellSettingsSupportMpvnovaBinding
 import app.mpvnova.player.databinding.ShellSettingsUpdatesBinding
 import app.mpvnova.player.preferences.AppUpdateAvailability
 import app.mpvnova.player.preferences.ReleaseHistoryEntry
-import app.mpvnova.player.preferences.cleanMarkdown
 import app.mpvnova.player.preferences.displayTitle
 import app.mpvnova.player.preferences.downloadUpdate
 import app.mpvnova.player.preferences.normalizedVersion
 import app.mpvnova.player.preferences.readReleaseHistoryEntries
+import app.mpvnova.player.preferences.renderReleaseMarkdown
 import app.mpvnova.player.preferences.versionsMatch
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -67,6 +66,7 @@ internal class ShellSettingsAppUpdatesFragment :
                 KeyEvent.KEYCODE_DPAD_DOWN,
                 -> true
                 KeyEvent.KEYCODE_DPAD_RIGHT -> !binding.shellUpdatesInstallBtn.isVisible
+                KeyEvent.KEYCODE_DPAD_UP -> scrollUpdatesUpOrFocusBack()
                 else -> false
             }
         }
@@ -84,6 +84,7 @@ internal class ShellSettingsAppUpdatesFragment :
                 KeyEvent.KEYCODE_DPAD_RIGHT,
                 KeyEvent.KEYCODE_DPAD_DOWN,
                 -> true
+                KeyEvent.KEYCODE_DPAD_UP -> scrollUpdatesUpOrFocusBack()
                 else -> false
             }
         }
@@ -110,18 +111,22 @@ internal class ShellSettingsAppUpdatesFragment :
     }
 
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }
 
     override fun focusFirstPaneTarget(): Boolean =
         _binding?.shellUpdatesCheckBtn?.requestFocus() == true
+
+    private fun scrollUpdatesUpOrFocusBack(): Boolean {
+        val scroll = _binding?.shellUpdatesScroll ?: return false
+        if (scroll.canScrollVertically(-1)) {
+            scroll.arrowScroll(View.FOCUS_UP)
+            return true
+        }
+        return false
+    }
 
     private fun renderUpdateState() {
         val b = _binding ?: return
@@ -137,9 +142,9 @@ internal class ShellSettingsAppUpdatesFragment :
                 BuildConfig.VERSION_CODE,
                 BuildConfig.BUILD_TYPE,
             )
-            val cleanedNotes = available.notes.cleanMarkdown()
-            b.shellUpdatesNotes.text = cleanedNotes
-            b.shellUpdatesNotes.isVisible = cleanedNotes.isNotBlank()
+            val renderedNotes = renderReleaseMarkdown(host, available.notes)
+            b.shellUpdatesNotes.text = renderedNotes
+            b.shellUpdatesNotes.isVisible = renderedNotes.isNotBlank()
             b.shellUpdatesInstallBtn.isVisible = true
             val hasPending = manager.hasPendingInstall()
             b.shellUpdatesInstallBtn.setText(
@@ -189,9 +194,15 @@ internal class ShellSettingsReleaseNotesFragment :
         adapter = ReleaseNotesAdapter(
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
             onFocusBackTarget = {
-                activity?.findViewById<View>(R.id.settings_back_focus_target)
-                    ?.takeIf { it.isVisible && it.isFocusable }
-                    ?.requestFocus() == true
+                val rv = _binding?.shellReleaseNotesList
+                if (rv != null && rv.canScrollVertically(-1)) {
+                    (rv.layoutManager as? TvWeightedLinearLayoutManager)?.smoothScrollToTop()
+                    true
+                } else {
+                    activity?.findViewById<View>(R.id.settings_back_focus_target)
+                        ?.takeIf { it.isVisible && it.isFocusable }
+                        ?.requestFocus() == true
+                }
             },
         )
         binding.shellReleaseNotesList.itemAnimator = null
@@ -225,6 +236,10 @@ internal class ShellSettingsReleaseNotesFragment :
         super.onStart()
         AppUpdateAvailability.addListener(availabilityListener)
         loadEntries()
+        AppUpdateAvailability.refreshReleaseHistoryIfNeeded(
+            requireContext(),
+            force = entries.size <= 1,
+        )
     }
 
     override fun onStop() {
@@ -233,12 +248,7 @@ internal class ShellSettingsReleaseNotesFragment :
     }
 
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }
@@ -263,10 +273,15 @@ internal class ShellSettingsReleaseNotesFragment :
     private fun loadEntries() {
         val b = _binding ?: return
         val context = context ?: return
+        val wasEmpty = entries.isEmpty()
+        val emptyBtnFocused = b.shellReleaseNotesCheckBtn.hasFocus()
         entries = context.readReleaseHistoryEntries()
         b.shellReleaseNotesList.isVisible = entries.isNotEmpty()
         b.shellReleaseNotesEmpty.isVisible = entries.isEmpty()
         adapter.submit(entries)
+        if (wasEmpty && entries.isNotEmpty() && emptyBtnFocused) {
+            focusFirstPaneTarget()
+        }
     }
 
     private class ReleaseNotesAdapter(
@@ -274,9 +289,11 @@ internal class ShellSettingsReleaseNotesFragment :
         private val onFocusBackTarget: () -> Boolean,
     ) : RecyclerView.Adapter<ReleaseNotesAdapter.ViewHolder>() {
         private var items: List<ReleaseHistoryEntry> = emptyList()
+        private val renderedBodies = mutableMapOf<String, CharSequence>()
 
         fun submit(newItems: List<ReleaseHistoryEntry>) {
             items = newItems
+            renderedBodies.clear()
             notifyDataSetChanged()
         }
 
@@ -308,7 +325,9 @@ internal class ShellSettingsReleaseNotesFragment :
                     title.isVisible = true
                     title.text = entry.title
                 }
-                body.text = entry.notes
+                body.text = renderedBodies.getOrPut(entry.tag) {
+                    renderReleaseMarkdown(body.context, entry.notes)
+                }
                 itemView.nextFocusUpId = if (position == 0) R.id.settings_back_focus_target else View.NO_ID
                 itemView.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
                 itemView.setOnKeyListener { _, keyCode, event ->
@@ -357,6 +376,9 @@ internal class ShellSettingsSupportMpvNovaFragment :
         binding.supportQrStage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             fitQrImageToStage()
         }
+        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
+            TvScrollbars.bind(binding.supportScroll, thumb)
+        }
         applyShellTextTreatment(binding.root)
     }
 
@@ -369,12 +391,14 @@ internal class ShellSettingsSupportMpvNovaFragment :
 
     override fun onDestroyView() {
         _binding?.supportQrImage?.animate()?.cancel()
+        resetSettingsScrollbarThumb()
         tiles.clear()
         _binding = null
         super.onDestroyView()
     }
 
     override fun focusFirstPaneTarget(): Boolean {
+        if (tiles.isEmpty()) return false
         val target = tiles.getOrNull(selectedIndex.coerceIn(tiles.indices)) ?: tiles.firstOrNull()
         return target?.requestFocus() == true
     }
@@ -411,7 +435,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
             leftParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
             leftParams.weight = 0f
             leftParams.marginEnd = 0
-            leftParams.bottomMargin = dpToPx(STACKED_GAP_DP)
+            leftParams.bottomMargin = STACKED_GAP_DP.dpToPx(requireContext())
             rightParams.width = ViewGroup.LayoutParams.MATCH_PARENT
             rightParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
             rightParams.weight = 0f
@@ -419,7 +443,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
             leftParams.width = 0
             leftParams.height = ViewGroup.LayoutParams.MATCH_PARENT
             leftParams.weight = LEFT_WEIGHT
-            leftParams.marginEnd = dpToPx(SIDE_GAP_DP)
+            leftParams.marginEnd = SIDE_GAP_DP.dpToPx(requireContext())
             leftParams.bottomMargin = 0
             rightParams.width = 0
             rightParams.height = ViewGroup.LayoutParams.MATCH_PARENT
@@ -428,7 +452,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
         b.supportOptionsGrid.layoutParams = leftParams
         b.supportQrStage.layoutParams = rightParams
 
-        val qrSizePx = dpToPx(if (isCompactLayout) QR_SIZE_COMPACT_DP else QR_SIZE_TV_DP)
+        val qrSizePx = (if (isCompactLayout) QR_SIZE_COMPACT_DP else QR_SIZE_TV_DP).dpToPx(requireContext())
         b.supportQrImage.layoutParams = b.supportQrImage.layoutParams.apply {
             width = qrSizePx
             height = qrSizePx
@@ -443,15 +467,16 @@ internal class ShellSettingsSupportMpvNovaFragment :
         val stageH = b.supportQrStage.height - b.supportQrStage.paddingTop - b.supportQrStage.paddingBottom
         if (stageW <= 0 || stageH <= 0) return
 
+        val ctx = requireContext()
         val cardPadH = b.supportQrCard.paddingLeft + b.supportQrCard.paddingRight
         val cardPadV = b.supportQrCard.paddingTop + b.supportQrCard.paddingBottom
         val captionReserve = b.supportQrTitle.height +
             b.supportQrUrl.height +
             b.supportQrHint.height +
-            (if (b.supportOpenLinkBtn.isVisible) b.supportOpenLinkBtn.height + dpToPx(QR_OPEN_BTN_GAP_DP) else 0) +
-            dpToPx(QR_CAPTION_RESERVE_GAP_DP)
-        val maxPx = dpToPx(QR_SIZE_TV_DP)
-        val minPx = dpToPx(QR_SIZE_MIN_DP)
+            (if (b.supportOpenLinkBtn.isVisible) b.supportOpenLinkBtn.height + QR_OPEN_BTN_GAP_DP.dpToPx(ctx) else 0) +
+            QR_CAPTION_RESERVE_GAP_DP.dpToPx(ctx)
+        val maxPx = QR_SIZE_TV_DP.dpToPx(ctx)
+        val minPx = QR_SIZE_MIN_DP.dpToPx(ctx)
         val availW = (stageW - cardPadH).coerceAtLeast(minPx)
         val availH = (stageH - cardPadV - captionReserve).coerceAtLeast(minPx)
         val targetPx = minOf(maxPx, availW, availH).coerceAtLeast(minPx)
@@ -474,7 +499,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
     }
 
     private fun populateStackedList() {
-        val gapPx = dpToPx(STACKED_GAP_DP)
+        val gapPx = STACKED_GAP_DP.dpToPx(requireContext())
         SUPPORT_OPTIONS.forEachIndexed { index, option ->
             val tile = createOptionTile(option, index, colIndex = 0)
             tile.layoutParams = LinearLayout.LayoutParams(
@@ -489,7 +514,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
     }
 
     private fun populateTwoByTwoGrid() {
-        val gapPx = dpToPx(GRID_GAP_DP)
+        val gapPx = GRID_GAP_DP.dpToPx(requireContext())
         val rows = SUPPORT_OPTIONS.chunked(GRID_COLUMNS)
         rows.forEachIndexed { rowIndex, rowOptions ->
             val rowLayout = LinearLayout(requireContext()).apply {
@@ -592,6 +617,9 @@ internal class ShellSettingsSupportMpvNovaFragment :
 
     private fun bindOpenButton() {
         binding.supportOpenLinkBtn.isVisible = showOpenButton
+        binding.supportOpenLinkBtn.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
+        }
         binding.supportOpenLinkBtn.setOnClickListener {
             val active = SUPPORT_OPTIONS[selectedIndex.coerceIn(SUPPORT_OPTIONS.indices)]
             openSupportUrl(active.url)
@@ -600,6 +628,7 @@ internal class ShellSettingsSupportMpvNovaFragment :
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (tiles.isEmpty()) return@setOnKeyListener true
                     val target = if (isCompactLayout) {
                         tiles.getOrNull(selectedIndex.coerceIn(tiles.indices))
                     } else {
@@ -608,7 +637,9 @@ internal class ShellSettingsSupportMpvNovaFragment :
                     target?.requestFocus()
                     true
                 }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> true
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                -> true
                 else -> false
             }
         }
@@ -651,12 +682,6 @@ internal class ShellSettingsSupportMpvNovaFragment :
         return uiModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
-
-    private fun dpToPx(dp: Float): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        dp,
-        resources.displayMetrics,
-    ).toInt()
 
     private fun openSupportUrl(url: String) {
         try {
@@ -783,12 +808,7 @@ internal class ShellSettingsAboutFragment :
     override fun onDestroyView() {
         pendingLoadRunnable?.let(MAIN_HANDLER::removeCallbacks)
         pendingLoadRunnable = null
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }

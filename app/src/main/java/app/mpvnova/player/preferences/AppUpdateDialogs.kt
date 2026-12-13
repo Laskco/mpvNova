@@ -18,7 +18,10 @@ internal fun AppUpdateManager.showAvailableUpdateDialog(release: ReleaseInfo) {
             version = activity.getString(R.string.update_new_version, release.tagName),
             releaseTitle = release.displayTitle(),
             notesHeading = activity.getString(R.string.update_notes_heading),
-            notes = release.notes.ifBlank { activity.getString(R.string.update_notes_empty) }.cleanMarkdown(),
+            notes = renderReleaseMarkdown(
+                activity,
+                release.notes.ifBlank { activity.getString(R.string.update_notes_empty) },
+            ),
             primaryText = activity.getString(R.string.update_download),
             ignoreText = activity.getString(R.string.update_ignore),
             onPrimary = { downloadUpdate(release) },

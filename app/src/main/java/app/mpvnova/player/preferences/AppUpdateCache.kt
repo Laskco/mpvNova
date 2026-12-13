@@ -145,13 +145,6 @@ internal data class ReleaseHistoryEntry(
     val timestampMs: Long,
 )
 
-internal fun AppUpdateManager.releaseHistory(): JSONArray {
-    val raw = PreferenceManager.getDefaultSharedPreferences(activity)
-        .getString(RELEASE_HISTORY_KEY, null)
-        ?: return JSONArray()
-    return runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
-}
-
 internal fun Context.readReleaseHistoryEntries(): List<ReleaseHistoryEntry> {
     val raw = PreferenceManager.getDefaultSharedPreferences(this)
         .getString(RELEASE_HISTORY_KEY, null)
@@ -167,7 +160,7 @@ internal fun Context.readReleaseHistoryEntries(): List<ReleaseHistoryEntry> {
                 ?.cleanMarkdown()
             val notes = item.optString("notes")
                 .ifBlank { getString(R.string.update_notes_empty) }
-                .cleanMarkdown()
+                .trim()
             add(
                 ReleaseHistoryEntry(
                     tag = tag,

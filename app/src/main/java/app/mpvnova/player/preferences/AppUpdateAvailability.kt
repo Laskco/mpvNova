@@ -13,10 +13,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 object AppUpdateAvailability {
     const val DEFAULT_PEEK_MAX_AGE_MS = 30L * 60L * 1000L
     private const val PEEK_THREAD_NAME = "mpvNova-update-peek"
+    private const val HISTORY_THREAD_NAME = "mpvNova-release-history"
 
     @Volatile private var latestRelease: ReleaseInfo? = null
     @Volatile private var lastCheckedAtMs: Long = 0L
+    @Volatile private var lastHistoryFetchedAtMs: Long = 0L
     private val peekInFlight = AtomicBoolean(false)
+    private val historyInFlight = AtomicBoolean(false)
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val mainHandler: Handler? by lazy {
         runCatching { Looper.getMainLooper()?.let(::Handler) }.getOrNull()
@@ -32,11 +35,6 @@ object AppUpdateAvailability {
     internal fun isIgnored(context: Context, release: ReleaseInfo): Boolean {
         val ignoredTag = defaultPreferences(context).getString(IGNORED_UPDATE_TAG_KEY, null)
         return versionsMatch(ignoredTag, release.tagName)
-    }
-
-    fun hasUnignoredUpdate(context: Context): Boolean {
-        val release = availableUpdate(context) ?: return false
-        return !isIgnored(context, release)
     }
 
     internal fun recordRelease(release: ReleaseInfo) {
@@ -101,6 +99,47 @@ object AppUpdateAvailability {
         } finally {
             if (!threadStarted) {
                 peekInFlight.set(false)
+            }
+        }
+    }
+
+    fun refreshReleaseHistoryIfNeeded(
+        context: Context,
+        force: Boolean = false,
+        maxAgeMs: Long = DEFAULT_PEEK_MAX_AGE_MS,
+    ) {
+        val elapsedMs = currentElapsedRealtimeMs()
+        if (!force && lastHistoryFetchedAtMs > 0L && elapsedMs - lastHistoryFetchedAtMs < maxAgeMs) return
+        if (!historyInFlight.compareAndSet(false, true)) return
+
+        val appContext = context.applicationContext
+        var threadStarted = false
+        try {
+            Thread(
+                {
+                    try {
+                        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                        val updated = runCatching {
+                            fetchRecentReleasesForContext(appContext)
+                        }.getOrDefault(false)
+                        if (updated) {
+                            lastHistoryFetchedAtMs = currentElapsedRealtimeMs()
+                            notifyStateChanged()
+                        }
+                    } finally {
+                        historyInFlight.set(false)
+                    }
+                },
+                HISTORY_THREAD_NAME,
+            ).apply {
+                isDaemon = true
+                priority = Thread.MIN_PRIORITY
+                start()
+                threadStarted = true
+            }
+        } finally {
+            if (!threadStarted) {
+                historyInFlight.set(false)
             }
         }
     }

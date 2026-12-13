@@ -220,49 +220,6 @@ class AppUpdateManager(internal val activity: Activity) {
         }
     }
 
-    fun showReleaseHistory() {
-        val history = releaseHistory()
-        if (history.length() == 0) {
-            showEmptyReleaseHistoryDialog()
-            return
-        }
-
-        val body = buildString {
-            for (index in 0 until history.length()) {
-                val item = history.optJSONObject(index) ?: continue
-                val tag = item.optString("tag")
-                    .ifBlank { activity.getString(R.string.update_history_unknown_version) }
-                val title = item.optString("name")
-                    .takeIf { it.isNotBlank() && it != tag }
-                append(tag)
-                if (title != null)
-                    append(" - ").append(title.cleanMarkdown())
-                append("\n\n")
-                append(item.optString("notes").ifBlank {
-                    activity.getString(R.string.update_notes_empty)
-                }.cleanMarkdown())
-                if (index != history.length() - 1)
-                    append("\n\n---\n\n")
-            }
-        }
-
-        showGlassDialog(
-            GlassDialogOptions(
-                title = activity.getString(R.string.update_history_title),
-                notes = body,
-            )
-        )
-    }
-
-    private fun showEmptyReleaseHistoryDialog() {
-        showGlassDialog(
-            GlassDialogOptions(
-                title = activity.getString(R.string.update_history_title),
-                notes = activity.getString(R.string.update_history_empty),
-            )
-        )
-    }
-
     internal fun onHostedDialogShowing(dialog: AlertDialog) {
         if (!dialogHostShowing) {
             dialogHostShowing = true

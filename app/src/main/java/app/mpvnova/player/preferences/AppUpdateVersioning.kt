@@ -64,12 +64,6 @@ internal fun chooseBestApkAsset(assets: List<JSONObject>): JSONObject? =
         Build.VERSION.SDK_INT,
     ) { it.optString("name") }
 
-internal fun chooseBestApkAssetName(
-    assetNames: List<String>,
-    supportedAbis: List<String>,
-    sdkInt: Int = Build.VERSION.SDK_INT
-): String? = choosePreferredApk(assetNames, supportedAbis, sdkInt) { it }
-
 private inline fun <T> choosePreferredApk(
     assets: List<T>, supportedAbis: List<String>, sdkInt: Int, nameOf: (T) -> String,
 ): T? {

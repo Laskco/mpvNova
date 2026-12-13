@@ -89,6 +89,35 @@ internal fun recordReleaseHistoryForContext(context: Context, release: ReleaseIn
     }
 }
 
+internal fun fetchRecentReleasesForContext(context: Context): Boolean {
+    val json = readReleaseMetadata(RELEASES_LIST_URL)
+    val releasesArray = JSONArray(json)
+    val parsed = JSONArray()
+    val now = System.currentTimeMillis()
+    (0 until releasesArray.length()).asSequence()
+        .mapNotNull { releasesArray.optJSONObject(it) }
+        .filter { !it.optBoolean("draft", false) && !it.optBoolean("prerelease", false) }
+        .filter { it.optString("tag_name").isNotBlank() }
+        .take(RELEASE_HISTORY_LIMIT)
+        .forEachIndexed { index, item ->
+            parsed.put(
+                JSONObject()
+                    .put("tag", item.optString("tag_name").trim())
+                    .put("name", item.optString("name").trim())
+                    .put("notes", item.optString("body").trim())
+                    .put("time", now - index),
+            )
+        }
+    if (parsed.length() == 0) return false
+    synchronized(releaseHistoryLock) {
+        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .edit()
+            .putString(RELEASE_HISTORY_KEY, parsed.toString())
+            .apply()
+    }
+    return true
+}
+
 internal fun AppUpdateManager.downloadApk(release: ReleaseInfo): File {
     val updatesDir = prepareUpdatesDir()
     val partialFile = File.createTempFile("update-", ".part", updatesDir)

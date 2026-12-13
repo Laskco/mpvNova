@@ -5,7 +5,7 @@ internal data class GlassDialogOptions(
     val version: String? = null,
     val releaseTitle: String? = null,
     val notesHeading: String? = null,
-    val notes: String = "",
+    val notes: CharSequence = "",
     val primaryText: String? = null,
     val ignoreText: String? = null,
     val onPrimary: (() -> Unit)? = null,
@@ -24,13 +24,14 @@ internal data class ReleaseInfo(
 )
 
 internal const val LATEST_RELEASE_URL = "https://api.github.com/repos/Laskco/mpvNova/releases/latest"
+internal const val RELEASES_LIST_URL = "https://api.github.com/repos/Laskco/mpvNova/releases?per_page=10"
 internal const val UPDATE_CACHE_DIR = "updates"
 internal const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 internal const val IGNORED_UPDATE_TAG_KEY = "ignored_update_tag"
 internal const val PENDING_UPDATE_TAG_KEY = "pending_update_tag"
 internal const val PENDING_UPDATE_APK_PATH_KEY = "pending_update_apk_path"
 internal const val RELEASE_HISTORY_KEY = "release_history"
-internal const val RELEASE_HISTORY_LIMIT = 5
+internal const val RELEASE_HISTORY_LIMIT = 10
 internal const val HTTP_CONNECT_TIMEOUT_MS = 15_000
 internal const val HTTP_READ_TIMEOUT_MS = 30_000
 private const val HTTP_SUCCESS_MIN = 200
