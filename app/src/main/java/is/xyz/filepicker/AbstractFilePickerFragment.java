@@ -14,7 +14,10 @@ import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.SparseArray;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.Fragment;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.Loader;
@@ -42,6 +45,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         implements LoaderManager.LoaderCallbacks<List<T>>,
         LogicHandler<T> {
 
+    private static final String STATE_CURRENT_PATH = "nnf_current_path";
+
     protected T mCurrentPath = null;
     protected OnFilePickedListener mListener;
     protected FileItemAdapter<T> mAdapter = null;
@@ -52,6 +57,9 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     protected boolean isLoading = false;
 
     private HashMap<String, Integer> mPositionMap;
+    private HashMap<String, String> mLastFocusedItemMap;
+    private String mLastLoadedPath = null;
+    private final SparseArray<Drawable.ConstantState> mIconStateCache = new SparseArray<>(4);
 
     /**
      * Mandatory empty constructor for the fragment manager to instantiate the
@@ -59,9 +67,26 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
      */
     @SuppressWarnings("deprecation")
     public AbstractFilePickerFragment() {
-        // Retain this fragment across configuration changes, to allow
-        // asynctasks and such to be used with ease.
-        setRetainInstance(true);
+        setRetainInstance(false);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null && mCurrentPath == null) {
+            String savedPath = savedInstanceState.getString(STATE_CURRENT_PATH);
+            if (savedPath != null) {
+                mCurrentPath = pathFromString(savedPath);
+            }
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (mCurrentPath != null) {
+            outState.putString(STATE_CURRENT_PATH, pathToString(mCurrentPath));
+        }
     }
 
     @Override
@@ -70,6 +95,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         final View view = inflateRootView(inflater, container);
 
         mPositionMap = new HashMap<>();
+        mLastFocusedItemMap = new HashMap<>();
+        mLastLoadedPath = null;
 
         recyclerView = (RecyclerView) view.findViewById(android.R.id.list);
         // nnf_fragment_filepicker uses match_parent in both axes, independent of row content.
@@ -77,12 +104,13 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         //noinspection InvalidSetHasFixedSize
         recyclerView.setHasFixedSize(true);
         // use a weighted linear layout manager for smooth TV D-pad scrolling
-        layoutManager = new app.mpvnova.player.TvWeightedLinearLayoutManager(getActivity());
+        layoutManager = new app.mpvnova.player.TvWeightedLinearLayoutManager(requireContext());
+        layoutManager.setInitialPrefetchItemCount(12);
         recyclerView.setLayoutManager(layoutManager);
         // Directory swaps should feel immediate on TV. Default item animations
         // make focus and scrollbar range briefly track transient old/new rows.
         recyclerView.setItemAnimator(null);
-        recyclerView.setItemViewCacheSize(12);
+        recyclerView.setItemViewCacheSize(20);
         // Set Item Decoration if exists
         configureItemDecoration(inflater, recyclerView);
         // Set adapter
@@ -104,11 +132,22 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         refresh(mCurrentPath);
     }
 
+    public void clearNavigationHistory() {
+        if (mPositionMap != null) {
+            mPositionMap.clear();
+        }
+        if (mLastFocusedItemMap != null) {
+            mLastFocusedItemMap.clear();
+        }
+        mLastLoadedPath = null;
+    }
+
     @Override
     public void onDestroyView() {
-        // The fragment is retained, but loaders and adapters must not retain its old view.
         LoaderManager.getInstance(this).destroyLoader(0);
-        recyclerView.setAdapter(null);
+        if (recyclerView != null) {
+            recyclerView.setAdapter(null);
+        }
         mAdapter = null;
         recyclerView = null;
         layoutManager = null;
@@ -128,7 +167,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     protected void configureItemDecoration(@NonNull LayoutInflater inflater,
                                            @NonNull RecyclerView recyclerView) {
         final TypedArray attributes =
-                getActivity().obtainStyledAttributes(new int[]{R.attr.nnf_list_item_divider});
+                requireContext().obtainStyledAttributes(new int[]{R.attr.nnf_list_item_divider});
         Drawable divider = attributes.getDrawable(0);
         attributes.recycle();
 
@@ -140,11 +179,15 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
-        try {
+        Fragment parent = getParentFragment();
+        if (parent instanceof OnFilePickedListener) {
+            mListener = (OnFilePickedListener) parent;
+        } else if (context instanceof OnFilePickedListener) {
             mListener = (OnFilePickedListener) context;
-        } catch (ClassCastException e) {
-            throw new ClassCastException(context.toString() +
-                    " must implement OnFilePickedListener");
+        } else if (getActivity() instanceof OnFilePickedListener) {
+            mListener = (OnFilePickedListener) getActivity();
+        } else {
+            mListener = null;
         }
     }
 
@@ -225,20 +268,112 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
                                final List<T> data) {
         isLoading = false;
         mFiles = data;
-        if (mAdapter == null)
+        if (mAdapter == null || layoutManager == null)
             return;
+
+        final String key = mCurrentPath != null ? pathToString(mCurrentPath) : null;
+        final boolean sameDir = key != null && key.equals(mLastLoadedPath);
+        final boolean hadRecyclerFocus = recyclerView != null && recyclerView.hasFocus();
+        final int prevFirstVisible = sameDir ? layoutManager.findFirstVisibleItemPosition() : 0;
+        final int prevFocusedPos;
+        if (sameDir && hadRecyclerFocus) {
+            View focusedChild = recyclerView.getFocusedChild();
+            prevFocusedPos = focusedChild != null
+                    ? recyclerView.getChildAdapterPosition(focusedChild)
+                    : RecyclerView.NO_POSITION;
+        } else {
+            prevFocusedPos = RecyclerView.NO_POSITION;
+        }
+
+        // Park focus invisibly on the RecyclerView itself before mutating the adapter so
+        // detaching/removing the previously focused row cannot bounce focus to header chips.
+        if (hadRecyclerFocus) {
+            recyclerView.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+            recyclerView.setFocusable(true);
+            recyclerView.requestFocus();
+        }
+
         mAdapter.setList(data);
         onChangePath(mCurrentPath);
-        String key = pathToString(mCurrentPath);
-        if (mPositionMap.containsKey(key))
-            layoutManager.scrollToPositionWithOffset(mPositionMap.get(key), 0);
-        else
-            layoutManager.scrollToPositionWithOffset(0, 0);
-        recyclerView.post(() -> {
-            if (recyclerView instanceof TvNativeScrollbarRecyclerView) {
-                ((TvNativeScrollbarRecyclerView) recyclerView).revealNativeScrollbar();
+        mLastLoadedPath = key;
+
+        final int itemCount = mAdapter.getItemCount();
+        final int targetFocusPos;
+        if (sameDir) {
+            if (prevFirstVisible > 0 && prevFirstVisible < itemCount) {
+                layoutManager.scrollToPositionWithOffset(prevFirstVisible, 0);
             }
-        });
+            if (prevFocusedPos != RecyclerView.NO_POSITION && itemCount > 0) {
+                targetFocusPos = Math.min(prevFocusedPos, itemCount - 1);
+            } else {
+                targetFocusPos = RecyclerView.NO_POSITION;
+            }
+        } else {
+            String rememberedItem = (key != null && mLastFocusedItemMap != null)
+                    ? mLastFocusedItemMap.remove(key)
+                    : null;
+            int matchedPos = RecyclerView.NO_POSITION;
+            if (rememberedItem != null && data != null) {
+                for (int i = 0; i < data.size(); i++) {
+                    if (rememberedItem.equals(pathToString(data.get(i)))) {
+                        matchedPos = i + 1; // +1 for ".." header
+                        break;
+                    }
+                }
+            }
+            if (key != null && mPositionMap != null && mPositionMap.containsKey(key)) {
+                Integer savedScroll = mPositionMap.get(key);
+                int scrollPos = savedScroll != null ? Math.max(0, savedScroll) : 0;
+                layoutManager.scrollToPositionWithOffset(scrollPos, 0);
+            } else {
+                layoutManager.scrollToPositionWithOffset(0, 0);
+            }
+            if (matchedPos != RecyclerView.NO_POSITION) {
+                targetFocusPos = matchedPos;
+            } else if (itemCount > 1) {
+                targetFocusPos = 1;
+            } else if (itemCount > 0) {
+                targetFocusPos = 0;
+            } else {
+                targetFocusPos = RecyclerView.NO_POSITION;
+            }
+        }
+
+        if (recyclerView != null) {
+            final RecyclerView rv = recyclerView;
+            rv.post(() -> {
+                if (rv != recyclerView || !isAdded()) {
+                    return;
+                }
+                if (hadRecyclerFocus) {
+                    if (targetFocusPos != RecyclerView.NO_POSITION) {
+                        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(targetFocusPos);
+                        if (vh != null) {
+                            rv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                            vh.itemView.requestFocus();
+                            rv.setFocusable(false);
+                        } else {
+                            rv.scrollToPosition(targetFocusPos);
+                            rv.post(() -> {
+                                if (rv != recyclerView || !isAdded()) return;
+                                rv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                                RecyclerView.ViewHolder vh2 = rv.findViewHolderForAdapterPosition(targetFocusPos);
+                                if (vh2 != null) {
+                                    vh2.itemView.requestFocus();
+                                }
+                                rv.setFocusable(false);
+                            });
+                        }
+                    } else {
+                        rv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                        rv.setFocusable(false);
+                    }
+                }
+                if (rv instanceof TvNativeScrollbarRecyclerView) {
+                    ((TvNativeScrollbarRecyclerView) rv).revealNativeScrollbar();
+                }
+            });
+        }
     }
 
     /**
@@ -282,19 +417,20 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         View v;
         switch (viewType) {
             case LogicHandler.VIEWTYPE_HEADER:
-                v = LayoutInflater.from(getActivity()).inflate(R.layout.nnf_filepicker_listitem_dir,
+                v = inflater.inflate(R.layout.nnf_filepicker_listitem_dir,
                         parent, false);
                 return new HeaderViewHolder(v);
             case LogicHandler.VIEWTYPE_FILE:
-                v = LayoutInflater.from(getActivity()).inflate(R.layout.nnf_filepicker_listitem_checkable,
+                v = inflater.inflate(R.layout.nnf_filepicker_listitem_checkable,
                         parent, false);
                 return new FileViewHolder(v);
             case LogicHandler.VIEWTYPE_DIR:
             default:
-                v = LayoutInflater.from(getActivity()).inflate(R.layout.nnf_filepicker_listitem_dir,
+                v = inflater.inflate(R.layout.nnf_filepicker_listitem_dir,
                         parent, false);
                 return new DirViewHolder(v);
         }
@@ -311,7 +447,12 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         final int iconRes = getIconResource(data);
         final Object boundRes = vh.icon.getTag(R.id.file_picker_icon_res);
         if (!(boundRes instanceof Integer) || ((Integer) boundRes) != iconRes) {
-            vh.icon.setImageResource(iconRes);
+            Drawable cachedIcon = resolveCachedIcon(vh.icon.getContext(), iconRes);
+            if (cachedIcon != null) {
+                vh.icon.setImageDrawable(cachedIcon);
+            } else {
+                vh.icon.setImageResource(iconRes);
+            }
             vh.icon.setTag(R.id.file_picker_icon_res, iconRes);
         }
         if (vh.icon.getVisibility() != View.VISIBLE) {
@@ -325,6 +466,19 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
 
     protected int getIconResource(@NonNull T data) {
         return isDir(data) ? R.drawable.ic_folder_white_48dp : R.drawable.ic_file_open_48dp;
+    }
+
+    @Nullable
+    private Drawable resolveCachedIcon(@NonNull Context context, int iconRes) {
+        Drawable.ConstantState state = mIconStateCache.get(iconRes);
+        if (state != null) {
+            return state.newDrawable(context.getResources(), context.getTheme());
+        }
+        Drawable loaded = AppCompatResources.getDrawable(context, iconRes);
+        if (loaded != null && loaded.getConstantState() != null) {
+            mIconStateCache.put(iconRes, loaded.getConstantState());
+        }
+        return loaded;
     }
 
 
@@ -352,9 +506,21 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
      * <p/>
      */
     public void goUp() {
+        if (mCurrentPath == null) {
+            return;
+        }
+        T parent = getParent(mCurrentPath);
+        if (parent == null || pathToString(parent).equals(pathToString(mCurrentPath))) {
+            return;
+        }
         String key = pathToString(mCurrentPath);
-        mPositionMap.remove(key);
-        goToDir(getParent(mCurrentPath), false);
+        if (mPositionMap != null) {
+            mPositionMap.remove(key);
+        }
+        if (mLastFocusedItemMap != null) {
+            mLastFocusedItemMap.remove(key);
+        }
+        goToDir(parent, true);
     }
 
     /**
@@ -364,10 +530,17 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
      * @param viewHolder for the clicked view
      */
     public void onClickDir(@NonNull View view, @NonNull DirViewHolder viewHolder) {
-        if (isDir(viewHolder.file)) {
-            String key = pathToString(mCurrentPath);
-            mPositionMap.put(key, layoutManager.findFirstVisibleItemPosition());
-            goToDir(viewHolder.file, false);
+        if (viewHolder.file != null && isDir(viewHolder.file)) {
+            if (mCurrentPath != null) {
+                String key = pathToString(mCurrentPath);
+                if (layoutManager != null && mPositionMap != null) {
+                    mPositionMap.put(key, Math.max(0, layoutManager.findFirstVisibleItemPosition()));
+                }
+                if (mLastFocusedItemMap != null) {
+                    mLastFocusedItemMap.put(key, pathToString(viewHolder.file));
+                }
+            }
+            goToDir(viewHolder.file, true);
         }
     }
 

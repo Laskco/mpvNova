@@ -16,6 +16,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.FileObserver;
 import android.os.Handler;
@@ -29,6 +30,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.fragment.app.Fragment;
 import androidx.loader.content.AsyncTaskLoader;
 import androidx.core.content.ContextCompat;
 import androidx.loader.content.Loader;
@@ -40,6 +42,8 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * An implementation of the picker which allows you to select a file from the internal/external
@@ -47,12 +51,25 @@ import java.util.Map;
  */
 public class FilePickerFragment extends AbstractFilePickerFragment<File> {
 
+    private static final ExecutorService OBSERVER_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "mpvNova-file-observer");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     protected static final String PERMISSION_PRE33 = Manifest.permission.READ_EXTERNAL_STORAGE;
     private static final long REFRESH_WINDOW_MS = 100;
+    private static final String STATE_REQUESTED_PATH = "nnf_requested_path";
+    private static final String STATE_AUTO_REQUEST_PERMISSION = "nnf_auto_request_permission";
     protected boolean showHiddenItems = false;
     protected FileFilter filterPredicate = null;
     private File mRequestedPath = null;
+    private boolean autoRequestPermission = true;
     private IdentityHashMap<File, Boolean> mDirectoryCache = null;
+
+    public interface OnPermissionRequiredListener {
+        void onStoragePermissionRequired(@NonNull File path);
+    }
 
     protected static final class FileListResult extends ArrayList<File> {
         final IdentityHashMap<File, Boolean> directories;
@@ -70,6 +87,38 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
                     this::onPermissionResult);
 
     public FilePickerFragment() {
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            String requested = savedInstanceState.getString(STATE_REQUESTED_PATH);
+            if (requested != null) {
+                mRequestedPath = new File(requested);
+            }
+            autoRequestPermission = savedInstanceState.getBoolean(STATE_AUTO_REQUEST_PERMISSION, true);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (mRequestedPath != null) {
+            outState.putString(STATE_REQUESTED_PATH, mRequestedPath.getPath());
+        }
+        outState.putBoolean(STATE_AUTO_REQUEST_PERMISSION, autoRequestPermission);
+    }
+
+    public void setAutoRequestPermission(boolean autoRequest) {
+        this.autoRequestPermission = autoRequest;
+    }
+
+    public void requestStoragePermission() {
+        File target = mCurrentPath != null ? mCurrentPath : getRoot();
+        mRequestedPath = target;
+        isLoading = true;
+        launchStoragePermissionRequest();
     }
 
     /**
@@ -99,7 +148,9 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
      */
     public void setFilterPredicate(@Nullable FileFilter predicate) {
         this.filterPredicate = predicate;
-        refresh(mCurrentPath);
+        if (mCurrentPath != null && getContext() != null && mAdapter != null && hasPermission(mCurrentPath)) {
+            refresh(mCurrentPath);
+        }
     }
 
     /**
@@ -133,6 +184,20 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
     @Override
     protected void handlePermission(@NonNull File path) {
         mRequestedPath = path;
+        if (!autoRequestPermission) {
+            isLoading = false;
+            Fragment parent = getParentFragment();
+            if (parent instanceof OnPermissionRequiredListener) {
+                ((OnPermissionRequiredListener) parent).onStoragePermissionRequired(path);
+            } else if (getActivity() instanceof OnPermissionRequiredListener) {
+                ((OnPermissionRequiredListener) getActivity()).onStoragePermissionRequired(path);
+            }
+            return;
+        }
+        launchStoragePermissionRequest();
+    }
+
+    private void launchStoragePermissionRequest() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             launchAllFilesAccessSettings();
         } else {
@@ -171,6 +236,7 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
         } catch (ActivityNotFoundException | SecurityException e) {
             Log.w("FilePickerFragment", "App permission settings unavailable", e);
         }
+        isLoading = false;
         mRequestedPath = null;
         Toast.makeText(requireContext(), R.string.storage_permission_settings_unavailable,
                 Toast.LENGTH_LONG).show();
@@ -179,10 +245,13 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
     }
 
     private void onAllFilesAccessResult(@SuppressWarnings("unused") ActivityResult result) {
-        if (mRequestedPath == null)
+        isLoading = false;
+        File requested = mRequestedPath;
+        mRequestedPath = null;
+        if (requested == null)
             return;
-        if (hasPermission(mRequestedPath)) {
-            onPermissionGranted(mRequestedPath);
+        if (hasPermission(requested)) {
+            onPermissionGranted(requested);
         } else {
             Toast.makeText(getContext(), R.string.nnf_permission_external_write_denied,
                     Toast.LENGTH_SHORT).show();
@@ -192,6 +261,9 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
     }
 
     private void onPermissionResult(@NonNull Map<String, Boolean> grants) {
+        isLoading = false;
+        File requested = mRequestedPath;
+        mRequestedPath = null;
         // If results are empty, then process was cancelled
         if (grants.isEmpty()) {
             // Treat this as a cancel press
@@ -208,8 +280,8 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
         }
         if (ok) {
             // Do refresh
-            if (mRequestedPath != null)
-                onPermissionGranted(mRequestedPath);
+            if (requested != null)
+                onPermissionGranted(requested);
         } else {
             Toast.makeText(getContext(), R.string.nnf_permission_external_write_denied,
                     Toast.LENGTH_SHORT).show();
@@ -276,7 +348,7 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
     @NonNull
     @Override
     public File getParent(@NonNull final File from) {
-        if (from.getPath().equals(getRoot().getPath())) {
+        if (isSamePath(from, getRoot())) {
             // Already at root, we can't go higher
             return from;
         } else if (from.getParentFile() != null) {
@@ -284,6 +356,21 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
         } else {
             return from;
         }
+    }
+
+    protected static boolean isSamePath(@NonNull File a, @NonNull File b) {
+        String pathA = normalizeFilePath(a);
+        String pathB = normalizeFilePath(b);
+        return pathA.equals(pathB);
+    }
+
+    @NonNull
+    private static String normalizeFilePath(@NonNull File file) {
+        String path = file.getAbsolutePath();
+        while (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return path;
     }
 
     /**
@@ -331,10 +418,11 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
     // may retain the fragment until I/O returns, but not its released views or listener.
     @SuppressLint("StaticFieldLeak")
     public Loader<List<File>> getLoader() {
-        if (mCurrentPath == null || !isDir(mCurrentPath)) {
+        if (mCurrentPath == null) {
             mCurrentPath = getRoot();
         }
         final File currentPath = mCurrentPath;
+        final File fallbackRoot = getRoot();
         final boolean includeHidden = areHiddenItemsShown();
         final FileFilter predicate = filterPredicate;
         return new AsyncTaskLoader<>(requireContext()) {
@@ -360,7 +448,8 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
 
             @Override
             public List<File> loadInBackground() {
-                File[] listFiles = currentPath.listFiles();
+                File targetDir = currentPath.isDirectory() ? currentPath : fallbackRoot;
+                File[] listFiles = targetDir.listFiles();
                 if (listFiles == null) {
                     Log.e(TAG, "FilePickerFragment: IO error while listing files");
                     return new ArrayList<>(0);
@@ -389,13 +478,21 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
             protected void onStartLoading() {
                 super.onStartLoading();
 
-                // Start watching for changes
+                // Start watching for changes off the UI thread so kernel inotify cannot hitch frames.
                 stopWatching();
                 final FileObserver observer = createFileObserver(currentPath);
                 synchronized (observerLock) {
                     fileObserver = observer;
                 }
-                observer.startWatching();
+                OBSERVER_EXECUTOR.execute(() -> {
+                    final boolean active;
+                    synchronized (observerLock) {
+                        active = fileObserver == observer;
+                    }
+                    if (active) {
+                        observer.startWatching();
+                    }
+                });
 
                 forceLoad();
             }
@@ -478,8 +575,9 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
                     refreshPosted = false;
                 }
                 reloadAfterLoad = false;
-                if (observer != null)
-                    observer.stopWatching();
+                if (observer != null) {
+                    OBSERVER_EXECUTOR.execute(observer::stopWatching);
+                }
             }
         };
     }

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.OperationCanceledException;
 import android.provider.DocumentsContract;
@@ -31,7 +32,8 @@ import java.util.List;
  * - https://github.com/googlearchive/android-DirectorySelection/blob/master/Application/src/main/java/com/example/android/directoryselection/DirectorySelectionFragment.java
  */
 public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
-    private final @NonNull Uri mRoot;
+    public static final String ARG_ROOT = "root";
+    private @Nullable Uri mRoot;
     // The structure of the file picker assumes that only the file URIs matter and you can
     // grab additional info for free afterwards. This is not the case with the documents API so we
     // have to work around it.
@@ -40,10 +42,38 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
     private final HashMap<String, Uri> mParents;
     protected Predicate<Document> mFilterPredicate;
 
-    public DocumentPickerFragment(@NonNull Uri root) {
-        mRoot = root;
+    public DocumentPickerFragment() {
         mLastRead = new HashMap<>();
         mParents = new HashMap<>();
+    }
+
+    public DocumentPickerFragment(@NonNull Uri root) {
+        this();
+        mRoot = root;
+        Bundle args = new Bundle();
+        args.putString(ARG_ROOT, root.toString());
+        setArguments(args);
+    }
+
+    @NonNull
+    public static DocumentPickerFragment newInstance(@NonNull Uri root) {
+        return new DocumentPickerFragment(root);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        resolveRootFromArguments();
+        super.onCreate(savedInstanceState);
+    }
+
+    private void resolveRootFromArguments() {
+        if (mRoot == null) {
+            Bundle args = getArguments();
+            String raw = args != null ? args.getString(ARG_ROOT) : null;
+            if (raw != null && !raw.isEmpty()) {
+                mRoot = Uri.parse(raw);
+            }
+        }
     }
 
     /**
@@ -53,15 +83,15 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
      * @return true if the directory exists
      */
     public static boolean isTreeUsable(@NonNull Context context, @NonNull Uri treeUri) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            if (!DocumentsContract.isTreeUri(treeUri))
-                return false;
-        }
-        Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri,
-                DocumentsContract.getTreeDocumentId(treeUri));
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                if (!DocumentsContract.isTreeUri(treeUri))
+                    return false;
+            }
+            Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri,
+                    DocumentsContract.getTreeDocumentId(treeUri));
             return isDir(context, docUri);
-        } catch (SecurityException e) {
+        } catch (SecurityException | IllegalArgumentException | UnsupportedOperationException | NullPointerException e) {
             return false;
         }
     }
@@ -74,7 +104,9 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
      */
     public void setFilterPredicate(@Nullable Predicate<Document> predicate) {
         this.mFilterPredicate = predicate;
-        refresh(mCurrentPath);
+        if (mCurrentPath != null && getContext() != null && mAdapter != null) {
+            refresh(mCurrentPath);
+        }
     }
 
     /**
@@ -104,6 +136,9 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
         try (Cursor c = contentResolver.query(path, cols, null, null, null, null)) {
             return c != null && c.moveToFirst() && DocumentsContract.Document.MIME_TYPE_DIR.equals(
                     readString(c, c.getColumnIndex(cols[0])));
+        } catch (SecurityException | IllegalArgumentException e) {
+            Log.w(TAG, "isDir() query failed for " + path, e);
+            return false;
         }
     }
 
@@ -123,6 +158,9 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
                 return "";
             final String name = readString(c, c.getColumnIndex(cols[0]));
             return name != null ? name : "";
+        } catch (SecurityException | IllegalArgumentException e) {
+            Log.w(TAG, "getName() query failed for " + path, e);
+            return "";
         }
     }
 
@@ -164,13 +202,14 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
     @NonNull
     @Override
     public Uri getRoot() {
-        return mRoot;
+        resolveRootFromArguments();
+        return mRoot != null ? mRoot : Uri.EMPTY;
     }
 
     @NonNull
     @Override
     public Loader<List<Uri>> getLoader() {
-        return new DocumentLoader(requireContext(), mRoot, mCurrentPath, mFilterPredicate);
+        return new DocumentLoader(requireContext(), getRoot(), mCurrentPath, mFilterPredicate);
     }
 
     @Override
@@ -263,6 +302,9 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
                 // AsyncTaskLoader accepts a normal return for a canceled task and drops its result.
                 if (!isLoadInBackgroundCanceled())
                     Log.w(TAG, "Document provider canceled the query", e);
+                return new DocumentResult();
+            } catch (SecurityException | IllegalArgumentException e) {
+                Log.w(TAG, "Document provider query failed", e);
                 return new DocumentResult();
             } finally {
                 synchronized (queryLock) {

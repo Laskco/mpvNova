@@ -25,18 +25,14 @@ private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
         SettingsChoiceItem(title = getString(R.string.action_pick_file_old)) {
             openFilePickerFor(
                 getString(R.string.shader_import_files),
-                FilePickerActivity.SHADER_FILE_PICKER,
+                FilePickerDialogFragment.MODE_SHADER_FILE_PICKER,
                 useCurrentMediaPath = false,
             ) { resultCode, data ->
                 callback(shaderImportUrisFromResult(resultCode, data))
             }
         },
         SettingsChoiceItem(title = getString(R.string.action_open_url)) {
-            openFilePickerFor(
-                getString(R.string.shader_import_files),
-                FilePickerActivity.URL_DIALOG,
-                useCurrentMediaPath = false,
-            ) { resultCode, data ->
+            openUrlDialogForResult { resultCode, data ->
                 callback(shaderImportUrisFromResult(resultCode, data))
             }
         },
@@ -49,7 +45,7 @@ private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
         SettingsChoiceItem(title = getString(R.string.shader_import_folder)) {
             openFilePickerFor(
                 getString(R.string.shader_import_folder),
-                FilePickerActivity.FOLDER_PICKER,
+                FilePickerDialogFragment.MODE_FOLDER_PICKER,
                 useCurrentMediaPath = false,
             ) { resultCode, data ->
                 val folder = shaderImportUrisFromResult(resultCode, data)

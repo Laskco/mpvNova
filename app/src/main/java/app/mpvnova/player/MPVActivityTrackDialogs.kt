@@ -235,7 +235,7 @@ internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
                 }
             }
         }
-        override fun pickFile() = openFilePicker(FilePickerActivity.FILE_PICKER)
+        override fun pickFile() = openFilePicker(FilePickerDialogFragment.MODE_FILE_PICKER)
 
         override fun openUrl() {
             val helper = Utils.OpenUrlDialog(activityContext)
@@ -245,7 +245,12 @@ internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
                     impl.refresh()
                 }
                 builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
-                showPlayerDialog(create())
+                val urlDialog = create()
+                showPlayerDialog(urlDialog)
+                urlDialog.window?.decorView?.let { decor ->
+                    UiFont.applyToViewTree(decor)
+                    AppearanceTheme.applyTextPaletteToViewTree(decor)
+                }
             }
         }
 
