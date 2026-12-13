@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Resources
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.View
@@ -260,6 +261,7 @@ object AppearanceTheme {
         val style = ColorThemeCustomizationStore.read(prefs)
         cachedCustomization = style
         val baseStyle = baseStyleFor(target)
+        activity.window?.setFormat(PixelFormat.RGBA_8888)
         activity.setTheme(baseStyle)
         if (resetExisting) {
             val replacement = activity.resources.newTheme().apply {

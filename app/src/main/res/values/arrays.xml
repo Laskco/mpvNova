@@ -8,8 +8,6 @@
         <item>100% (default)</item>
         <item>110%</item>
         <item>125%</item>
-        <item>140%</item>
-        <item>160%</item>
     </string-array>
     <string-array name="ui_scale_values" translatable="false">
         <item>70</item>
@@ -18,8 +16,6 @@
         <item>100</item>
         <item>110</item>
         <item>125</item>
-        <item>140</item>
-        <item>160</item>
     </string-array>
 
     <!-- Arrays used by the UI -->

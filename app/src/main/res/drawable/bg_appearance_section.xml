@@ -4,6 +4,6 @@
     <solid android:color="?attr/mpvSurfaceSoft" />
     <stroke
         android:width="1dp"
-        android:color="?attr/mpvStrokeStrong" />
-    <corners android:radius="?attr/mpvCornerControl" />
+        android:color="?attr/mpvStroke" />
+    <corners android:radius="?attr/mpvCornerRow" />
 </shape>

@@ -23,7 +23,7 @@ internal object UiScale {
     private const val DESIGN_WIDTH_DP = 1170f
     private const val SCALE_BASE = 100f
     private const val MIN_SCALE = 50
-    private const val MAX_SCALE = 200
+    private const val MAX_SCALE = 125
 
     fun currentScalePercent(context: Context): Int {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -39,8 +39,9 @@ internal object UiScale {
             else -> null
         }
         val scale = (value ?: DEFAULT_SCALE_PERCENT).coerceIn(MIN_SCALE, MAX_SCALE)
-        // Repair old malformed imports before ListPreference also reads this value as a String.
-        if (raw != null && raw !is String) preferences.edit().putString(PREF_KEY, scale.toString()).apply()
+        // Repair malformed imports or legacy >125% values before ListPreference reads this String.
+        val needsRepair = (raw != null && raw !is String) || (value != null && value != scale)
+        if (needsRepair) preferences.edit().putString(PREF_KEY, scale.toString()).apply()
         return scale
     }
 
