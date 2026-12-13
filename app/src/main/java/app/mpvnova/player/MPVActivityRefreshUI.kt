@@ -1,6 +1,6 @@
 package app.mpvnova.player
 
-import androidx.appcompat.app.AlertDialog
+import android.app.Activity
 import android.content.Intent
 import android.util.Log
 import android.view.LayoutInflater
@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import java.io.File
 
 internal fun MPVActivity.openFilePickerFor(
@@ -20,19 +21,57 @@ internal fun MPVActivity.openFilePickerFor(
         openFileSourceDialog(title, callback)
         return
     }
-    val intent = Intent(this, FilePickerActivity::class.java)
-    intent.putExtra("title", title)
-    intent.putExtra("allow_document", true)
-    intent.putExtra("skip", skip)
-    // Start the picker in the current file's directory.
-    if (useCurrentMediaPath) {
-        val path = mpvGetPropertyString("path").orEmpty()
-        if (path.startsWith('/'))
-            intent.putExtra("default_path", File(path).parent)
+    if (skip == FilePickerDialogFragment.MODE_URL_DIALOG) {
+        openUrlDialogForResult(callback)
+        return
     }
+    val defaultPath = if (useCurrentMediaPath) {
+        val path = mpvGetPropertyString("path").orEmpty()
+        if (path.startsWith('/')) File(path).parent else null
+    } else {
+        null
+    }
+    val restore = keepPlaybackForDialog()
+    val requestKey = FilePickerDialogFragment.DEFAULT_REQUEST_KEY
+    supportFragmentManager.setFragmentResultListener(requestKey, this) { _, bundle ->
+        supportFragmentManager.clearFragmentResultListener(requestKey)
+        restore()
+        val (resultCode, data) = FilePickerDialogFragment.toActivityResult(bundle)
+        callback(resultCode, data)
+    }
+    FilePickerDialogFragment.show(
+        fragmentManager = supportFragmentManager,
+        title = title,
+        mode = skip,
+        defaultPath = defaultPath,
+        requestKey = requestKey,
+    )
+}
 
-    pendingActivityResultCallback = callback
-    filePickerResultLauncher.launch(intent)
+internal fun MPVActivity.openUrlDialogForResult(callback: ActivityResultCallback) {
+    val restore = keepPlaybackForDialog()
+    var delivered = false
+    val helper = Utils.OpenUrlDialog(this)
+    with(helper) {
+        builder.setPositiveButton(R.string.dialog_ok) { _, _ ->
+            delivered = true
+            restore()
+            callback(Activity.RESULT_OK, Intent().putExtra("path", helper.text))
+        }
+        builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
+        builder.setOnDismissListener {
+            if (!delivered) {
+                restore()
+                callback(Activity.RESULT_CANCELED, null)
+            }
+        }
+        val dialog = create()
+        showPlayerDialog(dialog)
+        dialog.window?.decorView?.let { decor ->
+            UiFont.applyToViewTree(decor)
+            AppearanceTheme.applyTextPaletteToViewTree(decor)
+        }
+    }
 }
 
 internal fun MPVActivity.openFilePickerFor(@StringRes titleRes: Int, callback: ActivityResultCallback) {
@@ -47,12 +86,12 @@ private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityRe
     view.findViewById<Button>(R.id.fileBtn).setOnClickListener {
         launchedPicker = true
         dialog.dismiss()
-        openFilePickerFor(title, FilePickerActivity.FILE_PICKER, callback = callback)
+        openFilePickerFor(title, FilePickerDialogFragment.MODE_FILE_PICKER, callback = callback)
     }
     view.findViewById<Button>(R.id.urlBtn).setOnClickListener {
         launchedPicker = true
         dialog.dismiss()
-        openFilePickerFor(title, FilePickerActivity.URL_DIALOG, callback = callback)
+        openUrlDialogForResult(callback)
     }
     view.findViewById<Button>(R.id.docBtn).setOnClickListener {
         launchedPicker = true
@@ -64,7 +103,7 @@ private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityRe
         setView(view)
         setOnDismissListener {
             if (!launchedPicker)
-                callback(RESULT_CANCELED, null)
+                callback(Activity.RESULT_CANCELED, null)
         }
         create()
     }

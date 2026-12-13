@@ -281,7 +281,8 @@ open class MPVActivity : AppCompatActivity() {
         val filepath = parsePathFromIntent(intent)
         playbackSession.currentResumeSource = resumeSourceFromIntent(intent, filepath)
         prepareMediaTitleFromIntent(intent, filepath)
-        if (intent.action == Intent.ACTION_VIEW) {
+        prepareRecentHistoryFromIntent(intent, filepath)
+        if (intent.action == Intent.ACTION_VIEW || intent.extras != null) {
             parseIntentExtras(intent.extras)
         }
 
@@ -376,9 +377,14 @@ open class MPVActivity : AppCompatActivity() {
         bufferUiPending = false
         metadataUiPending = false
         mediaSessionUpdatePending = false
+        if (!isFinishing && playbackSession.initialFileLoadApplied && !playbackSession.playbackEnded) {
+            savePosition(sync = false)
+            recordRecentHistoryProgress(fromEndFile = false)
+        }
         if (isFinishing) {
             savePosition()
             saveResumePosition()
+            recordRecentHistoryProgress(fromEndFile = false, allowDuringFinish = true)
             // Shut mpv down so further property changes are ignored.
             mpvCommand(arrayOf("stop"))
         } else if (!shouldBackground) {

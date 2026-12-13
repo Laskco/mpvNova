@@ -130,9 +130,16 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
     val willReplaceCurrentFile =
         activityIsForeground || !didResumeBackgroundPlayback || playbackSession.newIntentReplace
     if (willReplaceCurrentFile) {
+        if (!playbackSession.suppressEndFileFinishForReplace) {
+            recordRecentHistoryProgress(fromEndFile = false)
+        }
         applyNewIntentReplacement(intent, filepath, nextResumeSource)
+        synchronized(playbackSession.fileReplacementLock) {
+            prepareRecentHistoryFromIntent(intent, filepath)
+        }
     } else {
         playbackSession.onloadCommands.clear()
+        playbackSession.disableRecentOnPlaylistAdvance = true
     }
 
     if (!activityIsForeground && didResumeBackgroundPlayback) {

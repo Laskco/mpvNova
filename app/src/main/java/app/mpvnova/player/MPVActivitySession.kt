@@ -123,9 +123,206 @@ internal fun MPVActivity.onPeriodicSaveTick() {
         // Both writes no-op when there's nothing to save.
         savePosition(sync = false)
         saveResumePosition()
+        recordRecentHistoryProgress(fromEndFile = false)
         playbackSession.lastPeriodicSavedPositionSec = currentSec
     }
 }
+
+internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepath: String?) {
+    val isExternalLaunch = intent == null ||
+        intent.getBooleanExtra(EXTRA_EXTERNAL_PLAYER_RESULT, false) ||
+        callingActivity?.className == ExternalPlayerActivity::class.java.name
+    val origin = if (isExternalLaunch) {
+        null
+    } else {
+        RecentOrigin.fromWireValue(intent.getStringExtra(EXTRA_RECENT_ORIGIN))
+    }
+    playbackSession.recentOrigin = origin
+    playbackSession.recentHistoryEndRecorded = false
+    playbackSession.recentHistoryFinishRecorded = false
+    playbackSession.disableRecentOnPlaylistAdvance = false
+    if (origin == null || intent == null) {
+        playbackSession.recentLaunchTarget = null
+        playbackSession.recentSourceLabel = null
+        playbackSession.recentDisplayTitle = null
+        playbackSession.recentTreeUri = null
+        playbackSession.recentWatchLaterPath = null
+        return
+    }
+    val launchTarget = when (origin) {
+        RecentOrigin.OPEN_FOLDER -> intent.data?.toString() ?: filepath
+        RecentOrigin.STORAGE, RecentOrigin.OPEN_URL -> filepath ?: intent.data?.toString()
+    }?.takeIf { it.isNotBlank() }
+    playbackSession.recentLaunchTarget = launchTarget
+    playbackSession.recentSourceLabel = intent.getStringExtra(EXTRA_RECENT_SOURCE_LABEL)
+        ?.takeIf { it.isNotBlank() }
+    playbackSession.recentDisplayTitle = intent.getStringExtra(EXTRA_RECENT_DISPLAY_TITLE)
+        ?.takeIf { it.isNotBlank() }
+    playbackSession.recentTreeUri = intent.getStringExtra(EXTRA_RECENT_TREE_URI)
+        ?.takeIf { it.isNotBlank() }
+    playbackSession.recentWatchLaterPath = filepath?.takeIf { it.isNotBlank() }
+}
+
+internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?) {
+    val origin = playbackSession.recentOrigin ?: return
+    val newPath = startedMpvPath?.takeIf { it.isNotBlank() } ?: return
+    val previousPath = playbackSession.recentWatchLaterPath
+    if (previousPath != null && newPath != previousPath) {
+        if (playbackSession.disableRecentOnPlaylistAdvance) {
+            prepareRecentHistoryFromIntent(null, null)
+            return
+        }
+        if (origin == RecentOrigin.STORAGE || origin == RecentOrigin.OPEN_FOLDER) {
+            playbackSession.recentDisplayTitle = null
+            playbackSession.recentLaunchTarget = newPath
+            playbackSession.recentWatchLaterPath = newPath
+        }
+    }
+}
+
+internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs: Long) {
+    val origin = playbackSession.recentOrigin ?: return
+    updateRecentSessionOnStartFile(currentMpvPath())
+    if (playbackSession.recentOrigin == null) return
+    val durationMs = currentRecentDurationMs().coerceAtLeast(0L)
+    val livePos = currentRecentPositionMs().coerceAtLeast(0L)
+    val nearEndRestarted = durationMs > 0L && resumedStartPositionMs >= durationMs - RESUME_NEAR_END_MS
+    val positionMs = when {
+        !playbackSession.shouldSavePosition -> 0L
+        nearEndRestarted -> 0L
+        livePos >= RecentHistoryStore.MIN_RESUME_POSITION_MS -> livePos.boundedBy(durationMs)
+        resumedStartPositionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS ->
+            resumedStartPositionMs.boundedBy(durationMs)
+        else -> 0L
+    }
+    val preserveExisting = playbackSession.shouldSavePosition && !nearEndRestarted && positionMs == 0L
+    val item = buildRecentHistoryItem(origin, positionMs, durationMs) ?: return
+    RecentHistoryStore.upsertAsync(
+        applicationContext,
+        item,
+        preserveExistingPositionIfZero = preserveExisting,
+    )
+}
+
+internal fun MPVActivity.recordRecentHistoryProgress(
+    fromEndFile: Boolean,
+    allowDuringFinish: Boolean = false,
+) {
+    val origin = playbackSession.recentOrigin ?: return
+    if (playbackSession.shouldSkipRecentHistorySave(fromEndFile, allowDuringFinish)) return
+    val rawDurationMs = if (fromEndFile) {
+        playbackSession.resultDurationMs.coerceAtLeast(0L)
+    } else {
+        currentRecentDurationMs().coerceAtLeast(0L)
+    }
+    val rawPositionMs = if (fromEndFile) {
+        playbackSession.resultPositionMs.coerceAtLeast(0L)
+    } else {
+        currentRecentPositionMs().coerceAtLeast(0L)
+    }
+    val positionMs = resolveRecentHistoryPositionMs(
+        fromEndFile = fromEndFile,
+        allowDuringFinish = allowDuringFinish,
+        rawPositionMs = rawPositionMs,
+        rawDurationMs = rawDurationMs,
+    )
+    val item = buildRecentHistoryItem(origin, positionMs, rawDurationMs) ?: return
+    if (fromEndFile) {
+        playbackSession.recentHistoryEndRecorded = true
+    } else if (allowDuringFinish) {
+        playbackSession.recentHistoryFinishRecorded = true
+    }
+    RecentHistoryStore.upsertAsync(
+        applicationContext,
+        item,
+        preserveExistingPositionIfZero = false,
+    )
+}
+
+private fun PlaybackSessionState.shouldSkipRecentHistorySave(
+    fromEndFile: Boolean,
+    allowDuringFinish: Boolean,
+): Boolean {
+    if (recentHistoryEndRecorded) return true
+    return if (fromEndFile) {
+        (!initialFileLoadApplied && resultDurationMs <= 0L) ||
+            (recentHistoryFinishRecorded && !playbackCompletionReached)
+    } else {
+        val blockedByFinish = !allowDuringFinish && playbackEnded
+        !initialFileLoadApplied || blockedByFinish || recentHistoryFinishRecorded
+    }
+}
+
+private fun MPVActivity.resolveRecentHistoryPositionMs(
+    fromEndFile: Boolean,
+    allowDuringFinish: Boolean,
+    rawPositionMs: Long,
+    rawDurationMs: Long,
+): Long {
+    val completed = (fromEndFile && playbackSession.playbackCompletionReached) ||
+        (allowDuringFinish && isPlaybackCompleteForResult(rawPositionMs, rawDurationMs))
+    return when {
+        completed || !playbackSession.shouldSavePosition -> 0L
+        rawPositionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS -> 0L
+        else -> rawPositionMs.boundedBy(rawDurationMs)
+    }
+}
+
+private fun MPVActivity.buildRecentHistoryItem(
+    origin: RecentOrigin,
+    positionMs: Long,
+    durationMs: Long,
+): RecentHistoryItem? {
+    val mpvPath = playbackSession.lastStartedMpvPath?.takeIf { it.isNotBlank() }
+        ?: playbackSession.recentWatchLaterPath
+        ?: currentMpvPath()
+    val launchTarget = playbackSession.recentLaunchTarget?.takeIf { it.isNotBlank() }
+        ?: mpvPath
+        ?: return null
+    val title = playbackSession.recentDisplayTitle?.takeIf { it.isNotBlank() }
+        ?: currentVideoTitle?.takeIf { it.isNotBlank() }
+        ?: MediaTitleResolver.resolve(
+            itemTitle = currentItemTitle,
+            mediaTitle = psc.meta.mediaTitle,
+            fileName = currentFileName ?: MediaTitleResolver.fileNameFromPathLike(launchTarget),
+            isStream = isNetworkStreamPath(launchTarget),
+        )
+        ?: Utils.fileBasename(launchTarget).ifBlank { launchTarget }
+    val sourceLabel = playbackSession.recentSourceLabel?.takeIf { it.isNotBlank() }
+        ?: recentDefaultSourceLabel(origin, launchTarget)
+    val containerTag = recentContainerTag(origin, mpvPath ?: launchTarget)
+    val watchLaterKey = RecentHistoryStore.watchLaterKeyForPath(mpvPath ?: launchTarget)
+    return RecentHistoryItem(
+        id = launchTarget,
+        origin = origin,
+        launchTarget = launchTarget,
+        treeUri = playbackSession.recentTreeUri,
+        title = title,
+        sourceLabel = sourceLabel,
+        containerTag = containerTag,
+        positionMs = positionMs,
+        durationMs = durationMs,
+        lastPlayedAtMs = System.currentTimeMillis(),
+        watchLaterKey = watchLaterKey,
+    )
+}
+
+private fun MPVActivity.currentRecentPositionMs(): Long {
+    return mpvGetPropertyDouble("time-pos/full")
+        ?.times(MPV_MILLIS_PER_SECOND_DOUBLE)
+        ?.toLong()
+        ?: psc.position
+}
+
+private fun MPVActivity.currentRecentDurationMs(): Long {
+    return mpvGetPropertyDouble("duration/full")
+        ?.times(MPV_MILLIS_PER_SECOND_DOUBLE)
+        ?.toLong()
+        ?: psc.duration
+}
+
+private fun Long.boundedBy(durationMs: Long): Long =
+    if (durationMs > 0L) coerceAtMost(durationMs) else this
 
 internal fun MPVActivity.savePosition(sync: Boolean = true) {
     if (!playbackSession.shouldSavePosition || cachedResumeIdentity() != null) return

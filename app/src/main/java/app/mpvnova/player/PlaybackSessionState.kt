@@ -62,6 +62,26 @@ internal class PlaybackSessionState(
     var localAutoNextLaunch: LocalAutoNextLaunch? = null
     var newIntentReplace = false
 
+    // Internal shell recent history tracking (null for external launches).
+    @Volatile
+    var recentOrigin: RecentOrigin? = null
+    @Volatile
+    var recentLaunchTarget: String? = null
+    @Volatile
+    var recentSourceLabel: String? = null
+    @Volatile
+    var recentDisplayTitle: String? = null
+    @Volatile
+    var recentTreeUri: String? = null
+    @Volatile
+    var recentWatchLaterPath: String? = null
+    @Volatile
+    var recentHistoryEndRecorded = false
+    @Volatile
+    var recentHistoryFinishRecorded = false
+    @Volatile
+    var disableRecentOnPlaylistAdvance = false
+
     // Stream loading.
     var streamOpenLoading = false
     var streamCacheLoading = false

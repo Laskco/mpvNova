@@ -53,6 +53,7 @@ private fun MPVActivity.handleMpvEndFile() {
             } else {
                 saveResumePosition(playbackSession.resultPositionMs, playbackSession.resultDurationMs)
             }
+            recordRecentHistoryProgress(fromEndFile = true)
             playbackSession.lastStartedMpvPath = null
         }
         psc.eof()
@@ -91,8 +92,12 @@ private fun MPVActivity.handleMpvStartFile() {
     playbackSession.diagnosticAudioTrack = "unavailable"
     recordPlaybackDiagnostic("start-file")
     restoreLocalAutoNextLaunchTitle()
-    playbackSession.lastStartedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
+    val startedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
+    playbackSession.lastStartedMpvPath = startedMpvPath
+    updateRecentSessionOnStartFile(startedMpvPath)
     playbackSession.playbackEnded = false
+    playbackSession.recentHistoryEndRecorded = false
+    playbackSession.recentHistoryFinishRecorded = false
     playbackSession.lastPeriodicSavedPositionSec = Int.MIN_VALUE
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
@@ -219,6 +224,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         applySeriesSubDelay()
         applyRememberedVerticalScale()
     }
+    val resumedStartPositionMs = playbackSession.pendingStartPositionMs
     guardNearEndStartPosition()
     showResumeToastIfNeeded()
     if (!playbackSession.prePlaybackSetupApplied) {
@@ -228,6 +234,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         applySubPosProperty()
     }
     playbackSession.initialFileLoadApplied = true
+    recordRecentHistoryOnFileLoaded(resumedStartPositionMs)
     eventUiHandler.post {
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()
