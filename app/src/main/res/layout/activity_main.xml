@@ -26,29 +26,22 @@
         <LinearLayout
             android:id="@+id/shellRailMainHeader"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginBottom="14dp"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="10dp">
+            android:paddingStart="14dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="4dp">
 
             <ImageView
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:contentDescription="@string/mpv_activity"
-                app:srcCompat="@drawable/mpv_logo" />
-
-            <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/tv_brand"
-                android:textColor="@color/tv_text"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:layout_height="38dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/mpv_activity"
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/mpv_shell_logo" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -153,22 +146,17 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:adjustViewBounds="true"
                 android:contentDescription="@string/mpv_activity"
-                app:srcCompat="@drawable/mpv_logo" />
+                android:scaleType="fitCenter"
+                app:srcCompat="@drawable/mpv_shell_logo" />
 
-            <TextView
+            <Space
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/tv_brand"
-                android:textColor="@color/tv_text"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <TextView
                 android:id="@+id/shellCompactVersion"
