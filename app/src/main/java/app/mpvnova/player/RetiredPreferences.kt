@@ -19,7 +19,7 @@ private val retiredKeys = setOf(
     "dolby_vision_fel", "dolby_vision_processing",
     LEGACY_PREF_EXPERIMENTAL_ASS_EDGES,
     OLD_MEDIA_TITLE, OLD_BOTTOM_CONTROLS, OLD_SKIP_MODE, OLD_AUTO_SKIP,
-    OLD_REMEMBER_TAB, OLD_REMEMBER_DATA, OLD_STARTUP_TAB,
+    OLD_REMEMBER_TAB, OLD_REMEMBER_DATA, OLD_STARTUP_TAB, "material_you_theming",
 ) + legacyDeviceCompatibilityKeys
 
 internal object RetiredPreferences {

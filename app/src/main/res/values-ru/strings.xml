@@ -60,7 +60,6 @@
 
     <string name="pref_default_file_manager_path_title">Путь файлового менеджера по умолчанию</string>
 
-    <string name="pref_material_you_theming_summary">Использовать динамические цвета</string>
 
     <string name="pref_default_audio_language_title">Язык аудио по умолчанию</string>
     <string name="pref_default_audio_language_message">Выбор языка аудио, который будет использоваться по умолчанию при воспроизведении видео с несколькими аудиопотоками.\nКонтейнеры обычно используют двух- или трёхбуквенные коды языков. Несколько значений можно указать через запятую.</string>

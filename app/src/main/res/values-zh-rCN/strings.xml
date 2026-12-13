@@ -61,7 +61,6 @@
 
     <string name="pref_default_file_manager_path_title">默认文件管理器路径</string>
 
-    <string name="pref_material_you_theming_summary">使用动态颜色</string>
     <string name="pref_default_audio_language_title">默认音频语言</string>
     <string name="pref_default_audio_language_message">选择播放带有多个音频流的视频时默认选择的音频语言。\n容器通常使用两或三个字母的语言代码。多个值可以用逗号分隔。</string>
 
@@ -141,7 +140,6 @@
     <string name="nnf_name">名称</string>
     <string name="nnf_permission_external_write_denied">未被准许访问文件系统权限</string>
     <string name="pref_header_about_mpv">关于 mpvNova</string>
-    <string name="pref_material_you_theming_title">Material You</string>
     <string name="pref_new_intent_replace_title">立即播放新文件</string>
     <string name="unsaved_changes">未保存的更改</string>
 </resources>

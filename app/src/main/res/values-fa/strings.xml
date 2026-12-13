@@ -78,8 +78,6 @@
 
     <string name="pref_default_file_manager_path_title">مسیر پیش‌گزیدهٔ مدیر پرونده</string>
 
-    <string name="pref_material_you_theming_title">طراحی متریال</string>
-    <string name="pref_material_you_theming_summary">استفاده از رنگ‌های پویا</string>
 
     <string name="pref_default_audio_language_title">زبان پیش‌گزیدهٔ صدا</string>
     <string name="pref_default_audio_language_message">زبان صدایی که هنگام پخش یک ویدیو با چندین جریان صوتی به طور پیش‌گزیده انتخاب می‌شود./nکدهای زبان دو یا سه حرفی کار می‌کنند. می‌توان چند مقدار را توسط کاما تعیین است.</string>

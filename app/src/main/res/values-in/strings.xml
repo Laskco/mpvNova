@@ -62,8 +62,6 @@
     <string name="pref_header_about_mpv">Tentang mpv</string>
     <string name="pref_header_about_mpv_summary" />
     <string name="pref_default_file_manager_path_title">Lokasi pengelola file bawaan</string>
-    <string name="pref_material_you_theming_title">Material You</string>
-    <string name="pref_material_you_theming_summary">Gunakan warna dinamis</string>
     <string name="pref_default_audio_language_title">Bahasa audio bawaan</string>
     <string name="pref_default_audio_language_message">Bahasa audio yang akan dipilih secara bawaan saat memutar video dengan beberapa stream audio.\nKode bahasa dua atau tiga huruf dapat digunakan. Beberapa nilai dapat dipisahkan dengan koma.</string>
     <string name="pref_default_subtitle_language_title">Bahasa subtitel bawaan</string>

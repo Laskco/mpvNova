@@ -102,8 +102,6 @@
     <string name="pref_header_advanced_summary" />
     <string name="pref_header_about_mpv">Acerca de mpv</string>
     <string name="pref_header_about_mpv_summary" />
-    <string name="pref_material_you_theming_title">Material You</string>
-    <string name="pref_material_you_theming_summary">Usar colores dinámicos</string>
     <string name="pref_new_intent_replace_title">Reproducir archivos nuevos inmediatamente</string>
     <string name="pref_new_intent_replace_summary">Al abrir archivos nuevos mientras mpv está en segundo plano, sustituye la lista de reproducción actual en lugar de añadirlos al final.</string>
     <string name="pref_display_media_title_title">Mostrar título de multimedia (vídeos)</string>

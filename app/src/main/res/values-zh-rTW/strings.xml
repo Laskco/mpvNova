@@ -78,8 +78,6 @@
 
     <string name="pref_default_file_manager_path_title">預設檔案管理員路徑</string>
 
-    <string name="pref_material_you_theming_title">Material You</string>
-    <string name="pref_material_you_theming_summary">使用動態色彩</string>
 
     <string name="pref_default_audio_language_title">預設音訊語言</string>
     <string name="pref_default_audio_language_message">播放含有多個音軌的影片時，預設選用的音訊語言。\n可使用兩個或三個字母的語言代碼，多個值之間以逗號分隔。</string>

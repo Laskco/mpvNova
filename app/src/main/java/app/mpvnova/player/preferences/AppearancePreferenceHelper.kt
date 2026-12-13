@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -19,7 +18,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
@@ -64,18 +62,9 @@ internal fun Fragment.bindAppearancePreferences(view: View) {
     )
     bindColorThemeScrollbar(view)
     populateColorThemeSettingsRows(view.findViewById(R.id.colorThemeSettingsRows), preferences)
-    val showMaterialYou = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val fontRow = view.findViewById<View>(R.id.fontRow)
     bindFontRow(fontRow, view.findViewById(R.id.fontValue), preferences)
-    fontRow.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = !showMaterialYou)
-    view.findViewById<View>(R.id.materialYouRow).apply {
-        tag = FOCUS_TAG_MATERIAL_YOU
-        visibility = if (showMaterialYou) View.VISIBLE else View.GONE
-        if (showMaterialYou) {
-            bindSwitchRow(this, findViewById(R.id.materialYouSwitch), "material_you_theming", preferences)
-            bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = true)
-        }
-    }
+    fontRow.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = true)
     val scrollView = view.findViewById<ScrollView>(R.id.appearanceScroll)
     val scrollbarThumb = requireActivity().findViewById<View>(R.id.settingsScrollbarThumb)
     if (scrollView != null && scrollbarThumb != null) {
@@ -607,29 +596,6 @@ private fun Fragment.createThemeLabel(
     AppearanceTheme.applyTextPalette(this)
 }
 
-private fun bindSwitchRow(
-    row: View,
-    switch: SwitchCompat,
-    key: String,
-    preferences: SharedPreferences,
-) {
-    switch.isChecked = preferences.getBoolean(key, false)
-    fun setPreferenceChecked(checked: Boolean) {
-        switch.isChecked = checked
-        if (preferences.getBoolean(key, false) == checked) return
-        AppearanceFocusMemory.pendingFocusTag = row.tag as? String
-        preferences.edit()
-            .putBoolean(key, checked)
-            .apply()
-    }
-    row.setOnClickListener {
-        setPreferenceChecked(!preferences.getBoolean(key, false))
-    }
-    switch.setOnClickListener {
-        setPreferenceChecked(switch.isChecked)
-    }
-}
-
 private fun Fragment.bindFontRow(
     row: View,
     valueView: TextView,
@@ -663,7 +629,6 @@ private fun Fragment.dp(value: Int): Int = TypedValue.applyDimension(
 
 private const val FOCUS_TAG_CUSTOM_ACCENT = "appearance-swatch:custom"
 private const val FOCUS_TAG_UI_FONT = "appearance-row:ui_font"
-private const val FOCUS_TAG_MATERIAL_YOU = "appearance-row:material_you"
 private const val THEME_TILE_PADDING_DP = 8
 private const val THEME_TILE_WIDTH_DP = 88
 private const val THEME_TILE_HEIGHT_DP = 86

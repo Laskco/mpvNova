@@ -19,9 +19,7 @@ import app.mpvnova.player.databinding.ActivityMainBinding
 import app.mpvnova.player.preferences.AppUpdateManager
 import app.mpvnova.player.preferences.SettingsHostNavigator
 import app.mpvnova.player.preferences.SupportPreference
-import com.google.android.material.color.DynamicColors
 
-private const val PREF_MATERIAL_YOU = "material_you_theming"
 private const val HOME_UPDATE_CHECK_DELAY_MS = 900L
 private const val RAIL_HOVER_DEBOUNCE_CACHED_MS = 50L
 private const val RAIL_HOVER_DEBOUNCE_COLD_MS = 280L
@@ -34,7 +32,6 @@ private const val STATE_SUB_SUBTITLE = "shell_sub_subtitle"
 private const val STATE_SUB_BACK_LABEL = "shell_sub_back_label"
 
 private val HOME_RECREATE_PREF_KEYS = setOf(
-    PREF_MATERIAL_YOU,
     UiFont.PREF_KEY,
     UiScale.PREF_KEY,
 ) + AppearanceTheme.RECREATE_PREF_KEYS
@@ -65,7 +62,6 @@ class MainActivity :
     private var appliedThemeCustomization = ColorThemeCustomization.DEFAULT
     private var appliedUiScale = UiScale.DEFAULT_SCALE_PERCENT
     private var appliedUiFont = UiFont.DEFAULT_VALUE
-    private var appliedMaterialYou = false
 
     private var shellState = ShellUiState()
     private var isCompact = false
@@ -105,12 +101,8 @@ class MainActivity :
         AppearanceTheme.applyPreferences(this)
         appliedThemeCustomization = AppearanceTheme.currentCustomization(this)
         appliedUiFont = UiFont.currentValue(this)
-        appliedMaterialYou = preferences.getBoolean(PREF_MATERIAL_YOU, false)
         super.onCreate(savedInstanceState)
 
-        if (appliedMaterialYou) {
-            DynamicColors.applyToActivityIfAvailable(this)
-        }
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -677,8 +669,7 @@ class MainActivity :
         appearanceRefreshPending ||
             AppearanceTheme.currentCustomization(this) != appliedThemeCustomization ||
             UiScale.currentScalePercent(this) != appliedUiScale ||
-            UiFont.currentValue(this) != appliedUiFont ||
-            preferences.getBoolean(PREF_MATERIAL_YOU, false) != appliedMaterialYou
+            UiFont.currentValue(this) != appliedUiFont
 
     private fun scheduleRecreate() {
         if (recreateScheduled) return

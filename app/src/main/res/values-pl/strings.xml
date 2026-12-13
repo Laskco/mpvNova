@@ -78,8 +78,6 @@
 
     <string name="pref_default_file_manager_path_title">Domyślna ścieżka menedżera plików</string>
 
-    <string name="pref_material_you_theming_title">Styl Material You</string>
-    <string name="pref_material_you_theming_summary">Używaj kolorów dynamicznych.</string>
 
     <string name="pref_default_audio_language_title">Domyślny język dźwięku</string>
     <string name="pref_default_audio_language_message">Język(i) dźwięku do domyślnego wybierania podczas odtwarzania wideo z wieloma strumieniami audio.\nDziałają dwu- lub trzyliterowe kody języków. Wiele wartości można oddzielić przecinkami.</string>

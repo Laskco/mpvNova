@@ -65,8 +65,6 @@
 
     <string name="pref_default_file_manager_path_title">Camí per defecte del gestor de fitxers</string>
 	
-    <string name="pref_material_you_theming_title">Material You</string>
-    <string name="pref_material_you_theming_summary">Usa els colors dinàmics</string>
     
     <string name="pref_default_audio_language_title">Idioma d\'àudio per defecte</string>
     <string name="pref_default_audio_language_message">Idioma(-es) d\'àudio escollit(s) per defecte en reproduir un vídeo amb diversos fluxos d\'àudio.\nFunciona amb les dues o tres lletres del codi d\'idioma. Si hi ha més d\'un valor separa\'ls amb comes.</string>

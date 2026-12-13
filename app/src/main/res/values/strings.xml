@@ -354,8 +354,6 @@
 
     <string name="pref_default_file_manager_path_title">Default file manager path</string>
 
-    <string name="pref_material_you_theming_title">Material You</string>
-    <string name="pref_material_you_theming_summary">Use dynamic colors</string>
     <string name="appearance_color_theme_title">Color Theme</string>
     <string name="appearance_color_theme_summary">Pick the accent color used across the app</string>
     <string name="appearance_theme_white">White</string>
