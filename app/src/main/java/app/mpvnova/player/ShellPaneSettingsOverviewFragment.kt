@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.doOnPreDraw
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -53,12 +52,7 @@ internal class ShellPaneSettingsOverviewFragment :
     }
 
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }
@@ -152,7 +146,7 @@ internal class ShellPaneSettingsOverviewFragment :
                             false
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> col == cols - 1 || position == entries.lastIndex
-                        KeyEvent.KEYCODE_DPAD_UP -> isFirstRow
+                        KeyEvent.KEYCODE_DPAD_UP -> isFirstRow && cols > 1
                         KeyEvent.KEYCODE_DPAD_DOWN -> isLastRow
                         else -> false
                     }

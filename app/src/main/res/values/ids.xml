@@ -7,4 +7,6 @@
     <item name="pref_row_bg_selectable" type="id" />
     <item name="color_theme_text_role" type="id" />
     <item name="shell_rail_active_marker" type="id" />
+    <item name="shell_recycler_wired" type="id" />
+    <item name="shell_row_wired" type="id" />
 </resources>

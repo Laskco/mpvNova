@@ -163,7 +163,9 @@ class MainActivity :
             ShellSettingsHost.applyResponsiveLayout(binding, isCompact)
             syncRailFocusability()
             updateCompactRail()
-            (currentPaneFragment() as? ShellFocusablePane)?.onCompactModeChanged(isCompact)
+            supportFragmentManager.fragments.forEach { fragment ->
+                (fragment as? ShellFocusablePane)?.onCompactModeChanged(isCompact)
+            }
         }
     }
 
@@ -180,7 +182,6 @@ class MainActivity :
         homeUpdateRunnable?.let(binding.root::removeCallbacks)
         homeUpdateRunnable = null
         cancelPendingPaneMount()
-        if (::binding.isInitialized) ShellSettingsHost.cancelShellAnimations(binding)
         preferences.unregisterOnSharedPreferenceChangeListener(appearancePreferenceListener)
         SupportPreference.clearPendingSupportExportFlow()
         super.onDestroy()
@@ -196,7 +197,7 @@ class MainActivity :
         updatePaneContainerPadding()
         updateRailSelection()
         if (hadActiveCategory) {
-            mountCurrentPane(focusFirstInPane = false, animatePane = false)
+            mountCurrentPane(focusFirstInPane = false)
         }
         if (isCompact) {
             updateCompactRail()
@@ -225,7 +226,11 @@ class MainActivity :
         val popped = subScreenStack.removeLastOrNull()
         binding.shellSubHeader.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         if (supportFragmentManager.backStackEntryCount > 0) {
-            supportFragmentManager.popBackStackImmediate()
+            if (!supportFragmentManager.isStateSaved) {
+                supportFragmentManager.popBackStackImmediate()
+            } else {
+                supportFragmentManager.popBackStack()
+            }
         }
         shellState = ShellNavigationState.popSettingsSubScreen(shellState)
         syncRailFocusability()
@@ -242,6 +247,7 @@ class MainActivity :
         caller: PreferenceFragmentCompat,
         pref: Preference,
     ): Boolean {
+        if (supportFragmentManager.isStateSaved) return false
         val fragmentName = pref.fragment ?: return false
         val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, fragmentName)
         val backLabel = subScreenStack.lastOrNull()?.title
@@ -356,7 +362,6 @@ class MainActivity :
         updatePaneContainerPadding()
         mountCurrentPane(
             focusFirstInPane = true,
-            animatePane = true,
             focusSettingsCategory = closedCategory,
         )
     }
@@ -468,7 +473,13 @@ class MainActivity :
                     returnFocusToRail()
                 }
             }
-            else -> applyTransition(transition, focusRail = true, focusPane = false)
+            else -> {
+                if (isCompact && transition.state.focusZone == FocusZone.RAIL) {
+                    finish()
+                } else {
+                    applyTransition(transition, focusRail = true, focusPane = false)
+                }
+            }
         }
     }
 
@@ -488,7 +499,7 @@ class MainActivity :
         updateRailSelection()
         if (isCompact) updateCompactRail()
         if (paneChanged) {
-            mountCurrentPane(focusFirstInPane = focusPane, animatePane = true)
+            mountCurrentPane(focusFirstInPane = focusPane)
         } else if (focusPane) {
             updatePaneHeaders()
             updatePaneContainerPadding()
@@ -512,7 +523,6 @@ class MainActivity :
         if (mountPane) {
             mountCurrentPane(
                 focusFirstInPane = restoreFocus && shellState.focusZone == FocusZone.PANE,
-                animatePane = false,
             )
         } else {
             lastRenderedPaneKey = paneKeyFor(shellState)
@@ -537,10 +547,17 @@ class MainActivity :
     private fun clearSettingsSubBackstackIfAny() {
         subScreenStack.clear()
         if (supportFragmentManager.backStackEntryCount > 0) {
-            supportFragmentManager.popBackStackImmediate(
-                SUB_BACKSTACK_TAG,
-                FragmentManager.POP_BACK_STACK_INCLUSIVE,
-            )
+            if (!supportFragmentManager.isStateSaved) {
+                supportFragmentManager.popBackStackImmediate(
+                    SUB_BACKSTACK_TAG,
+                    FragmentManager.POP_BACK_STACK_INCLUSIVE,
+                )
+            } else {
+                supportFragmentManager.popBackStack(
+                    SUB_BACKSTACK_TAG,
+                    FragmentManager.POP_BACK_STACK_INCLUSIVE,
+                )
+            }
         }
     }
 
@@ -558,7 +575,7 @@ class MainActivity :
         val runnable = Runnable {
             pendingPaneMountRunnable = null
             if (!isFinishing && !isDestroyed) {
-                mountCurrentPane(focusFirstInPane = false, animatePane = true)
+                mountCurrentPane(focusFirstInPane = false)
             }
         }
         pendingPaneMountRunnable = runnable
@@ -587,7 +604,6 @@ class MainActivity :
 
     private fun mountCurrentPane(
         focusFirstInPane: Boolean,
-        @Suppress("UNUSED_PARAMETER") animatePane: Boolean = false,
         focusSettingsCategory: SettingsCategory? = null,
     ) {
         val targetKey = paneKeyFor(shellState)

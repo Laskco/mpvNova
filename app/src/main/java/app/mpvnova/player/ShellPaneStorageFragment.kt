@@ -94,14 +94,26 @@ internal class ShellPaneStorageFragment :
     override fun onResume() {
         super.onResume()
         if (_binding == null || isHidden) return
+        syncFilterFromPrefs()
         refreshVolumesAndPermission()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
+            syncFilterFromPrefs()
             syncStorageDepthToHost()
             refreshVolumesAndPermission()
+        }
+    }
+
+    private fun syncFilterFromPrefs() {
+        val configured = PreferenceManager.getDefaultSharedPreferences(requireContext())
+            .getBoolean(PREF_FILTER_STATE, false)
+        if (configured != mediaOnlyFilter) {
+            mediaOnlyFilter = configured
+            updateControlChipLabels()
+            pickerFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
         }
     }
 
@@ -141,12 +153,7 @@ internal class ShellPaneStorageFragment :
     }
 
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         pickerFragment = null
         _binding = null
         super.onDestroyView()
@@ -574,8 +581,8 @@ internal class ShellPaneStorageFragment :
 
     private fun wirePickerRecycler(root: View) {
         val recycler = root.findViewById<RecyclerView>(android.R.id.list) ?: return
-        if (recycler.getTag(R.id.shell_rail_active_marker) == true) return
-        recycler.setTag(R.id.shell_rail_active_marker, true)
+        if (recycler.getTag(R.id.shell_recycler_wired) == true) return
+        recycler.setTag(R.id.shell_recycler_wired, true)
         recycler.isVerticalScrollBarEnabled = false
         recycler.setPadding(0, recycler.paddingTop, 0, recycler.paddingBottom)
         (recycler.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
@@ -601,8 +608,8 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun wirePickerRow(recycler: RecyclerView, view: View) {
-        if (view.getTag(R.id.pref_row_bg_selectable) == true) return
-        view.setTag(R.id.pref_row_bg_selectable, true)
+        if (view.getTag(R.id.shell_row_wired) == true) return
+        view.setTag(R.id.shell_row_wired, true)
         applyShellTextTreatment(view)
         view.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()

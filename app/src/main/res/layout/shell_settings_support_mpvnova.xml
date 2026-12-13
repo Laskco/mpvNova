@@ -101,7 +101,7 @@
 
             <Button
                 android:id="@+id/supportOpenLinkBtn"
-                style="@style/Mpv.SurfaceButton.Compact"
+                style="@style/Mpv.SurfaceButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

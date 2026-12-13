@@ -47,10 +47,10 @@ object RecentHistoryStore {
     const val UNKNOWN_TIME_TEXT = "--:--"
 
     private val lock = Any()
-    private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+    internal val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-recent-history").apply { isDaemon = true }
     }
-    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    internal val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     fun loadAll(context: Context): List<RecentHistoryItem> {
         val savePositionEnabled = PreferenceManager.getDefaultSharedPreferences(context)
@@ -344,16 +344,9 @@ internal fun verifyRecentTargetPlayableAsync(
     onResult: (Boolean) -> Unit,
 ) {
     val appContext = context.applicationContext
-    val handler = Handler(Looper.getMainLooper())
-    Thread(
-        {
-            val playable = RecentHistoryStore.verifyTargetPlayable(appContext, item)
-            handler.post { onResult(playable) }
-        },
-        "mpvNova-recent-verify",
-    ).apply {
-        isDaemon = true
-        start()
+    RecentHistoryStore.ioExecutor.execute {
+        val playable = RecentHistoryStore.verifyTargetPlayable(appContext, item)
+        RecentHistoryStore.mainHandler.post { onResult(playable) }
     }
 }
 

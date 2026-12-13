@@ -126,13 +126,35 @@ internal class ShellPaneOpenFolderFragment :
 
     override fun onResume() {
         super.onResume()
-        if (!isHidden) refreshSavedTrees()
+        if (!isHidden && _binding != null) {
+            syncFilterFromPrefs()
+            syncOpenFolderStateToHost()
+            refreshSavedTrees()
+        }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
+            syncFilterFromPrefs()
+            syncOpenFolderStateToHost()
             refreshSavedTrees()
+        }
+    }
+
+    private fun syncOpenFolderStateToHost() {
+        val active = activeTreeUri != null
+        val depth = if (active && docFragment?.isBackTop == false) 1 else 0
+        (activity as? MainActivity)?.updateOpenFolderState(active = active, depth = depth)
+    }
+
+    private fun syncFilterFromPrefs() {
+        val configured = PreferenceManager.getDefaultSharedPreferences(requireContext())
+            .getBoolean(PREF_FILTER_STATE, false)
+        if (configured != mediaOnlyFilter) {
+            mediaOnlyFilter = configured
+            updateFilterButtonLabel()
+            docFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_DOC_FILTER else null
         }
     }
 
@@ -144,12 +166,7 @@ internal class ShellPaneOpenFolderFragment :
 
     override fun onDestroyView() {
         (activity as? MainActivity)?.updateOpenFolderState(active = false, depth = 0)
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         docFragment = null
         _binding = null
         super.onDestroyView()
@@ -392,8 +409,8 @@ internal class ShellPaneOpenFolderFragment :
         b.shellOpenFolderFilterBtn.isVisible = false
         b.shellOpenFolderTitle.setText(R.string.tv_tile_open_folder)
         b.shellOpenFolderSubtitle.setText(R.string.shell_open_folder_subtitle)
-        if (b.shellOpenFolderList.getTag(R.id.shell_rail_active_marker) != true) {
-            b.shellOpenFolderList.setTag(R.id.shell_rail_active_marker, true)
+        if (b.shellOpenFolderList.getTag(R.id.shell_recycler_wired) != true) {
+            b.shellOpenFolderList.setTag(R.id.shell_recycler_wired, true)
             activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
                 TvScrollbars.bind(b.shellOpenFolderList, thumb)
             }
@@ -412,10 +429,18 @@ internal class ShellPaneOpenFolderFragment :
 
     private fun updateFilterButtonLabel() {
         val b = _binding ?: return
+        val context = requireContext()
         b.shellOpenFolderFilterBtn.setText(
             if (mediaOnlyFilter) R.string.shell_filter_media else R.string.shell_filter_all,
         )
         b.shellOpenFolderFilterBtn.isActivated = mediaOnlyFilter
+        b.shellOpenFolderFilterBtn.setTextColor(
+            resolveAttrOrColor(
+                context,
+                if (mediaOnlyFilter) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (mediaOnlyFilter) R.color.tv_purple_hot else R.color.tv_text_dim,
+            ),
+        )
     }
 
     private fun handleBrowserHeaderKey(
@@ -442,8 +467,8 @@ internal class ShellPaneOpenFolderFragment :
 
     private fun wireDocRecycler(root: View) {
         val recycler = root.findViewById<RecyclerView>(android.R.id.list) ?: return
-        if (recycler.getTag(R.id.shell_rail_active_marker) == true) return
-        recycler.setTag(R.id.shell_rail_active_marker, true)
+        if (recycler.getTag(R.id.shell_recycler_wired) == true) return
+        recycler.setTag(R.id.shell_recycler_wired, true)
         recycler.isVerticalScrollBarEnabled = false
         recycler.setPadding(0, recycler.paddingTop, 0, recycler.paddingBottom)
         (recycler.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
@@ -469,8 +494,8 @@ internal class ShellPaneOpenFolderFragment :
     }
 
     private fun wireDocRow(recycler: RecyclerView, view: View) {
-        if (view.getTag(R.id.pref_row_bg_selectable) == true) return
-        view.setTag(R.id.pref_row_bg_selectable, true)
+        if (view.getTag(R.id.shell_row_wired) == true) return
+        view.setTag(R.id.shell_row_wired, true)
         applyShellTextTreatment(view)
         view.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
@@ -512,6 +537,11 @@ internal class ShellPaneOpenFolderFragment :
     private fun focusFirstRow(recycler: RecyclerView): Boolean {
         val itemCount = recycler.adapter?.itemCount ?: 0
         if (itemCount == 0) return false
+        val preferredPos = if (itemCount > 1) 1 else 0
+        val preferred = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
+        if (preferred != null && preferred.isFocusable && preferred.isVisible && preferred.requestFocus()) {
+            return true
+        }
         val existing = (0 until recycler.childCount)
             .asSequence()
             .map { recycler.getChildAt(it) }
@@ -519,7 +549,9 @@ internal class ShellPaneOpenFolderFragment :
         if (existing != null && existing.requestFocus()) return true
         if (recycler.childCount == 0) {
             recycler.post {
-                recycler.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+                val target = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
+                    ?: recycler.findViewHolderForAdapterPosition(0)?.itemView
+                target?.requestFocus()
             }
             return true
         }

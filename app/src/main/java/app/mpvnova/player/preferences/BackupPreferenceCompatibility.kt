@@ -69,7 +69,7 @@ internal object BackupPreferenceCompatibility {
             "last_user_sub_title",
             "last_user_sub_lang", "last_user_sub_series", "last_user_audio_title", "last_user_audio_lang",
             "MainScreenFragment_remember", "MainScreenFragment_remember_data",
-            "startup_tab", PREF_LAST_USED_MAIN_TAB, "ignored_update_tag",
+            "startup_tab", PREF_LAST_USED_MAIN_TAB, "storage_sort_mode", "ignored_update_tag",
             "pending_update_tag", "pending_update_apk_path", "release_history",
         )
         keys(Type.BOOLEAN,

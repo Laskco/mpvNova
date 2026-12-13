@@ -5,10 +5,8 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -41,6 +39,7 @@ class FilePickerDialogFragment :
         get() = checkNotNull(_binding)
 
     private var pickerFragment: MPVFilePickerFragment? = null
+    private var availableVolumes: List<Utils.StoragePath>? = null
     private var resultDelivered = false
     private var initializedContent = false
 
@@ -51,8 +50,7 @@ class FilePickerDialogFragment :
         get() = arguments?.getString(ARG_REQUEST_KEY).orEmpty().ifBlank { DEFAULT_REQUEST_KEY }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val inflater = LayoutInflater.from(requireContext())
-        _binding = DialogFilePickerBinding.inflate(inflater)
+        _binding = DialogFilePickerBinding.inflate(layoutInflater)
         val dialog = AlertDialog.Builder(requireContext())
             .setView(binding.root)
             .create()
@@ -217,7 +215,7 @@ class FilePickerDialogFragment :
             initializedContent = true
             return
         }
-        val (initialDir, explicit) = resolveDefaultDirectory()
+        val initialDir = resolveDefaultDirectory()
         val volumes = loadAvailableVolumes()
         val preferredVolume = volumes.find { initialDir.startsWith(it.path) }
         val targetVolume = preferredVolume ?: volumes.firstOrNull()
@@ -227,7 +225,7 @@ class FilePickerDialogFragment :
             fragment.setRootLabel(targetVolume.description)
             fragment.goToDir(if (usableDefault) initialDir else targetVolume.path)
         } else {
-            openFallbackStorage(fragment, initialDir, explicit)
+            openFallbackStorage(fragment, initialDir)
         }
         updateActiveVolumeChip()
         initializedContent = true
@@ -236,7 +234,6 @@ class FilePickerDialogFragment :
     private fun openFallbackStorage(
         fragment: MPVFilePickerFragment,
         defaultPath: File,
-        @Suppress("UNUSED_PARAMETER") explicit: Boolean,
     ) {
         val primary = Environment.getExternalStorageDirectory()
         val target = defaultPath.takeIf { it.canRead() } ?: primary.takeIf { it.canRead() }
@@ -249,20 +246,13 @@ class FilePickerDialogFragment :
         fragment.goToDir(target)
     }
 
-    private fun resolveDefaultDirectory(): Pair<File, Boolean> {
+    private fun resolveDefaultDirectory(): File {
         val explicitArg = arguments?.getString(ARG_DEFAULT_PATH)?.takeIf { it.isNotBlank() }
         val primaryPath = Environment.getExternalStorageDirectory().path
         val pathStr = explicitArg ?: PreferenceManager.getDefaultSharedPreferences(requireContext())
             .getString(PREF_DEFAULT_FILE_MANAGER_PATH, primaryPath)
-        val hasExplicit = !explicitArg.isNullOrBlank() || isCustomDefaultPath(pathStr, primaryPath)
         val configured = File(pathStr?.takeIf { it.isNotBlank() } ?: primaryPath)
-        val canonical = runCatching { configured.canonicalFile }.getOrDefault(configured)
-        return canonical to hasExplicit
-    }
-
-    private fun isCustomDefaultPath(pathStr: String?, primaryPath: String): Boolean {
-        if (pathStr.isNullOrBlank()) return false
-        return pathStr != "/sdcard" && pathStr != primaryPath
+        return runCatching { configured.canonicalFile }.getOrDefault(configured)
     }
 
     private fun populateVolumeChips() {
@@ -318,27 +308,17 @@ class FilePickerDialogFragment :
             return
         }
         showPickerContent()
+        fragment.clearNavigationHistory()
         fragment.root = volume.path
         fragment.setRootLabel(volume.description)
         fragment.goToDir(volume.path)
         updateActiveVolumeChip()
     }
 
-    private fun loadAvailableVolumes(): List<Utils.StoragePath> {
-        val context = requireContext()
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            runCatching { Utils.getStorageVolumes(context) }
-                .onFailure { Log.w(TAG, "Failed to enumerate storage volumes", it) }
-                .getOrDefault(emptyList())
-        } else {
-            val primary = Environment.getExternalStorageDirectory()
-            if (primary.canRead()) {
-                listOf(Utils.StoragePath(primary, getString(R.string.tv_tile_storage)))
-            } else {
-                emptyList()
-            }
+    private fun loadAvailableVolumes(): List<Utils.StoragePath> =
+        availableVolumes ?: StorageVolumesHelper.loadAvailableVolumes(requireContext()).also {
+            availableVolumes = it
         }
-    }
 
     private fun toggleFileFilter() {
         val fragment = pickerFragment ?: return
@@ -364,9 +344,19 @@ class FilePickerDialogFragment :
     }
 
     private fun updateFilterToggleLabel() {
-        if (_binding == null) return
+        val b = _binding ?: return
         val filteringMedia = pickerFragment?.filterPredicate != null
-        binding.filterToggleBtn.isActivated = filteringMedia
+        b.filterToggleBtn.setText(
+            if (filteringMedia) R.string.shell_filter_media else R.string.shell_filter_all,
+        )
+        b.filterToggleBtn.isActivated = filteringMedia
+        b.filterToggleBtn.setTextColor(
+            resolveAttrOrColor(
+                requireContext(),
+                if (filteringMedia) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (filteringMedia) R.color.tv_purple_hot else R.color.tv_text_dim,
+            ),
+        )
     }
 
     private fun showPermissionFallback() {
@@ -386,7 +376,7 @@ class FilePickerDialogFragment :
         (activity as? MPVActivity)?.noteScreensaverActivity()
         if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
             val fragment = pickerFragment
-            if (fragment != null && binding.filePickerFragmentContainer.isVisible && !fragment.isBackTop) {
+            if (fragment != null && _binding?.filePickerFragmentContainer?.isVisible == true && !fragment.isBackTop) {
                 fragment.goUp()
                 return true
             }
@@ -449,7 +439,6 @@ class FilePickerDialogFragment :
         const val RESULT_LAST_PATH = "last_path"
         const val RESULT_LOCAL_FILE = PICKER_RESULT_LOCAL_FILE
 
-        private const val TAG = "mpv"
         private const val FRAGMENT_TAG = "mpvnova.file_picker_dialog"
         private const val PICKER_CHILD_TAG = "mpvnova.file_picker_child"
         private const val ARG_TITLE = "title"

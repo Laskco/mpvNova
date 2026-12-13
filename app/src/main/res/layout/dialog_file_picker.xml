@@ -70,11 +70,13 @@
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:layout_marginStart="8dp"
+            android:background="@drawable/bg_shell_chip"
             android:minWidth="0dp"
             android:minHeight="38dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="@string/action_toggle_filter"
+            android:text="@string/shell_filter_all"
+            android:textColor="@color/tv_text_dim"
             android:textSize="13sp" />
     </LinearLayout>
 

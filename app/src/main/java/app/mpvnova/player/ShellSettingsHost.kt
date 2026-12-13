@@ -148,11 +148,10 @@ internal object ShellSettingsHost {
     ) {
         val context = binding.root.context
         val container = binding.shellCompactRailContainer
-        container.removeAllViews()
+        binding.shellCompactRailContainer.removeAllViews()
         var activePill: View? = null
         val gapPx = COMPACT_PILL_GAP_DP.dpToPx(context)
 
-        binding.shellCompactBrandRow.isVisible = true
         ShellMainCatalog.entries.forEachIndexed { index, entry ->
             val active = entry.section == state.mainSection
             val pill = createCompactPill(
@@ -385,15 +384,8 @@ internal object ShellSettingsHost {
     }
 
     fun hideScrollbarThumb(binding: ActivityMainBinding) {
-        binding.settingsScrollbarThumb.animate().cancel()
-        binding.settingsScrollbarThumb.alpha = 0f
-        binding.settingsScrollbarThumb.translationY = 0f
+        TvScrollbars.resetThumb(binding.settingsScrollbarThumb)
         binding.settingsScrollbarThumb.scaleY = 1f
-        binding.settingsScrollbarThumb.visibility = View.INVISIBLE
-    }
-
-    fun cancelShellAnimations(binding: ActivityMainBinding) {
-        binding.shellPaneContainer.animate().cancel()
     }
 
     fun syncRailFocusability(
@@ -468,8 +460,11 @@ internal object ShellSettingsHost {
                 }
             }
             if (frag is PreferenceFragmentCompat) {
-                val prefKey = if (frag is UIPreference) UiScale.PREF_KEY else null
-                restorePreferenceRowFocus(frag, prefKey, unblock)
+                if (frag.view?.findFocus() != null) {
+                    unblock()
+                } else {
+                    restorePreferenceRowFocus(frag, null, unblock)
+                }
             } else {
                 focusFirstInPaneWhenReady(frag, unblock)
             }

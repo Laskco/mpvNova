@@ -56,12 +56,7 @@ internal class ShellPaneOpenUrlFragment :
     }
 
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            thumb.animate().cancel()
-            thumb.alpha = 0f
-            thumb.scaleY = 1f
-            thumb.visibility = View.INVISIBLE
-        }
+        resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }
