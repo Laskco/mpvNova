@@ -18,11 +18,14 @@ import kotlin.math.roundToInt
  */
 class TvWeightedLinearLayoutManager : LinearLayoutManager {
     private val edgeBufferPx: Int
+    private val topHeaderEstimatePx: Int
     private val spring = TvScrollSpring()
     private var attachedRecyclerView: RecyclerView? = null
     private var frameScheduled = false
     private var isSpringStepping = false
     private var lastConsumedDy = 0
+    private var revealTopHeaderOnAttach = false
+    private var scrollTopToZero = false
 
     private val springFrameCallback = Choreographer.FrameCallback { frameTimeNanos ->
         stepSpring(frameTimeNanos / NANOS_PER_MS)
@@ -36,7 +39,9 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
     }
 
     constructor(context: Context) : super(context) {
-        edgeBufferPx = (FOCUS_EDGE_BUFFER_DP * context.resources.displayMetrics.density).roundToInt()
+        val density = context.resources.displayMetrics.density
+        edgeBufferPx = (FOCUS_EDGE_BUFFER_DP * density).roundToInt()
+        topHeaderEstimatePx = (TOP_HEADER_ESTIMATE_DP * density).roundToInt()
     }
 
     constructor(
@@ -45,7 +50,9 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         defStyleAttr: Int,
         defStyleRes: Int,
     ) : super(context, attrs, defStyleAttr, defStyleRes) {
-        edgeBufferPx = (FOCUS_EDGE_BUFFER_DP * context.resources.displayMetrics.density).roundToInt()
+        val density = context.resources.displayMetrics.density
+        edgeBufferPx = (FOCUS_EDGE_BUFFER_DP * density).roundToInt()
+        topHeaderEstimatePx = (TOP_HEADER_ESTIMATE_DP * density).roundToInt()
     }
 
     override fun onAttachedToWindow(view: RecyclerView) {
@@ -61,6 +68,31 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
             attachedRecyclerView = null
         }
         super.onDetachedFromWindow(view, recycler)
+    }
+
+    fun smoothScrollToTop(): Boolean {
+        val rv = attachedRecyclerView ?: return false
+        if (!canScrollVertically()) return false
+        val firstView = findViewByPosition(0)
+        val dy = if (firstView != null) {
+            revealTopHeaderOnAttach = false
+            scrollTopToZero = false
+            getDecoratedTop(firstView) - paddingTop
+        } else {
+            revealTopHeaderOnAttach = true
+            scrollTopToZero = true
+            -(rv.computeVerticalScrollOffset().coerceAtLeast(topHeaderEstimatePx))
+        }
+        if (dy >= 0) {
+            revealTopHeaderOnAttach = false
+            return false
+        }
+        rv.stopScroll()
+        if (spring.retarget(dy.toFloat(), System.nanoTime() / NANOS_PER_MS)) {
+            scheduleNextFrame()
+            return true
+        }
+        return false
     }
 
     override fun scrollToPosition(position: Int) {
@@ -160,8 +192,12 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
                 isSpringStepping = false
             }
             if (lastConsumedDy != stepPx) {
+                revealTopHeaderOnAttach = false
                 spring.stop()
                 return
+            }
+            if (revealTopHeaderOnAttach) {
+                retargetForAttachedTopHeader(frameTimeMs)
             }
         }
         if (spring.isRunning) {
@@ -169,7 +205,27 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         }
     }
 
+    private fun retargetForAttachedTopHeader(frameTimeMs: Long) {
+        val header = findViewByPosition(0) ?: return
+        val forceZero = scrollTopToZero
+        revealTopHeaderOnAttach = false
+        scrollTopToZero = false
+        val dy = if (forceZero || !header.isFocusable) {
+            getDecoratedTop(header) - paddingTop
+        } else {
+            val row = findViewByPosition(1) ?: header
+            getDecoratedTop(row) - paddingTop - edgeBufferPx
+        }
+        if (dy < 0) {
+            spring.retarget(dy.toFloat(), frameTimeMs)
+        } else if (spring.remainingDistance < 0f) {
+            spring.retarget(0f, frameTimeMs)
+        }
+    }
+
     private fun stopSpring() {
+        revealTopHeaderOnAttach = false
+        scrollTopToZero = false
         if (frameScheduled) {
             Choreographer.getInstance().removeFrameCallback(springFrameCallback)
             frameScheduled = false
@@ -203,7 +259,16 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
                     targetTop = min(targetTop, headerTop)
                     includesTopHeader = true
                 }
+                revealTopHeaderOnAttach = false
+            } else if (header == null) {
+                revealTopHeaderOnAttach = true
+                if (targetBottom - (targetTop - topHeaderEstimatePx) <= viewportHeight) {
+                    targetTop -= topHeaderEstimatePx
+                    includesTopHeader = true
+                }
             }
+        } else {
+            revealTopHeaderOnAttach = false
         }
 
         val fitsWithBuffer = targetBottom - targetTop + edgeBufferPx * 2 <= viewportHeight
@@ -235,6 +300,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
 
     private companion object {
         const val FOCUS_EDGE_BUFFER_DP = 10f
+        const val TOP_HEADER_ESTIMATE_DP = 56f
         const val NANOS_PER_MS = 1_000_000L
     }
 }

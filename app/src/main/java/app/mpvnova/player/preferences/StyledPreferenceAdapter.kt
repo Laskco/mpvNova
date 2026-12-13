@@ -27,6 +27,7 @@ import app.mpvnova.player.R
 import app.mpvnova.player.StableScrollbarMetrics
 import app.mpvnova.player.StableScrollbarMetricsProvider
 import app.mpvnova.player.TvScrollbars
+import app.mpvnova.player.TvWeightedLinearLayoutManager
 import app.mpvnova.player.UiFont
 
 internal class VerticalSpaceDecoration(private val verticalSpace: Int) : RecyclerView.ItemDecoration() {
@@ -181,20 +182,7 @@ internal fun PreferenceFragmentCompat.createStyledPreferenceAdapter(
         val navigator = activity as? SettingsHostNavigator
         navigator == null || navigator.hasSettingsBackTarget
     }
-    val handleUpFromFirst: () -> Boolean = {
-        val layoutManager = listView.layoutManager as? LinearLayoutManager
-        if (layoutManager?.findFirstCompletelyVisibleItemPosition() != 0) {
-            layoutManager?.scrollToPositionWithOffset(0, 0)
-            true
-        } else if (!canFocusBackTarget()) {
-            true
-        } else {
-            requireActivity()
-                .findViewById<View>(R.id.settings_back_focus_target)
-                ?.takeIf { it.isVisible && it.isFocusable }
-                ?.requestFocus() == true
-        }
-    }
+    val handleUpFromFirst: () -> Boolean = { handleUpFromFirstRow(canFocusBackTarget) }
     val middleRowKeyListener = View.OnKeyListener { _, keyCode, event ->
         event.action == KeyEvent.ACTION_DOWN &&
             (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -232,6 +220,28 @@ internal fun PreferenceFragmentCompat.createStyledPreferenceAdapter(
         singleRowKeyListener = singleRowKeyListener,
         canFocusBackTarget = canFocusBackTarget,
     )
+}
+
+private fun PreferenceFragmentCompat.handleUpFromFirstRow(
+    canFocusBackTarget: () -> Boolean,
+): Boolean {
+    val layoutManager = listView.layoutManager as? LinearLayoutManager
+    val atTop = layoutManager?.findFirstCompletelyVisibleItemPosition() == 0 &&
+        !listView.canScrollVertically(-1)
+    if (!atTop) {
+        val weighted = layoutManager as? TvWeightedLinearLayoutManager
+        if (weighted != null) {
+            weighted.smoothScrollToTop()
+        } else {
+            listView.smoothScrollToPosition(0)
+        }
+        return true
+    }
+    if (!canFocusBackTarget()) return true
+    return requireActivity()
+        .findViewById<View>(R.id.settings_back_focus_target)
+        ?.takeIf { it.isVisible && it.isFocusable }
+        ?.requestFocus() == true
 }
 
 internal fun PreferenceFragmentCompat.configureStyledPreferenceListView() {
@@ -315,13 +325,8 @@ private fun PreferenceFragmentCompat.dp(value: Int): Int = TypedValue.applyDimen
     resources.displayMetrics,
 ).toInt()
 
-// Visual margin inside the listView. The right offset that separates the
-// scrollbar from the bg_surface_host's rounded inner edge comes from the
-// fragment host FrameLayout's layout_marginEnd in activity_settings.xml,
-// not from padding here — paddingRight on a RecyclerView with
-// SCROLLBARS_INSIDE_INSET style positions the scrollbar within the same
-// view, but doesn't shrink the view itself. The marginEnd approach does
-// shrink the view, which physically moves the scrollbar inward.
+// Visual inset padding inside the preference listView; the right scrollbar track
+// is positioned inside the shell panel container in activity_main.xml.
 private const val LIST_HORIZONTAL_PADDING_DP = 6
 private const val LIST_TOP_PADDING_DP = 10
 private const val LIST_BOTTOM_PADDING_DP = 14

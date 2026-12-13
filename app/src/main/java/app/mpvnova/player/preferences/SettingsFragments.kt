@@ -54,11 +54,8 @@ interface SettingsHostNavigator {
 
 internal fun Fragment.resetSettingsScrollbarThumb() {
     activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-        thumb.animate().cancel()
-        thumb.alpha = 0f
-        thumb.translationY = 0f
+        app.mpvnova.player.TvScrollbars.resetThumb(thumb)
         thumb.scaleY = 1f
-        thumb.visibility = View.INVISIBLE
     }
 }
 

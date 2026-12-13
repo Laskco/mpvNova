@@ -12,10 +12,9 @@ private const val MIN_THUMB_HEIGHT_DP = 48
 private const val SCROLLBAR_FADE_DELAY_MS = 1200L
 private const val SCROLLBAR_FADE_DURATION_MS = 240L
 // Re-sync passes scheduled after a layout pass: covers the initial layout
-// (post), settle-after-measure (100ms), and post-anim reveal (180/300ms).
+// (post), settle-after-measure (100ms), and post-anim reveal (180ms).
 private const val SYNC_RESCHEDULE_SHORT_MS = 100L
 private const val SYNC_RESCHEDULE_MEDIUM_MS = 180L
-private const val SYNC_RESCHEDULE_LONG_MS = 300L
 
 internal data class StableScrollbarMetrics(
     val range: Int,
@@ -37,7 +36,7 @@ object TvScrollbars {
         scrollView.isVerticalScrollBarEnabled = false
         lastOffsets[scrollView] = scrollView.scrollY
         val scrollListener = android.view.ViewTreeObserver.OnScrollChangedListener {
-            if (!scrollView.isAttachedToWindow) return@OnScrollChangedListener
+            if (!scrollView.isAttachedToWindow || !scrollView.isShown) return@OnScrollChangedListener
             val offset = scrollView.scrollY
             updateScrollViewThumb(
                 thumb = thumb,
@@ -47,7 +46,7 @@ object TvScrollbars {
             lastOffsets[scrollView] = offset
         }
         val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (!scrollView.isAttachedToWindow) return@OnLayoutChangeListener
+            if (!scrollView.isAttachedToWindow || !scrollView.isShown) return@OnLayoutChangeListener
             updateScrollViewThumb(thumb, scrollView, reveal = false)
         }
         scrollView.viewTreeObserver.addOnScrollChangedListener(scrollListener)
@@ -72,10 +71,12 @@ object TvScrollbars {
         recyclerView.isVerticalScrollBarEnabled = false
         recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (!recyclerView.isShown) return
                 updateRecyclerThumb(thumb, recyclerView, reveal = dy != 0)
             }
         })
         recyclerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!recyclerView.isShown) return@addOnLayoutChangeListener
             updateRecyclerThumb(thumb, recyclerView, reveal = false)
         }
         revealAfterLayout(recyclerView, thumb)
@@ -101,21 +102,29 @@ object TvScrollbars {
     }
 
     @JvmStatic
-    fun syncAfterLayout(scrollView: View, thumb: View) {
-        thumb.post { if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }
-        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
-        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_LONG_MS)
+    fun revealAfterLayout(scrollView: View, thumb: View) {
+        thumb.post { if (scrollView.isAttachedToWindow && scrollView.isShown) sync(scrollView, thumb) }
+        thumb.postDelayed(
+            { if (scrollView.isAttachedToWindow && scrollView.isShown) sync(scrollView, thumb) },
+            SYNC_RESCHEDULE_SHORT_MS
+        )
+        thumb.postDelayed(
+            { if (scrollView.isAttachedToWindow && scrollView.isShown) refresh(scrollView, thumb) },
+            SYNC_RESCHEDULE_MEDIUM_MS
+        )
     }
 
     @JvmStatic
-    fun revealAfterLayout(scrollView: View, thumb: View) {
-        thumb.post { if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }
-        thumb.postDelayed({ if (scrollView.isAttachedToWindow) sync(scrollView, thumb) }, SYNC_RESCHEDULE_SHORT_MS)
-        thumb.postDelayed({ if (scrollView.isAttachedToWindow) refresh(scrollView, thumb) }, SYNC_RESCHEDULE_MEDIUM_MS)
+    fun resetThumb(thumb: View) {
+        cancelFade(thumb)
+        thumb.animate().cancel()
+        thumb.alpha = 0f
+        thumb.translationY = 0f
+        thumb.visibility = View.INVISIBLE
     }
 
     private fun updateScrollViewThumb(thumb: View, scrollView: ScrollView, reveal: Boolean) {
-        if (!scrollView.isAttachedToWindow) return
+        if (!scrollView.isAttachedToWindow || !scrollView.isShown) return
         val child = scrollView.getChildAt(0) ?: run {
             hideThumb(thumb)
             return
@@ -135,6 +144,7 @@ object TvScrollbars {
     }
 
     private fun updateRecyclerThumb(thumb: View, recyclerView: RecyclerView, reveal: Boolean) {
+        if (!recyclerView.isAttachedToWindow || !recyclerView.isShown) return
         val stableMetrics = (recyclerView.adapter as? StableScrollbarMetricsProvider)
             ?.stableScrollbarMetrics(recyclerView)
         val range = stableMetrics?.range ?: recyclerView.computeVerticalScrollRange()
@@ -239,5 +249,12 @@ object TvScrollbars {
         if (thumb.alpha > 0f && thumb.alpha < 1f) {
             thumb.animate().cancel()
         }
+    }
+}
+
+internal fun androidx.fragment.app.Fragment.resetSettingsScrollbarThumb() {
+    activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
+        TvScrollbars.resetThumb(thumb)
+        thumb.scaleY = 1f
     }
 }
