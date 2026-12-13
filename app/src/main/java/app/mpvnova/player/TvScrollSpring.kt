@@ -72,8 +72,8 @@ internal class TvScrollSpring {
     }
 
     companion object {
-        // Critically-damped angular frequency (rad/s): balanced, responsive TV weight across all panels.
-        const val SPRING_OMEGA = 14.8f
+        // Critically-damped angular frequency (rad/s): crisp, smooth VSync TV weight across all panels.
+        const val SPRING_OMEGA = 18.0f
         private const val MAX_FRAME_DT_MS = 32L
         private const val MILLIS_PER_SECOND = 1000f
         private const val SETTLE_DISTANCE_PX = 0.5f

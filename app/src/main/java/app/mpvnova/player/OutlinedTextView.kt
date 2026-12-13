@@ -99,7 +99,9 @@ class OutlinedTextView @JvmOverloads constructor(
         private set
 
     init {
-        OutlinedTextPainter.applyShadow(this)
+        if (StackedDialogManager.findHostActivity(context) !is MainActivity) {
+            OutlinedTextPainter.applyShadow(this)
+        }
     }
 
     internal fun setTextEffects(
@@ -160,7 +162,9 @@ class OutlinedButton @JvmOverloads constructor(
     defStyleAttr: Int = androidx.appcompat.R.attr.buttonStyle,
 ) : AppCompatButton(context, attrs, defStyleAttr) {
     init {
-        OutlinedTextPainter.applyShadow(this)
+        if (StackedDialogManager.findHostActivity(context) !is MainActivity) {
+            OutlinedTextPainter.applyShadow(this)
+        }
     }
 }
 

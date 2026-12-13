@@ -3,8 +3,8 @@ package app.mpvnova.player
 import android.content.Context
 import android.graphics.Rect
 import android.os.Build
-import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.Choreographer
 import android.view.FocusFinder
 import android.view.MotionEvent
 import android.view.View
@@ -31,7 +31,9 @@ open class TvSmoothScrollView @JvmOverloads constructor(
     private var suppressSuperScroll = false
     private var hasCompletedLayout = false
 
-    private val springFrameRunnable = Runnable { stepSpring() }
+    private val springFrameCallback = Choreographer.FrameCallback { frameTimeNanos ->
+        stepSpring(frameTimeNanos / NANOS_PER_MS)
+    }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
@@ -201,25 +203,24 @@ open class TvSmoothScrollView @JvmOverloads constructor(
     private fun animateSpringTo(targetY: Int) {
         targetScrollY = targetY
         val delta = (targetY - scrollY).toFloat()
-        if (!spring.retarget(delta, SystemClock.uptimeMillis())) return
+        if (!spring.retarget(delta, System.nanoTime() / NANOS_PER_MS)) return
         scheduleNextFrame()
     }
 
     private fun scheduleNextFrame() {
         if (!frameScheduled) {
             frameScheduled = true
-            postOnAnimation(springFrameRunnable)
+            Choreographer.getInstance().postFrameCallback(springFrameCallback)
         }
     }
 
-    private fun stepSpring() {
+    private fun stepSpring(frameTimeMs: Long) {
         frameScheduled = false
         if (!spring.isRunning) return
 
         val maxScrollY = computeMaxScrollY()
         targetScrollY = targetScrollY.coerceIn(0, maxScrollY)
-        val nowMs = SystemClock.uptimeMillis()
-        val stepPx = spring.step(nowMs)
+        val stepPx = spring.step(frameTimeMs)
         val desiredY = if (spring.isRunning) {
             (scrollY + stepPx).coerceIn(0, maxScrollY)
         } else {
@@ -250,7 +251,7 @@ open class TvSmoothScrollView @JvmOverloads constructor(
 
     private fun stopSpring() {
         if (frameScheduled) {
-            removeCallbacks(springFrameRunnable)
+            Choreographer.getInstance().removeFrameCallback(springFrameCallback)
             frameScheduled = false
         }
         spring.stop()
@@ -301,5 +302,6 @@ open class TvSmoothScrollView @JvmOverloads constructor(
         const val FOCUS_EDGE_PADDING_DP = 10f
         const val EDGE_SNAP_DP = 40f
         const val MAX_FOCUS_CARD_HEIGHT_DP = 140f
+        const val NANOS_PER_MS = 1_000_000L
     }
 }

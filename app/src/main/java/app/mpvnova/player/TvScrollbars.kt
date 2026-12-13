@@ -3,7 +3,6 @@ package app.mpvnova.player
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
-import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import java.util.WeakHashMap
 import kotlin.math.max
@@ -79,15 +78,6 @@ object TvScrollbars {
         recyclerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateRecyclerThumb(thumb, recyclerView, reveal = false)
         }
-        recyclerView.addOnChildAttachStateChangeListener(
-            object : RecyclerView.OnChildAttachStateChangeListener {
-                override fun onChildViewAttachedToWindow(view: View) {
-                    updateRecyclerThumb(thumb, recyclerView, reveal = false)
-                }
-
-                override fun onChildViewDetachedFromWindow(view: View) = Unit
-            }
-        )
         revealAfterLayout(recyclerView, thumb)
     }
 
@@ -191,8 +181,15 @@ object TvScrollbars {
         val minHeight = (MIN_THUMB_HEIGHT_DP * density).roundToInt()
         val thumbHeight = max(minHeight, (trackHeight * extent.toFloat() / range).roundToInt())
             .coerceAtMost(trackHeight)
-        if (thumb.layoutParams.height != thumbHeight) {
-            thumb.layoutParams = thumb.layoutParams.apply { height = thumbHeight }
+        val baseHeight = thumb.height.takeIf { it > 0 }
+            ?: thumb.layoutParams.height.takeIf { it > 0 }
+            ?: minHeight
+        val targetScaleY = thumbHeight.toFloat() / baseHeight.toFloat()
+        if (thumb.pivotY != 0f) {
+            thumb.pivotY = 0f
+        }
+        if (thumb.scaleY != targetScaleY) {
+            thumb.scaleY = targetScaleY
         }
 
         val travel = trackHeight - thumbHeight
@@ -204,33 +201,43 @@ object TvScrollbars {
     }
 
     private fun showThenHideThumb(thumb: View) {
-        cancelFade(thumb)
-        thumb.isVisible = true
-        thumb.alpha = 1f
-
-        val fadeRunnable = Runnable {
-            fadeRunnables.remove(thumb)
-            thumb.animate()
-                .alpha(0f)
-                .setDuration(SCROLLBAR_FADE_DURATION_MS)
-                .withLayer()
-                .withEndAction {
-                    thumb.isVisible = false
-                }
-                .start()
+        val fadeRunnable = fadeRunnables.getOrPut(thumb) {
+            Runnable {
+                thumb.animate()
+                    .alpha(0f)
+                    .setDuration(SCROLLBAR_FADE_DURATION_MS)
+                    .withLayer()
+                    .withEndAction {
+                        thumb.visibility = View.INVISIBLE
+                    }
+                    .start()
+            }
         }
-        fadeRunnables[thumb] = fadeRunnable
+        thumb.removeCallbacks(fadeRunnable)
+        if (thumb.alpha < 1f) {
+            thumb.animate().cancel()
+            thumb.alpha = 1f
+        }
+        if (thumb.visibility != View.VISIBLE) {
+            thumb.visibility = View.VISIBLE
+        }
         thumb.postDelayed(fadeRunnable, SCROLLBAR_FADE_DELAY_MS)
     }
 
     private fun hideThumb(thumb: View) {
         cancelFade(thumb)
-        thumb.alpha = 0f
-        thumb.isVisible = false
+        if (thumb.alpha != 0f) {
+            thumb.alpha = 0f
+        }
+        if (thumb.visibility != View.INVISIBLE) {
+            thumb.visibility = View.INVISIBLE
+        }
     }
 
     private fun cancelFade(thumb: View) {
-        fadeRunnables.remove(thumb)?.let { thumb.removeCallbacks(it) }
-        thumb.animate().cancel()
+        fadeRunnables[thumb]?.let { thumb.removeCallbacks(it) }
+        if (thumb.alpha > 0f && thumb.alpha < 1f) {
+            thumb.animate().cancel()
+        }
     }
 }

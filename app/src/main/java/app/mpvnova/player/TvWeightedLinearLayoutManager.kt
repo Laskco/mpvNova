@@ -2,8 +2,8 @@ package app.mpvnova.player
 
 import android.content.Context
 import android.graphics.Rect
-import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.Choreographer
 import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,7 +24,9 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
     private var isSpringStepping = false
     private var lastConsumedDy = 0
 
-    private val springFrameRunnable = Runnable { stepSpring() }
+    private val springFrameCallback = Choreographer.FrameCallback { frameTimeNanos ->
+        stepSpring(frameTimeNanos / NANOS_PER_MS)
+    }
     private val dragCancelListener = object : RecyclerView.OnScrollListener() {
         override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
             if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
@@ -106,8 +108,8 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
             parent.scrollBy(0, dy)
         } else {
             parent.stopScroll()
-            if (spring.retarget(dy.toFloat(), SystemClock.uptimeMillis())) {
-                scheduleNextFrame(parent)
+            if (spring.retarget(dy.toFloat(), System.nanoTime() / NANOS_PER_MS)) {
+                scheduleNextFrame()
             }
         }
         return true
@@ -116,7 +118,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
     private fun clampActiveSpringForVisibleChild(targetTop: Int, targetBottom: Int) {
         if (!spring.isRunning) return
         val remaining = spring.remainingDistance
-        val nowMs = SystemClock.uptimeMillis()
+        val nowMs = System.nanoTime() / NANOS_PER_MS
         if (remaining > 0f) {
             val maxDown = max(0, targetTop - paddingTop).toFloat()
             if (remaining > maxDown) {
@@ -130,14 +132,14 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         }
     }
 
-    private fun scheduleNextFrame(parent: RecyclerView) {
+    private fun scheduleNextFrame() {
         if (!frameScheduled) {
             frameScheduled = true
-            parent.postOnAnimation(springFrameRunnable)
+            Choreographer.getInstance().postFrameCallback(springFrameCallback)
         }
     }
 
-    private fun stepSpring() {
+    private fun stepSpring(frameTimeMs: Long) {
         frameScheduled = false
         val rv = attachedRecyclerView ?: run {
             spring.stop()
@@ -148,7 +150,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
             return
         }
 
-        val stepPx = spring.step(SystemClock.uptimeMillis())
+        val stepPx = spring.step(frameTimeMs)
         if (stepPx != 0) {
             isSpringStepping = true
             lastConsumedDy = 0
@@ -163,13 +165,13 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
             }
         }
         if (spring.isRunning) {
-            scheduleNextFrame(rv)
+            scheduleNextFrame()
         }
     }
 
     private fun stopSpring() {
         if (frameScheduled) {
-            attachedRecyclerView?.removeCallbacks(springFrameRunnable)
+            Choreographer.getInstance().removeFrameCallback(springFrameCallback)
             frameScheduled = false
         }
         spring.stop()
@@ -191,6 +193,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
 
         val pos = getPosition(child)
         val lastPos = itemCount - 1
+        var includesTopHeader = false
         // Reveal a non-focusable section header sitting directly above the first focusable row.
         if (pos == 1) {
             val header = findViewByPosition(0)
@@ -198,12 +201,13 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
                 val headerTop = getDecoratedTop(header)
                 if (targetBottom - headerTop <= viewportHeight) {
                     targetTop = min(targetTop, headerTop)
+                    includesTopHeader = true
                 }
             }
         }
 
         val fitsWithBuffer = targetBottom - targetTop + edgeBufferPx * 2 <= viewportHeight
-        if (pos > 0 && fitsWithBuffer) targetTop -= edgeBufferPx
+        if (pos > 0 && !includesTopHeader && fitsWithBuffer) targetTop -= edgeBufferPx
         if (pos < lastPos && fitsWithBuffer) targetBottom += edgeBufferPx
         return VerticalBounds(targetTop, targetBottom)
     }
@@ -231,5 +235,6 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
 
     private companion object {
         const val FOCUS_EDGE_BUFFER_DP = 10f
+        const val NANOS_PER_MS = 1_000_000L
     }
 }
