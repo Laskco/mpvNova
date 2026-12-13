@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +20,7 @@ import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.AppearanceColorChoice
@@ -56,29 +58,58 @@ private object AppearanceFocusMemory {
 internal fun Fragment.bindAppearancePreferences(view: View) {
     AppearanceTheme.migrateLegacyOled(requireContext())
     val preferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
-    val pendingFocusTag = AppearanceFocusMemory.pendingFocusTag
-    AppearanceFocusMemory.pendingFocusTag = null
-    populateColorThemes(view.findViewById(R.id.colorThemeRow), preferences, focusSelected = pendingFocusTag == null)
+    populateColorThemes(
+        view.findViewById(R.id.colorThemeRow),
+        preferences,
+    )
     bindColorThemeScrollbar(view)
     populateColorThemeSettingsRows(view.findViewById(R.id.colorThemeSettingsRows), preferences)
-    bindFontRow(view.findViewById(R.id.fontRow), view.findViewById(R.id.fontValue), preferences)
+    val showMaterialYou = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val fontRow = view.findViewById<View>(R.id.fontRow)
+    bindFontRow(fontRow, view.findViewById(R.id.fontValue), preferences)
+    fontRow.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = !showMaterialYou)
     view.findViewById<View>(R.id.materialYouRow).apply {
         tag = FOCUS_TAG_MATERIAL_YOU
-        visibility = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) View.VISIBLE else View.GONE
-        if (visibility == View.VISIBLE) {
+        visibility = if (showMaterialYou) View.VISIBLE else View.GONE
+        if (showMaterialYou) {
             bindSwitchRow(this, findViewById(R.id.materialYouSwitch), "material_you_theming", preferences)
+            bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = true)
         }
     }
     val scrollView = view.findViewById<ScrollView>(R.id.appearanceScroll)
     val scrollbarThumb = requireActivity().findViewById<View>(R.id.settingsScrollbarThumb)
     if (scrollView != null && scrollbarThumb != null) {
+        scrollbarThumb.animate().cancel()
+        scrollbarThumb.alpha = 0f
+        scrollbarThumb.translationY = 0f
+        scrollbarThumb.scaleY = 1f
+        scrollbarThumb.visibility = View.INVISIBLE
         TvScrollbars.bind(scrollView, scrollbarThumb)
     }
-    if (pendingFocusTag != null) {
-        view.findViewWithTag<View>(pendingFocusTag)?.let { target ->
-            target.post { target.requestFocus() }
-        }
+}
+
+internal fun Fragment.focusAppearanceInitialTarget(root: View): Boolean {
+    val pendingFocusTag = AppearanceFocusMemory.pendingFocusTag
+    AppearanceFocusMemory.pendingFocusTag = null
+    val pendingView = pendingFocusTag?.let { root.findViewWithTag<View>(it) }
+    if (pendingView != null && pendingView.isVisible && pendingView.requestFocus()) {
+        return true
     }
+    val row = root.findViewById<ViewGroup>(R.id.colorThemeRow)
+    val selected = row?.let { container ->
+        val children = (0 until container.childCount).asSequence().map { container.getChildAt(it) }
+        children.firstOrNull { it.isSelected && it.isFocusable }
+            ?: children.firstOrNull { it.isFocusable }
+    }
+    if (selected != null) {
+        val scroller = root.findViewById<HorizontalScrollView>(R.id.colorThemeScroller)
+        if (scroller != null && scroller.width > 0) {
+            val targetX = (selected.left - (scroller.width - selected.width) / 2).coerceAtLeast(0)
+            scroller.scrollTo(targetX, 0)
+        }
+        return selected.requestFocus()
+    }
+    return false
 }
 
 private fun Fragment.populateColorThemeSettingsRows(container: LinearLayout, preferences: SharedPreferences) {
@@ -288,7 +319,24 @@ private fun Fragment.addChoiceRow(
     row.findViewById<TextView>(R.id.appearanceChoiceSummary).setText(summaryRes)
     row.findViewById<TextView>(R.id.appearanceChoiceValue).text = valueText
     row.setOnClickListener { onClick() }
+    row.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = false)
     container.addView(row)
+}
+
+private fun View.bindAppearanceEdgeClamp(
+    clampLeft: Boolean,
+    clampRight: Boolean,
+    clampDown: Boolean,
+) {
+    setOnKeyListener { _, keyCode, event ->
+        if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> clampLeft
+            KeyEvent.KEYCODE_DPAD_RIGHT -> clampRight
+            KeyEvent.KEYCODE_DPAD_DOWN -> clampDown
+            else -> false
+        }
+    }
 }
 
 private fun Fragment.bindColorThemeScrollbar(view: View) {
@@ -352,22 +400,27 @@ private fun updateColorThemeScrollbar(
     }
 }
 
-private fun Fragment.populateColorThemes(
+internal fun Fragment.populateColorThemes(
     row: LinearLayout,
     preferences: SharedPreferences,
-    focusSelected: Boolean,
 ) {
     row.removeAllViews()
     val style = AppearanceTheme.currentCustomization(requireContext())
     val hasCustomAccent = style.customAccentHex != null
-    appearanceColorChoices.forEach { choice ->
+    appearanceColorChoices.forEachIndexed { index, choice ->
         val isSelected = !hasCustomAccent && style.accentId == choice.value
         row.addView(createThemeTile(choice, isSelected, preferences).apply {
-            if (isSelected && focusSelected) requestFocus()
+            if (index == 0) {
+                bindAppearanceEdgeClamp(clampLeft = true, clampRight = false, clampDown = false)
+            }
         })
     }
     row.addView(createCustomAccentTile(style, hasCustomAccent, preferences).apply {
-        if (hasCustomAccent && focusSelected) requestFocus()
+        bindAppearanceEdgeClamp(
+            clampLeft = appearanceColorChoices.isEmpty(),
+            clampRight = true,
+            clampDown = false,
+        )
     })
 }
 
@@ -386,6 +439,7 @@ private fun Fragment.createCustomAccentTile(
         isClickable = true
         isFocusable = true
         isSelected = selected
+        nextFocusUpId = R.id.settings_back_focus_target
         tag = FOCUS_TAG_CUSTOM_ACCENT
         background = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
         contentDescription = getString(R.string.custom_color_button)
@@ -483,6 +537,7 @@ private fun Fragment.createThemeTile(
         isClickable = true
         isFocusable = true
         isSelected = selected
+        nextFocusUpId = R.id.settings_back_focus_target
         tag = focusTag
         background = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
         contentDescription = getString(choice.labelRes)

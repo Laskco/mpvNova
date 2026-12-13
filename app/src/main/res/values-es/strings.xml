@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:ns0="http://schemas.android.com/tools" ns0:ignore="MissingTranslation">
     <string name="mpv_activity">mpv</string>
-    <string name="title_activity_settings">Ajustes</string>
     <string name="dialog_ok">Aceptar</string>
     <string name="dialog_cancel">Cancelar</string>
     <string name="dialog_save">Guardar</string>
@@ -34,7 +33,6 @@
     <string name="sub_delay">Retraso de subtítulos</string>
     <string name="notice_show_all_files">Mostrando todos los archivos</string>
     <string name="notice_show_media_files">Mostrando solo archivos multimedia</string>
-    <string name="option_remember_choice">Recordar la elección en el próximo inicio</string>
     <string name="uri_invalid_protocol">Protocolo no válido</string>
     <string name="open_external_audio">Abrir audio externo…</string>
     <string name="open_external_sub">Abrir subtítulo externo…</string>
@@ -47,7 +45,6 @@
     <string name="action_open_doc">Abrir documento</string>
     <string name="action_pick_file">Seleccionar archivo</string>
     <string name="action_pick_file_old">Seleccionar archivo (heredado)</string>
-    <string name="action_external_storage">Almacenamiento externo</string>
     <string name="action_toggle_filter">Alternar filtro</string>
     <string name="pref_header_general">General</string>
     <string name="pref_header_video">Vídeo</string>

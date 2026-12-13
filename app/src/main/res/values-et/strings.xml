@@ -4,7 +4,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Sätted</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Katkesta</string>
     <string name="dialog_save">Salvesta</string>
@@ -40,7 +39,6 @@
     <string name="sub_delay">Subtiitri viivitus</string>
     <string name="notice_show_all_files">Näita kõik failid</string>
     <string name="notice_show_media_files">Näita ainult meediafailid</string>
-    <string name="option_remember_choice">Jäta meelde järgmises käivitus</string>
     <string name="uri_invalid_protocol">Kehtetu protokolli</string>
 
     <!-- Action buttons -->
@@ -55,7 +53,6 @@
     <string name="action_open_doc">Ava Dokument</string>
     <string name="action_pick_file">Vali fail</string>
     <string name="action_pick_file_old">Vali fail (vana)</string>
-    <string name="action_external_storage">Välimäluruum</string>
     <string name="action_toggle_filter">Lülita filtri</string>
 
     <!-- Strings related to Settings -->

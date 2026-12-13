@@ -4,7 +4,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Ustawienia</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Anuluj</string>
     <string name="dialog_save">Zapisz</string>
@@ -42,7 +41,6 @@
     <string name="sub_delay">Opóźnienie napisów</string>
     <string name="notice_show_all_files">Pokazywanie wszystkich plików</string>
     <string name="notice_show_media_files">Pokazywanie tylko plików multimedialnych</string>
-    <string name="option_remember_choice">Zapamiętaj wybór przy następnym uruchomieniu</string>
     <string name="uri_invalid_protocol">Nieprawidłowy protokół</string>
 
     <!-- Action buttons -->
@@ -57,7 +55,6 @@
     <string name="action_open_doc">Otwórz dokument</string>
     <string name="action_pick_file">Wybierz plik</string>
     <string name="action_pick_file_old">Wybierz plik (starsza wersja)</string>
-    <string name="action_external_storage">Pamięć zewnętrzna</string>
     <string name="action_toggle_filter">Przełącz filtr</string>
 
     <!-- Strings related to Settings -->

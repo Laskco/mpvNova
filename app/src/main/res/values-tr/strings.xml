@@ -4,7 +4,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Ayarlar</string>
     <string name="dialog_ok">Tamam</string>
     <string name="dialog_cancel">İptal</string>
     <string name="dialog_save">Kaydet</string>
@@ -37,7 +36,6 @@
     <string name="sub_delay">Alt yazı gecikmesi</string>
     <string name="notice_show_all_files">Tüm dosyalar gösteriliyor</string>
     <string name="notice_show_media_files">Yalnızca medya dosyaları gösteriliyor</string>
-    <string name="option_remember_choice">Bir sonraki başlangıçta seçimi hatırla</string>
 
     <!-- Action buttons -->
     <string name="open_external_audio">Harici ses aç…</string>
@@ -49,7 +47,6 @@
     <string name="action_playlist">Oynatma Listesi</string>
     <string name="action_open_url">URL Aç</string>
     <string name="action_pick_file">Dosya Seç</string>
-    <string name="action_external_storage">Harici Depolama</string>
     <string name="action_toggle_filter">Filtreyi Aç/Kapat</string>
 
     <!-- Strings related to Settings -->

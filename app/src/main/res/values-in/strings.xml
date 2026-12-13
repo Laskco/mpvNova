@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:ns0="http://schemas.android.com/tools" ns0:ignore="MissingTranslation">
     <string name="mpv_activity">mpv</string>
-    <string name="title_activity_settings">Setelan</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Batal</string>
     <string name="dialog_save">Simpan</string>
@@ -37,7 +36,6 @@
     <string name="sub_delay">Penundaan subtitel</string>
     <string name="notice_show_all_files">Menampilkan semua file</string>
     <string name="notice_show_media_files">Menampilkan file media saja</string>
-    <string name="option_remember_choice">Ingat pilihan pada pemilihan berikutnya</string>
     <string name="uri_invalid_protocol">Protokol tidak valid</string>
     <string name="open_external_audio">Buka audio eksternal…</string>
     <string name="open_external_sub">Buka subtitel eksternal…</string>
@@ -50,7 +48,6 @@
     <string name="action_open_doc">Buka dokumen</string>
     <string name="action_pick_file">Pilih file</string>
     <string name="action_pick_file_old">Pilih file (lama)</string>
-    <string name="action_external_storage">Penyimpanan eksternal</string>
     <string name="action_toggle_filter">Alihkan filter</string>
     <string name="pref_header_general">Umum</string>
     <string name="pref_header_general_summary" />

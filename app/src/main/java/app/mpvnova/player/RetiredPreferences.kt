@@ -7,6 +7,9 @@ private const val OLD_BOTTOM_CONTROLS = "bottom_controls"
 private const val OLD_SKIP_MODE = "skip_segments_mode"
 private const val OLD_AUTO_SKIP = "auto_skip_segments"
 private const val BAR_VERTICAL_OFFSET = "player_ui_custom_vertical_offset"
+private const val OLD_REMEMBER_TAB = "MainScreenFragment_remember"
+private const val OLD_REMEMBER_DATA = "MainScreenFragment_remember_data"
+private const val OLD_STARTUP_TAB = "startup_tab"
 
 // Explicitly retired keys only. Unknown keys can belong to a newer build.
 private val retiredKeys = setOf(
@@ -16,12 +19,27 @@ private val retiredKeys = setOf(
     "dolby_vision_fel", "dolby_vision_processing",
     LEGACY_PREF_EXPERIMENTAL_ASS_EDGES,
     OLD_MEDIA_TITLE, OLD_BOTTOM_CONTROLS, OLD_SKIP_MODE, OLD_AUTO_SKIP,
+    OLD_REMEMBER_TAB, OLD_REMEMBER_DATA, OLD_STARTUP_TAB,
 ) + legacyDeviceCompatibilityKeys
+
+internal object RetiredPreferences {
+    fun migrate(prefs: SharedPreferences) {
+        prefs.migrateRetiredPreferences()
+    }
+
+    fun migrate(values: MutableMap<String, Any>, isShield: Boolean? = null) {
+        if (retiredKeys.none(values::containsKey)) return
+        val resolvedShield = resolveShieldFlag(values, isShield)
+        values.putAll(retiredPreferenceReplacements(values, resolvedShield))
+        values.keys.removeAll(retiredKeys)
+    }
+}
 
 internal fun SharedPreferences.migrateRetiredPreferences() = synchronized(this) {
     val removals = retiredKeys.filter(::contains)
     if (removals.isEmpty()) return@synchronized
-    val replacements = retiredPreferenceReplacements(all, isNvidiaShieldDevice())
+    val values = all
+    val replacements = retiredPreferenceReplacements(values, resolveShieldFlag(values, null))
     edit().apply {
         removals.forEach(::remove)
         replacements.forEach { (key, value) ->
@@ -34,11 +52,12 @@ internal fun SharedPreferences.migrateRetiredPreferences() = synchronized(this) 
     }.apply()
 }
 
-internal fun MutableMap<String, Any>.migrateRetiredPreferences(isShield: Boolean = isNvidiaShieldDevice()) {
-    if (retiredKeys.none(::containsKey)) return
-    putAll(retiredPreferenceReplacements(this, isShield))
-    keys.removeAll(retiredKeys)
+internal fun MutableMap<String, Any>.migrateRetiredPreferences(isShield: Boolean? = null) {
+    RetiredPreferences.migrate(this, isShield)
 }
+
+private fun resolveShieldFlag(values: Map<String, *>, explicitIsShield: Boolean?): Boolean =
+    explicitIsShield ?: (legacyDeviceCompatibilityKeys.any(values::containsKey) && isNvidiaShieldDevice())
 
 private fun retiredPreferenceReplacements(values: Map<String, *>, isShield: Boolean): Map<String, Any> =
     buildMap {
@@ -64,4 +83,37 @@ private fun retiredPreferenceReplacements(values: Map<String, *>, isShield: Bool
         if (values[OLD_BOTTOM_CONTROLS] == false && !values.containsKey(BAR_VERTICAL_OFFSET)) {
             put(BAR_VERTICAL_OFFSET, FLOATING_CONTROLS_BOTTOM_MARGIN_DP.toInt())
         }
+        if (!values.containsKey(PREF_REMEMBER_LAST_TAB)) {
+            migrateRememberTabPreference(values, this)
+        }
     }
+
+private fun migrateRememberTabPreference(
+    values: Map<String, *>,
+    out: MutableMap<String, Any>,
+) {
+    val legacyStartup = values[OLD_STARTUP_TAB] as? String
+    val legacyRemember = mappedLegacyStartupTab(values[OLD_REMEMBER_TAB] as? String)
+    when {
+        legacyStartup == "last_used" -> out[PREF_REMEMBER_LAST_TAB] = true
+        legacyStartup != null && legacyStartup != StartupTabTarget.RECENT.prefValue -> {
+            StartupTabTarget.fromPrefValue(legacyStartup)?.let { target ->
+                out[PREF_REMEMBER_LAST_TAB] = true
+                if (target != StartupTabTarget.SETTINGS) {
+                    out[PREF_LAST_USED_MAIN_TAB] = target.prefValue
+                }
+            }
+        }
+        legacyRemember != null -> {
+            out[PREF_REMEMBER_LAST_TAB] = true
+            out[PREF_LAST_USED_MAIN_TAB] = legacyRemember
+        }
+    }
+}
+
+internal fun mappedLegacyStartupTab(legacyValue: String?): String? = when (legacyValue) {
+    "file" -> StartupTabTarget.STORAGE.prefValue
+    "doc" -> StartupTabTarget.OPEN_FOLDER.prefValue
+    "url" -> StartupTabTarget.OPEN_URL.prefValue
+    else -> null
+}

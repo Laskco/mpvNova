@@ -1,5 +1,7 @@
 package app.mpvnova.player.preferences
 
+import app.mpvnova.player.PREF_LAST_USED_MAIN_TAB
+import app.mpvnova.player.PREF_REMEMBER_LAST_TAB
 import app.mpvnova.player.UiScale
 import java.io.IOException
 
@@ -66,7 +68,8 @@ internal object BackupPreferenceCompatibility {
             "player_title_custom_presets", "player_ui_custom_presets", "color_theme_custom_presets",
             "last_user_sub_title",
             "last_user_sub_lang", "last_user_sub_series", "last_user_audio_title", "last_user_audio_lang",
-            "MainScreenFragment_remember", "MainScreenFragment_remember_data", "ignored_update_tag",
+            "MainScreenFragment_remember", "MainScreenFragment_remember_data",
+            "startup_tab", PREF_LAST_USED_MAIN_TAB, "ignored_update_tag",
             "pending_update_tag", "pending_update_apk_path", "release_history",
         )
         keys(Type.BOOLEAN,
@@ -87,6 +90,7 @@ internal object BackupPreferenceCompatibility {
             "preferred_subtitles_opt_in_reset_v1", "display_media_title", "bottom_controls",
             "shield_decoder_mode", "hi10p_fallback_other_devices", "shield_mpeg2_software_fallback",
             "mpeg2_software_fallback_other_devices", "autopause_shield_hi10p",
+            PREF_REMEMBER_LAST_TAB,
         )
         keys(Type.INT,
             "player_screen_brightness_percent", "volume_boost_db", "sub_scale_level", "sub_scale_steps_version",

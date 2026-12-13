@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app.mpvnova.player.TvSmoothScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/supportScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:descendantFocusability="afterDescendants"
+    android:fillViewport="true"
+    android:focusable="false"
+    android:overScrollMode="never"
+    android:paddingStart="24dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="18dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/supportBody"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/supportOptionsGrid"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="16dp"
+            android:layout_weight="1.30"
+            android:orientation="vertical" />
+
+        <LinearLayout
+            android:id="@+id/supportQrStage"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.70"
+            android:background="@drawable/bg_appearance_section"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="14dp">
+
+            <FrameLayout
+                android:id="@+id/supportQrCard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_qr_card"
+                android:clipToOutline="true"
+                android:forceDarkAllowed="false"
+                android:padding="10dp"
+                tools:targetApi="s">
+
+                <ImageView
+                    android:id="@+id/supportQrImage"
+                    android:layout_width="196dp"
+                    android:layout_height="196dp"
+                    android:contentDescription="@string/support_qr_content_desc"
+                    android:forceDarkAllowed="false"
+                    android:scaleType="fitCenter"
+                    tools:src="@drawable/qr_support_kofi"
+                    tools:targetApi="q" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/supportQrTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/tv_text"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                tools:text="Ko-fi" />
+
+            <TextView
+                android:id="@+id/supportQrUrl"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="?attr/mpvAccentHot"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                tools:text="ko-fi.com/laskco" />
+
+            <TextView
+                android:id="@+id/supportQrHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:gravity="center"
+                android:text="@string/support_qr_scan_hint"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="12.5sp" />
+
+            <Button
+                android:id="@+id/supportOpenLinkBtn"
+                style="@style/Mpv.SurfaceButton.Compact"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minWidth="148dp"
+                android:minHeight="44dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="@string/support_open_link"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</app.mpvnova.player.TvSmoothScrollView>

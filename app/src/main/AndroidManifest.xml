@@ -281,34 +281,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".FilePickerActivity"
-            android:configChanges="orientation|screenSize"
-            android:screenOrientation="behind"
-            android:theme="@style/FilePickerThemeSpecial"
-            android:exported="false" />
-
-        <activity
-            android:name=".preferences.PreferenceActivity"
-            android:theme="@style/AppTheme.Preference"
-            android:parentActivityName=".MainActivity"
-            android:launchMode="singleTop"
-            android:label="@string/title_activity_settings" />
-
-        <activity
-            android:name=".preferences.AboutActivity"
-            android:theme="@style/AppTheme.Preference"
-            android:parentActivityName=".preferences.PreferenceActivity"
-            android:launchMode="singleTop"
-            android:label="@string/pref_header_about_mpv" />
-
-        <activity
-            android:name=".preferences.SupportMpvNovaActivity"
-            android:theme="@style/AppTheme.Preference"
-            android:parentActivityName=".preferences.PreferenceActivity"
-            android:launchMode="singleTop"
-            android:label="@string/pref_support_mpvnova_title" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

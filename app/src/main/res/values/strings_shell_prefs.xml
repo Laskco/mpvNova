@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="shell_remember_tab_label">Remember last tab</string>
+    <string name="shell_remember_tab_hint">Open last tab on startup</string>
+</resources>

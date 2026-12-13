@@ -4,7 +4,6 @@
 <resources>
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">設定</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">キャンセル</string>
     <string name="dialog_save">保存</string>
@@ -42,7 +41,6 @@
     <string name="action_settings">設定</string>
     <string name="action_open_url">URLを開く</string>
     <string name="action_pick_file">ファイルを選択</string>
-    <string name="action_external_storage">外部ストレージ</string>
     <string name="action_toggle_filter">フィルタ切替</string>
 
     <!-- Strings related to Settings -->

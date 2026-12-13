@@ -130,6 +130,19 @@ internal fun Fragment.showSettingsInputDialog(
     }
     binding.inputValue.setText(initialValue)
     binding.inputValue.selectAll()
+    binding.inputValue.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+    binding.inputValue.setOnEditorActionListener { _, actionId, event ->
+        val isSubmit = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
+            actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+            (event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                event.action == android.view.KeyEvent.ACTION_DOWN)
+        if (isSubmit) {
+            binding.inputOkBtn.performClick()
+            true
+        } else {
+            false
+        }
+    }
     val dialog = AlertDialog.Builder(requireActivity()).setView(binding.root).create()
     binding.inputCancelBtn.setOnClickListener { dialog.dismiss() }
     binding.inputClearBtn.isVisible = showClearAll

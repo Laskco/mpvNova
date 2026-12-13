@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.BuildConfig
+import app.mpvnova.player.R
 import org.json.JSONArray
 import java.io.File
 import java.lang.ref.WeakReference
@@ -137,9 +138,53 @@ internal fun AppUpdateManager.cleanupInstalledUpdateIfNeeded() {
         .apply()
 }
 
+internal data class ReleaseHistoryEntry(
+    val tag: String,
+    val title: String?,
+    val notes: String,
+    val timestampMs: Long,
+)
+
 internal fun AppUpdateManager.releaseHistory(): JSONArray {
     val raw = PreferenceManager.getDefaultSharedPreferences(activity)
         .getString(RELEASE_HISTORY_KEY, null)
         ?: return JSONArray()
     return runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+}
+
+internal fun Context.readReleaseHistoryEntries(): List<ReleaseHistoryEntry> {
+    val raw = PreferenceManager.getDefaultSharedPreferences(this)
+        .getString(RELEASE_HISTORY_KEY, null)
+        ?: return emptyList()
+    val array = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+    return buildList {
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val tag = item.optString("tag")
+                .ifBlank { getString(R.string.update_history_unknown_version) }
+            val title = item.optString("name")
+                .takeIf { it.isNotBlank() && it != tag }
+                ?.cleanMarkdown()
+            val notes = item.optString("notes")
+                .ifBlank { getString(R.string.update_notes_empty) }
+                .cleanMarkdown()
+            add(
+                ReleaseHistoryEntry(
+                    tag = tag,
+                    title = title,
+                    notes = notes,
+                    timestampMs = item.optLong("time", 0L),
+                ),
+            )
+        }
+    }
+}
+
+internal fun Context.cachedPendingUpdateApk(): Pair<String, File>? {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+    val tag = prefs.getString(PENDING_UPDATE_TAG_KEY, null)?.takeIf { it.isNotBlank() } ?: return null
+    val path = prefs.getString(PENDING_UPDATE_APK_PATH_KEY, null)?.takeIf { it.isNotBlank() } ?: return null
+    val file = File(path)
+    if (!file.isFile || !isUpdateCacheApk(file)) return null
+    return tag to file
 }

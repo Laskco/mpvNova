@@ -8,7 +8,7 @@ import app.mpvnova.player.networkOverrides
 import app.mpvnova.player.networkValueLabel
 import app.mpvnova.player.showNetworkSetting
 
-class NetworkPreference : PreferenceActivity.StyledPreferenceFragment(R.xml.pref_network) {
+class NetworkPreference : StyledPreferenceFragment(R.xml.pref_network) {
     override fun onPreferencesLoaded() {
         val buffering = requireNotNull(findPreference<PreferenceCategory>("network_buffering"))
         val stalls = requireNotNull(findPreference<PreferenceCategory>("network_stalls"))

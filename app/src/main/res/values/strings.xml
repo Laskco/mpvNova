@@ -19,7 +19,6 @@
     <string name="pref_local_auto_next_title">Auto-next local files</string>
     <string name="pref_local_auto_next_summary">Automatically queue media from the same local folder. Requires folder access and does not apply to playback managed by another app. Changes apply when opening a file.</string>
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Settings</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_save">Save</string>
@@ -166,7 +165,6 @@
     <string name="sub_delay">Subtitle delay / auto-sync</string>
     <string name="notice_show_all_files">Showing all files</string>
     <string name="notice_show_media_files">Showing media files only</string>
-    <string name="option_remember_choice">Remember choice on next startup</string>
     <string name="uri_invalid_protocol">Invalid protocol</string>
 
     <!-- Action buttons -->
@@ -184,7 +182,6 @@
     <string name="action_open_doc">Open document</string>
     <string name="action_pick_file">Pick file</string>
     <string name="action_pick_file_old">Pick file (legacy)</string>
-    <string name="action_external_storage">External storage</string>
     <string name="action_select_folder">Select this folder</string>
     <string name="action_toggle_filter">Toggle filter</string>
     <string name="pref_persist_filters_title">Persist filters</string>
@@ -271,24 +268,9 @@
 
     <!-- App chrome -->
     <string name="tv_brand">mpvNova</string>
-    <string name="tv_launcher_tagline">Android TV playback</string>
-    <string name="home_hero_body">Open local files, document folders, or stream URLs.</string>
-    <string name="home_remember_hint">Open this source automatically next time.</string>
     <string name="file_picker_title">Media library</string>
-    <string name="file_picker_subtitle">Browse folders, pick media, or switch to document access.</string>
-    <string name="file_picker_choice_subtitle">Choose a file source.</string>
-    <string name="settings_hero_title">Settings</string>
-    <string name="settings_root_subtitle">Playback, video, interface, and advanced options.</string>
-    <string name="about_hero_title">Version and capability info</string>
-    <string name="about_hero_subtitle">Inspect the bundled playback core, enabled features, and runtime details.</string>
     <string name="tv_tile_open_folder">Open Folder</string>
-    <string name="tv_tile_open_folder_sub">Grant access to a document tree</string>
-    <string name="tv_tile_open_url">Open URL</string>
-    <string name="tv_tile_open_url_sub">Paste a stream or media link</string>
     <string name="tv_tile_storage">Storage</string>
-    <string name="tv_tile_storage_sub">Browse local storage directly</string>
-    <string name="tv_tile_settings">Settings</string>
-    <string name="tv_tile_settings_sub">Playback, video, and controls</string>
     <string name="document_picker_unavailable">This device does not include a document picker. Use Storage instead.</string>
     <string name="storage_browser_unavailable">No readable storage was found. If this is a USB drive, Android may not have mounted it.</string>
     <string name="storage_permission_settings_unavailable">Storage permission settings are unavailable on this device. Try opening files from another file manager.</string>
@@ -323,7 +305,6 @@
     <string name="pref_release_history_summary">View recently fetched mpvNova changelogs again.</string>
     <string name="pref_support_mpvnova_title">Support mpvNova</string>
     <string name="pref_support_mpvnova_summary">Donate or use my TorBox referral link.</string>
-    <string name="support_hero_message">mpvNova is free and open source. If you\'d like to support development, pick an option below and scan the QR code.</string>
     <string name="support_badge_zero_fee" formatted="false">0% fees</string>
     <string name="support_badge_free">No cost</string>
     <string name="support_option_kofi_title">Ko-fi</string>
@@ -423,9 +404,9 @@
     <string name="pref_mpeg2_software_fallback_summary">Use G-NEXT software decoding for MPEG2 and MPEG4 (Xvid/DivX) video to avoid hardware decoder freezes and broken timestamps after seeking. Defaults on for NVIDIA Shield and off for other devices.</string>
     <string name="pref_shield_decoder_fallback_title">Hi10P fallback tuning</string>
     <string name="pref_shield_decoder_fallback_summary">All options software-decode Hi10P H.264 through G-NEXT. They differ only in the tuning applied.</string>
-    <string name="shield_fallback_default_title">G-NEXT SW — no tuning</string>
+    <string name="shield_fallback_default_title">G-NEXT SW - no tuning</string>
     <string name="shield_fallback_default_desc">Software decode through standard G-NEXT without changing deblocking, upscaling, or audio buffering.</string>
-    <string name="shield_fallback_light_title">G-NEXT SW — light tuning</string>
+    <string name="shield_fallback_light_title">G-NEXT SW - light tuning</string>
     <string name="shield_fallback_light_desc">Skips the deblocking filter on non reference frames (big CPU saving, minor quality cost), uses a 1 second audio buffer, and upscales with Lanczos sharp. Not always recommended. Some Hi10P streams get major AV sync or framedrop issues with this. If that happens, switch back to no tuning and/or restart your device.</string>
     <string name="pref_autopause_controls_overlay_title">Pause when controls show</string>
     <string name="pref_autopause_controls_overlay_summary">Automatically pause playback while the controls overlay is visible, so navigating doesn\'t fight the decoder for CPU. Applies to every file.</string>
@@ -572,7 +553,7 @@
     <string name="pref_bottom_controls_title">Show controls at bottom of screen</string>
     <string name="pref_bottom_controls_summary">When on, the player controls dock to the bottom of the screen. When off, they float as a centered overlay above the bottom edge.</string>
     <string name="pref_ui_scale_title">UI scale</string>
-    <string name="pref_ui_scale_summary" formatted="false">Size of the on-screen interface. Lower is smaller, higher is bigger. Warning: 125%% and above may cause severe scaling issues with the UI.</string>
+    <string name="pref_ui_scale_summary">Size of the on-screen interface. Lower is smaller, higher is bigger.</string>
     <string name="pref_player_controls_timeout_title">Auto-hide player controls</string>
     <string name="pref_player_controls_timeout_summary">Choose how long controls stay visible after player UI activity.</string>
     <string name="pref_player_controls_timeout_default" translatable="false">5000</string>

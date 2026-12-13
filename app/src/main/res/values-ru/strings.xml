@@ -4,7 +4,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Настройки</string>
     <string name="dialog_cancel">Отмена</string>
     <string name="dialog_save">Сохранить</string>
     <string name="dialog_yes">Да</string>
@@ -35,7 +34,6 @@
     <string name="sub_delay">Задержка субтитров</string>
     <string name="notice_show_all_files">Показывать все файлы</string>
     <string name="notice_show_media_files">Показывать только медиафайлы</string>
-    <string name="option_remember_choice">Помнить выбор при следующем запуске</string>
     <string name="uri_invalid_protocol">Неправильный протокол</string>
 
     <!-- Action buttons -->
@@ -50,7 +48,6 @@
     <string name="action_open_doc">Открыть документ</string>
     <string name="action_pick_file">Выбрать файл</string>
     <string name="action_pick_file_old">Выбрать файл (устаревшее)</string>
-    <string name="action_external_storage">Внешнее хранилище</string>
     <string name="action_toggle_filter">Переключить фильтр</string>
 
     <!-- Strings related to Settings -->

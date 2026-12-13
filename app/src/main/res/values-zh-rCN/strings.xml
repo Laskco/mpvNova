@@ -4,7 +4,6 @@
 <resources>
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">设置</string>
     <string name="dialog_ok">确定</string>
     <string name="dialog_cancel">取消</string>
     <string name="dialog_save">保存</string>
@@ -43,7 +42,6 @@
     <string name="notice_show_media_files">仅显示媒体文件</string>
 
     <!-- Action buttons -->
-    <string name="option_remember_choice">记住选择于下次启动</string>
     <string name="uri_invalid_protocol">无效的协议</string>
     <string name="open_external_audio">打开外部音频…</string>
     <string name="open_external_sub">打开外部字幕…</string>
@@ -55,7 +53,6 @@
     <string name="action_open_url">打开 URL</string>
     <string name="action_pick_file">打开文件</string>
     <string name="action_pick_file_old">打开文件 (旧版)</string>
-    <string name="action_external_storage">外部存储</string>
     <string name="action_toggle_filter">切换过滤器</string>
     <string name="action_open_doc">打开目录</string>
 

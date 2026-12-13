@@ -7,7 +7,6 @@
 <resources>
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Innstillinger</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Avbryt</string>
     <string name="dialog_save">Lagre</string>

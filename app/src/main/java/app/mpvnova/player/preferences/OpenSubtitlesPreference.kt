@@ -24,7 +24,7 @@ import java.net.HttpURLConnection
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-class OpenSubtitlesPreference : PreferenceActivity.StyledPreferenceFragment(R.xml.pref_opensubtitles) {
+class OpenSubtitlesPreference : StyledPreferenceFragment(R.xml.pref_opensubtitles) {
     override fun onPreferencesLoaded() {
         val controller = OpenSubtitlesPreferenceController(this)
         lifecycle.addObserver(controller)

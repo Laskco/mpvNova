@@ -5,7 +5,7 @@ import androidx.preference.PreferenceManager
 import app.mpvnova.player.R
 import app.mpvnova.player.readSegmentSkipModes
 
-class SegmentSkippingPreference : PreferenceActivity.StyledPreferenceFragment(R.xml.pref_segment_skipping) {
+class SegmentSkippingPreference : StyledPreferenceFragment(R.xml.pref_segment_skipping) {
     override fun onPreferencesLoaded() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         // Seed each new episode choice from the old combined preference, not XML defaults.

@@ -4,7 +4,6 @@
 <resources>
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">設定</string>
     <string name="dialog_ok">確定</string>
     <string name="dialog_cancel">取消</string>
     <string name="dialog_save">儲存</string>
@@ -42,7 +41,6 @@
     <string name="sub_delay">字幕延遲</string>
     <string name="notice_show_all_files">顯示所有檔案</string>
     <string name="notice_show_media_files">僅顯示媒體檔案</string>
-    <string name="option_remember_choice">下次啟動時記住此選擇</string>
     <string name="uri_invalid_protocol">無效的通訊協定</string>
 
     <!-- Action buttons -->
@@ -57,7 +55,6 @@
     <string name="action_open_doc">開啟文件</string>
     <string name="action_pick_file">選擇檔案</string>
     <string name="action_pick_file_old">選擇檔案（舊版）</string>
-    <string name="action_external_storage">外部儲存空間</string>
     <string name="action_toggle_filter">切換篩選</string>
 
     <!-- Strings related to Settings -->

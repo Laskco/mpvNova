@@ -2,7 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/settings_category_files_languages" app:iconSpaceReserved="false">
-        <Preference android:title="@string/os_settings_title" app:fragment="app.mpvnova.player.preferences.OpenSubtitlesPreference" app:iconSpaceReserved="false" />
+        <Preference android:key="pref_sub_opensubtitles" android:title="@string/os_settings_title" app:fragment="app.mpvnova.player.preferences.OpenSubtitlesPreference" app:iconSpaceReserved="false" />
         <EditTextPreference android:defaultValue="/sdcard" android:hint="" android:key="default_file_manager_path" android:title="@string/pref_default_file_manager_path_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
         <EditTextPreference android:defaultValue="eng" android:dialogMessage="@string/pref_default_audio_language_message" android:key="default_audio_language" android:title="@string/pref_default_audio_language_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
         <EditTextPreference android:defaultValue="eng" android:dialogMessage="@string/pref_default_subtitle_language_message" android:key="default_subtitle_language" android:title="@string/pref_default_subtitle_language_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
@@ -22,13 +22,13 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_category_skipping_seeking" app:iconSpaceReserved="false">
-        <Preference android:title="@string/pref_segment_skipping_title" android:summary="@string/pref_segment_skipping_summary" app:fragment="app.mpvnova.player.preferences.SegmentSkippingPreference" app:iconSpaceReserved="false" />
+        <Preference android:key="pref_sub_segment_skipping" android:title="@string/pref_segment_skipping_title" android:summary="@string/pref_segment_skipping_summary" app:fragment="app.mpvnova.player.preferences.SegmentSkippingPreference" app:iconSpaceReserved="false" />
         <ListPreference android:defaultValue="10" android:entries="@array/seek_step_entries" android:entryValues="@array/seek_step_values" android:key="seek_step_seconds" android:summary="@string/pref_seek_step_summary" android:title="@string/pref_seek_step_title" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:defaultValue="false" android:key="fast_seek_enabled" android:summary="@string/pref_fast_seek_summary" android:title="@string/pref_fast_seek_title" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat android:defaultValue="false" android:key="seek_keys_use_inputconf" android:summary="@string/pref_seek_keys_inputconf_summary" android:title="@string/pref_seek_keys_inputconf_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_category_idle" app:iconSpaceReserved="false">
-        <Preference android:summary="@string/pref_screensaver_summary" android:title="@string/pref_screensaver_title" app:fragment="app.mpvnova.player.preferences.PreferenceActivity$ScreensaverPreference" app:iconSpaceReserved="false" />
+        <Preference android:key="pref_sub_screensaver" android:summary="@string/pref_screensaver_summary" android:title="@string/pref_screensaver_title" app:fragment="app.mpvnova.player.preferences.ScreensaverPreference" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

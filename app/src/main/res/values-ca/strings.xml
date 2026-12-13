@@ -4,7 +4,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Paràmetres</string>
     <string name="dialog_ok">Accepta</string>
     <string name="dialog_cancel">Cancel·la</string>
     <string name="dialog_save">Desa</string>
@@ -40,7 +39,6 @@
     <string name="sub_delay">Retard dels subtítols</string>
     <string name="notice_show_all_files">Mostra tots els fitxers</string>
     <string name="notice_show_media_files">Mostra només els fitxers multimèdia</string>
-    <string name="option_remember_choice">Recorda l\'elecció en tornar a obrir</string>
     <string name="uri_invalid_protocol">Protocol invàlid</string>
 
     <!-- Action buttons -->
@@ -55,7 +53,6 @@
     <string name="action_open_doc">Obre el document</string>
     <string name="action_pick_file">Escull el fitxer</string>
     <string name="action_pick_file_old">Escull el fitxer (heretat)</string>
-    <string name="action_external_storage">Emmagatzematge extern</string>
     <string name="action_toggle_filter">Commuta el filtre</string>
 
     <!-- Strings related to Settings -->

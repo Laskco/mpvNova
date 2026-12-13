@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Main shell rail -->
+    <string name="shell_nav_recent">Recent</string>
+    <string name="shell_nav_storage">Storage</string>
+    <string name="shell_nav_open_folder">Open Folder</string>
+    <string name="shell_nav_open_url">Open URL</string>
+    <string name="shell_nav_settings">Settings</string>
+    <string name="shell_version_label">v%1$s</string>
+    <string name="shell_subscreen_back">Back</string>
+
+    <!-- Recent pane -->
+    <string name="shell_recent_subtitle">Pick up where you left off</string>
+    <string name="shell_recent_count_one">%1$d item</string>
+    <string name="shell_recent_count_other">%1$d items</string>
+    <string name="shell_recent_empty_title">No recent playback</string>
+    <string name="shell_recent_empty_subtitle">Local files, folder picks, and stream URLs you open appear here.</string>
+    <string name="shell_recent_clear_title">Clear recent history?</string>
+    <string name="shell_recent_clear_message">Remove all items and saved resume progress from Recent?</string>
+    <string name="shell_recent_remove">Remove</string>
+    <string name="shell_recent_play">Play</string>
+    <string name="shell_recent_play_from_start">Play from start</string>
+    <string name="shell_recent_remove_action">Remove from Recent</string>
+    <string name="shell_recent_unavailable">File is no longer available</string>
+    <string name="shell_recent_remove_unavailable_title">Item unavailable</string>
+    <string name="shell_recent_remove_unavailable_message">This file can no longer be accessed. Remove it from Recent?</string>
+    <string name="shell_recent_meta_format">%1$s · %2$s</string>
+
+    <!-- Storage pane -->
+    <string name="shell_place_downloads">Downloads</string>
+    <string name="shell_place_movies">Movies</string>
+    <string name="shell_place_internal">Internal</string>
+    <string name="shell_sort_name">Sort: Name</string>
+    <string name="shell_sort_date">Sort: Date</string>
+    <string name="shell_filter_media">Media</string>
+    <string name="shell_filter_all">All</string>
+    <string name="shell_storage_grant_access">Grant storage access</string>
+    <string name="shell_storage_permission_title">Storage access needed</string>
+    <string name="shell_storage_permission_subtitle">Allow mpvNova to browse local folders and video files on this device.</string>
+
+    <!-- Open Folder pane -->
+    <string name="shell_open_folder_subtitle">Grant access to a document tree</string>
+    <string name="shell_open_folder_grant_title">Grant access to a folder</string>
+    <string name="shell_open_folder_grant_subtitle">Open Android document tree picker</string>
+    <string name="shell_open_folder_badge_add">Add</string>
+    <string name="shell_open_folder_badge_saved">Saved</string>
+    <string name="shell_open_folder_back_to_folders">Back to folders</string>
+    <string name="shell_open_folder_remove">Remove folder</string>
+    <string name="shell_open_folder_empty_saved">No saved folders yet. Grant access above to browse a folder.</string>
+    <string name="shell_open_folder_root_label">Root folder</string>
+
+    <!-- Open URL pane -->
+    <string name="shell_open_url_subtitle">Paste a stream or media link</string>
+    <string name="shell_open_url_entry_title">Enter or paste stream URL</string>
+    <string name="shell_open_url_entry_subtitle">HTTP, HTTPS, HLS, RTSP, or other link</string>
+    <string name="shell_open_url_badge_input">Input</string>
+    <string name="shell_open_url_badge_recent">Recent</string>
+    <string name="shell_open_url_empty">Previously opened stream URLs will appear here.</string>
+
+    <!-- Settings overview pane -->
+    <string name="shell_settings_overview_subtitle">Choose a category to configure mpvNova</string>
+
+    <!-- Inline App Updates / Release Notes / About panes -->
+    <string name="shell_updates_current_version">Current version: %1$s (%2$d, %3$s)</string>
+    <string name="shell_updates_up_to_date">You are running the latest known release.</string>
+    <string name="shell_updates_available_badge">Update available</string>
+    <string name="shell_updates_check_button">Check for updates</string>
+    <string name="shell_updates_download_button">Download update</string>
+    <string name="shell_updates_install_button">Install update</string>
+    <string name="shell_updates_ignore_button">Ignore</string>
+    <string name="shell_release_notes_installed_badge">Latest</string>
+    <string name="shell_about_version_title">Version</string>
+    <string name="shell_about_version_format">mpvNova %1$s / %2$d (%3$s)</string>
+    <string name="shell_about_features_heading">Enabled playback-core features</string>
+    <string name="shell_about_loading_features">Reading bundled playback-core features…</string>
+</resources>

@@ -1,5 +1,6 @@
 package app.mpvnova.player.preferences
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
@@ -7,11 +8,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
-import app.mpvnova.player.FilePickerActivity
+import app.mpvnova.player.AppearanceTheme
+import app.mpvnova.player.FilePickerDialogFragment
 import app.mpvnova.player.PREF_VIDEO_FILTER_PRESET
 import app.mpvnova.player.R
 import app.mpvnova.player.ShaderManagerDialog
+import app.mpvnova.player.UiFont
 import app.mpvnova.player.UserShaderManager
+import app.mpvnova.player.Utils
 import app.mpvnova.player.VideoFilterPreset
 import app.mpvnova.player.shaderImportUrisFromResult
 import app.mpvnova.player.writeVideoFilterPreset
@@ -21,21 +25,28 @@ internal class VideoPreferenceHelper(
     private val fragment: PreferenceFragmentCompat,
 ) {
     private var shaderImportCallback: ((List<Uri>) -> Unit)? = null
-    private val shaderFilesPicker =
-        fragment.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            shaderImportCallback?.invoke(
-                shaderImportUrisFromResult(result.resultCode, result.data),
-            )
-            shaderImportCallback = null
-        }
     private val shaderDocumentPicker =
         fragment.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             shaderImportCallback?.invoke(uri?.let(::listOf).orEmpty())
             shaderImportCallback = null
         }
-    private val shaderFolderPicker =
-        fragment.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val folder = shaderImportUrisFromResult(result.resultCode, result.data)
+
+    fun bindPreferences() {
+        registerPickerResultListeners()
+        bindVideoFilterPresetPreference()
+        bindShaderManagerPreference()
+    }
+
+    private fun registerPickerResultListeners() {
+        val fm = fragment.childFragmentManager
+        fm.setFragmentResultListener(REQUEST_SHADER_FILES, fragment) { _, bundle ->
+            val (resultCode, data) = FilePickerDialogFragment.toActivityResult(bundle)
+            shaderImportCallback?.invoke(shaderImportUrisFromResult(resultCode, data))
+            shaderImportCallback = null
+        }
+        fm.setFragmentResultListener(REQUEST_SHADER_FOLDER, fragment) { _, bundle ->
+            val (resultCode, data) = FilePickerDialogFragment.toActivityResult(bundle)
+            val folder = shaderImportUrisFromResult(resultCode, data)
                 .singleOrNull()
                 ?.path
                 ?.let(::File)
@@ -46,10 +57,6 @@ internal class VideoPreferenceHelper(
             shaderImportCallback?.invoke(uris)
             shaderImportCallback = null
         }
-
-    fun bindPreferences() {
-        bindVideoFilterPresetPreference()
-        bindShaderManagerPreference()
     }
 
     private fun bindVideoFilterPresetPreference() {
@@ -109,25 +116,20 @@ internal class VideoPreferenceHelper(
     }
 
     private fun requestShaderImport(callback: (List<Uri>) -> Unit) {
-        val context = fragment.requireContext()
         fragment.showSettingsChoiceDialog(
             fragment.getString(R.string.shader_import_choose_source),
             listOf(
                 SettingsChoiceItem(title = fragment.getString(R.string.action_pick_file_old)) {
                     shaderImportCallback = callback
-                    shaderFilesPicker.launch(
-                        Intent(context, FilePickerActivity::class.java)
-                            .putExtra("title", fragment.getString(R.string.shader_import_files))
-                            .putExtra("skip", FilePickerActivity.SHADER_FILE_PICKER),
+                    FilePickerDialogFragment.show(
+                        fragmentManager = fragment.childFragmentManager,
+                        title = fragment.getString(R.string.shader_import_files),
+                        mode = FilePickerDialogFragment.MODE_SHADER_FILE_PICKER,
+                        requestKey = REQUEST_SHADER_FILES,
                     )
                 },
                 SettingsChoiceItem(title = fragment.getString(R.string.action_open_url)) {
-                    shaderImportCallback = callback
-                    shaderFilesPicker.launch(
-                        Intent(context, FilePickerActivity::class.java)
-                            .putExtra("title", fragment.getString(R.string.shader_import_files))
-                            .putExtra("skip", FilePickerActivity.URL_DIALOG),
-                    )
+                    showShaderUrlDialog(callback)
                 },
                 SettingsChoiceItem(title = fragment.getString(R.string.action_open_doc)) {
                     shaderImportCallback = callback
@@ -135,13 +137,38 @@ internal class VideoPreferenceHelper(
                 },
                 SettingsChoiceItem(title = fragment.getString(R.string.shader_import_folder)) {
                     shaderImportCallback = callback
-                    shaderFolderPicker.launch(
-                        Intent(context, FilePickerActivity::class.java)
-                            .putExtra("title", fragment.getString(R.string.shader_import_folder))
-                            .putExtra("skip", FilePickerActivity.FOLDER_PICKER),
+                    FilePickerDialogFragment.show(
+                        fragmentManager = fragment.childFragmentManager,
+                        title = fragment.getString(R.string.shader_import_folder),
+                        mode = FilePickerDialogFragment.MODE_FOLDER_PICKER,
+                        requestKey = REQUEST_SHADER_FOLDER,
                     )
                 },
             ),
         )
+    }
+
+    private fun showShaderUrlDialog(callback: (List<Uri>) -> Unit) {
+        val helper = Utils.OpenUrlDialog(fragment.requireContext())
+        with(helper) {
+            builder.setPositiveButton(R.string.dialog_ok) { _, _ ->
+                val intent = Intent().putExtra("path", helper.text)
+                callback(shaderImportUrisFromResult(Activity.RESULT_OK, intent))
+            }
+            builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
+            create().apply {
+                show()
+                styleAsTvPanel()
+                window?.decorView?.let { decor ->
+                    UiFont.applyToViewTree(decor)
+                    AppearanceTheme.applyTextPaletteToViewTree(decor)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val REQUEST_SHADER_FILES = "mpvnova.shader_files_picker"
+        const val REQUEST_SHADER_FOLDER = "mpvnova.shader_folder_picker"
     }
 }

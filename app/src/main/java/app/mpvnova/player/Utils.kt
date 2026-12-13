@@ -838,6 +838,17 @@ internal object Utils {
         }
     }
 
+    fun isValidOpenUrl(rawText: String): Boolean {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return false
+        val uri = Uri.parse(trimmed)
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (!PROTOCOLS.contains(scheme)) return false
+        if (scheme == "data") return !uri.schemeSpecificPart.isNullOrBlank()
+        return uri.isHierarchical && !uri.isRelative &&
+            !(uri.host.isNullOrEmpty() && uri.path.isNullOrEmpty())
+    }
+
     class OpenUrlDialog(context: Context) {
         val builder = MaterialAlertDialogBuilder(context)
         private val binding = DialogUrlInputBinding.inflate(LayoutInflater.from(builder.context))
@@ -846,20 +857,37 @@ internal object Utils {
 
         init {
             editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            editText.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+            editText.setSingleLine(true)
             editText.addTextChangedListener {
                 val positiveButton = if (::dialog.isInitialized)
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 else
                     null
-                if (it.isNullOrEmpty()) {
+                val trimmed = it?.toString()?.trim().orEmpty()
+                if (trimmed.isEmpty()) {
                     binding.inputLayout.error = null
                     positiveButton?.isEnabled = false
-                } else if (validate(it.toString())) {
+                } else if (validate(trimmed)) {
                     binding.inputLayout.error = null
                     positiveButton?.isEnabled = true
                 } else {
                     binding.inputLayout.error = context.getString(R.string.uri_invalid_protocol)
                     positiveButton?.isEnabled = false
+                }
+            }
+            editText.setOnEditorActionListener { _, actionId, event ->
+                val isSubmit = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                    actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
+                    (event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                        event.action == android.view.KeyEvent.ACTION_DOWN)
+                if (!isSubmit || !::dialog.isInitialized) return@setOnEditorActionListener false
+                val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                if (positiveButton?.isEnabled == true) {
+                    positiveButton.performClick()
+                    true
+                } else {
+                    false
                 }
             }
 
@@ -869,23 +897,28 @@ internal object Utils {
             }
         }
 
-        private fun validate(text: String): Boolean {
-            val uri = Uri.parse(text)
+        private fun validate(rawText: String): Boolean {
+            val trimmed = rawText.trim()
+            if (trimmed.isEmpty()) return false
+            val uri = Uri.parse(trimmed)
+            val scheme = uri.scheme?.lowercase() ?: return false
+            if (!PROTOCOLS.contains(scheme)) return false
+            if (scheme == "data") return !uri.schemeSpecificPart.isNullOrBlank()
             return uri.isHierarchical && !uri.isRelative &&
-                    !(uri.host.isNullOrEmpty() && uri.path.isNullOrEmpty()) &&
-                    PROTOCOLS.contains(uri.scheme)
+                !(uri.host.isNullOrEmpty() && uri.path.isNullOrEmpty())
         }
 
         fun create(): AlertDialog {
             dialog = builder.create()
             editText.post { // initial state
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = validate(text)
+                editText.requestFocus()
             }
             return dialog
         }
 
         val text: String
-            get() = editText.text.toString()
+            get() = editText.text?.toString()?.trim().orEmpty()
     }
 
     // This is used to filter files in the file picker, so it contains just about everything

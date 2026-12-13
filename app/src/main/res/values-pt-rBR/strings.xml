@@ -4,7 +4,6 @@
 <resources>
     <!-- Simple strings. -->
     <string name="mpv_activity">mpvNova</string>
-    <string name="title_activity_settings">Configurações</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancelar</string>
     <string name="dialog_save">Salvar</string>
@@ -39,7 +38,6 @@
     <string name="action_settings">Configurações</string>
     <string name="action_open_url">Abrir URL</string>
     <string name="action_pick_file">Selecione o arquivo</string>
-    <string name="action_external_storage">armazenamento externo</string>
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">Geral</string>
