@@ -2,6 +2,7 @@ package app.mpvnova.player
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
+import app.mpvnova.player.network.NetworkStreamProxy
 import android.util.Log
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -177,6 +178,19 @@ internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?)
             playbackSession.recentDisplayTitle = null
             playbackSession.recentLaunchTarget = newPath
             playbackSession.recentWatchLaterPath = newPath
+        } else if (origin == RecentOrigin.NETWORK) {
+            val meta = NetworkStreamProxy.lookupMetadataForProxyUrl(newPath)
+            if (meta != null) {
+                playbackSession.recentLaunchTarget = meta.networkRef
+                playbackSession.recentDisplayTitle = meta.fileName
+                playbackSession.recentWatchLaterPath = newPath
+                playbackSession.currentResumeSource = newPath
+                pendingFileName = meta.fileName
+                meta.sidecarSubUrls.forEachIndexed { index, subUrl ->
+                    val mode = if (index == 0) "select" else "auto"
+                    mpvCommand(arrayOf("async", "sub-add", subUrl, mode))
+                }
+            }
         }
     }
 }

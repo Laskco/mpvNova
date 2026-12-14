@@ -13,13 +13,19 @@ import java.net.SocketException
 import java.security.SecureRandom
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 private const val PROXY_TAG = "NetworkStreamProxy"
 private const val PROXY_BACKLOG = 32
 private const val SOCKET_READ_TIMEOUT_MS = 30_000
+private const val SMB_IDLE_TIMEOUT_MS = 90_000L
+private const val SMB_SWEEP_INTERVAL_SECONDS = 60L
 private const val SMB_CHUNK_BYTES = 512 * 1024
 private const val HTTP_CHUNK_BYTES = 256 * 1024
-private const val MAX_REGISTERED_STREAMS = 96
+private const val MAX_REGISTERED_STREAMS = 384
 private const val TOKEN_BYTE_COUNT = 16
 private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
@@ -49,9 +55,16 @@ internal object NetworkStreamProxy {
 
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
+    private var idleSweeper: ScheduledExecutorService? = null
     private val workerPool = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "mpvNova-net-proxy-worker").apply { isDaemon = true }
     }
+
+    internal data class RegisteredStreamMetadata(
+        val networkRef: String,
+        val fileName: String,
+        val sidecarSubUrls: List<String>,
+    )
 
     private val streams = object : LinkedHashMap<String, RegisteredStream>(
         MAX_REGISTERED_STREAMS,
@@ -65,7 +78,12 @@ internal object NetworkStreamProxy {
         }
     }
 
-    fun registerFile(server: NetworkServer, relativePath: String, fileName: String): String {
+    fun registerFile(
+        server: NetworkServer,
+        relativePath: String,
+        fileName: String,
+        sidecarSubUrls: List<String> = emptyList(),
+    ): String {
         val port = ensureStarted()
         val normalizedPath = NetworkModels.normalizeRelativePath(relativePath)
         val hash = NetworkModels.stableStreamHash(server.id, normalizedPath)
@@ -73,14 +91,47 @@ internal object NetworkStreamProxy {
         synchronized(registryLock) {
             val existing = streams[hash]
             if (existing != null && existing.server == server && existing.relativePath == normalizedPath) {
+                existing.sidecarSubUrls = sidecarSubUrls
+                existing.touch()
                 streams[hash] = existing
             } else {
                 existing?.closeHandle()
-                streams[hash] = RegisteredStream(server, normalizedPath, safeName)
+                streams[hash] = RegisteredStream(server, normalizedPath, safeName, sidecarSubUrls)
             }
         }
         val encodedName = NetworkModels.percentEncodeSegment(safeName)
         return "http://127.0.0.1:$port/s/$sessionToken/$hash/$encodedName"
+    }
+
+    fun lookupMetadataForProxyUrl(proxyUrl: String?): RegisteredStreamMetadata? {
+        val raw = proxyUrl?.takeIf { it.isNotBlank() } ?: return null
+        val pathPart = raw.substringAfter("://", "").substringAfter('/', "").substringBefore('?')
+        val parts = pathPart.trimStart('/').split('/')
+        if (parts.size < PATH_PARTS_MIN || parts[0] != "s" || parts[1] != sessionToken) return null
+        val stream = synchronized(registryLock) { streams[parts[2]] } ?: return null
+        return RegisteredStreamMetadata(
+            networkRef = NetworkModels.encodeNetworkRef(stream.server.id, stream.relativePath),
+            fileName = stream.fileName,
+            sidecarSubUrls = stream.sidecarSubUrls,
+        )
+    }
+
+    fun closeIdleSmbHandlesAsync(minIdleMs: Long = 0L) {
+        workerPool.execute {
+            closeIdleSmbHandles(minIdleMs)
+        }
+    }
+
+    private fun closeIdleSmbHandles(minIdleMs: Long) {
+        val now = System.currentTimeMillis()
+        val candidates = synchronized(registryLock) {
+            streams.values.filter { it.server.protocol == NetworkProtocol.SMB }
+        }
+        candidates.forEach { stream ->
+            if (stream.isIdleFor(now, minIdleMs)) {
+                stream.closeHandleIfIdle(now, minIdleMs)
+            }
+        }
     }
 
     fun invalidateServerHandles(serverId: String) {
@@ -108,6 +159,18 @@ internal object NetworkStreamProxy {
             start()
         }
         acceptThread = thread
+        if (idleSweeper == null) {
+            idleSweeper = Executors.newSingleThreadScheduledExecutor { runnable ->
+                Thread(runnable, "mpvNova-net-smb-reaper").apply { isDaemon = true }
+            }.apply {
+                scheduleWithFixedDelay(
+                    { closeIdleSmbHandles(SMB_IDLE_TIMEOUT_MS) },
+                    SMB_SWEEP_INTERVAL_SECONDS,
+                    SMB_SWEEP_INTERVAL_SECONDS,
+                    TimeUnit.SECONDS,
+                )
+            }
+        }
         bound.localPort
     }
 
@@ -169,6 +232,19 @@ internal object NetworkStreamProxy {
     }
 
     private fun serveSmbStream(
+        stream: RegisteredStream,
+        req: ProxyHttpRequest,
+        output: OutputStream,
+    ) {
+        stream.beginRead()
+        try {
+            serveSmbStreamActive(stream, req, output)
+        } finally {
+            stream.endRead()
+        }
+    }
+
+    private fun serveSmbStreamActive(
         stream: RegisteredStream,
         req: ProxyHttpRequest,
         output: OutputStream,
@@ -425,12 +501,40 @@ internal object NetworkStreamProxy {
         val server: NetworkServer,
         val relativePath: String,
         val fileName: String,
+        @Volatile var sidecarSubUrls: List<String> = emptyList(),
     ) {
         private val handleLock = Any()
         private var smbHandle: SmbClientManager.SmbStreamHandle? = null
+        private val activeReaders = AtomicInteger(0)
+        private val lastAccessAtMs = AtomicLong(System.currentTimeMillis())
+
+        fun touch() {
+            lastAccessAtMs.set(System.currentTimeMillis())
+        }
+
+        fun beginRead() {
+            activeReaders.incrementAndGet()
+            touch()
+        }
+
+        fun endRead() {
+            touch()
+            activeReaders.decrementAndGet()
+        }
+
+        fun isIdleFor(nowMs: Long, minIdleMs: Long): Boolean =
+            activeReaders.get() <= 0 && (nowMs - lastAccessAtMs.get()) >= minIdleMs
 
         fun getOrCreateSmbHandle(): SmbClientManager.SmbStreamHandle = synchronized(handleLock) {
+            touch()
             smbHandle ?: SmbClientManager.openStreamHandle(server, relativePath).also { smbHandle = it }
+        }
+
+        fun closeHandleIfIdle(nowMs: Long, minIdleMs: Long) = synchronized(handleLock) {
+            if (smbHandle != null && isIdleFor(nowMs, minIdleMs)) {
+                smbHandle?.close()
+                smbHandle = null
+            }
         }
 
         fun closeHandle() = synchronized(handleLock) {

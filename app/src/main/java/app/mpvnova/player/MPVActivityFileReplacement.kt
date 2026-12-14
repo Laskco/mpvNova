@@ -24,6 +24,7 @@ internal fun MPVActivity.loadReplacementFile(filepath: String) =
         applyPreLoadResumePlaybackPolicy()
         // Read the command result atomically, before redirects can change the playlist.
         playbackSession.pendingReplacementEntryId = mpvLoadReplacementFile(filepath)
+        appendNetworkAutoNextQueue(intent)
     }
 
 internal fun MPVActivity.shouldHandleMpvStartFile(entryId: Long?): Boolean =

@@ -236,15 +236,63 @@ internal class ShellPaneNetworkFragment :
             return
         }
         val host = activity as? MainActivity ?: return
+        if (!NetworkRepository.isPlayableMediaEntry(entry)) {
+            Toast.makeText(host, R.string.network_unsupported_file, Toast.LENGTH_SHORT).show()
+            return
+        }
         val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries)
+        val queuedFollowing = buildNetworkAutoNextUrls(host, server, entry)
         ShellPlaybackLauncher.launchNetworkFile(
             context = host,
             server = server,
             entry = entry,
             sidecarSubtitles = sidecarSubs,
+            queuedFollowingUrls = queuedFollowing,
         ) { intent ->
             host.launchPlayerIntent(intent)
         }
+    }
+
+    private fun buildNetworkAutoNextUrls(
+        host: MainActivity,
+        server: NetworkServer,
+        selected: NetworkEntry,
+    ): ArrayList<String> {
+        val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(host)
+            .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
+        if (!autoNextEnabled) return arrayListOf()
+        val selectedExt = selected.extensionLower()
+        val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
+        val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
+        if (!isVideoFamily && !isAudioFamily) return arrayListOf()
+
+        val ordered = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
+            .filter { candidate ->
+                !candidate.isDirectory && if (isVideoFamily) {
+                    candidate.extensionLower() in Utils.VIDEO_EXTENSIONS
+                } else {
+                    candidate.extensionLower() in Utils.AUDIO_EXTENSIONS
+                }
+            }
+        val startIdx = ordered.indexOfFirst { it.path == selected.path }
+        if (startIdx < 0 || startIdx >= ordered.lastIndex) return arrayListOf()
+
+        val queued = ArrayList<String>()
+        val limit = (startIdx + 1 + MAX_NETWORK_QUEUE_FOLLOWING).coerceAtMost(ordered.size)
+        for (i in (startIdx + 1) until limit) {
+            val nextEntry = ordered[i]
+            val nextSubs = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries)
+                .map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
+            queued.add(
+                NetworkStreamProxy.registerFile(
+                    server = server,
+                    relativePath = nextEntry.path,
+                    fileName = nextEntry.name,
+                    sidecarSubUrls = nextSubs,
+                ),
+            )
+        }
+        return queued
     }
 
     override fun onLeftFromRow() {
@@ -589,5 +637,6 @@ internal class ShellPaneNetworkFragment :
         private const val COMPACT_V_PAD_DP = 12
         private const val COMPACT_CONTROLS_TOP_DP = 10
         private const val FULL_CONTROLS_START_DP = 16
+        private const val MAX_NETWORK_QUEUE_FOLLOWING = 64
     }
 }

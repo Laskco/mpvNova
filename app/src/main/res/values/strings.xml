@@ -1218,4 +1218,5 @@
     <string name="network_discovered_subtitle">%1$s  •  %2$s:%3$d  •  Tap to add</string>
     <string name="network_share_badge">Share</string>
     <string name="network_recent_unavailable">Saved network server is no longer available</string>
+    <string name="network_unsupported_file">Not a playable media file</string>
 </resources>

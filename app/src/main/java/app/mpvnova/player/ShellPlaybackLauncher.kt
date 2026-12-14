@@ -14,6 +14,8 @@ import app.mpvnova.player.network.NetworkServer
 import app.mpvnova.player.network.NetworkStreamProxy
 import java.io.File
 
+internal const val EXTRA_NETWORK_AUTO_NEXT_URLS = "app.mpvnova.player.extra.NETWORK_AUTO_NEXT_URLS"
+
 internal object ShellPlaybackLauncher {
     fun launchLocalFile(
         context: Context,
@@ -93,10 +95,19 @@ internal object ShellPlaybackLauncher {
         server: NetworkServer,
         entry: NetworkEntry,
         sidecarSubtitles: List<NetworkEntry> = emptyList(),
+        queuedFollowingUrls: ArrayList<String> = arrayListOf(),
         playFromStart: Boolean = false,
         launch: (Intent) -> Unit,
     ) {
-        val proxyUrl = NetworkStreamProxy.registerFile(server, entry.path, entry.name)
+        val sidecarUrls = sidecarSubtitles.map { sub ->
+            NetworkStreamProxy.registerFile(server, sub.path, sub.name)
+        }
+        val proxyUrl = NetworkStreamProxy.registerFile(
+            server = server,
+            relativePath = entry.path,
+            fileName = entry.name,
+            sidecarSubUrls = sidecarUrls,
+        )
         val networkRef = NetworkModels.encodeNetworkRef(server.id, entry.path)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(proxyUrl)).apply {
             setClass(context, MPVActivity::class.java)
@@ -108,12 +119,13 @@ internal object ShellPlaybackLauncher {
             if (playFromStart) {
                 putExtra("from_start", true)
             }
-            if (sidecarSubtitles.isNotEmpty()) {
-                val subUris = sidecarSubtitles.map { sub ->
-                    Uri.parse(NetworkStreamProxy.registerFile(server, sub.path, sub.name))
-                }.toTypedArray()
+            if (sidecarUrls.isNotEmpty()) {
+                val subUris = sidecarUrls.map(Uri::parse).toTypedArray()
                 putExtra("subs", subUris)
                 putExtra("subs.enable", arrayOf(subUris.first()))
+            }
+            if (queuedFollowingUrls.isNotEmpty()) {
+                putStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS, queuedFollowingUrls)
             }
         }
         launch(intent)

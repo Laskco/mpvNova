@@ -10,6 +10,7 @@ import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updateLayoutParams
+import app.mpvnova.player.network.NetworkStreamProxy
 
 /** Lifecycle-stage helpers for [MPVActivity] — keeps the override bodies short. */
 
@@ -58,7 +59,8 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
     prepareStreamLoading(filepath)
     prepareDecoderForFileLoad(filepath)
     applyPreLoadResumePlaybackPolicy()
-    player.playFile(filepath)
+    val queuedNetworkUrls = intent.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS).orEmpty()
+    player.playFile(filepath, queuedNetworkUrls)
     mediaSession = initMediaSession()
     with(BackgroundPlaybackService) {
         mediaToken = mediaSession?.sessionToken
@@ -104,6 +106,15 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     bufferUiPending = false
     metadataUiPending = false
     mediaSessionUpdatePending = false
+    NetworkStreamProxy.closeIdleSmbHandlesAsync()
+}
+
+internal fun MPVActivity.appendNetworkAutoNextQueue(sourceIntent: Intent?) {
+    val queuedUrls = sourceIntent?.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS)
+        ?.takeIf { it.isNotEmpty() } ?: return
+    queuedUrls.forEach { url ->
+        mpvCommand(arrayOf("loadfile", url, "append"))
+    }
 }
 
 /** Clear service state while this player still owns the native runtime. */
