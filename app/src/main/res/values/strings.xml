@@ -154,7 +154,6 @@
     <string name="audio_delay">Audio delay</string>
     <string name="sub_delay">Subtitle delay / auto-sync</string>
     <string name="notice_show_all_files">Showing all files</string>
-    <string name="notice_show_media_files">Showing media files only</string>
     <string name="uri_invalid_protocol">Invalid protocol</string>
 
     <!-- Action buttons -->

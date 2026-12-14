@@ -37,7 +37,6 @@
     <string name="audio_delay">音频延迟</string>
     <string name="sub_delay">字幕延迟</string>
     <string name="notice_show_all_files">显示所有文件</string>
-    <string name="notice_show_media_files">仅显示媒体文件</string>
 
     <!-- Action buttons -->
     <string name="uri_invalid_protocol">无效的协议</string>

@@ -36,7 +36,6 @@
     <string name="audio_delay">Audio viivitus</string>
     <string name="sub_delay">Subtiitri viivitus</string>
     <string name="notice_show_all_files">Näita kõik failid</string>
-    <string name="notice_show_media_files">Näita ainult meediafailid</string>
     <string name="uri_invalid_protocol">Kehtetu protokolli</string>
 
     <!-- Action buttons -->

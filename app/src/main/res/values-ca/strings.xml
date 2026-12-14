@@ -36,7 +36,6 @@
     <string name="audio_delay">Retard de l\'àudio</string>
     <string name="sub_delay">Retard dels subtítols</string>
     <string name="notice_show_all_files">Mostra tots els fitxers</string>
-    <string name="notice_show_media_files">Mostra només els fitxers multimèdia</string>
     <string name="uri_invalid_protocol">Protocol invàlid</string>
 
     <!-- Action buttons -->

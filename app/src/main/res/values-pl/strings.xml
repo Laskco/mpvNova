@@ -38,7 +38,6 @@
     <string name="audio_delay">Opóźnienie dźwięku</string>
     <string name="sub_delay">Opóźnienie napisów</string>
     <string name="notice_show_all_files">Pokazywanie wszystkich plików</string>
-    <string name="notice_show_media_files">Pokazywanie tylko plików multimedialnych</string>
     <string name="uri_invalid_protocol">Nieprawidłowy protokół</string>
 
     <!-- Action buttons -->

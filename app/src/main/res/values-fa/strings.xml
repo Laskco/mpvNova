@@ -38,7 +38,6 @@
     <string name="audio_delay">تأخیر صدا</string>
     <string name="sub_delay">تأخیر زیرنویس</string>
     <string name="notice_show_all_files">نمایش همهٔ پرونده‌ها</string>
-    <string name="notice_show_media_files">فقط نمایش پرونده‌های چندرسانه‌ای</string>
     <string name="uri_invalid_protocol">پیکربندی نامعتبر</string>
 
     <!-- Action buttons -->

@@ -38,7 +38,6 @@
     <string name="audio_delay">音訊延遲</string>
     <string name="sub_delay">字幕延遲</string>
     <string name="notice_show_all_files">顯示所有檔案</string>
-    <string name="notice_show_media_files">僅顯示媒體檔案</string>
     <string name="uri_invalid_protocol">無效的通訊協定</string>
 
     <!-- Action buttons -->

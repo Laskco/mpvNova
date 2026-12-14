@@ -35,7 +35,6 @@
     <string name="audio_delay">Ritardo audio</string>
     <string name="sub_delay">Ritardo sottotitoli</string>
     <string name="notice_show_all_files">Visualizzazione di tutti i file</string>
-    <string name="notice_show_media_files">Visualizzazione solo dei file multimediali</string>
     <string name="uri_invalid_protocol">Protocollo non valido</string>
 
     <!-- Action buttons -->

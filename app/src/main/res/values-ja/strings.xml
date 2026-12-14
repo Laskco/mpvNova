@@ -29,7 +29,6 @@
     <string name="audio_delay">オーディオの遅延</string>
     <string name="sub_delay">字幕の遅延</string>
     <string name="notice_show_all_files">すべてのファイルを表示</string>
-    <string name="notice_show_media_files">メディアファイルのみ表示</string>
 
     <!-- Action buttons -->
     <string name="open_external_audio">外部オーディオファイルを読み込む…</string>

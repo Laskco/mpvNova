@@ -30,7 +30,6 @@
     <string name="audio_delay">Retraso de audio</string>
     <string name="sub_delay">Retraso de subtítulos</string>
     <string name="notice_show_all_files">Mostrando todos los archivos</string>
-    <string name="notice_show_media_files">Mostrando solo archivos multimedia</string>
     <string name="uri_invalid_protocol">Protocolo no válido</string>
     <string name="open_external_audio">Abrir audio externo…</string>
     <string name="open_external_sub">Abrir subtítulo externo…</string>

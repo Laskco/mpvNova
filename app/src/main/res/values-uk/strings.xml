@@ -36,7 +36,6 @@
     <string name="audio_delay">Затримка звуку</string>
     <string name="sub_delay">Затримка субтитрів</string>
     <string name="notice_show_all_files">Показ усіх файлів</string>
-    <string name="notice_show_media_files">Показ лише медіафайлів</string>
     <string name="uri_invalid_protocol">Некоректний протокол</string>
 
     <!-- Action buttons -->

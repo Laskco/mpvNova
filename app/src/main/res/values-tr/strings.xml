@@ -35,7 +35,6 @@
     <string name="audio_delay">Ses gecikmesi</string>
     <string name="sub_delay">Alt yazı gecikmesi</string>
     <string name="notice_show_all_files">Tüm dosyalar gösteriliyor</string>
-    <string name="notice_show_media_files">Yalnızca medya dosyaları gösteriliyor</string>
 
     <!-- Action buttons -->
     <string name="open_external_audio">Harici ses aç…</string>

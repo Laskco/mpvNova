@@ -33,7 +33,6 @@
     <string name="audio_delay">Penundaan audio</string>
     <string name="sub_delay">Penundaan subtitel</string>
     <string name="notice_show_all_files">Menampilkan semua file</string>
-    <string name="notice_show_media_files">Menampilkan file media saja</string>
     <string name="uri_invalid_protocol">Protokol tidak valid</string>
     <string name="open_external_audio">Buka audio eksternal…</string>
     <string name="open_external_sub">Buka subtitel eksternal…</string>

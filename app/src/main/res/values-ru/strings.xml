@@ -31,7 +31,6 @@
     <string name="audio_delay">Задержка аудио</string>
     <string name="sub_delay">Задержка субтитров</string>
     <string name="notice_show_all_files">Показывать все файлы</string>
-    <string name="notice_show_media_files">Показывать только медиафайлы</string>
     <string name="uri_invalid_protocol">Неправильный протокол</string>
 
     <!-- Action buttons -->
