@@ -41,7 +41,6 @@ internal object ShellSettingsHost {
     private const val RAIL_WEIGHT = 0.25f
     private const val PANEL_WEIGHT = 0.75f
     private const val COMPACT_PILL_HEIGHT_DP = 44
-    private const val COMPACT_PILL_H_PAD_DP = 14
     private const val COMPACT_PILL_GAP_DP = 6
     private const val COMPACT_PILL_TEXT_SP = 13f
     private const val PANEL_PADDING_FULL_DP = 24
@@ -148,23 +147,36 @@ internal object ShellSettingsHost {
     ) {
         val context = binding.root.context
         val container = binding.shellCompactRailContainer
-        binding.shellCompactRailContainer.removeAllViews()
+        val entries = ShellMainCatalog.entries
         var activePill: View? = null
-        val gapPx = COMPACT_PILL_GAP_DP.dpToPx(context)
 
-        ShellMainCatalog.entries.forEachIndexed { index, entry ->
-            val active = entry.section == state.mainSection
-            val pill = createCompactPill(
-                context = context,
-                label = context.getString(entry.titleRes),
-                active = active,
-                hasMarginEnd = index < ShellMainCatalog.entries.lastIndex,
-                gapPx = gapPx,
-            ) { onMainSelected(entry.section) }
-            if (active) activePill = pill
-            container.addView(pill)
+        if (container.childCount == entries.size) {
+            val activeColor = resolveAttrOrColor(context, R.attr.mpvTextPrimary, R.color.tv_text)
+            val dimColor = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+            entries.forEachIndexed { index, entry ->
+                val pill = container.getChildAt(index)
+                val active = entry.section == state.mainSection
+                pill.isActivated = active
+                (pill as? TextView)?.setTextColor(if (active) activeColor else dimColor)
+                if (active) activePill = pill
+            }
+        } else {
+            container.removeAllViews()
+            val gapPx = COMPACT_PILL_GAP_DP.dpToPx(context)
+            entries.forEachIndexed { index, entry ->
+                val active = entry.section == state.mainSection
+                val pill = createCompactPill(
+                    context = context,
+                    label = context.getString(entry.titleRes),
+                    active = active,
+                    hasMarginEnd = index < entries.lastIndex,
+                    gapPx = gapPx,
+                ) { onMainSelected(entry.section) }
+                if (active) activePill = pill
+                container.addView(pill)
+            }
+            applyShellTextTreatment(container)
         }
-        applyShellTextTreatment(container)
         activePill?.let { target ->
             scrollCompactPillIntoView(binding.shellCompactRailScroll, target)
         }
@@ -610,18 +622,12 @@ internal object ShellSettingsHost {
         gapPx: Int,
         onClick: () -> Unit,
     ): TextView {
-        val hPad = COMPACT_PILL_H_PAD_DP.dpToPx(context)
-        return OutlinedButton(context).apply {
+        return ShellChipButton(context).apply {
             text = label
-            isAllCaps = false
-            isSingleLine = true
             isFocusable = true
             isClickable = true
             isActivated = active
             textSize = COMPACT_PILL_TEXT_SP
-            gravity = Gravity.CENTER
-            minWidth = 0
-            minimumWidth = 0
             minHeight = COMPACT_PILL_HEIGHT_DP.dpToPx(context)
             minimumHeight = minHeight
             stateListAnimator = null
@@ -633,7 +639,6 @@ internal object ShellSettingsHost {
                     if (active) R.color.tv_text else R.color.tv_text_dim,
                 ),
             )
-            setPadding(hPad, 0, hPad, 0)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 COMPACT_PILL_HEIGHT_DP.dpToPx(context),
