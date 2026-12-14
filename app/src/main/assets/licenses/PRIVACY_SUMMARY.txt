@@ -1,4 +1,4 @@
-mpvNova Privacy Summary (Effective November 30, 2026)
+mpvNova Privacy Summary (Effective December 14, 2026)
 
 mpvNova does not require an mpvNova account, contains no ads, and
 includes no analytics, telemetry, or automatic remote crash reporting.
@@ -19,6 +19,14 @@ mpvNova connects directly from your device to:
   Direct connection to the stream, subtitle, or custom GPU shader URL
   you provide.
 
+* Network shares (SMB, WebDAV, and HTTP) & LAN discovery:
+  When you browse or play from a saved server in the Network tab,
+  mpvNova connects directly to the host you configured and streams
+  playback through a loopback-only local proxy (127.0.0.1) on your
+  device. When you tap Scan LAN, mpvNova queries local mDNS/DNS-SD
+  services and probes your local subnet for SMB (port 445) hosts; no
+  scan results or server details leave your device.
+
 * Optional TMDB title lookup (disabled by default):
   Saving a TMDB API key verifies it against api.themoviedb.org. When
   title lookup is enabled, cleaned titles, known release year, and
@@ -35,9 +43,10 @@ mpvNova connects directly from your device to:
 
 Local Diagnostics, Credentials & Exports
 ----------------------------------------
-Optional API keys and account tokens are stored in Android's app-private
-no-backup storage and are excluded from Android Auto Backup, full
-backups, and support bundles.
+Optional API keys, account tokens, and saved network share addresses
+and credentials are stored in Android's app-private no-backup storage
+and are excluded from Android Auto Backup, full backups, and support
+bundles.
 
 Sanitized mpv logs and crash reports are stored locally on your device
 only so they can be included if you explicitly choose to copy debug info

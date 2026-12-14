@@ -27,6 +27,10 @@ Application & UI Components
 * anitomy-ng 1.0.10: MPL-2.0 (based on Anitomy, anitomy-rs, and Anitopy)
 * Rust standard library, regex, jni-rs, and transitive Rust crates
   (see native/anitomy/Cargo.lock): MIT, Apache-2.0, or Unlicense
+* smbj & asn-one (com.hierynomus): Apache-2.0
+* Bouncy Castle Provider (bcprov-jdk18on): MIT (Bouncy Castle License)
+* MBassador (net.engio): MIT
+* SLF4J API (org.slf4j): MIT
 * Mozilla CA certificate bundle (cacert.pem, via curl): MPL-2.0
 
 Native Playback Libraries
