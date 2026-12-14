@@ -69,7 +69,9 @@ abstract class StyledPreferenceFragment(
     }
 
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager =
-        TvWeightedLinearLayoutManager(requireContext())
+        TvWeightedLinearLayoutManager(requireContext()).apply {
+            revealNonFocusableTopHeader = true
+        }
 
     private fun styleCategoryHeaders() {
         val screen = preferenceScreen ?: return

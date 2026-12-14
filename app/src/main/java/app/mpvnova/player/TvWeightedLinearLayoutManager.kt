@@ -24,6 +24,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
     private var frameScheduled = false
     private var isSpringStepping = false
     private var lastConsumedDy = 0
+    var revealNonFocusableTopHeader: Boolean = false
     private var revealTopHeaderOnAttach = false
     private var scrollTopToZero = false
 
@@ -219,7 +220,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         if (dy < 0) {
             spring.retarget(dy.toFloat(), frameTimeMs)
         } else if (spring.remainingDistance < 0f) {
-            spring.retarget(0f, frameTimeMs)
+            stopSpring()
         }
     }
 
@@ -249,32 +250,40 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
 
         val pos = getPosition(child)
         val lastPos = itemCount - 1
-        var includesTopHeader = false
-        // Reveal a non-focusable section header sitting directly above the first focusable row.
-        if (pos == 1) {
-            val header = findViewByPosition(0)
-            if (header != null && !header.isFocusable) {
-                val headerTop = getDecoratedTop(header)
-                if (targetBottom - headerTop <= viewportHeight) {
-                    targetTop = min(targetTop, headerTop)
-                    includesTopHeader = true
-                }
-                revealTopHeaderOnAttach = false
-            } else if (header == null) {
-                revealTopHeaderOnAttach = true
-                if (targetBottom - (targetTop - topHeaderEstimatePx) <= viewportHeight) {
-                    targetTop -= topHeaderEstimatePx
-                    includesTopHeader = true
-                }
-            }
-        } else {
-            revealTopHeaderOnAttach = false
-        }
+        val adjustedTop = adjustTargetTopForHeader(pos, targetTop, targetBottom, viewportHeight)
+        val includesTopHeader = adjustedTop != targetTop
+        targetTop = adjustedTop
 
         val fitsWithBuffer = targetBottom - targetTop + edgeBufferPx * 2 <= viewportHeight
         if (pos > 0 && !includesTopHeader && fitsWithBuffer) targetTop -= edgeBufferPx
         if (pos < lastPos && fitsWithBuffer) targetBottom += edgeBufferPx
         return VerticalBounds(targetTop, targetBottom)
+    }
+
+    // Reveal a non-focusable section header sitting directly above the first focusable row
+    // (only in lists that opt in, such as Settings preference screens).
+    private fun adjustTargetTopForHeader(
+        pos: Int,
+        targetTop: Int,
+        targetBottom: Int,
+        viewportHeight: Int,
+    ): Int {
+        if (pos != 1 || !revealNonFocusableTopHeader) {
+            revealTopHeaderOnAttach = false
+            return targetTop
+        }
+        val header = findViewByPosition(0)
+        if (header != null) {
+            revealTopHeaderOnAttach = false
+            if (!header.isFocusable) {
+                val headerTop = getDecoratedTop(header)
+                if (targetBottom - headerTop <= viewportHeight) return min(targetTop, headerTop)
+            }
+            return targetTop
+        }
+        revealTopHeaderOnAttach = true
+        val estimatedTop = targetTop - topHeaderEstimatePx
+        return if (targetBottom - estimatedTop <= viewportHeight) estimatedTop else targetTop
     }
 
     private fun computeScrollDelta(targetTop: Int, targetBottom: Int): Int {
