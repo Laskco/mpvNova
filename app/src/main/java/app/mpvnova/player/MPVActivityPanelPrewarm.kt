@@ -199,6 +199,10 @@ private fun MPVActivity.isUiBusyForPanelPrewarm(): Boolean {
     return !activityIsForeground ||
         inPip ||
         binding.controls.visibility == View.VISIBLE ||
+        binding.seekOverlay.visibility == View.VISIBLE ||
+        userIsOperatingSeekbar ||
+        pendingDpadSeekPreviewMs != null ||
+        decoderFallback.automaticHi10pFallbackPath != null ||
         overlayChrome.hasOpenDialog
 }
 

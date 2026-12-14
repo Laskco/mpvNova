@@ -19,43 +19,18 @@
         android:textColor="?attr/mpvAccentHot"
         tools:text="Playback" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/optionPickerTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/optionPickerTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:letterSpacing="0"
-            android:singleLine="true"
-            android:textColor="@color/tv_text"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            tools:text="Seek step" />
-
-        <TextView
-            android:id="@+id/optionPickerCountText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="18dp"
-            android:background="@drawable/bg_glass_panel"
-            android:fontFamily="sans-serif"
-            android:paddingStart="12dp"
-            android:paddingTop="7dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="7dp"
-            android:textColor="@color/tv_text_dim"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            tools:text="#02 / 05" />
-    </LinearLayout>
+        android:ellipsize="end"
+        android:letterSpacing="0"
+        android:singleLine="true"
+        android:textColor="@color/tv_text"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        tools:text="Seek step" />
 
     <FrameLayout
         android:layout_width="match_parent"

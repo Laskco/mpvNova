@@ -162,22 +162,6 @@
                     android:visibility="gone"
                     tools:text="Artist / Album" />
 
-                <TextView
-                    android:id="@+id/fullTitleTextView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:gravity="start"
-                    android:letterSpacing="0.01"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="0dp"
-                    android:paddingBottom="4dp"
-                    android:singleLine="true"
-                    android:textColor="@color/tv_text"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    tools:text="Wistoria: Wand and Sword - S01E08" />
-
             </LinearLayout>
 
             <!-- Seekbar: thin progress line, no inline time.
@@ -881,31 +865,10 @@
 
     </RelativeLayout>
 
-    <FrameLayout
-        android:id="@+id/screensaverOverlay"
+    <ViewStub
+        android:id="@+id/screensaverOverlayStub"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@android:color/black"
-        android:visibility="gone">
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/screensaverLogo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
-
-        <View
-            android:id="@+id/screensaverScanlines"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/crt_scanlines" />
-
-        <View
-            android:id="@+id/screensaverVignette"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/crt_vignette" />
-    </FrameLayout>
+        android:inflatedId="@+id/screensaverOverlay"
+        android:layout="@layout/player_screensaver_overlay" />
 </FrameLayout>

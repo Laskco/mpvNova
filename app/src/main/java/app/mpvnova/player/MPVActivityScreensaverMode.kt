@@ -18,20 +18,21 @@ private const val CRT_FLICKER_ALPHA_EPSILON = 0.004f
 
 // Gentle sine flicker on the scanline layer so the CRT look "breathes" a little.
 internal fun MPVActivity.flickerScreensaverCrt(frameTimeNanos: Long) {
+    val scanlines = screensaver.overlayBinding?.screensaverScanlines ?: return
     val t = frameTimeNanos / 1_000_000_000.0
     val wobble = sin(t * 2.0 * PI * CRT_FLICKER_HZ).toFloat() * CRT_FLICKER_AMPLITUDE
     val newAlpha = (CRT_FLICKER_BASE_ALPHA + wobble).coerceIn(0f, 1f)
-    val scanlines = binding.screensaverScanlines
     if (abs(scanlines.alpha - newAlpha) >= CRT_FLICKER_ALPHA_EPSILON) {
         scanlines.alpha = newAlpha
     }
 }
 
 internal fun MPVActivity.startDimScreensaver() {
-    val overlay = binding.screensaverOverlay
-    binding.screensaverLogo.setVisibilityIfChanged(View.GONE)
-    binding.screensaverScanlines.setVisibilityIfChanged(View.GONE)
-    binding.screensaverVignette.setVisibilityIfChanged(View.GONE)
+    val screensaverUi = ensureScreensaverOverlayBinding()
+    val overlay = screensaverUi.screensaverOverlay
+    screensaverUi.screensaverLogo.setVisibilityIfChanged(View.GONE)
+    screensaverUi.screensaverScanlines.setVisibilityIfChanged(View.GONE)
+    screensaverUi.screensaverVignette.setVisibilityIfChanged(View.GONE)
     overlay.setBackgroundColor(SCREENSAVER_DIM_SCRIM_COLOR)
     raiseDimClock()
     overlay.alpha = 0f
@@ -55,10 +56,13 @@ private fun MPVActivity.raiseDimClock() {
 // Undo the dim-mode overlay/clock changes so the next activation (any mode) is clean.
 internal fun MPVActivity.teardownDimScreensaver() {
     binding.timeInfoPanel.translationZ = 0f
-    binding.screensaverLogo.setVisibilityIfChanged(View.VISIBLE)
-    binding.screensaverScanlines.setVisibilityIfChanged(View.VISIBLE)
-    binding.screensaverVignette.setVisibilityIfChanged(View.VISIBLE)
-    binding.screensaverOverlay.setBackgroundColor(Color.BLACK)
+    val screensaverUi = screensaver.overlayBinding
+    if (screensaverUi != null) {
+        screensaverUi.screensaverLogo.setVisibilityIfChanged(View.VISIBLE)
+        screensaverUi.screensaverScanlines.setVisibilityIfChanged(View.VISIBLE)
+        screensaverUi.screensaverVignette.setVisibilityIfChanged(View.VISIBLE)
+        screensaverUi.screensaverOverlay.setBackgroundColor(Color.BLACK)
+    }
     refreshTimeInfoPanelVisibility()
 }
 

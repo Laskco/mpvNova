@@ -3,6 +3,7 @@ package app.mpvnova.player
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
+import app.mpvnova.player.databinding.PlayerScreensaverOverlayBinding
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -18,6 +19,7 @@ internal class ScreensaverState(
     var active = false
     var waking = false
     var callbackScheduled = false
+    var overlayBinding: PlayerScreensaverOverlayBinding? = null
 
     var dvdX = 0f
     var dvdY = 0f

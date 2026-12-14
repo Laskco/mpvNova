@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import androidx.core.view.updateLayoutParams
+import app.mpvnova.player.databinding.PlayerScreensaverOverlayBinding
 import kotlin.random.Random
 
 // A DVD-screensaver style bouncing logo shown over a black overlay after the video
@@ -78,11 +79,17 @@ internal fun MPVActivity.startScreensaver() {
     if (screensaver.mode == ScreensaverMode.DIM) startDimScreensaver() else startLogoScreensaver()
 }
 
+internal fun MPVActivity.ensureScreensaverOverlayBinding(): PlayerScreensaverOverlayBinding =
+    screensaver.overlayBinding ?: PlayerScreensaverOverlayBinding.bind(
+        binding.screensaverOverlayStub.inflate(),
+    ).also { screensaver.overlayBinding = it }
+
 private fun MPVActivity.startLogoScreensaver() {
-    val overlay = binding.screensaverOverlay
-    val logo = binding.screensaverLogo
+    val screensaverUi = ensureScreensaverOverlayBinding()
+    val overlay = screensaverUi.screensaverOverlay
+    val logo = screensaverUi.screensaverLogo
     logo.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-    binding.screensaverScanlines.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    screensaverUi.screensaverScanlines.setLayerType(View.LAYER_TYPE_HARDWARE, null)
     applyScreensaverLogo(logo)
     val screenW = overlay.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
     val screenH = overlay.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
@@ -111,8 +118,9 @@ private fun MPVActivity.startLogoScreensaver() {
 
 internal fun MPVActivity.stepScreensaver(frameTimeNanos: Long) {
     if (!screensaver.active) return
-    val overlay = binding.screensaverOverlay
-    val logo = binding.screensaverLogo
+    val screensaverUi = screensaver.overlayBinding ?: return
+    val overlay = screensaverUi.screensaverOverlay
+    val logo = screensaverUi.screensaverLogo
     val maxX = (overlay.width - logo.width).toFloat()
     val maxY = (overlay.height - logo.height).toFloat()
     if (maxX <= 0f || maxY <= 0f) {
@@ -133,12 +141,13 @@ internal fun MPVActivity.stepScreensaver(frameTimeNanos: Long) {
 }
 
 private fun MPVActivity.tintScreensaverLogo() {
-    binding.screensaverLogo.imageTintList = DVD_TINT_LISTS[screensaver.nextTintIndex(DVD_TINTS.size)]
+    screensaver.overlayBinding?.screensaverLogo?.imageTintList =
+        DVD_TINT_LISTS[screensaver.nextTintIndex(DVD_TINTS.size)]
 }
 
 internal fun MPVActivity.fitScreensaverLogoBounds(logo: android.widget.ImageView, containerWidthPx: Int = 0) {
     val screenW = containerWidthPx.takeIf { it > 0 }
-        ?: binding.screensaverOverlay.width.takeIf { it > 0 }
+        ?: screensaver.overlayBinding?.screensaverOverlay?.width?.takeIf { it > 0 }
         ?: resources.displayMetrics.widthPixels
     val logoW = (screenW * DVD_LOGO_WIDTH_FRACTION).toInt().coerceAtLeast(1)
     val drawable = logo.drawable
@@ -173,10 +182,13 @@ internal fun MPVActivity.cancelScreensaver() {
 private fun MPVActivity.stopScreensaverOverlay() {
     screensaver.active = false
     screensaver.removeFrameCallback()
-    val overlay = binding.screensaverOverlay
-    overlay.animate().cancel()
-    overlay.setVisibilityIfChanged(View.GONE)
-    binding.screensaverLogo.setLayerType(View.LAYER_TYPE_NONE, null)
-    binding.screensaverScanlines.setLayerType(View.LAYER_TYPE_NONE, null)
+    val screensaverUi = screensaver.overlayBinding
+    if (screensaverUi != null) {
+        val overlay = screensaverUi.screensaverOverlay
+        overlay.animate().cancel()
+        overlay.setVisibilityIfChanged(View.GONE)
+        screensaverUi.screensaverLogo.setLayerType(View.LAYER_TYPE_NONE, null)
+        screensaverUi.screensaverScanlines.setLayerType(View.LAYER_TYPE_NONE, null)
+    }
     teardownDimScreensaver()
 }

@@ -21,7 +21,6 @@ internal class OptionPickerDialog(
         binding = DialogOptionPickerBinding.inflate(layoutInflater)
         binding.optionPickerEyebrow.setText(eyebrowRes)
         binding.optionPickerTitle.setText(titleRes)
-        binding.optionPickerCountText.text = selectedCountText()
         binding.cancelBtn.setOnClickListener { onCancelClick?.invoke() }
         binding.list.itemAnimator = null
         binding.list.setItemViewCacheSize(OPTION_LIST_VIEW_CACHE_SIZE)
@@ -33,23 +32,21 @@ internal class OptionPickerDialog(
         return binding.root
     }
 
-    private fun selectedCountText(): String {
-        val selectedPosition = selectedPosition()
-        return if (selectedPosition >= 0) {
-            "#${selectedPosition + 1} / ${items.size}"
-        } else {
-            items.size.toString()
-        }
-    }
-
     private fun selectedPosition(): Int = items.indexOfFirst { it.selected }
 
     private fun scrollToSelectedItem() {
         val selectedPosition = selectedPosition()
-        if (selectedPosition < 0) return
-        binding.list.scrollToPosition(selectedPosition)
+        val focusPosition = when {
+            selectedPosition >= 0 -> selectedPosition
+            items.isNotEmpty() -> 0
+            else -> {
+                binding.cancelBtn.post { binding.cancelBtn.requestFocus() }
+                return
+            }
+        }
+        binding.list.scrollToPosition(focusPosition)
         binding.list.post {
-            binding.list.findViewHolderForAdapterPosition(selectedPosition)
+            binding.list.findViewHolderForAdapterPosition(focusPosition)
                 ?.itemView
                 ?.requestFocus()
         }
