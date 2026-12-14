@@ -40,7 +40,6 @@ internal class SubDelayPanelDialog {
             return binding.root
         }
         binding = DialogSubDelayPanelBinding.inflate(layoutInflater)
-        UiFont.applyToViewTree(binding.root)
         binding.subDelayPrimaryCoarseMinusBtn.setOnClickListener { onPrimaryAdjust?.invoke(-SUB_DELAY_COARSE_STEP_MS) }
         binding.subDelayPrimaryMinusBtn.setOnClickListener { onPrimaryAdjust?.invoke(-SUB_DELAY_STEP_MS) }
         binding.subDelayPrimaryPlusBtn.setOnClickListener { onPrimaryAdjust?.invoke(SUB_DELAY_STEP_MS) }

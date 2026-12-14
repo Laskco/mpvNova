@@ -57,7 +57,6 @@
                 android:clipToPadding="false"
                 android:descendantFocusability="afterDescendants"
                 android:focusable="true"
-                android:nextFocusRight="@id/tabBtnVideo"
                 android:overScrollMode="never"
                 android:paddingStart="20.5dp"
                 android:paddingTop="12dp"

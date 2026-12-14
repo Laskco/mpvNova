@@ -65,12 +65,13 @@ private fun MPVActivity.togglePersistSubFilters() {
 
 internal fun MPVActivity.createSubPickerDialog(
     impl: MediaPickerDialog,
-    restore: StateRestoreCallback
+    restore: StateRestoreCallback,
+    autoFocusInitialSelection: Boolean = true,
 ): AlertDialog {
     val delayValue = currentSubtitleDelayText()
     return with(AlertDialog.Builder(this)) {
         val inflater = LayoutInflater.from(context)
-        setView(impl.buildView(inflater, subPickerOptions(delayValue)))
+        setView(impl.buildView(inflater, subPickerOptions(delayValue, autoFocusInitialSelection)))
         setOnDismissListener {
             restore()
             if (!overlayChrome.trackPanelChildTransition) reopenDrawerIfPending()
@@ -79,7 +80,10 @@ internal fun MPVActivity.createSubPickerDialog(
     }
 }
 
-private fun MPVActivity.subPickerOptions(delayValue: String): MediaPickerDialog.Options {
+private fun MPVActivity.subPickerOptions(
+    delayValue: String,
+    autoFocusInitialSelection: Boolean,
+): MediaPickerDialog.Options {
     val presets = loadSubtitleStylePresets(getDefaultSharedPreferences(applicationContext))
     return MediaPickerDialog.Options(
         title = getString(R.string.dialog_title_subs),
@@ -98,6 +102,7 @@ private fun MPVActivity.subPickerOptions(delayValue: String): MediaPickerDialog.
         initialSubPresetName = currentSubtitleStylePresetName(presets),
         showOnlineSubtitleSearch = OpenSubtitlesSettings.isAvailable(this),
         showOnlineSubtitleDownloads = openSubtitles.hasDownloads,
+        autoFocusInitialSelection = autoFocusInitialSelection,
     )
 }
 

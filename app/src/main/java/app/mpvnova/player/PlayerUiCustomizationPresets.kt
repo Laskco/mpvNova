@@ -86,6 +86,9 @@ internal class PlayerUiCustomizationPresets(
         }
         panel.playerUiPresetValue.setTextIfChanged(label)
         val hasSaved = saved != null
+        if (!hasSaved && panel.playerUiPresetDeleteBtn.hasFocus()) {
+            panel.playerUiPresetSaveBtn.requestFocus()
+        }
         if (panel.playerUiPresetDeleteBtn.isEnabled != hasSaved) {
             panel.playerUiPresetDeleteBtn.isEnabled = hasSaved
         }
@@ -158,6 +161,7 @@ internal class PlayerUiCustomizationPresets(
         gravity = Gravity.CENTER
         tag = viewTag
         UiFont.applyToTextView(this)
+        AppearanceTheme.applyTextPalette(this)
         setOnClickListener(onClick)
     }
 

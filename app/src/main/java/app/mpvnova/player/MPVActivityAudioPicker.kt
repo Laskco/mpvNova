@@ -27,7 +27,10 @@ internal fun MPVActivity.configureAudioPickerCallbacks(
     }
 }
 
-internal fun MPVActivity.audioPickerOptions(items: List<MediaPickerDialog.Item>): MediaPickerDialog.Options {
+internal fun MPVActivity.audioPickerOptions(
+    items: List<MediaPickerDialog.Item>,
+    autoFocusInitialSelection: Boolean = true,
+): MediaPickerDialog.Options {
     return MediaPickerDialog.Options(
         title = getString(R.string.dialog_title_audio),
         items = items,
@@ -39,5 +42,6 @@ internal fun MPVActivity.audioPickerOptions(items: List<MediaPickerDialog.Item>)
         initialNightModeState = currentNightModeState(),
         initialDownmixState = currentDownmixState(),
         persistFiltersOn = audioFilters.persistAudioFilters,
+        autoFocusInitialSelection = autoFocusInitialSelection,
     )
 }

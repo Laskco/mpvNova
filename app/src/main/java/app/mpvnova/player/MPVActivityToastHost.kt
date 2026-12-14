@@ -220,10 +220,7 @@ private fun MPVActivity.showToastInOverlayDialog(
         existingView.also { it.animate().cancel() }
     } else {
         removeOverlayToast()
-        LayoutInflater.from(this).inflate(R.layout.view_overlay_toast, FrameLayout(this), false).apply {
-            UiFont.applyToViewTree(this)
-            AppearanceTheme.applyTextPaletteToViewTree(this)
-        }
+        LayoutInflater.from(this).inflate(R.layout.view_overlay_toast, FrameLayout(this), false)
     }
 
     bindOverlayToastContent(toastView, state)

@@ -194,12 +194,9 @@ internal fun MPVActivity.showPlayerTitleStylePreview() {
     binding.endsAtTextView.ensurePlayerTextPreview(R.string.player_title_style_sample_ends_at, true)
     binding.timeInfoPanel.alpha = 1f
     binding.timeInfoPanel.visibility = View.VISIBLE
-    if (appliedPlayerTitleStyle != playerTitleStyle) {
-        applyPlayerTitleStyle()
-    } else {
-        applyPlayerTitleStyle()
-        updatePlayerTitleWidth()
-    }
+    val styleChanged = appliedPlayerTitleStyle != playerTitleStyle
+    applyPlayerTitleStyle()
+    if (!styleChanged) updatePlayerTitleWidth()
     binding.playerTitleOverlay.alpha = 1f
     binding.playerTitleOverlay.visibility = View.VISIBLE
     syncPlayerTitleCombinedPanel()

@@ -40,14 +40,25 @@ internal class PlayerTitlePresetController(
         val builtIn = PlayerTitleBuiltInPreset.entries.firstOrNull {
             playerTitleBuiltInStyle(it) == activity.playerTitleStyle.normalized()
         }
-        panel.titleStylePresetValue.text = when {
-            saved != null && saved.style == activity.playerTitleStyle -> saved.name
-            saved != null -> activity.getString(R.string.custom_preset_modified, saved.name)
-            builtIn != null -> activity.getString(builtIn.labelRes())
-            else -> activity.getString(R.string.custom_preset_unsaved)
+        panel.titleStylePresetValue.setTextIfChanged(
+            when {
+                saved != null && saved.style == activity.playerTitleStyle -> saved.name
+                saved != null -> activity.getString(R.string.custom_preset_modified, saved.name)
+                builtIn != null -> activity.getString(builtIn.labelRes())
+                else -> activity.getString(R.string.custom_preset_unsaved)
+            },
+        )
+        val hasSaved = saved != null
+        if (!hasSaved && panel.titleStylePresetDeleteBtn.hasFocus()) {
+            panel.titleStylePresetSaveBtn.requestFocus()
         }
-        panel.titleStylePresetDeleteBtn.isEnabled = saved != null
-        panel.titleStylePresetDeleteBtn.alpha = if (saved != null) 1f else DISABLED_ACTION_ALPHA
+        if (panel.titleStylePresetDeleteBtn.isEnabled != hasSaved) {
+            panel.titleStylePresetDeleteBtn.isEnabled = hasSaved
+        }
+        val targetAlpha = if (hasSaved) 1f else DISABLED_ACTION_ALPHA
+        if (panel.titleStylePresetDeleteBtn.alpha != targetAlpha) {
+            panel.titleStylePresetDeleteBtn.alpha = targetAlpha
+        }
     }
 
     private fun cycle(delta: Int) {

@@ -51,7 +51,6 @@ internal fun MPVActivity.showCustomPresetNameDialog(
             onSave(name)
         }
     }
-    UiFont.applyToViewTree(binding.root)
     showWidePlayerDialog(dialog, CUSTOM_PRESET_NAME_DIALOG_LAYOUT, chrome)
     onInputShown(dialog)
 }

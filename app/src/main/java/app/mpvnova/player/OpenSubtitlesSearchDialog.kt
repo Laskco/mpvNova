@@ -444,6 +444,9 @@ internal class OpenSubtitlesSearchDialog(
     private fun renderBusy(value: Boolean) {
         busy = value
         progress.visibility = if (value) View.VISIBLE else View.INVISIBLE
+        if (value && list.hasFocus()) {
+            search.requestFocus()
+        }
         list.isEnabled = !value
         list.alpha = if (value) DISABLED_ALPHA else 1f
         // Keep Search and the form usable so a new query can supersede an in-flight request.
@@ -452,7 +455,12 @@ internal class OpenSubtitlesSearchDialog(
 
     private fun atLimit(): Boolean = page >= MAX_PAGES || adapter.count >= MAX_RESULTS
     private fun updateMore() {
-        more.visibility = if (page > 0 && page < totalPages && !atLimit()) View.VISIBLE else View.GONE
+        val showMore = page > 0 && page < totalPages && !atLimit()
+        val enableMore = showMore && !busy
+        if (!enableMore && more.hasFocus()) {
+            search.requestFocus()
+        }
+        more.visibility = if (showMore) View.VISIBLE else View.GONE
         more.isEnabled = !busy
         val footer = if (more.visibility == View.VISIBLE) R.id.osMore else R.id.osClose
         list.nextFocusDownId = footer

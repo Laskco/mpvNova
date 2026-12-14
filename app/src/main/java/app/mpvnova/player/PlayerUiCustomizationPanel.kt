@@ -64,7 +64,7 @@ private class PlayerUiCustomizationPanelController(
         PlayerUiEditorTab.LAYOUT to panel.playerUiLayoutTab,
         PlayerUiEditorTab.CONTROLS to panel.playerUiControlsTab,
     )
-    private val editorControlViews = mutableListOf<EditorControlView>()
+    private val editorControlViewsByTab = mutableMapOf<PlayerUiEditorTab, List<EditorControlView>>()
     private var controlsContainer: LinearLayout? = null
     private val controlRows = mutableMapOf<PlayerBarControl, DialogPlayerUiControlRowBinding>()
     private val presets = PlayerUiCustomizationPresets(activity, panel, preferences, ::applyStyle)
@@ -143,12 +143,12 @@ private class PlayerUiCustomizationPanelController(
         panel.playerUiContent.addView(container)
         when (targetTab) {
             PlayerUiEditorTab.PRESETS -> presets.buildPresetsTab(container)
-            PlayerUiEditorTab.SURFACE -> editorControlViews += activity.renderPlayerUiEditorSections(
+            PlayerUiEditorTab.SURFACE -> editorControlViewsByTab[targetTab] = activity.renderPlayerUiEditorSections(
                 container,
                 activity.playerUiSurfaceSections(),
                 ::applyStyle,
             )
-            PlayerUiEditorTab.LAYOUT -> editorControlViews += activity.renderPlayerUiEditorSections(
+            PlayerUiEditorTab.LAYOUT -> editorControlViewsByTab[targetTab] = activity.renderPlayerUiEditorSections(
                 container,
                 activity.playerUiLayoutSections(),
                 ::applyStyle,
@@ -165,11 +165,13 @@ private class PlayerUiCustomizationPanelController(
     private fun updateTabInPlace(targetTab: PlayerUiEditorTab) {
         when (targetTab) {
             PlayerUiEditorTab.PRESETS -> presets.updatePresetsInPlace()
-            PlayerUiEditorTab.SURFACE, PlayerUiEditorTab.LAYOUT -> editorControlViews.forEach { controlView ->
-                controlView.binding.titleStyleControlValue.setTextIfChanged(controlView.control.value())
-                controlView.binding.titleStyleControlValue.applyColorPillSwatch(
-                    controlView.control.colorPreview?.invoke(),
-                )
+            PlayerUiEditorTab.SURFACE, PlayerUiEditorTab.LAYOUT -> {
+                editorControlViewsByTab[targetTab].orEmpty().forEach { controlView ->
+                    controlView.binding.titleStyleControlValue.setTextIfChanged(controlView.control.value())
+                    controlView.binding.titleStyleControlValue.applyColorPillSwatch(
+                        controlView.control.colorPreview?.invoke(),
+                    )
+                }
             }
             PlayerUiEditorTab.CONTROLS -> updateControlsInPlace()
         }
@@ -202,6 +204,8 @@ private class PlayerUiCustomizationPanelController(
         control: PlayerBarControl,
     ): DialogPlayerUiControlRowBinding {
         val row = DialogPlayerUiControlRowBinding.inflate(inflater, parent, false)
+        UiFont.applyToTextView(row.playerUiControlVisibility)
+        AppearanceTheme.applyTextPalette(row.playerUiControlVisibility)
         row.playerUiControlLabel.setText(control.labelRes)
         row.playerUiControlVisibility.isEnabled = true
         row.playerUiControlVisibility.isClickable = control.canHide
@@ -262,7 +266,13 @@ private class PlayerUiCustomizationPanelController(
         if (from == to) return
         order.removeAt(from)
         order.add(to, control)
-        applyStyle(activity.playerUiCustomization.copy(controlOrder = order), focusTag)
+        val resolvedFocusTag = when {
+            order.size <= 1 -> "control:${control.prefValue}:visibility"
+            delta < 0 && to == 0 -> "control:${control.prefValue}:down"
+            delta > 0 && to == order.lastIndex -> "control:${control.prefValue}:up"
+            else -> focusTag
+        }
+        applyStyle(activity.playerUiCustomization.copy(controlOrder = order), resolvedFocusTag)
     }
 
     private fun applyStyle(style: PlayerUiCustomization, focusTag: String? = null) {
@@ -273,7 +283,9 @@ private class PlayerUiCustomizationPanelController(
         updateBuiltTabsInPlace()
         presets.renderFooter()
         if (focusTag != null && !focusTag.startsWith(EDITOR_FOCUS_TAG_PREFIX)) {
-            tabContainers[tab]?.findViewWithTag<View>(focusTag)?.requestFocus()
+            tabContainers[tab]?.findViewWithTag<View>(focusTag)
+                ?.takeIf { it.isEnabled && it.isFocusable }
+                ?.requestFocus()
         }
     }
 }

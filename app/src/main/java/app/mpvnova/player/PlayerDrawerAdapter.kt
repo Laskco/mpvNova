@@ -68,6 +68,21 @@ internal class PlayerDrawerAdapter(
     private val measureScratchViews = DrawerMeasureScratchViews()
     private var boundRecyclerView: RecyclerView? = null
     private var cachedNetworkOverrides: Map<NetworkSetting, String>? = null
+    private var activeTabButtonId: Int = R.id.tabBtnVideo
+
+    fun setActiveTabButtonId(tabButtonId: Int) {
+        if (activeTabButtonId == tabButtonId) return
+        activeTabButtonId = tabButtonId
+        val rv = boundRecyclerView ?: return
+        repeat(rv.childCount) { index ->
+            when (val holder = rv.getChildViewHolder(rv.getChildAt(index))) {
+                is ButtonHolder -> holder.updateNextFocusRight()
+                is ButtonPairHolder -> holder.updateNextFocusRight()
+                is StatsHolder -> holder.updateNextFocusRight()
+                is PrefRowHolder -> holder.updateNextFocusRight()
+            }
+        }
+    }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         boundRecyclerView = recyclerView
@@ -138,7 +153,7 @@ internal class PlayerDrawerAdapter(
         when (val row = rows[position]) {
             is PlayerDrawerRow.Button -> (holder as ButtonHolder).bind(row.button)
             is PlayerDrawerRow.ButtonPair -> (holder as ButtonPairHolder).bind(row)
-            PlayerDrawerRow.Stats -> Unit
+            PlayerDrawerRow.Stats -> (holder as StatsHolder).updateNextFocusRight()
             is PlayerDrawerRow.Preference -> (holder as PrefRowHolder).bindPreference(row.preference)
             is PlayerDrawerRow.Option -> (holder as PrefRowHolder).bindOption(row.option)
             is PlayerDrawerRow.Network -> (holder as PrefRowHolder).bindNetwork(row.setting)
@@ -194,6 +209,11 @@ internal class PlayerDrawerAdapter(
         fun bind(button: PlayerDrawerButtonSpec) {
             boundAction = button.action
             binding.drawerRowButton.setTextIfChanged(activity.getString(button.textRes))
+            updateNextFocusRight()
+        }
+
+        fun updateNextFocusRight() {
+            binding.drawerRowButton.nextFocusRightId = activeTabButtonId
         }
     }
 
@@ -217,11 +237,16 @@ internal class PlayerDrawerAdapter(
             boundRight = row.right.action
             drawerRowLeftButton.setTextIfChanged(activity.getString(row.left.textRes))
             drawerRowRightButton.setTextIfChanged(activity.getString(row.right.textRes))
+            updateNextFocusRight()
+        }
+
+        fun updateNextFocusRight() {
+            binding.drawerRowRightButton.nextFocusRightId = activeTabButtonId
         }
     }
 
     private inner class StatsHolder(
-        binding: DrawerRowStatsBinding,
+        private val binding: DrawerRowStatsBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
         init {
             binding.drawerStatsButton.setOnClickListener {
@@ -236,6 +261,10 @@ internal class PlayerDrawerAdapter(
             binding.drawerStatsPage3Button.setOnClickListener {
                 activity.handleDrawerAction(PlayerDrawerAction.STATS_PAGE_3, dismiss)
             }
+        }
+
+        fun updateNextFocusRight() {
+            binding.drawerStatsPage3Button.nextFocusRightId = activeTabButtonId
         }
     }
 
@@ -273,6 +302,7 @@ internal class PlayerDrawerAdapter(
             prefRowValue.isSelected = false
             refreshPrefRowValue(prefRowValue, prefs.rawValue(preference))
             applyDisabledState()
+            updateNextFocusRight()
         }
 
         fun bindOption(option: PlayerDrawerOption) = with(binding) {
@@ -287,6 +317,7 @@ internal class PlayerDrawerAdapter(
             prefRowValue.alpha = 1f
             prefRowValue.isSelected = root.hasFocus()
             root.alpha = 1f
+            updateNextFocusRight()
         }
 
         fun bindNetwork(
@@ -304,6 +335,11 @@ internal class PlayerDrawerAdapter(
             prefRowValue.alpha = 1f
             prefRowValue.isSelected = root.hasFocus()
             root.alpha = 1f
+            updateNextFocusRight()
+        }
+
+        fun updateNextFocusRight() {
+            binding.root.nextFocusRightId = activeTabButtonId
         }
 
         private fun onPreferenceClicked() {
@@ -472,6 +508,13 @@ private fun PlayerDrawerRow.bindPrefMeasureRow(
 ): View {
     val binding = scratchViews.prefRow ?: DrawerPrefRowBinding.inflate(inflater, parent, false)
         .also { scratchViews.prefRow = it }
+    val targetValueWidth = Utils.convertDp(
+        parent.context,
+        if (this is PlayerDrawerRow.Preference) PREF_ROW_VALUE_WIDTH_DP else OPTION_ROW_VALUE_MAX_WIDTH_DP,
+    )
+    if (binding.prefRowValue.layoutParams.width != targetValueWidth) {
+        binding.prefRowValue.updateLayoutParams<LinearLayout.LayoutParams> { width = targetValueWidth }
+    }
     when (this) {
         is PlayerDrawerRow.Preference -> {
             binding.prefRowTitle.setText(preference.titleRes)

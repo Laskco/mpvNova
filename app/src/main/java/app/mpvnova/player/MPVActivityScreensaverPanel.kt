@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.view.View
@@ -92,6 +93,10 @@ private fun MPVActivity.pickCustomScreensaverTime(view: DialogScreensaverBinding
         setScreensaverTimeoutSeconds(screensaverInputToSeconds(input))
         dialog.dismiss()
         buildScreensaverTimeoutRows(view)
+        view.screensaverTimeoutRows.post {
+            val lastIndex = view.screensaverTimeoutRows.childCount - 1
+            if (lastIndex >= 0) view.screensaverTimeoutRows.getChildAt(lastIndex)?.requestFocus()
+        }
     }
     showWidePlayerDialog(dialog, SCREENSAVER_LOGO_DIALOG_LAYOUT)
     input.minutesInput.requestFocus()
@@ -149,14 +154,21 @@ private fun MPVActivity.showScreensaverLogoChooser(view: DialogScreensaverBindin
                 }
                 setScreensaverCustomLogo(uriString, tintDefault = false)
                 buildScreensaverLogoSection(view)
+                view.screensaverLogoRows.post { view.screensaverLogoRows.getChildAt(0)?.requestFocus() }
             }
         }
-        documentResultLauncher.launch(arrayOf("image/*"))
+        try {
+            documentResultLauncher.launch(arrayOf("image/*"))
+        } catch (_: ActivityNotFoundException) {
+            pendingActivityResultCallback = null
+            showToast(getString(R.string.storage_browser_unavailable))
+        }
     }
     logo.logoResetBtn.setOnClickListener {
         dialog.dismiss()
         setScreensaverCustomLogo(null, tintDefault = true)
         buildScreensaverLogoSection(view)
+        view.screensaverLogoRows.post { view.screensaverLogoRows.getChildAt(0)?.requestFocus() }
     }
     logo.logoCancelBtn.setOnClickListener { dialog.dismiss() }
     showWidePlayerDialog(dialog, SCREENSAVER_LOGO_DIALOG_LAYOUT)

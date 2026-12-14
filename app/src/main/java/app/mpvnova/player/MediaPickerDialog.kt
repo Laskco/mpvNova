@@ -90,6 +90,7 @@ internal class MediaPickerDialog {
         val initialSubPresetName: String = "",
         val showOnlineSubtitleSearch: Boolean = false,
         val showOnlineSubtitleDownloads: Boolean = false,
+        val autoFocusInitialSelection: Boolean = true,
     )
 
     private lateinit var binding: DialogMediaPickerBinding
@@ -231,7 +232,9 @@ internal class MediaPickerDialog {
             if (::binding.isInitialized)
                 binding.requestInitialFocus(items, options.showDelay)
         }
-        binding.root.post { focusInitialSelection() }
+        if (options.autoFocusInitialSelection) {
+            binding.root.post { focusInitialSelection() }
+        }
 
         return binding.root
     }

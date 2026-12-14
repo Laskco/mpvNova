@@ -22,6 +22,8 @@ internal class ShaderManagerDialog(
     private val onChanged: () -> Unit,
     private val onDismiss: () -> Unit = {},
 ) {
+    private enum class ShaderFocusTarget { TOGGLE, MOVE_UP, MOVE_DOWN }
+
     private class ShaderRowHolder(
         val binding: DialogShaderItemBinding,
         var shader: UserShader,
@@ -49,6 +51,8 @@ internal class ShaderManagerDialog(
     }
 
     private fun bindActions() {
+        UiFont.applyToTextView(binding.shaderManagerEnabled)
+        AppearanceTheme.applyTextPalette(binding.shaderManagerEnabled)
         binding.shaderManagerEnabled.setOnCheckedChangeListener(null)
         binding.shaderManagerEnabled.isChecked = UserShaderManager.isEnabled(activity)
         binding.shaderManagerEnabled.setOnCheckedChangeListener { _, checked ->
@@ -70,21 +74,48 @@ internal class ShaderManagerDialog(
         binding.shaderManagerDone.setOnClickListener { dialog.dismiss() }
     }
 
-    private fun render(focusShaderId: String? = null) {
+    private fun render(
+        focusShaderId: String? = null,
+        focusTarget: ShaderFocusTarget = ShaderFocusTarget.TOGGLE,
+        fallbackFocus: View? = null,
+    ) {
         val shaders = UserShaderManager.shaders(activity)
         if (shaders.isEmpty()) {
             renderEmptyRows()
         } else {
             renderShaderRows(shaders)
         }
-        binding.shaderManagerDisableAll.isEnabled = shaders.any { it.enabled }
-        binding.shaderManagerRefresh.isEnabled = UserShaderManager.hasRememberedFolders(activity)
+        val canDisableAll = shaders.any { it.enabled }
+        if (!canDisableAll && binding.shaderManagerDisableAll.hasFocus()) {
+            binding.shaderManagerDone.requestFocus()
+        }
+        binding.shaderManagerDisableAll.isEnabled = canDisableAll
+        val canRefresh = UserShaderManager.hasRememberedFolders(activity)
+        if (!canRefresh && binding.shaderManagerRefresh.hasFocus()) {
+            binding.shaderManagerDone.requestFocus()
+        }
+        binding.shaderManagerRefresh.isEnabled = canRefresh
         updateActionFocusOrder()
         renderStatus(shaders)
         if (focusShaderId != null) {
-            rowHolders[focusShaderId]?.binding?.shaderEnabled?.let { target ->
+            rowHolders[focusShaderId]?.binding?.let { row ->
+                val target: View = when (focusTarget) {
+                    ShaderFocusTarget.MOVE_UP -> when {
+                        row.shaderMoveUp.isEnabled -> row.shaderMoveUp
+                        row.shaderMoveDown.isEnabled -> row.shaderMoveDown
+                        else -> row.shaderEnabled
+                    }
+                    ShaderFocusTarget.MOVE_DOWN -> when {
+                        row.shaderMoveDown.isEnabled -> row.shaderMoveDown
+                        row.shaderMoveUp.isEnabled -> row.shaderMoveUp
+                        else -> row.shaderEnabled
+                    }
+                    ShaderFocusTarget.TOGGLE -> row.shaderEnabled
+                }
                 target.post { target.requestFocus() }
-            }
+            } ?: fallbackFocus?.let { target -> target.post { target.requestFocus() } }
+        } else if (fallbackFocus != null) {
+            fallbackFocus.post { fallbackFocus.requestFocus() }
         }
     }
 
@@ -130,6 +161,8 @@ internal class ShaderManagerDialog(
             false,
         )
         val holder = ShaderRowHolder(row, initial)
+        UiFont.applyToTextView(row.shaderEnabled)
+        AppearanceTheme.applyTextPalette(row.shaderEnabled)
         row.shaderEnabled.setOnCheckedChangeListener { _, checked ->
             if (holder.suppressCheck) return@setOnCheckedChangeListener
             UserShaderManager.setShaderEnabled(activity, holder.shader.id, checked)
@@ -160,7 +193,10 @@ internal class ShaderManagerDialog(
     private fun moveShader(id: String, offset: Int) {
         UserShaderManager.move(activity, id, offset)
         notifyChanged()
-        render(id)
+        render(
+            focusShaderId = id,
+            focusTarget = if (offset < 0) ShaderFocusTarget.MOVE_UP else ShaderFocusTarget.MOVE_DOWN,
+        )
     }
 
     private fun updateMoveButton(button: ImageButton, enabled: Boolean) {
@@ -185,6 +221,7 @@ internal class ShaderManagerDialog(
         textSize = EMPTY_TEXT_SIZE_SP
         textAlignment = View.TEXT_ALIGNMENT_CENTER
         UiFont.applyToTextView(this)
+        AppearanceTheme.applyTextPalette(this)
     }
 
     private fun confirmRemove(shader: UserShader) {
@@ -193,9 +230,20 @@ internal class ShaderManagerDialog(
             message = activity.getString(R.string.shader_remove_message, shader.displayName),
             confirmText = activity.getString(R.string.shader_remove),
         ) {
+            val previous = UserShaderManager.shaders(activity)
+            val removedIndex = previous.indexOfFirst { it.id == shader.id }
             UserShaderManager.remove(activity, shader.id)
             notifyChanged()
-            render()
+            val remaining = UserShaderManager.shaders(activity)
+            val nextId = if (remaining.isNotEmpty() && removedIndex >= 0) {
+                remaining[removedIndex.coerceAtMost(remaining.lastIndex)].id
+            } else {
+                null
+            }
+            render(
+                focusShaderId = nextId,
+                fallbackFocus = if (nextId == null) binding.shaderManagerAdd else null,
+            )
         }
     }
 
@@ -289,6 +337,14 @@ internal class ShaderManagerDialog(
     }
 
     private fun setBusy(busy: Boolean, refreshing: Boolean) {
+        if (busy && (
+            binding.shaderManagerAdd.hasFocus() ||
+                binding.shaderManagerRefresh.hasFocus() ||
+                binding.shaderManagerDisableAll.hasFocus()
+            )
+        ) {
+            binding.shaderManagerDone.requestFocus()
+        }
         binding.shaderManagerAdd.isEnabled = !busy
         binding.shaderManagerAdd.text = activity.getString(
             if (busy && !refreshing) R.string.shader_importing else R.string.shader_add
@@ -303,7 +359,11 @@ internal class ShaderManagerDialog(
     }
 
     private fun updateActionState(shaders: List<UserShader>) {
-        binding.shaderManagerDisableAll.isEnabled = shaders.any { it.enabled }
+        val canDisableAll = shaders.any { it.enabled }
+        if (!canDisableAll && binding.shaderManagerDisableAll.hasFocus()) {
+            binding.shaderManagerDone.requestFocus()
+        }
+        binding.shaderManagerDisableAll.isEnabled = canDisableAll
         updateActionFocusOrder()
     }
 

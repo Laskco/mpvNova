@@ -181,7 +181,8 @@ internal class ColorThemeStudioPresets(
                     title = preset.name,
                     summary = activity.getString(R.string.custom_preset_saved_summary),
                     surfaceColor = preset.style.previewSurfaceColor(),
-                    accentColor = appearanceColorChoice(preset.style.accentId).color,
+                    accentColor = parseCustomHexColor(preset.style.customAccentHex)
+                        ?: appearanceColorChoice(preset.style.accentId).color,
                     viewTag = "color-custom:${preset.name}",
                 ) { view ->
                     activeCustomPresetName = preset.name
@@ -194,7 +195,6 @@ internal class ColorThemeStudioPresets(
                 row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
             }
         }
-        AppearanceTheme.applyTextPaletteToViewTree(section)
     }
 
     private fun createPresetCard(

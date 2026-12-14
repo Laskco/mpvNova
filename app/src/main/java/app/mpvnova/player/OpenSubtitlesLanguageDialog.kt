@@ -31,11 +31,6 @@ internal class OpenSubtitlesLanguageDialog(
         list.paddingTop + list.paddingBottom
 
     init {
-        val opaqueColors = intArrayOf(
-            ColorUtils.setAlphaComponent(MaterialColors.getColor(content, R.attr.mpvOverlayStart), OPAQUE_ALPHA),
-            ColorUtils.setAlphaComponent(MaterialColors.getColor(content, R.attr.mpvOverlayEnd), OPAQUE_ALPHA),
-        )
-        (content.background?.mutate() as? GradientDrawable)?.colors = opaqueColors
         list.layoutParams = list.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
         list.setPadding(list.paddingLeft, list.paddingTop,
             Utils.convertDp(activity, LANGUAGE_SCROLLBAR_GUTTER_DP), list.paddingBottom)
@@ -49,6 +44,11 @@ internal class OpenSubtitlesLanguageDialog(
             widthFraction = 0.60f, maxWidthDp = 600f,
             heightFraction = 0.92f, maxHeightDp = 540f,
         ))
+        val opaqueColors = intArrayOf(
+            ColorUtils.setAlphaComponent(MaterialColors.getColor(content, R.attr.mpvOverlayStart), OPAQUE_ALPHA),
+            ColorUtils.setAlphaComponent(MaterialColors.getColor(content, R.attr.mpvOverlayEnd), OPAQUE_ALPHA),
+        )
+        (content.background?.mutate() as? GradientDrawable)?.colors = opaqueColors
         val maxHeight = dialog.window?.attributes?.height ?: return
         fitOpenSubtitlesPanel(dialog, content, viewport, maxHeight, desiredListHeight,
             rowExtent = rowExtent, rowPadding = list.paddingTop + list.paddingBottom)

@@ -43,11 +43,17 @@ internal class ChapterPickerDialog(
 
     private fun scrollToSelectedChapter() {
         val selectedPosition = selectedPosition()
-        if (selectedPosition < 0)
-            return
-        binding.list.scrollToPosition(selectedPosition)
+        val focusPosition = when {
+            selectedPosition >= 0 -> selectedPosition
+            items.isNotEmpty() -> 0
+            else -> {
+                binding.cancelBtn.post { binding.cancelBtn.requestFocus() }
+                return
+            }
+        }
+        binding.list.scrollToPosition(focusPosition)
         binding.list.post {
-            binding.list.findViewHolderForAdapterPosition(selectedPosition)
+            binding.list.findViewHolderForAdapterPosition(focusPosition)
                 ?.itemView
                 ?.requestFocus()
             binding.list.revealNativeScrollbar()

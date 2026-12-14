@@ -90,6 +90,9 @@ internal fun MPVActivity.showPlayerDialog(
     if (rehostToast) rehostActivePlayerToast()
 }
 
+private fun MPVActivity.canReopenTrackPicker(): Boolean =
+    !isFinishing && !isDestroyed && !playbackSession.playbackEnded
+
 internal fun MPVActivity.pickAudio(
     returnFocus: TrackPanelReturnFocus = TrackPanelReturnFocus.TRACK,
 ) {
@@ -108,7 +111,7 @@ internal fun MPVActivity.pickAudio(
         overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         showAudioDelayPicker(keepPlaybackForDialog()) {
-            pickAudio(TrackPanelReturnFocus.DELAY)
+            if (canReopenTrackPicker()) pickAudio(TrackPanelReturnFocus.DELAY)
             overlayChrome.trackPanelChildTransition = false
         }
     }
@@ -116,7 +119,15 @@ internal fun MPVActivity.pickAudio(
     @Suppress("DEPRECATION")
     dialog = with(AlertDialog.Builder(this)) {
         val inflater = LayoutInflater.from(context)
-        setView(impl.buildView(inflater, audioPickerOptions(items)))
+        setView(
+            impl.buildView(
+                inflater,
+                audioPickerOptions(
+                    items = items,
+                    autoFocusInitialSelection = returnFocus == TrackPanelReturnFocus.TRACK,
+                ),
+            ),
+        )
         setOnDismissListener {
             restore()
             if (!overlayChrome.trackPanelChildTransition) reopenDrawerIfPending()
@@ -167,7 +178,7 @@ internal fun MPVActivity.pickSub(
         overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         openOpenSubtitlesSearch {
-            if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
+            if (canReopenTrackPicker()) pickSub()
             overlayChrome.trackPanelChildTransition = false
         }
     }
@@ -176,7 +187,7 @@ internal fun MPVActivity.pickSub(
         overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         showOpenSubtitlesDownloads(restoreDownloads) {
-            if (!isFinishing && !isDestroyed && !playbackSession.playbackEnded) pickSub()
+            if (canReopenTrackPicker()) pickSub()
             overlayChrome.trackPanelChildTransition = false
         }
     }
@@ -189,32 +200,31 @@ internal fun MPVActivity.pickSub(
         overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
         openSubtitleStyleDialog {
-            pickSub(TrackPanelReturnFocus.SUBTITLE_STYLE)
+            if (canReopenTrackPicker()) pickSub(TrackPanelReturnFocus.SUBTITLE_STYLE)
             overlayChrome.trackPanelChildTransition = false
         }
     }
-    dialog = createSubPickerDialog(impl, restore)
-    showWidePlayerDialog(
-        dialog,
-        PlayerDialogLayout(
-            widthFraction = 0.78f,
-            maxWidthDp = 1080f,
-        )
+    dialog = createSubPickerDialog(
+        impl = impl,
+        restore = restore,
+        autoFocusInitialSelection = returnFocus == TrackPanelReturnFocus.TRACK,
     )
+    showWidePlayerDialog(dialog, PlayerDialogLayout(widthFraction = 0.78f, maxWidthDp = 1080f))
     dialog.window?.decorView?.post {
         when (returnFocus) {
             TrackPanelReturnFocus.DELAY -> impl.focusDelayRow()
             TrackPanelReturnFocus.SUBTITLE_STYLE -> impl.focusSubtitleStyleRow()
-            TrackPanelReturnFocus.TRACK -> Unit
+            TrackPanelReturnFocus.TRACK -> if (openSubtitles.pendingFocus != null) {
+                refreshSubPickerAfterTrackChange()
+            }
         }
-        if (returnFocus == TrackPanelReturnFocus.TRACK) refreshSubPickerAfterTrackChange()
     }
 }
 
 internal fun MPVActivity.openSubDelayDialog() {
     val restore = keepPlaybackForDialog()
     showSubDelayPicker(restore) {
-        pickSub(TrackPanelReturnFocus.DELAY)
+        if (canReopenTrackPicker()) pickSub(TrackPanelReturnFocus.DELAY)
         overlayChrome.trackPanelChildTransition = false
     }
 }

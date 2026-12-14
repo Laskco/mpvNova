@@ -42,7 +42,6 @@ internal fun MPVActivity.openColorThemeStudioPanel() {
         PlayerDialogChrome.CONTROLS_PREVIEW,
     )
     binding.controls.visibility = View.VISIBLE
-    controller.refreshDialogTheme()
     panel.colorThemePresetsTab.requestFocus()
 }
 
@@ -76,6 +75,8 @@ private class ColorThemeStudioController(
     )
 
     fun bind() {
+        val textPrimary = activity.themedColor(R.attr.mpvTextPrimary, R.color.tv_text)
+        panel.colorThemeMoreBtn.imageTintList = ColorStateList.valueOf(textPrimary)
         TooltipCompat.setTooltipText(
             panel.colorThemeMoreBtn,
             activity.getString(R.string.appearance_editor_actions),

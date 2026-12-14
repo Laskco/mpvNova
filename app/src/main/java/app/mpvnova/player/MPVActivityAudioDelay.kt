@@ -15,11 +15,12 @@ internal fun MPVActivity.showAudioDelayPicker(
     }
     lateinit var dialog: AlertDialog
     fun refresh() {
+        val bluetoothDelayMs = audioSession.bluetoothAudioDelayMs
         impl.update(
             currentDelayMs = currentAudioDelayMs(),
             rememberedDelayMs = audioSession.savedAudioDelayMs,
-            bluetoothDelayMs = audioSession.bluetoothAudioDelayMs,
-            bluetoothOutputActive = isBluetoothAudioOutputActive(),
+            bluetoothDelayMs = bluetoothDelayMs,
+            bluetoothOutputActive = bluetoothDelayMs != 0L && isBluetoothAudioOutputActive(),
         )
     }
     impl.onAdjust = { deltaMs ->

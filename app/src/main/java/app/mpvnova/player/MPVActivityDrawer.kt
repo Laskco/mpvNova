@@ -184,17 +184,69 @@ internal fun MPVActivity.selectDrawerTab(
     binding.drawerStaticHeader.drawerRowTitle.setText(titleRes)
 
     val adapter = binding.drawerContentList.adapter as? PlayerDrawerAdapter ?: return
+    binding.drawerContentList.nextFocusRightId = active.id
+    adapter.setActiveTabButtonId(active.id)
     binding.drawerContentList.stopScroll()
     binding.drawerContentList.clearFocus()
     adapter.submitRows(buildPlayerDrawerRows(tab))
     resetDrawerContentPosition(binding, revealScrollbar)
 }
 
+private class DrawerRefreshState(
+    val focusedPosition: Int?,
+    val focusedChildId: Int,
+    val firstVisible: Int?,
+    val firstTop: Int?,
+)
+
+private fun captureDrawerRefreshState(list: androidx.recyclerview.widget.RecyclerView): DrawerRefreshState {
+    val layoutManager = list.layoutManager as? LinearLayoutManager
+    val focusedView = list.findFocus()
+    val focusedChild = focusedView?.let { list.findContainingItemView(it) }
+    val focusedPosition = focusedChild?.let { list.getChildAdapterPosition(it) }
+        ?.takeIf { it != androidx.recyclerview.widget.RecyclerView.NO_POSITION }
+    val focusedChildId = if (focusedView != null && focusedView !== focusedChild) focusedView.id else View.NO_ID
+    val firstVisible = layoutManager?.findFirstVisibleItemPosition()
+        ?.takeIf { it != androidx.recyclerview.widget.RecyclerView.NO_POSITION }
+    val firstTop = firstVisible?.let { layoutManager.findViewByPosition(it)?.top }
+    return DrawerRefreshState(focusedPosition, focusedChildId, firstVisible, firstTop)
+}
+
+private fun restoreDrawerRefreshState(
+    list: androidx.recyclerview.widget.RecyclerView,
+    itemCount: Int,
+    state: DrawerRefreshState,
+) {
+    val layoutManager = list.layoutManager as? LinearLayoutManager
+    if (layoutManager != null && state.firstVisible != null && state.firstTop != null) {
+        layoutManager.scrollToPositionWithOffset(state.firstVisible, state.firstTop - list.paddingTop)
+    }
+    val focusedPosition = state.focusedPosition ?: return
+    val targetPos = focusedPosition.coerceAtMost((itemCount - 1).coerceAtLeast(0))
+    list.post {
+        val holder = list.findViewHolderForAdapterPosition(targetPos) ?: return@post
+        val targetView = if (state.focusedChildId != View.NO_ID) {
+            holder.itemView.findViewById(state.focusedChildId) ?: holder.itemView
+        } else {
+            holder.itemView
+        }
+        if (targetView.isFocusable) targetView.requestFocus()
+    }
+}
+
 internal fun MPVActivity.refreshDrawerRowsIfVisible(tab: DrawerTab? = null) {
     val binding = dialogCache.drawerBinding ?: return
-    if (overlayChrome.currentDrawerDialog?.isShowing == true && (tab == null || overlayChrome.lastDrawerTab == tab)) {
-        selectDrawerTab(binding, overlayChrome.lastDrawerTab, revealScrollbar = false)
-    }
+    if (overlayChrome.currentDrawerDialog?.isShowing != true) return
+    if (tab != null && overlayChrome.lastDrawerTab != tab) return
+
+    val list = binding.drawerContentList
+    val adapter = list.adapter as? PlayerDrawerAdapter ?: return
+    val savedState = captureDrawerRefreshState(list)
+    val active = drawerTabButton(binding, overlayChrome.lastDrawerTab)
+    list.nextFocusRightId = active.id
+    adapter.setActiveTabButtonId(active.id)
+    adapter.submitRows(buildPlayerDrawerRows(overlayChrome.lastDrawerTab))
+    restoreDrawerRefreshState(list, adapter.itemCount, savedState)
 }
 
 internal fun MPVActivity.refreshDrawerUpdateState() {

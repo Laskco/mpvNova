@@ -39,25 +39,37 @@ internal class AudioDelayDialog {
         bluetoothOutputActive: Boolean,
     ) {
         val context = binding.root.context
-        binding.audioDelayCurrentValue.text = formatAudioDelayMs(currentDelayMs)
-        binding.audioDelayRememberSummary.text = if (rememberedDelayMs == 0L) {
-            context.getString(R.string.delay_remember_not_set)
-        } else {
-            context.getString(R.string.delay_remember_saved, formatAudioDelayMs(rememberedDelayMs))
+        binding.audioDelayCurrentValue.setTextIfChanged(formatAudioDelayMs(currentDelayMs))
+        binding.audioDelayRememberSummary.setTextIfChanged(
+            if (rememberedDelayMs == 0L) {
+                context.getString(R.string.delay_remember_not_set)
+            } else {
+                context.getString(R.string.delay_remember_saved, formatAudioDelayMs(rememberedDelayMs))
+            },
+        )
+        val showClearRemembered = rememberedDelayMs != 0L
+        if (!showClearRemembered && binding.audioDelayClearRememberBtn.hasFocus()) {
+            binding.audioDelayRememberBtn.requestFocus()
         }
-        binding.audioDelayClearRememberBtn.isVisible = rememberedDelayMs != 0L
-        binding.audioDelayBtSummary.text = when {
-            bluetoothDelayMs == 0L -> context.getString(R.string.audio_delay_bt_not_set)
-            bluetoothOutputActive -> context.getString(
-                R.string.audio_delay_bt_active,
-                formatAudioDelayMs(bluetoothDelayMs),
-            )
-            else -> context.getString(
-                R.string.audio_delay_bt_saved,
-                formatAudioDelayMs(bluetoothDelayMs),
-            )
+        binding.audioDelayClearRememberBtn.isVisible = showClearRemembered
+        binding.audioDelayBtSummary.setTextIfChanged(
+            when {
+                bluetoothDelayMs == 0L -> context.getString(R.string.audio_delay_bt_not_set)
+                bluetoothOutputActive -> context.getString(
+                    R.string.audio_delay_bt_active,
+                    formatAudioDelayMs(bluetoothDelayMs),
+                )
+                else -> context.getString(
+                    R.string.audio_delay_bt_saved,
+                    formatAudioDelayMs(bluetoothDelayMs),
+                )
+            },
+        )
+        val showClearBt = bluetoothDelayMs != 0L
+        if (!showClearBt && binding.audioDelayClearBtBtn.hasFocus()) {
+            binding.audioDelayApplyBtBtn.requestFocus()
         }
-        binding.audioDelayClearBtBtn.isVisible = bluetoothDelayMs != 0L
+        binding.audioDelayClearBtBtn.isVisible = showClearBt
     }
 }
 

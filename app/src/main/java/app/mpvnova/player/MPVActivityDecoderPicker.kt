@@ -49,9 +49,6 @@ internal fun MPVActivity.pickDecoder() {
         setOnDismissListener { restore(); reopenDrawerIfPending() }
         create()
     }
-    dialog.setOnShowListener {
-        dialog.window?.decorView?.post { impl.focusInitialSelection() }
-    }
     showWidePlayerDialog(
         dialog,
         PlayerDialogLayout(

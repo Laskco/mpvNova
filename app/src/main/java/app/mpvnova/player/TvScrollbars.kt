@@ -130,7 +130,7 @@ object TvScrollbars {
             return
         }
         val extent = scrollView.height - scrollView.paddingTop - scrollView.paddingBottom
-        val range = child.bottom
+        val range = child.height
         val maxOffset = max(0, range - extent)
         updateThumb(
             thumb = thumb,

@@ -45,7 +45,6 @@
         android:layout_width="44dp"
         android:layout_height="54dp"
         android:layout_marginStart="8dp"
-        android:nextFocusRight="@id/tabBtnVideo"
         android:contentDescription="@string/accessibility_stats_page_3"
         android:text="@string/stats_page_3_number"
         android:textAllCaps="false" />

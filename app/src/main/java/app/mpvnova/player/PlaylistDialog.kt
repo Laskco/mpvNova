@@ -70,7 +70,26 @@ internal class PlaylistDialog(private val player: MPVView) {
         }
 
         refresh()
+        focusInitialItem()
         return binding.root
+    }
+
+    private fun focusInitialItem() {
+        val selectedPos = playlist.indexOfFirst { it.index == selectedIndex }
+        val focusPosition = when {
+            selectedPos >= 0 -> selectedPos
+            playlist.isNotEmpty() -> 0
+            else -> {
+                binding.fileBtn.post { binding.fileBtn.requestFocus() }
+                return
+            }
+        }
+        binding.list.post {
+            binding.list.findViewHolderForAdapterPosition(focusPosition)
+                ?.itemView
+                ?.requestFocus()
+                ?: binding.fileBtn.requestFocus()
+        }
     }
 
     fun refresh() {

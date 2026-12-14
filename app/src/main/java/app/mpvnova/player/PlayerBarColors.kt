@@ -23,14 +23,25 @@ internal fun resolvePlayerBarColor(
     customHex: String?,
 ): Int? = parseCustomHexColor(customHex) ?: preset?.resolvePlayerBarColor(context)
 
+private class ColorPillSwatchDrawable(@ColorInt var fillColor: Int) : GradientDrawable()
+
 internal fun TextView.applyColorPillSwatch(@ColorInt color: Int?) {
+    val existing = compoundDrawablesRelative[0]
     if (color == null) {
-        setCompoundDrawablesRelative(null, null, null, null)
+        if (existing != null) setCompoundDrawablesRelative(null, null, null, null)
+        return
+    }
+    val existingDot = existing as? ColorPillSwatchDrawable
+    if (existingDot != null) {
+        if (existingDot.fillColor != color) {
+            existingDot.fillColor = color
+            existingDot.setColor(color)
+        }
         return
     }
     val density = resources.displayMetrics.density
     val sizePx = (10f * density).roundToInt().coerceAtLeast(1)
-    val dot = GradientDrawable().apply {
+    val dot = ColorPillSwatchDrawable(color).apply {
         shape = GradientDrawable.OVAL
         setColor(color)
         setStroke((1f * density).roundToInt().coerceAtLeast(1), Color.argb(140, 255, 255, 255))

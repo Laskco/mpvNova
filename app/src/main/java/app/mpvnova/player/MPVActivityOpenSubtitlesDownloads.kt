@@ -121,9 +121,9 @@ internal fun MPVActivity.showOpenSubtitlesDownloads(
         }
         binding.choiceRows.addView(row)
     }
-    UiFont.applyToViewTree(binding.root)
     showWidePlayerDialog(dialog, PlayerDialogLayout(widthFraction = 0.55f, maxWidthDp = 560f))
-    binding.choiceRows.getChildAt(0)?.post { binding.choiceRows.getChildAt(0)?.requestFocus() }
+    val initialFocus = binding.choiceRows.getChildAt(0) ?: binding.choiceCancelBtn
+    initialFocus.post { initialFocus.requestFocus() }
 }
 
 private const val DOWNLOAD_LIST_MAX_HEIGHT_DP = 240f
