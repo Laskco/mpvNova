@@ -1,5 +1,9 @@
 package app.mpvnova.player
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -9,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -40,6 +45,14 @@ internal class ShellPaneStorageFragment :
     private var pendingInitialListFocus = false
     private var skipNextResumeRefresh = false
     private var appliedDefaultPathPref: String? = null
+    private var volumeReceiverRegistered = false
+
+    private val storageVolumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!isAdded || _binding == null) return
+            refreshVolumesAndPermission()
+        }
+    }
 
     private val pickerLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentViewCreated(
@@ -93,6 +106,27 @@ internal class ShellPaneStorageFragment :
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!volumeReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                requireContext(),
+                storageVolumeReceiver,
+                buildStorageVolumeIntentFilter(),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            volumeReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (volumeReceiverRegistered) {
+            runCatching { requireContext().unregisterReceiver(storageVolumeReceiver) }
+            volumeReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         if (_binding == null || isHidden) return
@@ -139,11 +173,15 @@ internal class ShellPaneStorageFragment :
         StorageVolumesHelper.loadStoragePlacesAsync(requireContext()) { refreshedPlaces ->
             if (!isAdded || _binding == null) return@loadStoragePlacesAsync
             if (refreshedPlaces.map { it.id } != places.map { it.id }) {
+                val activeRemoved = activePlaceId != null && refreshedPlaces.none { it.id == activePlaceId }
                 places = refreshedPlaces
-                if (activePlaceId == null || places.none { it.id == activePlaceId }) {
+                if (activePlaceId == null || activeRemoved) {
                     activePlaceId = places.firstOrNull()?.id
                 }
                 populateQuickPlaceChips()
+                if (activeRemoved) {
+                    places.firstOrNull()?.let(::selectPlace)
+                }
             }
         }
         if (binding.shellStoragePermissionCard.isVisible &&
@@ -532,36 +570,12 @@ internal class ShellPaneStorageFragment :
 
     private fun updateControlChipLabels() {
         val b = _binding ?: return
-        val context = requireContext()
-        val sortLabelRes = when (sortMode) {
-            StorageSortMode.NAME_ASC -> R.string.shell_sort_name
-            StorageSortMode.DATE_DESC -> R.string.shell_sort_date
-            StorageSortMode.SIZE_DESC -> R.string.shell_sort_size
-        }
-        b.shellStorageSortBtn.setText(sortLabelRes)
-        b.shellStorageFilterBtn.setText(filterMode.labelRes())
-        val filterActive = filterMode != StorageFilterMode.ALL
-        b.shellStorageFilterBtn.isActivated = filterActive
-        b.shellStorageFilterBtn.setTextColor(
-            resolveAttrOrColor(
-                context,
-                if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
-                if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
-            ),
-        )
+        applyStorageControlChipLabels(b, requireContext(), sortMode, filterMode)
     }
 
     private fun updateActivePlaceChip() {
         val container = _binding?.shellStoragePlacesRow ?: return
-        val context = requireContext()
-        val activeColor = resolveAttrOrColor(context, R.attr.mpvTextPrimary, R.color.tv_text)
-        val dimColor = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
-        for (i in 0 until container.childCount) {
-            val chip = container.getChildAt(i)
-            val active = chip.tag == activePlaceId
-            chip.isActivated = active
-            (chip as? android.widget.TextView)?.setTextColor(if (active) activeColor else dimColor)
-        }
+        applyStorageActivePlaceChip(container, requireContext(), activePlaceId)
     }
 
     private fun showPermissionFallback() {
@@ -588,29 +602,7 @@ internal class ShellPaneStorageFragment :
 
     private fun applyCompactMode(compact: Boolean) {
         val b = _binding ?: return
-        val hPad = (if (compact) COMPACT_H_PAD_DP else FULL_H_PAD_DP).dpToPx(requireContext())
-        val topPad = (if (compact) COMPACT_V_PAD_DP else FULL_TOP_PAD_DP).dpToPx(requireContext())
-        val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(requireContext())
-        b.shellStorageRoot.setPadding(hPad, topPad, hPad, botPad)
-
-        b.shellStorageHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        val titleParams = b.shellStorageTitleGroup.layoutParams as LinearLayout.LayoutParams
-        val controlsParams = b.shellStorageControlsScroll.layoutParams as LinearLayout.LayoutParams
-        if (compact) {
-            titleParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            titleParams.weight = 0f
-            controlsParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            controlsParams.marginStart = 0
-            controlsParams.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(requireContext())
-        } else {
-            titleParams.width = 0
-            titleParams.weight = 1f
-            controlsParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
-            controlsParams.marginStart = FULL_CONTROLS_GAP_DP.dpToPx(requireContext())
-            controlsParams.topMargin = 0
-        }
-        b.shellStorageTitleGroup.layoutParams = titleParams
-        b.shellStorageControlsScroll.layoutParams = controlsParams
+        applyStorageCompactLayout(b, requireContext(), compact)
     }
 
     private fun wirePickerRecycler(root: View) {
@@ -687,14 +679,84 @@ internal class ShellPaneStorageFragment :
         const val CHIP_HEIGHT_DP = 44
         const val CHIP_GAP_DP = 6
         const val CHIP_TEXT_SIZE_SP = 12f
-        const val FULL_H_PAD_DP = 24
-        const val FULL_TOP_PAD_DP = 22
-        const val FULL_BOT_PAD_DP = 18
-        const val COMPACT_H_PAD_DP = 16
-        const val COMPACT_V_PAD_DP = 16
-        const val FULL_CONTROLS_GAP_DP = 16
-        const val COMPACT_CONTROLS_TOP_DP = 12
     }
+}
+
+private const val FULL_H_PAD_DP = 24
+private const val FULL_TOP_PAD_DP = 22
+private const val FULL_BOT_PAD_DP = 18
+private const val COMPACT_H_PAD_DP = 16
+private const val COMPACT_V_PAD_DP = 16
+private const val FULL_CONTROLS_GAP_DP = 16
+private const val COMPACT_CONTROLS_TOP_DP = 12
+
+private fun applyStorageControlChipLabels(
+    binding: ShellPaneStorageBinding,
+    context: Context,
+    sortMode: StorageSortMode,
+    filterMode: StorageFilterMode,
+) {
+    val sortLabelRes = when (sortMode) {
+        StorageSortMode.NAME_ASC -> R.string.shell_sort_name
+        StorageSortMode.DATE_DESC -> R.string.shell_sort_date
+        StorageSortMode.SIZE_DESC -> R.string.shell_sort_size
+    }
+    binding.shellStorageSortBtn.setText(sortLabelRes)
+    binding.shellStorageFilterBtn.setText(filterMode.labelRes())
+    val filterActive = filterMode != StorageFilterMode.ALL
+    binding.shellStorageFilterBtn.isActivated = filterActive
+    binding.shellStorageFilterBtn.setTextColor(
+        resolveAttrOrColor(
+            context,
+            if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+            if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
+        ),
+    )
+}
+
+private fun applyStorageActivePlaceChip(
+    container: LinearLayout,
+    context: Context,
+    activePlaceId: String?,
+) {
+    val activeColor = resolveAttrOrColor(context, R.attr.mpvTextPrimary, R.color.tv_text)
+    val dimColor = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+    for (i in 0 until container.childCount) {
+        val chip = container.getChildAt(i)
+        val active = chip.tag == activePlaceId
+        chip.isActivated = active
+        (chip as? android.widget.TextView)?.setTextColor(if (active) activeColor else dimColor)
+    }
+}
+
+private fun applyStorageCompactLayout(
+    binding: ShellPaneStorageBinding,
+    context: Context,
+    compact: Boolean,
+) {
+    val hPad = (if (compact) COMPACT_H_PAD_DP else FULL_H_PAD_DP).dpToPx(context)
+    val topPad = (if (compact) COMPACT_V_PAD_DP else FULL_TOP_PAD_DP).dpToPx(context)
+    val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(context)
+    binding.shellStorageRoot.setPadding(hPad, topPad, hPad, botPad)
+
+    binding.shellStorageHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+    val titleParams = binding.shellStorageTitleGroup.layoutParams as LinearLayout.LayoutParams
+    val controlsParams = binding.shellStorageControlsScroll.layoutParams as LinearLayout.LayoutParams
+    if (compact) {
+        titleParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        titleParams.weight = 0f
+        controlsParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        controlsParams.marginStart = 0
+        controlsParams.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(context)
+    } else {
+        titleParams.width = 0
+        titleParams.weight = 1f
+        controlsParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
+        controlsParams.marginStart = FULL_CONTROLS_GAP_DP.dpToPx(context)
+        controlsParams.topMargin = 0
+    }
+    binding.shellStorageTitleGroup.layoutParams = titleParams
+    binding.shellStorageControlsScroll.layoutParams = controlsParams
 }
 
 private fun focusFirstRecyclerRow(recycler: RecyclerView): Boolean {
@@ -770,3 +832,12 @@ private fun findBestMatchingPlace(places: List<StoragePlace>, dir: File): Storag
 }
 
 private const val INITIAL_DIR_MATCH_BONUS = 1000
+
+private fun buildStorageVolumeIntentFilter(): IntentFilter = IntentFilter().apply {
+    addAction(Intent.ACTION_MEDIA_MOUNTED)
+    addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+    addAction(Intent.ACTION_MEDIA_REMOVED)
+    addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+    addAction(Intent.ACTION_MEDIA_EJECT)
+    addDataScheme("file")
+}
