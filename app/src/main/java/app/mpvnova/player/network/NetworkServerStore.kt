@@ -17,19 +17,24 @@ private const val SERVERS_SCHEMA_VERSION = 1
 
 object NetworkServerStore {
     private val lock = Any()
+    private var legacyMigrated = false
     private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-network-store").apply { isDaemon = true }
     }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
-    fun loadAll(context: Context): List<NetworkServer> = loadAll(context.filesDir)
+    fun loadAll(context: Context): List<NetworkServer> = synchronized(lock) {
+        migrateLegacyLocked(context)
+        readLocked(context.noBackupFilesDir)
+    }
 
     fun loadAll(filesDir: File): List<NetworkServer> = synchronized(lock) {
         readLocked(filesDir)
     }
 
     fun findById(context: Context, id: String): NetworkServer? = synchronized(lock) {
-        readLocked(context.filesDir).firstOrNull { it.id == id }
+        migrateLegacyLocked(context)
+        readLocked(context.noBackupFilesDir).firstOrNull { it.id == id }
     }
 
     fun loadAllAsync(context: Context, onResult: (List<NetworkServer>) -> Unit) {
@@ -40,10 +45,16 @@ object NetworkServerStore {
         }
     }
 
-    fun upsert(context: Context, server: NetworkServer): List<NetworkServer> =
-        upsert(context.filesDir, server)
+    fun upsert(context: Context, server: NetworkServer): List<NetworkServer> = synchronized(lock) {
+        migrateLegacyLocked(context)
+        upsertLocked(context.noBackupFilesDir, server)
+    }
 
     fun upsert(filesDir: File, server: NetworkServer): List<NetworkServer> = synchronized(lock) {
+        upsertLocked(filesDir, server)
+    }
+
+    private fun upsertLocked(filesDir: File, server: NetworkServer): List<NetworkServer> {
         val current = readLocked(filesDir)
         val updated = buildList {
             var replaced = false
@@ -58,7 +69,7 @@ object NetworkServerStore {
             if (!replaced) add(server)
         }
         writeLocked(filesDir, updated)
-        updated
+        return updated
     }
 
     fun upsertAsync(
@@ -77,7 +88,9 @@ object NetworkServerStore {
         val appContext = context.applicationContext
         ioExecutor.execute {
             synchronized(lock) {
-                val current = readLocked(appContext.filesDir)
+                migrateLegacyLocked(appContext)
+                val targetDir = appContext.noBackupFilesDir
+                val current = readLocked(targetDir)
                 val now = System.currentTimeMillis()
                 var changed = false
                 val updated = current.map { server ->
@@ -88,18 +101,42 @@ object NetworkServerStore {
                         server
                     }
                 }
-                if (changed) writeLocked(appContext.filesDir, updated)
+                if (changed) writeLocked(targetDir, updated)
             }
         }
     }
 
-    fun remove(context: Context, serverId: String): List<NetworkServer> =
-        remove(context.filesDir, serverId)
+    fun remove(context: Context, serverId: String): List<NetworkServer> = synchronized(lock) {
+        migrateLegacyLocked(context)
+        removeLocked(context.noBackupFilesDir, serverId)
+    }
 
     fun remove(filesDir: File, serverId: String): List<NetworkServer> = synchronized(lock) {
+        removeLocked(filesDir, serverId)
+    }
+
+    private fun removeLocked(filesDir: File, serverId: String): List<NetworkServer> {
         val remaining = readLocked(filesDir).filterNot { it.id == serverId }
         writeLocked(filesDir, remaining)
-        remaining
+        return remaining
+    }
+
+    private fun migrateLegacyLocked(context: Context) {
+        if (legacyMigrated) return
+        legacyMigrated = true
+        val targetDir = context.noBackupFilesDir
+        val targetFile = File(targetDir, SERVERS_FILE_NAME)
+        val legacyFile = File(context.filesDir, SERVERS_FILE_NAME)
+        if (targetFile.isFile || !legacyFile.isFile) return
+        try {
+            if (!targetDir.exists()) targetDir.mkdirs()
+            if (!legacyFile.renameTo(targetFile)) {
+                targetFile.writeBytes(legacyFile.readBytes())
+                legacyFile.delete()
+            }
+        } catch (e: IOException) {
+            Log.w(STORE_TAG, "Failed migrating network servers to no-backup storage", e)
+        }
     }
 
     fun removeAsync(
