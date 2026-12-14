@@ -311,6 +311,7 @@ open class MPVActivity : AppCompatActivity() {
         releaseMediaSession()
         stopServiceRunnable.run()
         player.destroy()
+        app.mpvnova.player.network.NetworkStreamProxy.closeIdleSmbHandlesAsync()
         audioSession.unregisterBecomingNoisyReceiver(this)
         audioSession.releaseAudioFocus()
         // destroy joins the native event thread; it can no longer enqueue UI work.
@@ -382,8 +383,14 @@ open class MPVActivity : AppCompatActivity() {
             recordRecentHistoryProgress(fromEndFile = false)
         }
         if (isFinishing) {
-            savePosition()
-            saveResumePosition()
+            val finishedAtExit = playbackSession.initialFileLoadApplied &&
+                isPlaybackCompleteForResult(currentRecentPositionMs(), currentRecentDurationMs())
+            if (finishedAtExit) {
+                clearFinishedPositions()
+            } else {
+                savePosition()
+                saveResumePosition()
+            }
             recordRecentHistoryProgress(fromEndFile = false, allowDuringFinish = true)
             // Shut mpv down so further property changes are ignored.
             mpvCommand(arrayOf("stop"))

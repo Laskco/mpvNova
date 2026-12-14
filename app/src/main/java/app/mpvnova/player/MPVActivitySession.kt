@@ -165,66 +165,98 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
     playbackSession.recentWatchLaterPath = filepath?.takeIf { it.isNotBlank() }
 }
 
-internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?) {
-    val origin = playbackSession.recentOrigin ?: return
-    val newPath = startedMpvPath?.takeIf { it.isNotBlank() } ?: return
-    val previousPath = playbackSession.recentWatchLaterPath
-    if (previousPath != null && newPath != previousPath) {
-        if (playbackSession.disableRecentOnPlaylistAdvance) {
-            prepareRecentHistoryFromIntent(null, null)
-            return
+internal fun MPVActivity.applyNetworkStreamMetadataOnStartFile(startedMpvPath: String?) =
+    synchronized(playbackSession.fileReplacementLock) {
+        val newPath = startedMpvPath?.takeIf { it.isNotBlank() } ?: return@synchronized
+        val meta = NetworkStreamProxy.lookupMetadataForProxyUrl(newPath) ?: return@synchronized
+        val isNewNetworkItem = playbackSession.currentResumeSource != null &&
+            playbackSession.currentResumeSource != newPath
+        if (isNewNetworkItem || pendingFileName.isNullOrBlank()) {
+            pendingFileName = meta.fileName
         }
-        if (origin == RecentOrigin.STORAGE || origin == RecentOrigin.OPEN_FOLDER) {
-            playbackSession.recentDisplayTitle = null
-            playbackSession.recentLaunchTarget = newPath
-            playbackSession.recentWatchLaterPath = newPath
-        } else if (origin == RecentOrigin.NETWORK) {
-            val meta = NetworkStreamProxy.lookupMetadataForProxyUrl(newPath)
-            if (meta != null) {
-                playbackSession.recentLaunchTarget = meta.networkRef
-                playbackSession.recentDisplayTitle = meta.fileName
-                playbackSession.recentWatchLaterPath = newPath
-                playbackSession.currentResumeSource = newPath
-                pendingFileName = meta.fileName
-                meta.sidecarSubUrls.forEachIndexed { index, subUrl ->
-                    val mode = if (index == 0) "select" else "auto"
-                    mpvCommand(arrayOf("async", "sub-add", subUrl, mode))
+        if (isNewNetworkItem) {
+            playbackSession.currentResumeSource = newPath
+            applyNetworkAutoNextResumePosition()
+        }
+        if (meta.sidecarSubUrls.isNotEmpty()) {
+            val existingSubUrls = playbackSession.onloadCommands
+                .filter { it.firstOrNull() == "sub-add" }
+                .mapNotNull { it.getOrNull(1) }
+                .toHashSet()
+            val hasSelectedSub = playbackSession.onloadCommands.any {
+                it.firstOrNull() == "sub-add" && it.getOrNull(2) == "select"
+            }
+            meta.sidecarSubUrls.forEachIndexed { index, subUrl ->
+                if (subUrl !in existingSubUrls) {
+                    val mode = if (index == 0 && !hasSelectedSub) "select" else "auto"
+                    playbackSession.onloadCommands.add(arrayOf("sub-add", subUrl, mode))
+                    existingSubUrls.add(subUrl)
                 }
             }
         }
     }
-}
 
-internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs: Long) {
-    val origin = playbackSession.recentOrigin ?: return
-    updateRecentSessionOnStartFile(currentMpvPath())
-    if (playbackSession.recentOrigin == null) return
-    val durationMs = currentRecentDurationMs().coerceAtLeast(0L)
-    val livePos = currentRecentPositionMs().coerceAtLeast(0L)
-    val nearEndRestarted = durationMs > 0L && resumedStartPositionMs >= durationMs - RESUME_NEAR_END_MS
-    val positionMs = when {
-        !playbackSession.shouldSavePosition -> 0L
-        nearEndRestarted -> 0L
-        livePos >= RecentHistoryStore.MIN_RESUME_POSITION_MS -> livePos.boundedBy(durationMs)
-        resumedStartPositionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS ->
-            resumedStartPositionMs.boundedBy(durationMs)
-        else -> 0L
+internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?) =
+    synchronized(playbackSession.fileReplacementLock) {
+        val origin = playbackSession.recentOrigin ?: return@synchronized
+        val newPath = startedMpvPath?.takeIf { it.isNotBlank() } ?: return@synchronized
+        val previousPath = playbackSession.recentWatchLaterPath
+        if (previousPath != null && newPath != previousPath) {
+            if (playbackSession.disableRecentOnPlaylistAdvance) {
+                prepareRecentHistoryFromIntent(null, null)
+                return@synchronized
+            }
+            if (origin == RecentOrigin.STORAGE || origin == RecentOrigin.OPEN_FOLDER) {
+                playbackSession.recentDisplayTitle = null
+                playbackSession.recentLaunchTarget = newPath
+                playbackSession.recentWatchLaterPath = newPath
+            } else if (origin == RecentOrigin.NETWORK) {
+                val meta = NetworkStreamProxy.lookupMetadataForProxyUrl(newPath)
+                if (meta != null) {
+                    playbackSession.recentLaunchTarget = meta.networkRef
+                    playbackSession.recentDisplayTitle = meta.fileName
+                    playbackSession.recentWatchLaterPath = newPath
+                }
+            }
+        }
     }
-    val preserveExisting = playbackSession.shouldSavePosition && !nearEndRestarted && positionMs == 0L
-    val item = buildRecentHistoryItem(origin, positionMs, durationMs) ?: return
-    RecentHistoryStore.upsertAsync(
-        applicationContext,
-        item,
-        preserveExistingPositionIfZero = preserveExisting,
-    )
-}
+
+internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs: Long) =
+    synchronized(playbackSession.fileReplacementLock) {
+        val origin = playbackSession.recentOrigin ?: return@synchronized
+        updateRecentSessionOnStartFile(currentMpvPath())
+        if (playbackSession.recentOrigin == null) return@synchronized
+        val durationMs = currentRecentDurationMs().coerceAtLeast(0L)
+        val livePos = currentRecentPositionMs().coerceAtLeast(0L)
+        val nearEndRestarted = durationMs > 0L && resumedStartPositionMs >= durationMs - RESUME_NEAR_END_MS
+        val explicitFromStart = playbackSession.explicitStartFromBeginning
+        playbackSession.explicitStartFromBeginning = false
+        val positionMs = when {
+            !playbackSession.shouldSavePosition -> 0L
+            nearEndRestarted || explicitFromStart -> 0L
+            livePos >= RecentHistoryStore.MIN_RESUME_POSITION_MS -> livePos.boundedBy(durationMs)
+            resumedStartPositionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS ->
+                resumedStartPositionMs.boundedBy(durationMs)
+            else -> 0L
+        }
+        val preserveExisting = playbackSession.shouldSavePosition &&
+            !nearEndRestarted &&
+            !explicitFromStart &&
+            positionMs == 0L
+        val item = buildRecentHistoryItem(origin, positionMs, durationMs) ?: return@synchronized
+        RecentHistoryStore.upsertAsync(
+            applicationContext,
+            item,
+            preserveExistingPositionIfZero = preserveExisting,
+        )
+    }
 
 internal fun MPVActivity.recordRecentHistoryProgress(
     fromEndFile: Boolean,
     allowDuringFinish: Boolean = false,
-) {
-    val origin = playbackSession.recentOrigin ?: return
-    if (playbackSession.shouldSkipRecentHistorySave(fromEndFile, allowDuringFinish)) return
+) = synchronized(playbackSession.fileReplacementLock) {
+    val origin = playbackSession.recentOrigin ?: return@synchronized
+    if (playbackSession.shouldSkipRecentHistorySave(fromEndFile, allowDuringFinish)) return@synchronized
     val rawDurationMs = if (fromEndFile) {
         playbackSession.resultDurationMs.coerceAtLeast(0L)
     } else {
@@ -242,13 +274,13 @@ internal fun MPVActivity.recordRecentHistoryProgress(
         rawPositionMs = rawPositionMs,
         rawDurationMs = rawDurationMs,
     )
-    val item = buildRecentHistoryItem(origin, positionMs, rawDurationMs) ?: return
+    val item = buildRecentHistoryItem(origin, positionMs, rawDurationMs) ?: return@synchronized
     if (fromEndFile) {
         playbackSession.recentHistoryEndRecorded = true
     } else if (allowDuringFinish) {
         playbackSession.recentHistoryFinishRecorded = true
     }
-    if (completed) {
+    if (completed && origin != RecentOrigin.OPEN_URL) {
         RecentHistoryStore.removeAsync(applicationContext, item.id)
     } else {
         RecentHistoryStore.upsertAsync(
@@ -265,8 +297,7 @@ private fun PlaybackSessionState.shouldSkipRecentHistorySave(
 ): Boolean {
     if (recentHistoryEndRecorded) return true
     return if (fromEndFile) {
-        (!initialFileLoadApplied && resultDurationMs <= 0L) ||
-            (recentHistoryFinishRecorded && !playbackCompletionReached)
+        !initialFileLoadApplied || (recentHistoryFinishRecorded && !playbackCompletionReached)
     } else {
         val blockedByFinish = !allowDuringFinish && playbackEnded
         !initialFileLoadApplied || blockedByFinish || recentHistoryFinishRecorded
@@ -322,14 +353,14 @@ private fun MPVActivity.buildRecentHistoryItem(
     )
 }
 
-private fun MPVActivity.currentRecentPositionMs(): Long {
+internal fun MPVActivity.currentRecentPositionMs(): Long {
     return mpvGetPropertyDouble("time-pos/full")
         ?.times(MPV_MILLIS_PER_SECOND_DOUBLE)
         ?.toLong()
         ?: psc.position
 }
 
-private fun MPVActivity.currentRecentDurationMs(): Long {
+internal fun MPVActivity.currentRecentDurationMs(): Long {
     return mpvGetPropertyDouble("duration/full")
         ?.times(MPV_MILLIS_PER_SECOND_DOUBLE)
         ?.toLong()

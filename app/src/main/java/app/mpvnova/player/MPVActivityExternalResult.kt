@@ -6,14 +6,21 @@ import android.util.Log
 internal const val EXTERNAL_END_BY_USER = "user"
 internal const val EXTERNAL_END_BY_PLAYBACK_COMPLETION = "playback_completion"
 
-internal fun MPVActivity.capturePlaybackResultSnapshot(updateCompletion: Boolean = false) {
+internal fun MPVActivity.capturePlaybackResultSnapshot(
+    updateCompletion: Boolean = false,
+    endFileReason: Long? = null,
+) {
     playbackSession.resultPositionMs = currentPlaybackPositionForResult().coerceAtLeast(0L)
     playbackSession.resultDurationMs = currentPlaybackDurationForResult().coerceAtLeast(0L)
     if (updateCompletion) {
-        playbackSession.playbackCompletionReached = isPlaybackCompleteForResult(
-            playbackSession.resultPositionMs,
-            playbackSession.resultDurationMs,
-        )
+        playbackSession.playbackCompletionReached = when {
+            endFileReason == END_REASON_ERROR -> false
+            endFileReason == END_REASON_EOF && playbackSession.initialFileLoadApplied -> true
+            else -> isPlaybackCompleteForResult(
+                playbackSession.resultPositionMs,
+                playbackSession.resultDurationMs,
+            )
+        }
     }
 }
 

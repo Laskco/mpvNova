@@ -3,9 +3,9 @@ package app.mpvnova.player
 import android.os.SystemClock
 import android.util.Log
 
-internal fun MPVActivity.handleMpvEvent(eventId: Int) {
+internal fun MPVActivity.handleMpvEvent(eventId: Int, endFileReason: Long? = null) {
     when (eventId) {
-        MpvEvent.MPV_EVENT_END_FILE -> handleMpvEndFile()
+        MpvEvent.MPV_EVENT_END_FILE -> handleMpvEndFile(endFileReason)
         MpvEvent.MPV_EVENT_SHUTDOWN -> {
             resetChapterCache()
             recordPlaybackDiagnostic("shutdown")
@@ -39,7 +39,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     decoderFallback.onPlaybackRestart(eventUiHandler)
 }
 
-private fun MPVActivity.handleMpvEndFile() {
+private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
     resetChapterCache()
     // A new external intent that replaced the file stops the outgoing one with an
     // END_FILE. Its progress was saved before switching to the incoming identity.
@@ -47,7 +47,7 @@ private fun MPVActivity.handleMpvEndFile() {
         val replaced = playbackSession.suppressEndFileFinishForReplace
         if (!replaced) {
             playbackSession.clearOnloadQueues()
-            capturePlaybackResultSnapshot(updateCompletion = true)
+            capturePlaybackResultSnapshot(updateCompletion = true, endFileReason = endFileReason)
             if (playbackSession.playbackCompletionReached) {
                 clearFinishedPositions()
             } else {
@@ -94,6 +94,7 @@ private fun MPVActivity.handleMpvStartFile() {
     restoreLocalAutoNextLaunchTitle()
     val startedMpvPath = mpvGetPropertyString("path")?.takeIf { it.isNotBlank() } ?: path
     playbackSession.lastStartedMpvPath = startedMpvPath
+    applyNetworkStreamMetadataOnStartFile(startedMpvPath)
     updateRecentSessionOnStartFile(startedMpvPath)
     playbackSession.playbackEnded = false
     playbackSession.recentHistoryEndRecorded = false
@@ -108,13 +109,7 @@ private fun MPVActivity.handleMpvStartFile() {
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
     clearFireTvVideoEdgeCrop()
-    currentPlayerTitleSource = pendingPlayerTitleSource
-    currentItemTitle = pendingItemTitle
-    currentFileName = pendingFileName ?: MediaTitleResolver.fileNameFromPathLike(path)
-    currentVideoTitle = resolveVideoTitle()
-    pendingPlayerTitleSource = null
-    pendingItemTitle = null
-    pendingFileName = null
+    consumePendingStartFileTitles(path)
     playbackSession.streamOpenLoading = isNetworkStreamPath(path)
     playbackSession.streamCacheLoading = false
     eventUiHandler.post {
@@ -134,6 +129,16 @@ private fun MPVActivity.handleMpvStartFile() {
     runOnloadCommands()
     applyRememberedVideoAdjustments()
     playbackSession.playbackHasStarted = true
+}
+
+private fun MPVActivity.consumePendingStartFileTitles(path: String?) {
+    currentPlayerTitleSource = pendingPlayerTitleSource
+    currentItemTitle = pendingItemTitle
+    currentFileName = pendingFileName ?: MediaTitleResolver.fileNameFromPathLike(path)
+    currentVideoTitle = resolveVideoTitle()
+    pendingPlayerTitleSource = null
+    pendingItemTitle = null
+    pendingFileName = null
 }
 
 private fun MPVActivity.runOnloadCommands() {

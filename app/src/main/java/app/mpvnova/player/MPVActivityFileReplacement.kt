@@ -18,13 +18,14 @@ internal fun MPVActivity.applyNewIntentReplacement(
     parseIntentExtras(intent.extras)
 }
 
-internal fun MPVActivity.loadReplacementFile(filepath: String) =
+internal fun MPVActivity.loadReplacementFile(sourceIntent: Intent, filepath: String) =
     synchronized(playbackSession.fileReplacementLock) {
+        player.clearPendingPlayFile()
         prepareLocalAutoNext(filepath)
         applyPreLoadResumePlaybackPolicy()
         // Read the command result atomically, before redirects can change the playlist.
         playbackSession.pendingReplacementEntryId = mpvLoadReplacementFile(filepath)
-        appendNetworkAutoNextQueue(intent)
+        appendNetworkAutoNextQueue(sourceIntent)
     }
 
 internal fun MPVActivity.shouldHandleMpvStartFile(entryId: Long?): Boolean =
@@ -39,14 +40,17 @@ internal fun MPVActivity.shouldHandleMpvStartFile(entryId: Long?): Boolean =
         matches
     }
 
-internal fun MPVActivity.handleMpvFileEvent(eventId: Int, entryId: Long?) =
-    synchronized(playbackSession.fileReplacementLock) {
-        if (eventId == MpvEvent.MPV_EVENT_START_FILE && !shouldHandleMpvStartFile(entryId))
-            return@synchronized
-        // An intermediate file may finish loading while a newer replacement is queued.
-        // Its callbacks must not consume the incoming resume state or hide its loader.
-        if (playbackSession.suppressEndFileFinishForReplace &&
-            (eventId == MpvEvent.MPV_EVENT_FILE_LOADED || eventId == MpvEvent.MPV_EVENT_PLAYBACK_RESTART)
-        ) return@synchronized
-        handleMpvEvent(eventId)
-    }
+internal fun MPVActivity.handleMpvFileEvent(
+    eventId: Int,
+    entryId: Long?,
+    endFileReason: Long? = null,
+) = synchronized(playbackSession.fileReplacementLock) {
+    if (eventId == MpvEvent.MPV_EVENT_START_FILE && !shouldHandleMpvStartFile(entryId))
+        return@synchronized
+    // An intermediate file may finish loading while a newer replacement is queued.
+    // Its callbacks must not consume the incoming resume state or hide its loader.
+    if (playbackSession.suppressEndFileFinishForReplace &&
+        (eventId == MpvEvent.MPV_EVENT_FILE_LOADED || eventId == MpvEvent.MPV_EVENT_PLAYBACK_RESTART)
+    ) return@synchronized
+    handleMpvEvent(eventId, endFileReason)
+}

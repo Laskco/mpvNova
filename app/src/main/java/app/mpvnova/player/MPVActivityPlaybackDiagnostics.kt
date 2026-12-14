@@ -18,11 +18,11 @@ internal fun MPVActivity.updateDiagnosticAudioTrack() {
     }
 }
 
-private const val END_REASON_EOF = 0L
-private const val END_REASON_STOP = 2L
-private const val END_REASON_QUIT = 3L
-private const val END_REASON_ERROR = 4L
-private const val END_REASON_REDIRECT = 5L
+internal const val END_REASON_EOF = 0L
+internal const val END_REASON_STOP = 2L
+internal const val END_REASON_QUIT = 3L
+internal const val END_REASON_ERROR = 4L
+internal const val END_REASON_REDIRECT = 5L
 
 internal fun playbackEndReason(reason: Long?): String = when (reason) {
     END_REASON_EOF -> "eof"

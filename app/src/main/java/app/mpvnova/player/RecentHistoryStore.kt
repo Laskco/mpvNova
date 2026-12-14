@@ -129,16 +129,25 @@ object RecentHistoryStore {
         }
     }
 
-    fun remove(context: Context, id: String): List<RecentHistoryItem> =
-        remove(context.filesDir, id)
+    fun remove(context: Context, id: String): List<RecentHistoryItem> {
+        val (removed, remaining) = removeWithRemovedLocked(context.filesDir, id)
+        clearNetworkResumeKeys(context, removed)
+        return remaining
+    }
 
-    fun remove(filesDir: File, id: String): List<RecentHistoryItem> = synchronized(lock) {
+    fun remove(filesDir: File, id: String): List<RecentHistoryItem> =
+        removeWithRemovedLocked(filesDir, id).second
+
+    private fun removeWithRemovedLocked(
+        filesDir: File,
+        id: String,
+    ): Pair<List<RecentHistoryItem>, List<RecentHistoryItem>> = synchronized(lock) {
         val current = readEntriesLocked(filesDir)
         val removed = current.filter { it.id == id }
         val remaining = current.filterNot { it.id == id }
         writeEntriesLocked(filesDir, remaining)
         removed.forEach { deleteWatchLaterFile(filesDir, it.watchLaterKey) }
-        remaining
+        removed to remaining
     }
 
     fun removeAsync(
@@ -156,13 +165,40 @@ object RecentHistoryStore {
     }
 
     fun clearAll(context: Context) {
-        clearAll(context.filesDir)
+        val removed = clearAllReturningRemovedLocked(context.filesDir)
+        clearNetworkResumeKeys(context, removed)
     }
 
-    fun clearAll(filesDir: File): Unit = synchronized(lock) {
+    fun clearAll(filesDir: File) {
+        clearAllReturningRemovedLocked(filesDir)
+    }
+
+    private fun clearAllReturningRemovedLocked(filesDir: File): List<RecentHistoryItem> = synchronized(lock) {
         val current = readEntriesLocked(filesDir)
         current.forEach { deleteWatchLaterFile(filesDir, it.watchLaterKey) }
         writeEntriesLocked(filesDir, emptyList())
+        current
+    }
+
+    private fun clearNetworkResumeKeys(context: Context, items: List<RecentHistoryItem>) {
+        val hashes = items.mapNotNull { item ->
+            if (item.origin != RecentOrigin.NETWORK && !NetworkModels.isNetworkRef(item.launchTarget)) {
+                return@mapNotNull null
+            }
+            val ref = NetworkModels.parseNetworkRef(item.launchTarget) ?: return@mapNotNull null
+            NetworkModels.stableStreamHash(ref.serverId, ref.path)
+        }.toSet()
+        if (hashes.isEmpty()) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val matchingKeys = prefs.all.keys.filter { key ->
+            if (!key.startsWith("resume:")) return@filter false
+            val hashPart = key.removePrefix("resume:").substringBefore(':')
+            hashPart in hashes
+        }
+        if (matchingKeys.isEmpty()) return
+        val editor = prefs.edit()
+        matchingKeys.forEach { editor.remove(it) }
+        editor.apply()
     }
 
     fun clearAllAsync(context: Context, onComplete: (() -> Unit)? = null) {

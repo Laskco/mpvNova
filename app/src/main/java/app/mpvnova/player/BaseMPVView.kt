@@ -102,6 +102,14 @@ abstract class BaseMPVView(
         this.queuedFollowingPaths = followingPaths
     }
 
+    /**
+     * Clear any pending initial file/queue that has not yet been sent on surface creation.
+     */
+    fun clearPendingPlayFile() {
+        filePath = null
+        queuedFollowingPaths = emptyList()
+    }
+
     private var voInUse: String? = null
     private var detachedVoInUse: String? = null
 

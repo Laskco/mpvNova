@@ -206,7 +206,16 @@ internal class ShellPaneRecentFragment :
                 return@verifyRecentTargetPlayableAsync
             }
             if (playable) {
-                ShellPlaybackLauncher.launchRecentItem(host, item, playFromStart) { intent ->
+                ShellPlaybackLauncher.launchRecentItem(
+                    context = host,
+                    item = item,
+                    playFromStart = playFromStart,
+                    onUnavailable = { isLaunching = false },
+                ) { intent ->
+                    if (!isAdded || host.isFinishing || host.isDestroyed) {
+                        isLaunching = false
+                        return@launchRecentItem
+                    }
                     host.launchPlayerIntent(intent)
                 }
             } else {

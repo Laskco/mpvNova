@@ -115,9 +115,9 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             )
         }
         if (eventId == MpvEvent.MPV_EVENT_END_FILE &&
-            endFileReason == MPV_END_FILE_REASON_REDIRECT
+            endFileReason == END_REASON_REDIRECT
         ) return
-        activity.handleMpvFileEvent(eventId, fileEntryId)
+        activity.handleMpvFileEvent(eventId, fileEntryId, endFileReason)
     }
 
     /** Event-thread side-effects that must run regardless of foreground state. */
@@ -152,7 +152,6 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         const val FILE_EVENT_ENTRY_ID_PROPERTY = "file-event-entry-id"
         const val HOOK_ON_PRELOADED_PROPERTY = "hook/on_preloaded"
         const val HOOK_ON_LOADED_PROPERTY = "hook/on_loaded"
-        const val MPV_END_FILE_REASON_REDIRECT = 5L
     }
 }
 

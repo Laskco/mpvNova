@@ -30,6 +30,8 @@ internal class PlaybackSessionState(
     var pendingStartPositionMs = 0L
     // 0 = no restore happened. Drives the "Resumed from X:XX" toast.
     var pendingResumeToastMs = 0L
+    // True when the launcher explicitly requested playback from the beginning (e.g. "Play from start").
+    var explicitStartFromBeginning = false
     @Volatile
     var lastStartedMpvPath: String? = null
     @Volatile

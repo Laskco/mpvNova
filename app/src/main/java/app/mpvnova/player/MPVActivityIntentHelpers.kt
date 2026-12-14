@@ -65,6 +65,7 @@ internal fun MPVActivity.applyIntentStartPosition(launchExtras: Bundle) {
         durationMs = launchExtras.externalDurationMs(),
     )
     playbackSession.pendingStartPositionMs = effectivePositionMs
+    playbackSession.explicitStartFromBeginning = startRequest.isExplicit && effectivePositionMs <= 0L
     if (startRequest.isExplicit) {
         // External launcher explicitly owns the start position (including 0);
         // suppress mpv's watch-later resume before loadfile so it cannot override or collide.
@@ -86,6 +87,19 @@ internal fun MPVActivity.applyIntentStartPosition(launchExtras: Bundle) {
             "resume: queued toast for ${effectivePositionMs}ms " +
                 "(source=${if (startRequest.positionMs > 0L) "intent" else "table"})"
         )
+    }
+}
+
+internal fun MPVActivity.applyNetworkAutoNextResumePosition() {
+    playbackSession.pendingStartPositionMs = 0L
+    playbackSession.pendingResumeToastMs = 0L
+    playbackSession.explicitStartFromBeginning = false
+    val savedPositionMs = loadResumePosition() ?: return
+    if (savedPositionMs <= 0L) return
+    playbackSession.pendingStartPositionMs = savedPositionMs
+    addOnloadOption("start", "${savedPositionMs / MPV_MILLIS_PER_SECOND_FLOAT}")
+    if (savedPositionMs >= RESUME_TOAST_MIN_POSITION_MS) {
+        playbackSession.pendingResumeToastMs = savedPositionMs
     }
 }
 

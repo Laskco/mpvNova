@@ -59,7 +59,7 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
     prepareStreamLoading(filepath)
     prepareDecoderForFileLoad(filepath)
     applyPreLoadResumePlaybackPolicy()
-    val queuedNetworkUrls = intent.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS).orEmpty()
+    val queuedNetworkUrls = validatedNetworkAutoNextUrls(intent)
     player.playFile(filepath, queuedNetworkUrls)
     mediaSession = initMediaSession()
     with(BackgroundPlaybackService) {
@@ -106,12 +106,18 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     bufferUiPending = false
     metadataUiPending = false
     mediaSessionUpdatePending = false
-    NetworkStreamProxy.closeIdleSmbHandlesAsync()
+}
+
+internal fun MPVActivity.validatedNetworkAutoNextUrls(sourceIntent: Intent?): List<String> {
+    if (playbackSession.recentOrigin != RecentOrigin.NETWORK) return emptyList()
+    return sourceIntent?.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS)
+        ?.filter { url -> NetworkStreamProxy.lookupMetadataForProxyUrl(url) != null }
+        .orEmpty()
 }
 
 internal fun MPVActivity.appendNetworkAutoNextQueue(sourceIntent: Intent?) {
-    val queuedUrls = sourceIntent?.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS)
-        ?.takeIf { it.isNotEmpty() } ?: return
+    val queuedUrls = validatedNetworkAutoNextUrls(sourceIntent)
+    if (queuedUrls.isEmpty()) return
     queuedUrls.forEach { url ->
         mpvCommand(arrayOf("loadfile", url, "append"))
     }
@@ -142,7 +148,12 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
         activityIsForeground || !didResumeBackgroundPlayback || playbackSession.newIntentReplace
     if (willReplaceCurrentFile) {
         if (!playbackSession.suppressEndFileFinishForReplace) {
-            recordRecentHistoryProgress(fromEndFile = false)
+            val outgoingComplete = playbackSession.initialFileLoadApplied &&
+                isPlaybackCompleteForResult(currentRecentPositionMs(), currentRecentDurationMs())
+            if (outgoingComplete) {
+                clearFinishedPositions()
+            }
+            recordRecentHistoryProgress(fromEndFile = false, allowDuringFinish = true)
         }
         applyNewIntentReplacement(intent, filepath, nextResumeSource)
         synchronized(playbackSession.fileReplacementLock) {
@@ -160,7 +171,7 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
         prepareStreamLoading(filepath)
         if (playbackSession.newIntentReplace) {
             prepareDecoderForFileLoad(filepath)
-            loadReplacementFile(filepath)
+            loadReplacementFile(intent, filepath)
             showToast(getString(R.string.notice_file_play))
         } else {
             prepareLocalAutoNext(filepath, appending = true)
@@ -174,7 +185,7 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
         applySavedDelayDefaults()
         prepareStreamLoading(filepath)
         prepareDecoderForFileLoad(filepath)
-        loadReplacementFile(filepath)
+        loadReplacementFile(intent, filepath)
     }
 }
 

@@ -135,27 +135,30 @@ internal object ShellPlaybackLauncher {
         context: Context,
         item: RecentHistoryItem,
         playFromStart: Boolean = false,
+        onUnavailable: (() -> Unit)? = null,
         launch: (Intent) -> Unit,
     ) {
         val target = item.launchTarget
         if (item.origin == RecentOrigin.NETWORK || NetworkModels.isNetworkRef(target)) {
-            val resolved = NetworkRepository.resolveProxyUrlForRef(context, target)
-            if (resolved == null) {
-                Toast.makeText(context, R.string.network_recent_unavailable, Toast.LENGTH_SHORT).show()
-                return
-            }
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.proxyUrl)).apply {
-                setClass(context, MPVActivity::class.java)
-                putExtra("title", item.title)
-                putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
-                putExtra(EXTRA_RECENT_LAUNCH_TARGET, resolved.networkRef)
-                putExtra(EXTRA_RECENT_SOURCE_LABEL, resolved.server.displayTitle())
-                putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
-                if (playFromStart) {
-                    putExtra("from_start", true)
+            NetworkRepository.resolveProxyUrlForRefAsync(context, target) { resolved ->
+                if (resolved == null) {
+                    Toast.makeText(context, R.string.network_recent_unavailable, Toast.LENGTH_SHORT).show()
+                    onUnavailable?.invoke()
+                    return@resolveProxyUrlForRefAsync
                 }
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.proxyUrl)).apply {
+                    setClass(context, MPVActivity::class.java)
+                    putExtra("title", item.title)
+                    putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
+                    putExtra(EXTRA_RECENT_LAUNCH_TARGET, resolved.networkRef)
+                    putExtra(EXTRA_RECENT_SOURCE_LABEL, resolved.server.displayTitle())
+                    putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
+                    if (playFromStart) {
+                        putExtra("from_start", true)
+                    }
+                }
+                launch(intent)
             }
-            launch(intent)
             return
         }
         val lower = target.lowercase()
