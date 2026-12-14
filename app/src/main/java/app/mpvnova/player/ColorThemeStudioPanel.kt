@@ -77,6 +77,7 @@ private class ColorThemeStudioController(
     fun bind() {
         val textPrimary = activity.themedColor(R.attr.mpvTextPrimary, R.color.tv_text)
         panel.colorThemeMoreBtn.imageTintList = ColorStateList.valueOf(textPrimary)
+        panel.colorThemeEyebrow.setTextColor(activity.themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot))
         TooltipCompat.setTooltipText(
             panel.colorThemeMoreBtn,
             activity.getString(R.string.appearance_editor_actions),

@@ -27,8 +27,11 @@ internal fun MPVActivity.showMinimalSeekOverlay() {
     if (psc.duration <= 0L) return
     updateMinimalSeekOverlay(pendingDpadSeekPreviewMs ?: psc.position)
     fadeHandler.removeCallbacks(seekOverlayHideRunnable)
-    val alreadyVisible = binding.seekOverlay.visibility == View.VISIBLE && binding.seekOverlay.alpha >= 1f
+    val alreadyVisible = !seekOverlayFading &&
+        binding.seekOverlay.visibility == View.VISIBLE &&
+        binding.seekOverlay.alpha >= 1f
     if (!alreadyVisible) {
+        seekOverlayFading = false
         binding.seekOverlay.animate().cancel()
         binding.seekOverlay.setVisibilityIfChanged(View.VISIBLE)
         syncTimelineOverlayVisible()
@@ -55,6 +58,7 @@ internal fun MPVActivity.updateMinimalSeekOverlay(positionMs: Long) {
 
 internal fun MPVActivity.hideMinimalSeekOverlay() {
     fadeHandler.removeCallbacks(seekOverlayHideRunnable)
+    seekOverlayFading = false
     if (binding.seekOverlay.visibility != View.GONE) {
         binding.seekOverlay.animate().cancel()
         binding.seekOverlay.visibility = View.GONE

@@ -153,12 +153,16 @@ open class MPVActivity : AppCompatActivity() {
 
     internal val fadeRunnable: ControlsFadeRunnable = createControlsFadeRunnable()
 
+    internal var seekOverlayFading = false
+
     internal val seekOverlayHideRunnable = Runnable {
+        seekOverlayFading = true
         binding.seekOverlay.animate()
             .alpha(0f)
             .setDuration(CONTROLS_FADE_DURATION)
             .withLayer()
             .withEndAction {
+                seekOverlayFading = false
                 binding.seekOverlay.visibility = View.GONE
                 syncTimelineOverlayVisible()
                 updatePlayerToastPlacement()
