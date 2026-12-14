@@ -257,15 +257,15 @@ internal fun MPVActivity.recordRecentHistoryProgress(
 ) = synchronized(playbackSession.fileReplacementLock) {
     val origin = playbackSession.recentOrigin ?: return@synchronized
     if (playbackSession.shouldSkipRecentHistorySave(fromEndFile, allowDuringFinish)) return@synchronized
-    val rawDurationMs = if (fromEndFile) {
-        playbackSession.resultDurationMs.coerceAtLeast(0L)
-    } else {
-        currentRecentDurationMs().coerceAtLeast(0L)
+    val rawDurationMs = when {
+        fromEndFile -> playbackSession.resultDurationMs.coerceAtLeast(0L)
+        allowDuringFinish -> currentRecentDurationMs().coerceAtLeast(0L)
+        else -> psc.duration.coerceAtLeast(0L)
     }
-    val rawPositionMs = if (fromEndFile) {
-        playbackSession.resultPositionMs.coerceAtLeast(0L)
-    } else {
-        currentRecentPositionMs().coerceAtLeast(0L)
+    val rawPositionMs = when {
+        fromEndFile -> playbackSession.resultPositionMs.coerceAtLeast(0L)
+        allowDuringFinish -> currentRecentPositionMs().coerceAtLeast(0L)
+        else -> psc.position.coerceAtLeast(0L)
     }
     val completed = (fromEndFile && playbackSession.playbackCompletionReached) ||
         (allowDuringFinish && isPlaybackCompleteForResult(rawPositionMs, rawDurationMs))
@@ -382,7 +382,12 @@ internal fun MPVActivity.savePosition(sync: Boolean = true) {
                 .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
             mpvSetPropertyInt("sub-pos", basePosition)
         }
-        mpvCommand(arrayOf("write-watch-later-config"))
+        val writeCmd = if (sync) {
+            arrayOf("write-watch-later-config")
+        } else {
+            arrayOf("async", "write-watch-later-config")
+        }
+        mpvCommand(writeCmd)
         if (liftedForControls && !isFinishing) {
             applySubPosProperty()
         }

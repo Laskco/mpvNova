@@ -255,6 +255,12 @@ open class MPVActivity : AppCompatActivity() {
             setTheme(R.style.PlayerTranslucentOverlay)
     }
 
+    internal fun clearOpaqueWindowBackgroundAfterFirstFrame() {
+        if (!useTranslucentPlayerWindow && !activityIsDestroying && !isDestroyed) {
+            window.setBackgroundDrawable(null)
+        }
+    }
+
     override fun onCreate(icicle: Bundle?) {
         AppearanceTheme.applyPlayer(this)
         applyTranslucentPlayerWindowTheme()

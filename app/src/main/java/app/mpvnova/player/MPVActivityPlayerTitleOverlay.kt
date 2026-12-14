@@ -18,7 +18,7 @@ internal fun MPVActivity.updatePlayerTitleOverlay() {
     val contentChanged = bindPlayerTitlePresentation(presentation)
     val styleChanged = appliedPlayerTitleStyle != playerTitleStyle
     applyPlayerTitleStyle()
-    if (wasHidden || contentChanged || styleChanged) {
+    if (contentChanged || styleChanged || binding.playerTitlePrimary.maxWidth == Int.MAX_VALUE) {
         updatePlayerTitleWidth()
     }
     binding.playerTitleOverlay.alpha = 1f

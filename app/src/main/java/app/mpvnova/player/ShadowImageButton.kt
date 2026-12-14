@@ -22,23 +22,37 @@ private class OutlinedIconPainter(private val view: ImageView) {
         .roundToInt()
         .coerceAtLeast(1)
         .toFloat()
-    private var source: Drawable? = null
-    private var silhouette: Drawable? = null
-    private var bakedBitmap: Bitmap? = null
+    private class SilhouetteSlot {
+        var source: Drawable? = null
+        var silhouette: Drawable? = null
+        var bakedBitmap: Bitmap? = null
+        var cachedWidth = 0
+        var cachedHeight = 0
+        var cachedPaddingLeft = 0
+        var cachedPaddingTop = 0
+        var cachedPaddingRight = 0
+        var cachedPaddingBottom = 0
+        var cachedLevel = -1
+        var cachedStateHash = 0
+        var cachedMatrixHash = 0
+        var cachedConstantState: Drawable.ConstantState? = null
+        val cachedBounds = Rect()
+
+        fun clear() {
+            bakedBitmap = null
+            source = null
+            silhouette = null
+            cachedConstantState = null
+            cachedWidth = 0
+            cachedHeight = 0
+        }
+    }
+
+    private val slots = Array(CACHE_SLOT_COUNT) { SilhouetteSlot() }
+    private var nextEvictSlot = 0
     private val bakedCanvas = Canvas()
     private val bakedPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val matrixValues = FloatArray(MATRIX_VALUE_COUNT)
-    private var cachedWidth = 0
-    private var cachedHeight = 0
-    private var cachedPaddingLeft = 0
-    private var cachedPaddingTop = 0
-    private var cachedPaddingRight = 0
-    private var cachedPaddingBottom = 0
-    private var cachedLevel = -1
-    private var cachedStateHash = 0
-    private var cachedMatrixHash = 0
-    private var cachedConstantState: Drawable.ConstantState? = null
-    private val cachedBounds = Rect()
 
     fun draw(canvas: Canvas) {
         val icon = view.drawable ?: return
@@ -55,12 +69,8 @@ private class OutlinedIconPainter(private val view: ImageView) {
 
     fun recycle() {
         bakedCanvas.setBitmap(null)
-        bakedBitmap = null
-        source = null
-        silhouette = null
-        cachedConstantState = null
-        cachedWidth = 0
-        cachedHeight = 0
+        slots.forEach { it.clear() }
+        nextEvictSlot = 0
     }
 
     private fun ensureBakedSilhouette(
@@ -76,34 +86,55 @@ private class OutlinedIconPainter(private val view: ImageView) {
         val matrixHash = matrixValues.contentHashCode()
         val constantState = icon.constantState
 
-        if (isCacheValid(icon, constantState, width, height, iconBounds, iconLevel, iconStateHash, matrixHash)) {
-            return bakedBitmap
+        for (slot in slots) {
+            val valid = isSlotValid(
+                slot,
+                icon,
+                constantState,
+                width,
+                height,
+                iconBounds,
+                iconLevel,
+                iconStateHash,
+                matrixHash,
+            )
+            if (valid) return slot.bakedBitmap
         }
-        val decoration = silhouetteFor(icon, constantState) ?: return null
+        val slot = selectSlotFor(icon, constantState)
+        val decoration = silhouetteFor(slot, icon, constantState) ?: return null
         if (decoration.bounds != iconBounds) decoration.bounds = iconBounds
         if (decoration.level != iconLevel) decoration.level = iconLevel
         if (!decoration.state.contentEquals(iconState)) decoration.state = iconState
 
-        val bitmap = obtainBitmap(width, height)
+        val bitmap = obtainBitmap(slot, width, height)
         bitmap.eraseColor(Color.TRANSPARENT)
         bakedCanvas.setBitmap(bitmap)
         drawSilhouettePasses(bakedCanvas, decoration, width, height)
 
-        cachedWidth = width
-        cachedHeight = height
-        cachedPaddingLeft = view.paddingLeft
-        cachedPaddingTop = view.paddingTop
-        cachedPaddingRight = view.paddingRight
-        cachedPaddingBottom = view.paddingBottom
-        cachedBounds.set(iconBounds)
-        cachedLevel = iconLevel
-        cachedStateHash = iconStateHash
-        cachedMatrixHash = matrixHash
+        slot.cachedWidth = width
+        slot.cachedHeight = height
+        slot.cachedPaddingLeft = view.paddingLeft
+        slot.cachedPaddingTop = view.paddingTop
+        slot.cachedPaddingRight = view.paddingRight
+        slot.cachedPaddingBottom = view.paddingBottom
+        slot.cachedBounds.set(iconBounds)
+        slot.cachedLevel = iconLevel
+        slot.cachedStateHash = iconStateHash
+        slot.cachedMatrixHash = matrixHash
         return bitmap
     }
 
+    private fun selectSlotFor(icon: Drawable, constantState: Drawable.ConstantState?): SilhouetteSlot {
+        slots.firstOrNull { it.source === icon && it.cachedConstantState == constantState }?.let { return it }
+        slots.firstOrNull { it.source == null }?.let { return it }
+        val chosen = slots[nextEvictSlot]
+        nextEvictSlot = (nextEvictSlot + 1) % slots.size
+        return chosen
+    }
+
     @Suppress("LongParameterList")
-    private fun isCacheValid(
+    private fun isSlotValid(
+        slot: SilhouetteSlot,
         icon: Drawable,
         constantState: Drawable.ConstantState?,
         width: Int,
@@ -113,22 +144,22 @@ private class OutlinedIconPainter(private val view: ImageView) {
         iconStateHash: Int,
         matrixHash: Int,
     ): Boolean {
-        val current = bakedBitmap
-        val samePadding = cachedPaddingLeft == view.paddingLeft &&
-            cachedPaddingTop == view.paddingTop &&
-            cachedPaddingRight == view.paddingRight &&
-            cachedPaddingBottom == view.paddingBottom
+        val current = slot.bakedBitmap
+        val samePadding = slot.cachedPaddingLeft == view.paddingLeft &&
+            slot.cachedPaddingTop == view.paddingTop &&
+            slot.cachedPaddingRight == view.paddingRight &&
+            slot.cachedPaddingBottom == view.paddingBottom
         return current != null &&
             !current.isRecycled &&
-            source === icon &&
-            cachedConstantState == constantState &&
-            cachedWidth == width &&
-            cachedHeight == height &&
+            slot.source === icon &&
+            slot.cachedConstantState == constantState &&
+            slot.cachedWidth == width &&
+            slot.cachedHeight == height &&
             samePadding &&
-            cachedBounds == iconBounds &&
-            cachedLevel == iconLevel &&
-            cachedStateHash == iconStateHash &&
-            cachedMatrixHash == matrixHash
+            slot.cachedBounds == iconBounds &&
+            slot.cachedLevel == iconLevel &&
+            slot.cachedStateHash == iconStateHash &&
+            slot.cachedMatrixHash == matrixHash
     }
 
     private fun drawSilhouettePasses(
@@ -147,14 +178,14 @@ private class OutlinedIconPainter(private val view: ImageView) {
         drawAt(canvas, decoration, 0f, shadowOffsetPx, width, height)
     }
 
-    private fun obtainBitmap(width: Int, height: Int): Bitmap {
-        val current = bakedBitmap
+    private fun obtainBitmap(slot: SilhouetteSlot, width: Int, height: Int): Bitmap {
+        val current = slot.bakedBitmap
         if (current != null && !current.isRecycled && current.width == width && current.height == height) {
             return current
         }
         bakedCanvas.setBitmap(null)
         return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-            bakedBitmap = it
+            slot.bakedBitmap = it
         }
     }
 
@@ -185,21 +216,23 @@ private class OutlinedIconPainter(private val view: ImageView) {
     }
 
     private fun silhouetteFor(
+        slot: SilhouetteSlot,
         icon: Drawable,
         constantState: Drawable.ConstantState?,
     ): Drawable? {
-        if (source !== icon || cachedConstantState != constantState) {
-            source = icon
-            cachedConstantState = constantState
-            silhouette = constantState
+        if (slot.source !== icon || slot.cachedConstantState != constantState) {
+            slot.source = icon
+            slot.cachedConstantState = constantState
+            slot.silhouette = constantState
                 ?.newDrawable(view.resources)
                 ?.mutate()
                 ?.also { DrawableCompat.setTint(it, Color.BLACK) }
         }
-        return silhouette
+        return slot.silhouette
     }
 
     private companion object {
+        const val CACHE_SLOT_COUNT = 2
         const val FULL_ALPHA = 255
         const val MATRIX_VALUE_COUNT = 9
         const val OUTLINE_ALPHA = 0.52f

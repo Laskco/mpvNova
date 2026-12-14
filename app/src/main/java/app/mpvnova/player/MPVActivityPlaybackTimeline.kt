@@ -126,7 +126,10 @@ internal fun MPVActivity.updatePlaybackTimeline(positionMs: Long, forceTextUpdat
         val shouldUpdateSeekbar = forceTextUpdate ||
                 progress == 0 ||
                 progress == binding.playbackSeekbar.max ||
-                now - lastSeekbarUiUpdateMs >= PLAYER_SEEKBAR_UI_INTERVAL_MS
+                (
+                    now - lastSeekbarUiUpdateMs >= PLAYER_SEEKBAR_UI_INTERVAL_MS &&
+                        seekbarPixelChanged(binding.playbackSeekbar, lastSeekbarProgress, progress)
+                    )
         if (shouldUpdateSeekbar && progress != lastSeekbarProgress)
             setPlaybackSeekbarProgress(progress)
     }
@@ -136,16 +139,26 @@ internal fun MPVActivity.updatePlaybackTimeline(positionMs: Long, forceTextUpdat
 internal fun MPVActivity.updatePlaybackBuffer() {
     if (binding.controls.visibility == View.VISIBLE) {
         val next = bufferedSeekbarProgress(psc.bufferedPosition, psc.duration, binding.playbackSeekbar.max)
-        if (binding.playbackSeekbar.secondaryProgress != next) {
+        if (seekbarPixelChanged(binding.playbackSeekbar, binding.playbackSeekbar.secondaryProgress, next)) {
             binding.playbackSeekbar.secondaryProgress = next
         }
     }
     if (binding.seekOverlay.visibility == View.VISIBLE) {
         val next = bufferedSeekbarProgress(psc.bufferedPosition, psc.duration, binding.seekOverlayBar.max)
-        if (binding.seekOverlayBar.secondaryProgress != next) {
+        if (seekbarPixelChanged(binding.seekOverlayBar, binding.seekOverlayBar.secondaryProgress, next)) {
             binding.seekOverlayBar.secondaryProgress = next
         }
     }
+}
+
+private fun seekbarPixelChanged(bar: SeekBar, current: Int, next: Int): Boolean {
+    if (current == next) return false
+    val max = bar.max
+    if (max <= 0 || next == 0 || next == max) return true
+    if (current == 0 || current == max) return true
+    val trackPx = bar.width - bar.paddingLeft - bar.paddingRight
+    if (trackPx <= 0) return true
+    return (current.toLong() * trackPx) / max != (next.toLong() * trackPx) / max
 }
 
 internal fun MPVActivity.updatePlaybackText(position: Int, force: Boolean = false) {

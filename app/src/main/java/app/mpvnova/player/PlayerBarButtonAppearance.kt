@@ -105,6 +105,23 @@ private class PlayerBarIconBackground(
     private var lastHeight = -1
     private var lastFocused = false
 
+    init {
+        if (image.scaleType != ImageView.ScaleType.MATRIX) {
+            image.scaleType = ImageView.ScaleType.MATRIX
+        }
+    }
+
+    override fun onBoundsChange(bounds: android.graphics.Rect) {
+        super.onBoundsChange(bounds)
+        updateIconMatrix()
+    }
+
+    override fun onStateChange(state: IntArray): Boolean {
+        val changed = super.onStateChange(state)
+        updateIconMatrix()
+        return changed
+    }
+
     override fun draw(canvas: Canvas) {
         updateIconMatrix()
         super.draw(canvas)
@@ -142,7 +159,6 @@ private class PlayerBarIconBackground(
             (contentWidth - icon.intrinsicWidth * scale) / 2f,
             (contentHeight - icon.intrinsicHeight * scale) / 2f,
         )
-        if (image.scaleType != ImageView.ScaleType.MATRIX) image.scaleType = ImageView.ScaleType.MATRIX
         if (image.imageMatrix != matrix) image.imageMatrix = matrix
     }
 }

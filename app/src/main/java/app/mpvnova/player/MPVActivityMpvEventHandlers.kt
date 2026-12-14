@@ -33,6 +33,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     if (firstPlaybackRestartMs == 0L) {
         firstPlaybackRestartMs = SystemClock.uptimeMillis()
+        eventUiHandler.post { clearOpaqueWindowBackgroundAfterFirstFrame() }
         schedulePlayerPanelPrewarm()
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.

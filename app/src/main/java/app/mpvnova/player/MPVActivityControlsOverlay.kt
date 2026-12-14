@@ -82,27 +82,26 @@ internal fun MPVActivity.showControls() {
 }
 
 private fun MPVActivity.resetControlsAlphaIfNeeded(overlayNeedsRestore: Boolean) {
-    val needReset = overlayNeedsRestore ||
-        binding.controls.alpha < 1f ||
-        binding.topControls.alpha < 1f ||
-        binding.playerTitleOverlay.alpha < 1f ||
-        (playerControlsScrimEnabled() && binding.controlsScrim.alpha < 1f) ||
-        binding.timeInfoPanel.alpha < 1f ||
-        binding.statsTextView.alpha < 1f
-    if (!needReset) return
+    val views = arrayOf(
+        binding.controls,
+        binding.topControls,
+        binding.playerTitleOverlay,
+        binding.timeInfoPanel,
+        binding.statsTextView,
+    )
+    val scrimFading = playerControlsScrimEnabled() && binding.controlsScrim.alpha < 1f
+    if (!overlayNeedsRestore && !scrimFading && views.none { it.alpha < 1f }) return
     // Cancel pending fade animators or they'll keep overwriting our alpha.
     binding.controls.animate().setListener(null).cancel()
     binding.topControls.animate().setListener(null).cancel()
     binding.playerTitleOverlay.animate().setListener(null).cancel()
-    binding.controlsScrim.animate().cancel()
-    binding.timeInfoPanel.animate().cancel()
-    binding.statsTextView.animate().cancel()
-    if (binding.controls.alpha != 1f) binding.controls.alpha = 1f
-    if (binding.topControls.alpha != 1f) binding.topControls.alpha = 1f
-    if (binding.playerTitleOverlay.alpha != 1f) binding.playerTitleOverlay.alpha = 1f
+    binding.timeInfoPanel.animate().setListener(null).cancel()
+    if (binding.controlsScrim.alpha < 1f) binding.controlsScrim.animate().cancel()
+    if (binding.statsTextView.alpha < 1f) binding.statsTextView.animate().cancel()
+    for (view in views) {
+        if (view.alpha != 1f) view.alpha = 1f
+    }
     if (binding.controlsScrim.alpha != 1f) binding.controlsScrim.alpha = 1f
-    if (binding.timeInfoPanel.alpha != 1f) binding.timeInfoPanel.alpha = 1f
-    if (binding.statsTextView.alpha != 1f) binding.statsTextView.alpha = 1f
     fadeRunnable.hasStarted = false
 }
 
@@ -124,7 +123,9 @@ private fun MPVActivity.performFirstShowSetup() {
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()
     if (statsFPS) {
-        updateStats(force = true)
+        if (userIsOperatingSeekbar || pendingDpadSeekPreviewMs != null) {
+            updateStats(force = true)
+        }
         binding.statsTextView.setVisibilityIfChanged(View.VISIBLE)
     }
     // TV has no system bars — the call is semantically a no-op but still

@@ -41,6 +41,7 @@ internal fun MPVActivity.applyPlayerDialogChrome(
             view.animate()
                 .alpha(0f)
                 .setDuration(PLAYER_CHROME_FADE_DURATION_MS)
+                .withLayer()
                 .withEndAction {
                     view.visibility = View.GONE
                     view.alpha = 1f
@@ -110,6 +111,19 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: Dialog) {
 internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     val snapshot = overlayChrome.playerChromeSnapshot ?: return
     overlayChrome.playerChromeSnapshot = null
+    listOfNotNull(
+        binding.controls,
+        binding.controlsScrim,
+        binding.topControls,
+        binding.playerTitleOverlay,
+        binding.timeInfoPanel,
+        binding.statsTextView,
+        binding.skipSegmentBtn,
+        playerTitleCombinedSurface(),
+    ).forEach { view ->
+        view.animate().setListener(null).cancel()
+        if (view.alpha != 1f) view.alpha = 1f
+    }
     binding.controls.visibility = snapshot.controlsVisibility
     syncTimelineOverlayVisible()
     binding.controlsScrim.visibility = snapshot.controlsScrimVisibility
@@ -118,13 +132,6 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     binding.timeInfoPanel.visibility = snapshot.timeInfoVisibility
     binding.statsTextView.visibility = snapshot.statsVisibility
     binding.skipSegmentBtn.visibility = snapshot.skipVisibility
-    binding.controls.alpha = 1f
-    binding.controlsScrim.alpha = 1f
-    binding.topControls.alpha = 1f
-    binding.playerTitleOverlay.alpha = 1f
-    binding.timeInfoPanel.alpha = 1f
-    binding.statsTextView.alpha = 1f
-    syncPlayerTitleCombinedPanel()
     applyPlayerControlOrderAndVisibility()
     parkPlayerFrameworkFocus()
     updateSubtitleControlsPosition()

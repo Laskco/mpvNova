@@ -72,4 +72,4 @@ class SkipButtonCountdownView @JvmOverloads constructor(
 }
 
 private const val COUNTDOWN_TRACK_ALPHA = 40
-private const val COUNTDOWN_REFRESH_MS = 50L
+private const val COUNTDOWN_REFRESH_MS = 100L

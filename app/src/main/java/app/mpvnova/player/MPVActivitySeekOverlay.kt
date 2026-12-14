@@ -27,11 +27,14 @@ internal fun MPVActivity.showMinimalSeekOverlay() {
     if (psc.duration <= 0L) return
     updateMinimalSeekOverlay(pendingDpadSeekPreviewMs ?: psc.position)
     fadeHandler.removeCallbacks(seekOverlayHideRunnable)
-    binding.seekOverlay.animate().cancel()
-    binding.seekOverlay.setVisibilityIfChanged(View.VISIBLE)
-    syncTimelineOverlayVisible()
-    binding.seekOverlay.post { updatePlayerToastPlacement() }
-    if (binding.seekOverlay.alpha != 1f) binding.seekOverlay.alpha = 1f
+    val alreadyVisible = binding.seekOverlay.visibility == View.VISIBLE && binding.seekOverlay.alpha >= 1f
+    if (!alreadyVisible) {
+        binding.seekOverlay.animate().cancel()
+        binding.seekOverlay.setVisibilityIfChanged(View.VISIBLE)
+        syncTimelineOverlayVisible()
+        if (binding.seekOverlay.alpha != 1f) binding.seekOverlay.alpha = 1f
+        binding.seekOverlay.post { updatePlayerToastPlacement() }
+    }
     fadeHandler.postDelayed(seekOverlayHideRunnable, SEEK_OVERLAY_VISIBLE_MS)
 }
 
