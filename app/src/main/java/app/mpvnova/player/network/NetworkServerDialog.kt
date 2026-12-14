@@ -52,9 +52,6 @@ internal object NetworkServerDialog {
         binding.networkSwitchGuest.setOnCheckedChangeListener { _, isChecked ->
             binding.networkCredentialsBox.isVisible = !isChecked
         }
-        binding.networkSwitchHttps.setOnCheckedChangeListener { _, isChecked ->
-            binding.networkSwitchUntrusted.isVisible = isChecked && selectedProtocol != NetworkProtocol.SMB
-        }
 
         val dialog = AlertDialog.Builder(context).setView(binding.root).create()
         binding.networkDialogCancelBtn.setOnClickListener { dialog.dismiss() }
@@ -100,7 +97,6 @@ internal object NetworkServerDialog {
         binding.networkInputPath.setText(initial?.basePath.orEmpty())
         val useHttps = initial?.useHttps ?: (protocol == NetworkProtocol.WEBDAV)
         binding.networkSwitchHttps.isChecked = useHttps
-        binding.networkSwitchUntrusted.isChecked = initial?.allowUntrustedCerts == true
         val guest = initial?.guest ?: true
         binding.networkSwitchGuest.isChecked = guest
         binding.networkCredentialsBox.isVisible = !guest
@@ -130,7 +126,6 @@ internal object NetworkServerDialog {
         binding.networkInputShare.isVisible = isSmb
         binding.networkInputDomain.isVisible = isSmb
         binding.networkHttpsRow.isVisible = !isSmb
-        binding.networkSwitchUntrusted.isVisible = !isSmb && binding.networkSwitchHttps.isChecked
         binding.networkInputHost.setHint(
             if (isSmb) R.string.network_hint_host_smb else R.string.network_hint_host_http,
         )
@@ -154,7 +149,7 @@ internal object NetworkServerDialog {
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(trackColor, trackOff),
         )
-        listOf(binding.networkSwitchHttps, binding.networkSwitchUntrusted, binding.networkSwitchGuest).forEach { sw ->
+        listOf(binding.networkSwitchHttps, binding.networkSwitchGuest).forEach { sw ->
             sw.thumbTintList = thumbTint
             sw.trackTintList = trackTint
         }
@@ -223,7 +218,6 @@ internal object NetworkServerDialog {
             domain = if (guest || !isSmb) "" else binding.networkInputDomain.text?.toString().orEmpty().trim(),
             guest = guest,
             useHttps = !isSmb && endpoint.useHttps,
-            allowUntrustedCerts = !isSmb && endpoint.useHttps && binding.networkSwitchUntrusted.isChecked,
             createdAtMs = initial?.createdAtMs?.takeIf { it > 0L } ?: now,
             lastUsedAtMs = now,
         )

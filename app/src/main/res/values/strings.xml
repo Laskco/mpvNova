@@ -1208,7 +1208,6 @@
     <string name="network_hint_share">Share name (optional; blank lists shares)</string>
     <string name="network_hint_path">Subfolder path (optional)</string>
     <string name="network_use_https">Use HTTPS</string>
-    <string name="network_allow_self_signed">Allow self-signed HTTPS certificates</string>
     <string name="network_guest_login">Guest / anonymous access</string>
     <string name="network_hint_username">Username</string>
     <string name="network_hint_password">Password</string>

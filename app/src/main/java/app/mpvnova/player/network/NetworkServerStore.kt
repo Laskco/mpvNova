@@ -197,7 +197,6 @@ object NetworkServerStore {
                 put("domain", server.domain)
                 put("guest", server.guest)
                 put("useHttps", server.useHttps)
-                put("allowUntrustedCerts", server.allowUntrustedCerts)
                 put("createdAtMs", server.createdAtMs)
                 put("lastUsedAtMs", server.lastUsedAtMs)
             }
@@ -241,7 +240,6 @@ object NetworkServerStore {
             domain = obj.optString("domain"),
             guest = obj.optBoolean("guest", true),
             useHttps = obj.optBoolean("useHttps", false),
-            allowUntrustedCerts = obj.optBoolean("allowUntrustedCerts", false),
             createdAtMs = obj.optLong("createdAtMs", 0L),
             lastUsedAtMs = obj.optLong("lastUsedAtMs", 0L),
         )

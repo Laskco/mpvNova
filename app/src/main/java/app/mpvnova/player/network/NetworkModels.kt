@@ -43,7 +43,6 @@ data class NetworkServer(
     val domain: String = "",
     val guest: Boolean = true,
     val useHttps: Boolean = false,
-    val allowUntrustedCerts: Boolean = false,
     val createdAtMs: Long = System.currentTimeMillis(),
     val lastUsedAtMs: Long = createdAtMs,
 ) {

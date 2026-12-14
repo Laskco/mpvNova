@@ -1,19 +1,12 @@
 package app.mpvnova.player.network
 
-import android.annotation.SuppressLint
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
-import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.Locale
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.X509TrustManager
 
 private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 20_000
@@ -145,9 +138,6 @@ internal object NetworkHttpSupport {
             }
             headers.forEach { (key, value) -> setRequestProperty(key, value) }
         }
-        if (conn is HttpsURLConnection && server.allowUntrustedCerts) {
-            applyUntrustedTls(conn)
-        }
         conn.requestMethod = method
         if (requestBody != null) {
             conn.doOutput = true
@@ -165,17 +155,6 @@ internal object NetworkHttpSupport {
         uri: String,
         challenge: String,
     ): String? = buildDigestAuthHeader(server, method, uri, challenge)
-
-    fun createUntrustedSslContext(): SSLContext {
-        val trustAll = createTrustAllManager()
-        try {
-            return SSLContext.getInstance("TLS").apply {
-                init(null, arrayOf(trustAll), secureRandom)
-            }
-        } catch (e: GeneralSecurityException) {
-            throw IOException("Failed to initialize custom TLS context", e)
-        }
-    }
 
     private fun buildBasicAuthHeader(server: NetworkServer): String? {
         if (server.guest || server.username.isBlank()) return null
@@ -302,17 +281,4 @@ internal object NetworkHttpSupport {
 
     private fun escapeQuoted(value: String): String =
         value.replace("\\", "\\\\").replace("\"", "\\\"")
-
-    @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager", "BadHostnameVerifier")
-    private fun applyUntrustedTls(conn: HttpsURLConnection) {
-        conn.sslSocketFactory = createUntrustedSslContext().socketFactory
-        conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
-    }
-
-    @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
-    private fun createTrustAllManager(): X509TrustManager = object : X509TrustManager {
-        override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
-        override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
-        override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-    }
 }

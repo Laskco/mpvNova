@@ -179,15 +179,6 @@
                     android:text="@string/network_use_https"
                     android:textColor="@color/tv_text"
                     android:textSize="13sp" />
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/networkSwitchUntrusted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="44dp"
-                    android:text="@string/network_allow_self_signed"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="13sp" />
             </LinearLayout>
 
             <androidx.appcompat.widget.SwitchCompat

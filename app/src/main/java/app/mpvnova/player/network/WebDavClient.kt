@@ -127,7 +127,7 @@ internal object WebDavClient {
             System.arraycopy(headerBytes, 0, this, 0, headerBytes.size)
             System.arraycopy(bodyBytes, 0, this, headerBytes.size, bodyBytes.size)
         }
-        openSocket(host, port, isHttps, server.allowUntrustedCerts).use { socket ->
+        openSocket(host, port, isHttps).use { socket ->
             socket.soTimeout = SOCKET_READ_TIMEOUT_MS
             socket.tcpNoDelay = true
             val out = socket.getOutputStream()
@@ -138,18 +138,14 @@ internal object WebDavClient {
         }
     }
 
-    private fun openSocket(host: String, port: Int, isHttps: Boolean, allowUntrusted: Boolean): Socket {
+    private fun openSocket(host: String, port: Int, isHttps: Boolean): Socket {
         val rawSocket = Socket()
         rawSocket.connect(InetSocketAddress(host, port), SOCKET_CONNECT_TIMEOUT_MS)
         if (!isHttps) return rawSocket
-        val factory: SSLSocketFactory = if (allowUntrusted) {
-            NetworkHttpSupport.createUntrustedSslContext().socketFactory
-        } else {
-            SSLSocketFactory.getDefault() as SSLSocketFactory
-        }
+        val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
         val sslSocket = factory.createSocket(rawSocket, host, port, true) as SSLSocket
         sslSocket.startHandshake()
-        if (!allowUntrusted && !HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sslSocket.session)) {
+        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sslSocket.session)) {
             sslSocket.close()
             throw IOException("TLS hostname verification failed for $host")
         }
