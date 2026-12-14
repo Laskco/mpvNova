@@ -39,6 +39,7 @@ internal class ShellPaneStorageFragment :
     private var initializedLocation = false
     private var pendingInitialListFocus = false
     private var skipNextResumeRefresh = false
+    private var appliedDefaultPathPref: String? = null
 
     private val pickerLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentViewCreated(
@@ -59,6 +60,7 @@ internal class ShellPaneStorageFragment :
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         sortMode = StorageSortMode.fromPrefValue(prefs.getString(PREF_STORAGE_SORT_MODE, null))
         filterMode = StorageFilterMode.readFromPrefs(prefs)
+        appliedDefaultPathPref = prefs.getString(PREF_DEFAULT_FILE_MANAGER_PATH, null)
         activePlaceId = savedInstanceState?.getString(STATE_ACTIVE_PLACE_ID)
         initializedLocation = savedInstanceState?.getBoolean(STATE_INITIALIZED, false) ?: false
     }
@@ -114,13 +116,22 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun syncFilterFromPrefs() {
-        val configured = StorageFilterMode.readFromPrefs(
-            PreferenceManager.getDefaultSharedPreferences(requireContext()),
-        )
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val configured = StorageFilterMode.readFromPrefs(prefs)
         if (configured != filterMode) {
             filterMode = configured
             updateControlChipLabels()
             pickerFragment?.filterPredicate = filterMode.toFileFilter()
+        }
+        val configuredPath = prefs.getString(PREF_DEFAULT_FILE_MANAGER_PATH, null)
+        if (configuredPath != appliedDefaultPathPref) {
+            appliedDefaultPathPref = configuredPath
+            val fragment = pickerFragment
+            if (fragment != null && FilePickerFragment.hasPermission(requireContext(), File("/"))) {
+                fragment.clearNavigationHistory()
+                (activity as? MainActivity)?.updateStorageDirectoryDepth(0)
+                applyInitialPlaceConfig(fragment)
+            }
         }
     }
 
@@ -422,6 +433,29 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun applyInitialPlaceConfig(fragment: MPVFilePickerFragment) {
+        val customDir = resolveCustomDefaultStorageDir(appliedDefaultPathPref)
+        if (customDir != null) {
+            val matchedPlace = findBestMatchingPlace(places, customDir)
+            if (matchedPlace != null) {
+                activePlaceId = matchedPlace.id
+                fragment.root = matchedPlace.rootDir
+                fragment.setRootLabel(matchedPlace.label)
+                fragment.goToDir(customDir)
+                binding.shellStorageTitle.text = matchedPlace.label
+                binding.shellStoragePath.text = customDir.absolutePath
+            } else {
+                activePlaceId = null
+                val label = customDir.name.ifBlank { getString(R.string.shell_nav_storage) }
+                fragment.root = customDir
+                fragment.setRootLabel(label)
+                fragment.goToDir(customDir)
+                binding.shellStorageTitle.text = label
+                binding.shellStoragePath.text = customDir.absolutePath
+            }
+            updateActivePlaceChip()
+            initializedLocation = true
+            return
+        }
         val target = activePlace()
         if (target != null) {
             fragment.root = target.rootDir
@@ -647,6 +681,7 @@ internal class ShellPaneStorageFragment :
     private companion object {
         const val PICKER_CHILD_TAG = "shell_storage_picker_child"
         const val PREF_STORAGE_SORT_MODE = "storage_sort_mode"
+        const val PREF_DEFAULT_FILE_MANAGER_PATH = "default_file_manager_path"
         const val STATE_ACTIVE_PLACE_ID = "storage_active_place_id"
         const val STATE_INITIALIZED = "storage_initialized"
         const val CHIP_HEIGHT_DP = 44
@@ -699,3 +734,39 @@ private fun StorageSortMode.toPickerSortMode(): MPVFilePickerFragment.SortMode =
     StorageSortMode.DATE_DESC -> MPVFilePickerFragment.SortMode.DATE_DESC
     StorageSortMode.SIZE_DESC -> MPVFilePickerFragment.SortMode.SIZE_DESC
 }
+
+private fun resolveCustomDefaultStorageDir(rawPath: String?): File? {
+    val trimmed = rawPath?.trim().orEmpty()
+    if (trimmed.isEmpty() || trimmed == "/sdcard" || trimmed == "/sdcard/") return null
+    val candidate = File(trimmed)
+    val canonical = runCatching { candidate.canonicalFile }.getOrDefault(candidate)
+    val primary = Environment.getExternalStorageDirectory()
+    val canonicalPrimary = runCatching { primary.canonicalFile }.getOrDefault(primary)
+    if (canonical == canonicalPrimary) return null
+    return canonical.takeIf { it.isDirectory && it.canRead() }
+}
+
+private fun findBestMatchingPlace(places: List<StoragePlace>, dir: File): StoragePlace? {
+    val targetPath = dir.absolutePath.trimEnd('/')
+    return places
+        .filter { place ->
+            val rootPath = runCatching { place.rootDir.canonicalPath }.getOrDefault(place.rootDir.absolutePath)
+                .trimEnd('/')
+            targetPath == rootPath || targetPath.startsWith("$rootPath/")
+        }
+        .maxByOrNull { place ->
+            val initialPath = runCatching { place.initialDir.canonicalPath }
+                .getOrDefault(place.initialDir.absolutePath)
+                .trimEnd('/')
+            val rootPath = runCatching { place.rootDir.canonicalPath }.getOrDefault(place.rootDir.absolutePath)
+                .trimEnd('/')
+            val exactInitialBonus = if (targetPath == initialPath || targetPath.startsWith("$initialPath/")) {
+                initialPath.length + INITIAL_DIR_MATCH_BONUS
+            } else {
+                0
+            }
+            maxOf(rootPath.length, exactInitialBonus)
+        }
+}
+
+private const val INITIAL_DIR_MATCH_BONUS = 1000
