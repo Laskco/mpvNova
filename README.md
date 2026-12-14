@@ -46,6 +46,10 @@ For phones and tablets, see [mpvEx](https://github.com/marlboro-advance/mpvEx), 
 </div>
 
 <div align="center">
+  <img src="docs/screenshots/network-shares.png" alt="Network shares browser for SMB, WebDAV, and HTTP servers" width="96%" />
+</div>
+
+<div align="center">
   <img src="docs/screenshots/settings-overview.png" alt="Settings overview" width="96%" />
 </div>
 
@@ -125,6 +129,7 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 - Intro, outro, recap, and credits skipping
 - Audio filters (Voice boost, Volume boost, unified DRC/Leveler, Surround downmix), Bluetooth delay, and video adjustments
 - Automatic Hi10P/MPEG2 fallbacks and decoder controls
+- Network shares browser (SMB, WebDAV, and HTTP) with LAN discovery and local Range-streaming proxy
 - Network and buffering presets
 - GPU shader management
 - Playback resume, auto-next, and per-series memory
