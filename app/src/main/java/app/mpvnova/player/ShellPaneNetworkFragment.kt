@@ -43,6 +43,7 @@ internal class ShellPaneNetworkFragment :
     private var pendingRestorePath: String = ""
     private var currentPath: String = ""
     private var rawEntries: List<NetworkEntry> = emptyList()
+    private val dirCache = HashMap<String, List<NetworkEntry>>()
     private val lastFocusedPathByDir = HashMap<String, String>()
     private val scrollPositionByDir = HashMap<String, Int>()
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
@@ -56,6 +57,7 @@ internal class ShellPaneNetworkFragment :
     private var lastError: String? = null
     private val showLoadingRunnable = Runnable {
         if (!isAdded || _binding == null || !isLoading) return@Runnable
+        parkFocusInBody()
         showLoadingSpinner = true
         renderCurrentView()
     }
@@ -78,8 +80,7 @@ internal class ShellPaneNetworkFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneNetworkBinding.bind(view)
         adapter = ShellNetworkListAdapter(this)
-        binding.shellNetworkList.layoutManager = TvWeightedLinearLayoutManager(requireContext())
-        binding.shellNetworkList.adapter = adapter
+        configureNetworkRecycler(requireContext(), binding, adapter)
         binding.shellNetworkBody.setOnKeyListener { _, keyCode, event ->
             handleNetworkBodyKey(keyCode, event, ::releaseBodyFocus, ::onLeftFromRow, ::onUpFromFirstRow)
         }
@@ -88,29 +89,8 @@ internal class ShellPaneNetworkFragment :
         }
         discoveryManager = LanDiscoveryManager(
             context = requireContext(),
-            onServersChanged = { found ->
-                if (!isAdded || _binding == null) return@LanDiscoveryManager
-                val hadList = binding.shellNetworkList.isVisible
-                discoveredServers = found
-                if (activeServer == null) {
-                    renderCurrentView()
-                    if (!hadList && binding.shellNetworkList.isVisible && canFocusPane()) {
-                        focusFirstListRow(binding, deferAfterLayout = true)
-                    }
-                }
-            },
-            onScanFinished = { count ->
-                if (!isAdded || _binding == null) return@LanDiscoveryManager
-                updateScanChip()
-                if (!isHidden) {
-                    val msg = if (count > 0) {
-                        getString(R.string.network_scan_found_count, count)
-                    } else {
-                        getString(R.string.network_scan_none_found)
-                    }
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                }
-            },
+            onServersChanged = ::handleDiscoveredServersChanged,
+            onScanFinished = ::handleLanScanFinished,
         )
         bindControls()
         applyShellTextTreatment(binding.root)
@@ -148,6 +128,24 @@ internal class ShellPaneNetworkFragment :
     override fun onStop() {
         stopLanScan()
         super.onStop()
+    }
+
+    private fun handleDiscoveredServersChanged(found: List<DiscoveredLanServer>) {
+        if (!isAdded || _binding == null) return
+        val hadList = binding.shellNetworkList.isVisible
+        discoveredServers = found
+        if (activeServer == null) {
+            renderCurrentView()
+            if (!hadList && binding.shellNetworkList.isVisible && canFocusPane()) {
+                focusFirstListRow(binding, deferAfterLayout = true)
+            }
+        }
+    }
+
+    private fun handleLanScanFinished(count: Int) {
+        if (!isAdded || _binding == null) return
+        updateScanChip()
+        if (!isHidden) showLanScanToast(requireContext(), count)
     }
 
     override fun onDestroyView() {
@@ -234,6 +232,7 @@ internal class ShellPaneNetworkFragment :
         if (isLoading) return
         stopLanScan()
         NetworkServerStore.touchLastUsedAsync(requireContext(), server.id)
+        dirCache.clear()
         lastFocusedPathByDir.clear()
         scrollPositionByDir.clear()
         activeServer = server
@@ -252,8 +251,9 @@ internal class ShellPaneNetworkFragment :
                 if (!isAdded || _binding == null) return@upsertAsync
                 savedServers = list
                 if (activeServer?.id == updated.id) {
+                    dirCache.clear()
                     activeServer = updated
-                    loadDirectory(updated, currentPath)
+                    loadDirectory(updated, currentPath, forceRefresh = true)
                 } else {
                     renderCurrentView()
                     if (canFocusPane()) focusListOrPaneDeferred()
@@ -337,20 +337,20 @@ internal class ShellPaneNetworkFragment :
     }
 
     private fun bindControls() {
-        binding.shellNetworkAddBtn.setOnClickListener { openAddServerDialog() }
-        binding.shellNetworkScanBtn.setOnClickListener { toggleLanScan() }
-        binding.shellNetworkServersBtn.setOnClickListener { closeActiveServer() }
-        binding.shellNetworkUpBtn.setOnClickListener {
-            val server = activeServer ?: return@setOnClickListener
-            if (currentPath.isNotEmpty()) {
-                loadDirectory(server, NetworkModels.parentRelativePath(currentPath))
-            }
-        }
-        binding.shellNetworkSortBtn.setOnClickListener { cycleSortMode() }
-        binding.shellNetworkFilterBtn.setOnClickListener { cycleFilterMode() }
-        binding.shellNetworkRefreshBtn.setOnClickListener {
-            activeServer?.let { loadDirectory(it, currentPath) }
-        }
+        bindNetworkControlClicks(
+            binding = binding,
+            onAdd = ::openAddServerDialog,
+            onScan = ::toggleLanScan,
+            onServers = ::closeActiveServer,
+            onUp = {
+                activeServer?.let { srv ->
+                    if (currentPath.isNotEmpty()) loadDirectory(srv, NetworkModels.parentRelativePath(currentPath))
+                }
+            },
+            onSort = ::cycleSortMode,
+            onFilter = ::cycleFilterMode,
+            onRefresh = { activeServer?.let { loadDirectory(it, currentPath, forceRefresh = true) } },
+        )
         bindHeaderNavigationListeners(
             binding = binding,
             onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
@@ -447,46 +447,34 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
-    private fun loadDirectory(server: NetworkServer, path: String) {
+    private fun loadDirectory(
+        server: NetworkServer,
+        path: String,
+        forceRefresh: Boolean = false,
+    ) {
         val gen = ++loadGeneration
-        currentPath = NetworkModels.normalizeRelativePath(path)
+        val normalized = NetworkModels.normalizeRelativePath(path)
+        currentPath = normalized
+        binding.root.removeCallbacks(showLoadingRunnable)
+        val cached = if (!forceRefresh) dirCache[normalized] else null
+        if (cached != null) {
+            applyLoadedDirectory(cached)
+            return
+        }
         isLoading = true
         showLoadingSpinner = false
         lastError = null
-        binding.root.removeCallbacks(showLoadingRunnable)
-        parkFocusInBody()
         syncBrowserStateToHost()
         binding.root.postDelayed(showLoadingRunnable, LOADING_INDICATOR_DELAY_MS)
 
         NetworkRepository.listDirectoryAsync(
             server = server,
-            relativePath = currentPath,
+            relativePath = normalized,
             onSuccess = { entries ->
                 if (!isAdded || _binding == null || gen != loadGeneration) return@listDirectoryAsync
                 binding.root.removeCallbacks(showLoadingRunnable)
-                isLoading = false
-                showLoadingSpinner = false
-                rawEntries = entries
-                lastError = null
-                renderCurrentView()
-                val targetFocusPos = restoreDirectoryScrollAndFocusTarget(
-                    binding.shellNetworkList,
-                    entries,
-                    currentPath,
-                    filterMode,
-                    sortMode,
-                    lastFocusedPathByDir,
-                    scrollPositionByDir,
-                )
-                if (canFocusPane()) {
-                    if (binding.shellNetworkList.isVisible && adapter.itemCount > 0) {
-                        focusListRowAt(binding, targetFocusPos, deferAfterLayout = true)
-                    } else {
-                        focusFirstPaneTarget()
-                    }
-                } else {
-                    releaseBodyFocus()
-                }
+                dirCache[normalized] = entries
+                applyLoadedDirectory(entries)
             },
             onError = { message ->
                 if (!isAdded || _binding == null || gen != loadGeneration) return@listDirectoryAsync
@@ -495,20 +483,48 @@ internal class ShellPaneNetworkFragment :
                 showLoadingSpinner = false
                 rawEntries = emptyList()
                 lastError = message
+                parkFocusInBody()
                 renderCurrentView()
-                if (canFocusPane()) {
-                    focusFirstPaneTarget()
-                } else {
-                    releaseBodyFocus()
-                }
+                if (canFocusPane()) focusFirstPaneTarget() else releaseBodyFocus()
             },
         )
+    }
+
+    private fun applyLoadedDirectory(entries: List<NetworkEntry>) {
+        isLoading = false
+        showLoadingSpinner = false
+        rawEntries = entries
+        lastError = null
+        syncBrowserStateToHost()
+        // Park focus right before mutating the list (same instant as Storage) so header chips never flash
+        // and the previously clicked row stays highlighted until the new list is ready to swap in.
+        parkFocusInBody()
+        renderCurrentView()
+        val targetFocusPos = restoreDirectoryScrollAndFocusTarget(
+            binding.shellNetworkList,
+            entries,
+            currentPath,
+            filterMode,
+            sortMode,
+            lastFocusedPathByDir,
+            scrollPositionByDir,
+        )
+        if (canFocusPane()) {
+            if (binding.shellNetworkList.isVisible && adapter.itemCount > 0) {
+                focusListRowAt(binding, targetFocusPos, deferAfterLayout = true)
+            } else {
+                focusFirstPaneTarget()
+            }
+        } else {
+            releaseBodyFocus()
+        }
     }
 
     private fun closeActiveServer() {
         loadGeneration++
         binding.root.removeCallbacks(showLoadingRunnable)
         parkFocusInBody()
+        dirCache.clear()
         lastFocusedPathByDir.clear()
         scrollPositionByDir.clear()
         activeServer = null
@@ -552,104 +568,32 @@ internal class ShellPaneNetworkFragment :
     }
 
     private fun renderCurrentView() {
-        val server = activeServer
-        val browsing = server != null
-        binding.shellNetworkAddBtn.isVisible = !browsing
-        binding.shellNetworkScanBtn.isVisible = !browsing
-        binding.shellNetworkServersBtn.isVisible = browsing
-        binding.shellNetworkUpBtn.isVisible = browsing && currentPath.isNotEmpty()
-        binding.shellNetworkSortBtn.isVisible = browsing
-        binding.shellNetworkFilterBtn.isVisible = browsing
-        binding.shellNetworkRefreshBtn.isVisible = browsing
-
-        if (server == null) {
-            renderServerList()
-        } else {
-            renderBrowser(server)
-        }
-    }
-
-    private fun renderServerList() {
-        val rows = buildServerListRows(savedServers, discoveredServers)
-        binding.shellNetworkTitle.setText(R.string.shell_nav_network)
-        binding.shellNetworkSubtitle.setText(R.string.shell_network_subtitle)
-        binding.shellNetworkLoadingState.isVisible = false
-        if (rows.isEmpty()) {
-            val scanLabel = if (discoveryManager?.isScanning() == true) {
-                R.string.network_scanning_lan
-            } else {
-                R.string.network_scan_lan
-            }
-            showStatusCard(
-                R.string.network_empty_title,
-                getString(R.string.network_empty_body),
-                R.string.network_add_server,
-                ::openAddServerDialog,
-                scanLabel,
-                ::toggleLanScan,
-            )
-        } else {
-            showListRows(rows)
-        }
-    }
-
-    private fun renderBrowser(server: NetworkServer) {
-        binding.shellNetworkTitle.text = server.displayTitle()
-        binding.shellNetworkSubtitle.text = if (currentPath.isEmpty()) server.subtitleSummary() else "/$currentPath"
-        if (isLoading) {
-            if (showLoadingSpinner) {
-                binding.shellNetworkList.isVisible = false
-                resetSettingsScrollbarThumb()
-                binding.shellNetworkStatusCard.isVisible = false
-                binding.shellNetworkLoadingState.isVisible = true
-            }
-            return
-        }
-        binding.shellNetworkLoadingState.isVisible = false
-        val err = lastError
-        if (err != null) {
-            showStatusCard(
-                R.string.network_error_title,
-                err,
-                R.string.network_retry,
-                { loadDirectory(server, currentPath) },
-                R.string.network_edit_server,
-                { onEditSavedServer(server) },
-            )
-            return
-        }
-        val visible = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
-        if (visible.isEmpty()) {
-            showStatusCard(
-                R.string.network_folder_empty_title,
-                getString(R.string.network_folder_empty_body),
-                R.string.network_refresh,
-                { loadDirectory(server, currentPath) },
-                if (currentPath.isNotEmpty()) R.string.network_folder_up else null,
-                { handleBackAction() },
-            )
-        } else {
-            showListRows(visible.map { NetworkListRow.RemoteEntry(it) })
-        }
-    }
-
-    private fun showListRows(rows: List<NetworkListRow>) {
-        binding.shellNetworkStatusCard.isVisible = false
-        binding.shellNetworkList.isVisible = true
-        adapter.submit(rows)
-    }
-
-    private fun showStatusCard(
-        titleRes: Int,
-        bodyText: String,
-        primaryLabelRes: Int,
-        onPrimary: () -> Unit,
-        secondaryLabelRes: Int?,
-        onSecondary: () -> Unit,
-    ) {
-        adapter.submit(emptyList())
-        resetSettingsScrollbarThumb()
-        bindNetworkStatusCard(binding, titleRes, bodyText, primaryLabelRes, onPrimary, secondaryLabelRes, onSecondary)
+        renderNetworkPane(
+            ctx = requireContext(),
+            binding = binding,
+            adapter = adapter,
+            state = NetworkPaneRenderState(
+                activeServer = activeServer,
+                currentPath = currentPath,
+                savedServers = savedServers,
+                discoveredServers = discoveredServers,
+                rawEntries = rawEntries,
+                filterMode = filterMode,
+                sortMode = sortMode,
+                isLoading = isLoading,
+                showLoadingSpinner = showLoadingSpinner,
+                lastError = lastError,
+                isScanning = discoveryManager?.isScanning() == true,
+            ),
+            actions = NetworkPaneRenderActions(
+                onResetScrollbar = ::resetSettingsScrollbarThumb,
+                onAddServer = ::openAddServerDialog,
+                onToggleScan = ::toggleLanScan,
+                onReload = { srv -> loadDirectory(srv, currentPath, forceRefresh = true) },
+                onEditServer = ::onEditSavedServer,
+                onNavigateUp = { handleBackAction() },
+            ),
+        )
     }
 
     private fun syncBrowserStateToHost() {
@@ -665,7 +609,186 @@ internal class ShellPaneNetworkFragment :
     }
 }
 
+private data class NetworkPaneRenderState(
+    val activeServer: NetworkServer?,
+    val currentPath: String,
+    val savedServers: List<NetworkServer>,
+    val discoveredServers: List<DiscoveredLanServer>,
+    val rawEntries: List<NetworkEntry>,
+    val filterMode: StorageFilterMode,
+    val sortMode: StorageSortMode,
+    val isLoading: Boolean,
+    val showLoadingSpinner: Boolean,
+    val lastError: String?,
+    val isScanning: Boolean,
+)
+
+private class NetworkPaneRenderActions(
+    val onResetScrollbar: () -> Unit,
+    val onAddServer: () -> Unit,
+    val onToggleScan: () -> Unit,
+    val onReload: (NetworkServer) -> Unit,
+    val onEditServer: (NetworkServer) -> Unit,
+    val onNavigateUp: () -> Unit,
+)
+
+private fun renderNetworkPane(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    adapter: ShellNetworkListAdapter,
+    state: NetworkPaneRenderState,
+    actions: NetworkPaneRenderActions,
+) {
+    val server = state.activeServer
+    val browsing = server != null
+    binding.shellNetworkAddBtn.isVisible = !browsing
+    binding.shellNetworkScanBtn.isVisible = !browsing
+    binding.shellNetworkServersBtn.isVisible = browsing
+    binding.shellNetworkUpBtn.isVisible = browsing && state.currentPath.isNotEmpty()
+    binding.shellNetworkSortBtn.isVisible = browsing
+    binding.shellNetworkFilterBtn.isVisible = browsing
+    binding.shellNetworkRefreshBtn.isVisible = browsing
+    if (server == null) {
+        renderNetworkServerList(ctx, binding, adapter, state, actions)
+    } else {
+        renderNetworkBrowser(ctx, binding, adapter, server, state, actions)
+    }
+}
+
+private fun renderNetworkServerList(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    adapter: ShellNetworkListAdapter,
+    state: NetworkPaneRenderState,
+    actions: NetworkPaneRenderActions,
+) {
+    val rows = buildServerListRows(state.savedServers, state.discoveredServers)
+    binding.shellNetworkTitle.setText(R.string.shell_nav_network)
+    binding.shellNetworkSubtitle.setText(R.string.shell_network_subtitle)
+    binding.shellNetworkLoadingState.isVisible = false
+    if (rows.isEmpty()) {
+        val scanLabel = if (state.isScanning) R.string.network_scanning_lan else R.string.network_scan_lan
+        adapter.submit(emptyList())
+        actions.onResetScrollbar()
+        bindNetworkStatusCard(
+            binding,
+            R.string.network_empty_title,
+            ctx.getString(R.string.network_empty_body),
+            R.string.network_add_server,
+            actions.onAddServer,
+            scanLabel,
+            actions.onToggleScan,
+        )
+    } else {
+        binding.shellNetworkStatusCard.isVisible = false
+        binding.shellNetworkList.isVisible = true
+        adapter.submit(rows)
+    }
+}
+
+private fun renderNetworkBrowser(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    adapter: ShellNetworkListAdapter,
+    server: NetworkServer,
+    state: NetworkPaneRenderState,
+    actions: NetworkPaneRenderActions,
+) {
+    binding.shellNetworkTitle.text = server.displayTitle()
+    binding.shellNetworkSubtitle.text = if (state.currentPath.isEmpty()) {
+        server.subtitleSummary()
+    } else {
+        "/${state.currentPath}"
+    }
+    if (state.isLoading) {
+        if (state.showLoadingSpinner) {
+            binding.shellNetworkList.isVisible = false
+            actions.onResetScrollbar()
+            binding.shellNetworkStatusCard.isVisible = false
+            binding.shellNetworkLoadingState.isVisible = true
+        }
+        return
+    }
+    binding.shellNetworkLoadingState.isVisible = false
+    val err = state.lastError
+    if (err != null) {
+        adapter.submit(emptyList())
+        actions.onResetScrollbar()
+        bindNetworkStatusCard(
+            binding,
+            R.string.network_error_title,
+            err,
+            R.string.network_retry,
+            { actions.onReload(server) },
+            R.string.network_edit_server,
+            { actions.onEditServer(server) },
+        )
+        return
+    }
+    val visible = NetworkRepository.filterAndSort(state.rawEntries, state.filterMode, state.sortMode)
+    if (visible.isEmpty()) {
+        adapter.submit(emptyList())
+        actions.onResetScrollbar()
+        bindNetworkStatusCard(
+            binding,
+            R.string.network_folder_empty_title,
+            ctx.getString(R.string.network_folder_empty_body),
+            R.string.network_refresh,
+            { actions.onReload(server) },
+            if (state.currentPath.isNotEmpty()) R.string.network_folder_up else null,
+            actions.onNavigateUp,
+        )
+    } else {
+        binding.shellNetworkStatusCard.isVisible = false
+        binding.shellNetworkList.isVisible = true
+        adapter.submit(visible.map { NetworkListRow.RemoteEntry(it) })
+    }
+}
+
 private const val PREF_NETWORK_SORT_MODE = "network_file_sort_mode"
+
+private fun configureNetworkRecycler(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    adapter: ShellNetworkListAdapter,
+) {
+    val lm = TvWeightedLinearLayoutManager(ctx).apply {
+        initialPrefetchItemCount = NETWORK_LIST_PREFETCH_COUNT
+    }
+    binding.shellNetworkList.setHasFixedSize(true)
+    binding.shellNetworkList.layoutManager = lm
+    binding.shellNetworkList.itemAnimator = null
+    binding.shellNetworkList.setItemViewCacheSize(NETWORK_LIST_VIEW_CACHE_SIZE)
+    binding.shellNetworkList.adapter = adapter
+}
+
+private fun showLanScanToast(ctx: android.content.Context, count: Int) {
+    val msg = if (count > 0) {
+        ctx.getString(R.string.network_scan_found_count, count)
+    } else {
+        ctx.getString(R.string.network_scan_none_found)
+    }
+    Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+}
+
+private fun bindNetworkControlClicks(
+    binding: ShellPaneNetworkBinding,
+    onAdd: () -> Unit,
+    onScan: () -> Unit,
+    onServers: () -> Unit,
+    onUp: () -> Unit,
+    onSort: () -> Unit,
+    onFilter: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    binding.shellNetworkAddBtn.setOnClickListener { onAdd() }
+    binding.shellNetworkScanBtn.setOnClickListener { onScan() }
+    binding.shellNetworkServersBtn.setOnClickListener { onServers() }
+    binding.shellNetworkUpBtn.setOnClickListener { onUp() }
+    binding.shellNetworkSortBtn.setOnClickListener { onSort() }
+    binding.shellNetworkFilterBtn.setOnClickListener { onFilter() }
+    binding.shellNetworkRefreshBtn.setOnClickListener { onRefresh() }
+}
 
 private fun handleNetworkBodyKey(
     keyCode: Int,
@@ -763,6 +886,8 @@ private const val PREF_NETWORK_FILTER_MODE = "network_file_filter_mode"
 private const val STATE_ACTIVE_SERVER_ID = "network_active_server_id"
 private const val STATE_CURRENT_PATH = "network_current_path"
 private const val LOADING_INDICATOR_DELAY_MS = 220L
+private const val NETWORK_LIST_PREFETCH_COUNT = 12
+private const val NETWORK_LIST_VIEW_CACHE_SIZE = 20
 private const val FULL_H_PAD_DP = 24
 
 private fun buildServerListRows(

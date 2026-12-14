@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.text.format.DateFormat
 import android.text.format.Formatter
@@ -15,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.network.DiscoveredLanServer
 import app.mpvnova.player.network.NetworkEntry
 import app.mpvnova.player.network.NetworkServer
+import java.text.DateFormat as JavaDateFormat
 import java.util.Date
 
 internal sealed interface NetworkListRow {
@@ -48,6 +50,22 @@ internal class ShellNetworkListAdapter(
     private val callbacks: NetworkListCallbacks,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<NetworkListRow> = emptyList()
+    private var cachedAccentTint: ColorStateList? = null
+    private var cachedDimTint: ColorStateList? = null
+    private var cachedAccentColor: Int = 0
+    private var cachedDimColor: Int = 0
+    private var cachedDateFormat: JavaDateFormat? = null
+    private var themeCached: Boolean = false
+
+    private fun ensureThemeCache(ctx: Context) {
+        if (themeCached) return
+        cachedAccentColor = resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        cachedDimColor = resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
+        cachedAccentTint = ColorStateList.valueOf(cachedAccentColor)
+        cachedDimTint = ColorStateList.valueOf(cachedDimColor)
+        cachedDateFormat = DateFormat.getMediumDateFormat(ctx)
+        themeCached = true
+    }
 
     fun submit(nextRows: List<NetworkListRow>) {
         if (rows == nextRows) return
@@ -135,9 +153,9 @@ internal class ShellNetworkListAdapter(
         }
 
         fun bindSaved(server: NetworkServer) {
-            val ctx = itemView.context
+            ensureThemeCache(itemView.context)
             badge.text = server.protocol.badgeLabel
-            badge.setTextColor(resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot))
+            badge.setTextColor(cachedAccentColor)
             title.text = server.displayTitle()
             subtitle.text = server.subtitleSummary()
             editBtn.isVisible = true
@@ -153,8 +171,9 @@ internal class ShellNetworkListAdapter(
 
         fun bindDiscovered(discovered: DiscoveredLanServer) {
             val ctx = itemView.context
+            ensureThemeCache(ctx)
             badge.text = ctx.getString(R.string.network_discovered_badge)
-            badge.setTextColor(resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim))
+            badge.setTextColor(cachedDimColor)
             title.text = discovered.serviceName
             subtitle.text = ctx.getString(
                 R.string.network_discovered_subtitle,
@@ -176,6 +195,8 @@ internal class ShellNetworkListAdapter(
         private val icon: ImageView = view.findViewById(R.id.networkEntryIcon)
         private val name: TextView = view.findViewById(R.id.networkEntryName)
         private val meta: TextView = view.findViewById(R.id.networkEntryMeta)
+        private var boundIconRes: Int = 0
+        private var boundAccent: Boolean? = null
 
         init {
             applyShellTextTreatment(view)
@@ -197,6 +218,7 @@ internal class ShellNetworkListAdapter(
 
         fun bind(entry: NetworkEntry) {
             val ctx = itemView.context
+            ensureThemeCache(ctx)
             val ext = entry.extensionLower()
             val iconRes = when {
                 entry.isDirectory -> R.drawable.ic_folder_white_48dp
@@ -205,28 +227,39 @@ internal class ShellNetworkListAdapter(
                 ext in SUBTITLE_ICON_EXTS -> R.drawable.ic_subtitles_black_24dp
                 else -> R.drawable.ic_file_open_48dp
             }
-            val tintColor = if (entry.isDirectory || ext in Utils.MEDIA_EXTENSIONS) {
-                resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot)
-            } else {
-                resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
+            if (iconRes != boundIconRes) {
+                icon.setImageResource(iconRes)
+                boundIconRes = iconRes
             }
-            icon.setImageResource(iconRes)
-            icon.imageTintList = ColorStateList.valueOf(tintColor)
+            val useAccent = entry.isDirectory || ext in Utils.MEDIA_EXTENSIONS
+            if (useAccent != boundAccent) {
+                icon.imageTintList = if (useAccent) cachedAccentTint else cachedDimTint
+                boundAccent = useAccent
+            }
             name.text = entry.name
 
-            val metaParts = buildList {
-                if (entry.isShareRoot) {
-                    add(ctx.getString(R.string.network_share_badge))
-                } else if (!entry.isDirectory && entry.sizeBytes >= 0L) {
-                    add(Formatter.formatShortFileSize(ctx, entry.sizeBytes))
-                }
-                if (entry.modifiedAtMs > 0L) {
-                    add(DateFormat.getMediumDateFormat(ctx).format(Date(entry.modifiedAtMs)))
-                }
-            }
-            meta.isVisible = metaParts.isNotEmpty()
-            meta.text = metaParts.joinToString("  •  ")
+            val metaText = formatMeta(ctx, entry)
+            meta.isVisible = metaText.isNotEmpty()
+            if (metaText.isNotEmpty()) meta.text = metaText
             row.setOnClickListener { callbacks.onOpenRemoteEntry(entry) }
+        }
+
+        private fun formatMeta(ctx: Context, entry: NetworkEntry): String {
+            val sizeOrShare = when {
+                entry.isShareRoot -> ctx.getString(R.string.network_share_badge)
+                !entry.isDirectory && entry.sizeBytes >= 0L -> Formatter.formatShortFileSize(ctx, entry.sizeBytes)
+                else -> ""
+            }
+            val dateText = if (entry.modifiedAtMs > 0L) {
+                cachedDateFormat?.format(Date(entry.modifiedAtMs)).orEmpty()
+            } else {
+                ""
+            }
+            return when {
+                sizeOrShare.isNotEmpty() && dateText.isNotEmpty() -> "$sizeOrShare  •  $dateText"
+                sizeOrShare.isNotEmpty() -> sizeOrShare
+                else -> dateText
+            }
         }
     }
 

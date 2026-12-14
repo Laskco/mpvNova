@@ -11,7 +11,6 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.SimpleItemAnimator
 import app.mpvnova.player.databinding.ShellPaneOpenUrlBinding
 import app.mpvnova.player.preferences.showSettingsInputDialog
 
@@ -35,7 +34,7 @@ internal class ShellPaneOpenUrlFragment :
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         binding.shellOpenUrlList.setHasFixedSize(true)
-        (binding.shellOpenUrlList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
+        binding.shellOpenUrlList.itemAnimator = null
         binding.shellOpenUrlList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellOpenUrlList, thumb)

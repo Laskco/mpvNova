@@ -12,7 +12,6 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.SimpleItemAnimator
 import app.mpvnova.player.databinding.ShellPaneRecentBinding
 import app.mpvnova.player.preferences.SettingsChoiceItem
 import app.mpvnova.player.preferences.showSettingsChoiceDialog
@@ -45,7 +44,7 @@ internal class ShellPaneRecentFragment :
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         binding.shellRecentList.setHasFixedSize(true)
-        (binding.shellRecentList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
+        binding.shellRecentList.itemAnimator = null
         binding.shellRecentList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellRecentList, thumb)
