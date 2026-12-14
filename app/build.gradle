@@ -107,6 +107,16 @@ android {
     }
 
     packaging {
+        resources {
+            excludes += [
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+            ]
+        }
         jniLibs {
             // Keep the pre-stripped player libraries intact; let the NDK strip libc++.
             keepDebugSymbols += [
@@ -193,6 +203,7 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.google.android.material:material:1.14.0'
+    implementation 'com.hierynomus:smbj:0.15.0'
 }
 
 detekt {

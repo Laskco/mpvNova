@@ -1,0 +1,236 @@
+package app.mpvnova.player.network
+
+import java.io.ByteArrayOutputStream
+import java.net.URI
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.UUID
+
+private const val SMB_DEFAULT_PORT = 445
+private const val HTTP_DEFAULT_PORT = 80
+private const val HTTPS_DEFAULT_PORT = 443
+private const val NETWORK_REF_SCHEME = "mpvnova-net"
+private const val HEX_CHARS = "0123456789abcdef"
+private const val BYTE_MASK = 0xFF
+private const val HIGH_NIBBLE_SHIFT = 4
+private const val LOW_NIBBLE_MASK = 0x0F
+
+enum class NetworkProtocol(
+    val wireValue: String,
+    val badgeLabel: String,
+    val defaultPort: Int,
+) {
+    SMB("smb", "SMB", SMB_DEFAULT_PORT),
+    WEBDAV("webdav", "WebDAV", HTTPS_DEFAULT_PORT),
+    HTTP("http", "HTTP", HTTP_DEFAULT_PORT);
+
+    companion object {
+        fun fromWireValue(value: String?): NetworkProtocol =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: SMB
+    }
+}
+
+data class NetworkServer(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val protocol: NetworkProtocol,
+    val host: String,
+    val port: Int? = null,
+    val share: String = "",
+    val basePath: String = "",
+    val username: String = "",
+    val password: String = "",
+    val domain: String = "",
+    val guest: Boolean = true,
+    val useHttps: Boolean = false,
+    val allowUntrustedCerts: Boolean = false,
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val lastUsedAtMs: Long = createdAtMs,
+) {
+    fun effectivePort(): Int = port?.takeIf { it > 0 } ?: when (protocol) {
+        NetworkProtocol.SMB -> SMB_DEFAULT_PORT
+        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
+    }
+
+    fun displayTitle(): String = name.trim().ifEmpty {
+        when (protocol) {
+            NetworkProtocol.SMB -> if (share.isNotBlank()) "$host/$share" else host
+            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> host
+        }
+    }
+
+    fun subtitleSummary(): String = when (protocol) {
+        NetworkProtocol.SMB -> buildString {
+            append("smb://")
+            append(host)
+            val resolvedPort = effectivePort()
+            if (resolvedPort != SMB_DEFAULT_PORT) append(":$resolvedPort")
+            if (share.isNotBlank()) append("/$share")
+            val normalizedPath = normalizeRelativePath(basePath)
+            if (normalizedPath.isNotEmpty()) append("/$normalizedPath")
+        }
+        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> buildHttpBaseUrl()
+    }
+
+    fun buildHttpBaseUrl(): String {
+        val scheme = if (useHttps) "https" else "http"
+        val resolvedPort = effectivePort()
+        val defaultPort = if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
+        val hostPart = if (host.contains(':') && !host.startsWith('[')) "[$host]" else host
+        val portPart = if (resolvedPort != defaultPort) ":$resolvedPort" else ""
+        val normalizedPath = normalizeRelativePath(basePath)
+        return if (normalizedPath.isEmpty()) {
+            "$scheme://$hostPart$portPart/"
+        } else {
+            "$scheme://$hostPart$portPart/${encodePathSegments(normalizedPath)}/"
+        }
+    }
+}
+
+data class NetworkEntry(
+    val name: String,
+    val path: String,
+    val isDirectory: Boolean,
+    val sizeBytes: Long = -1L,
+    val modifiedAtMs: Long = 0L,
+    val isShareRoot: Boolean = false,
+) {
+    fun extensionLower(): String = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+}
+
+data class DiscoveredLanServer(
+    val serviceName: String,
+    val protocol: NetworkProtocol,
+    val host: String,
+    val port: Int,
+    val useHttps: Boolean = false,
+) {
+    val stableKey: String
+        get() = "${protocol.wireValue}|$host|$port"
+}
+
+data class NetworkTestResult(
+    val success: Boolean,
+    val message: String,
+)
+
+data class NetworkTargetRef(
+    val serverId: String,
+    val path: String,
+)
+
+object NetworkModels {
+    fun normalizeRelativePath(raw: String): String = raw
+        .trim()
+        .replace('\\', '/')
+        .trim('/')
+
+    fun joinRelativePath(base: String, child: String): String {
+        val cleanBase = normalizeRelativePath(base)
+        val cleanChild = normalizeRelativePath(child)
+        return when {
+            cleanBase.isEmpty() -> cleanChild
+            cleanChild.isEmpty() -> cleanBase
+            else -> "$cleanBase/$cleanChild"
+        }
+    }
+
+    fun parentRelativePath(path: String): String {
+        val clean = normalizeRelativePath(path)
+        val idx = clean.lastIndexOf('/')
+        return if (idx <= 0) "" else clean.substring(0, idx)
+    }
+
+    fun encodePathSegments(relativePath: String): String {
+        val clean = normalizeRelativePath(relativePath)
+        if (clean.isEmpty()) return ""
+        return clean.split('/')
+            .filter { it.isNotEmpty() }
+            .joinToString("/") { percentEncodeSegment(it) }
+    }
+
+    fun percentEncodeSegment(segment: String): String {
+        val bytes = segment.toByteArray(Charsets.UTF_8)
+        return buildString(bytes.size) {
+            bytes.forEach { raw ->
+                val b = raw.toInt() and BYTE_MASK
+                val ch = b.toChar()
+                if (isUnreservedUriChar(ch)) {
+                    append(ch)
+                } else {
+                    append('%')
+                    append(HEX_CHARS[b ushr HIGH_NIBBLE_SHIFT].uppercaseChar())
+                    append(HEX_CHARS[b and LOW_NIBBLE_MASK].uppercaseChar())
+                }
+            }
+        }
+    }
+
+    fun percentDecodeSegment(segment: String): String {
+        if ('%' !in segment) return segment
+        val out = ByteArrayOutputStream(segment.length)
+        var i = 0
+        while (i < segment.length) {
+            val ch = segment[i]
+            if (ch == '%' && i + 2 < segment.length) {
+                val hi = Character.digit(segment[i + 1], HEX_RADIX)
+                val lo = Character.digit(segment[i + 2], HEX_RADIX)
+                if (hi >= 0 && lo >= 0) {
+                    out.write((hi shl HIGH_NIBBLE_SHIFT) or lo)
+                    i += PERCENT_SEQ_LEN
+                    continue
+                }
+            }
+            if (ch.code < ASCII_LIMIT) {
+                out.write(ch.code)
+            } else {
+                out.write(ch.toString().toByteArray(Charsets.UTF_8))
+            }
+            i++
+        }
+        return String(out.toByteArray(), Charsets.UTF_8)
+    }
+
+    private fun isUnreservedUriChar(ch: Char): Boolean =
+        (ch in 'A'..'Z') || (ch in 'a'..'z') || (ch in '0'..'9') ||
+            ch == '-' || ch == '.' || ch == '_' || ch == '~'
+
+    fun encodeNetworkRef(serverId: String, relativePath: String): String {
+        val encodedPath = encodePathSegments(relativePath)
+        return "$NETWORK_REF_SCHEME://${percentEncodeSegment(serverId)}/$encodedPath"
+    }
+
+    fun isNetworkRef(target: String?): Boolean =
+        target?.startsWith("$NETWORK_REF_SCHEME://", ignoreCase = true) == true
+
+    fun parseNetworkRef(target: String?): NetworkTargetRef? {
+        if (target.isNullOrBlank() || !isNetworkRef(target)) return null
+        val uri = runCatching { URI(target) }.getOrNull() ?: return null
+        val serverId = uri.rawAuthority?.takeIf { it.isNotBlank() }?.let(::percentDecodeSegment) ?: return null
+        val decodedPath = uri.rawPath.orEmpty()
+            .split('/')
+            .filter { it.isNotEmpty() }
+            .joinToString("/") { percentDecodeSegment(it) }
+        return NetworkTargetRef(serverId = serverId, path = normalizeRelativePath(decodedPath))
+    }
+
+    private const val HEX_RADIX = 16
+    private const val PERCENT_SEQ_LEN = 3
+    private const val ASCII_LIMIT = 128
+
+    fun stableStreamHash(serverId: String, relativePath: String): String {
+        val normalized = "$serverId\n${normalizeRelativePath(relativePath)}"
+        val digest = MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+        return buildString(digest.size * 2) {
+            digest.forEach { byte ->
+                val v = byte.toInt() and BYTE_MASK
+                append(HEX_CHARS[v ushr HIGH_NIBBLE_SHIFT])
+                append(HEX_CHARS[v and LOW_NIBBLE_MASK])
+            }
+        }
+    }
+}
+
+internal fun normalizeRelativePath(raw: String): String = NetworkModels.normalizeRelativePath(raw)
+
+internal fun encodePathSegments(relativePath: String): String = NetworkModels.encodePathSegments(relativePath)
