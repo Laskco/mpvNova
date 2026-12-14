@@ -69,6 +69,18 @@ internal object StorageVolumesHelper {
             label = context.getString(R.string.shell_place_movies),
             dir = resolvePublicShortcutDir(primaryRoot, Environment.DIRECTORY_MOVIES),
         )
+        addNonEmptyShortcutIfReadable(
+            places = places,
+            id = "videos",
+            label = context.getString(R.string.shell_place_videos),
+            dir = File(primaryRoot, "Videos"),
+        )
+        addNonEmptyShortcutIfReadable(
+            places = places,
+            id = "music",
+            label = context.getString(R.string.shell_place_music),
+            dir = resolvePublicShortcutDir(primaryRoot, Environment.DIRECTORY_MUSIC),
+        )
 
         val internalLabel = context.getString(R.string.shell_place_internal)
         if (volumes.isEmpty()) {
@@ -117,6 +129,26 @@ internal object StorageVolumesHelper {
     ) {
         val target = canonicalOrSelf(dir)
         if (target.isDirectory && target.canRead()) {
+            places.add(
+                StoragePlace(
+                    id = id,
+                    label = label,
+                    rootDir = target,
+                    initialDir = target,
+                    isShortcut = true,
+                ),
+            )
+        }
+    }
+
+    private fun addNonEmptyShortcutIfReadable(
+        places: MutableList<StoragePlace>,
+        id: String,
+        label: String,
+        dir: File,
+    ) {
+        val target = canonicalOrSelf(dir)
+        if (target.isDirectory && target.canRead() && !target.list().isNullOrEmpty()) {
             places.add(
                 StoragePlace(
                     id = id,

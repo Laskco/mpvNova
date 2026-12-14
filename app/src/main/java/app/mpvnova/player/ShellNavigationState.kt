@@ -42,11 +42,88 @@ enum class SettingsCategory(val index: Int) {
 
 enum class StorageSortMode(val prefValue: String) {
     NAME_ASC("name_asc"),
-    DATE_DESC("date_desc");
+    DATE_DESC("date_desc"),
+    SIZE_DESC("size_desc");
+
+    fun next(): StorageSortMode = when (this) {
+        NAME_ASC -> DATE_DESC
+        DATE_DESC -> SIZE_DESC
+        SIZE_DESC -> NAME_ASC
+    }
 
     companion object {
         fun fromPrefValue(value: String?): StorageSortMode =
             entries.firstOrNull { it.prefValue == value } ?: NAME_ASC
+    }
+}
+
+enum class StorageFilterMode(val prefValue: String) {
+    ALL("all"),
+    VIDEO("video"),
+    AUDIO("audio"),
+    MEDIA("media");
+
+    fun next(): StorageFilterMode = when (this) {
+        ALL -> VIDEO
+        VIDEO -> AUDIO
+        AUDIO -> MEDIA
+        MEDIA -> ALL
+    }
+
+    fun labelRes(): Int = when (this) {
+        ALL -> R.string.shell_filter_all
+        VIDEO -> R.string.shell_filter_video
+        AUDIO -> R.string.shell_filter_audio
+        MEDIA -> R.string.shell_filter_media
+    }
+
+    fun matchesExtension(ext: String): Boolean = when (this) {
+        ALL -> true
+        VIDEO -> ext in Utils.VIDEO_EXTENSIONS
+        AUDIO -> ext in Utils.AUDIO_EXTENSIONS
+        MEDIA -> ext in Utils.MEDIA_EXTENSIONS
+    }
+
+    fun toFileFilter(): java.io.FileFilter? = if (this == ALL) {
+        null
+    } else {
+        java.io.FileFilter { file ->
+            file.isDirectory || matchesExtension(file.extension.lowercase())
+        }
+    }
+
+    fun toDocumentPredicate(): androidx.core.util.Predicate<`is`.xyz.filepicker.DocumentPickerFragment.Document>? =
+        if (this == ALL) {
+            null
+        } else {
+            androidx.core.util.Predicate { doc ->
+                if (doc.isDirectory) {
+                    true
+                } else {
+                    val ext = doc.displayName.substringAfterLast('.', "").lowercase()
+                    matchesExtension(ext)
+                }
+            }
+        }
+
+    companion object {
+        const val PREF_KEY = "storage_file_filter_mode"
+        const val LEGACY_BOOLEAN_KEY = "MainActivity_filter_state"
+
+        fun readFromPrefs(prefs: android.content.SharedPreferences): StorageFilterMode {
+            val saved = prefs.getString(PREF_KEY, null)
+            if (saved != null) {
+                return entries.firstOrNull { it.prefValue == saved } ?: ALL
+            }
+            return if (prefs.getBoolean(LEGACY_BOOLEAN_KEY, false)) MEDIA else ALL
+        }
+
+        fun writeToPrefs(prefs: android.content.SharedPreferences, mode: StorageFilterMode) {
+            prefs.edit()
+                .putString(PREF_KEY, mode.prefValue)
+                .putBoolean(LEGACY_BOOLEAN_KEY, mode != ALL)
+                .apply()
+        }
     }
 }
 

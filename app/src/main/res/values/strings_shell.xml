@@ -29,11 +29,16 @@
     <!-- Storage pane -->
     <string name="shell_place_downloads">Downloads</string>
     <string name="shell_place_movies">Movies</string>
+    <string name="shell_place_videos">Videos</string>
+    <string name="shell_place_music">Music</string>
     <string name="shell_place_internal">Internal</string>
     <string name="shell_sort_name">Sort: Name</string>
     <string name="shell_sort_date">Sort: Date</string>
-    <string name="shell_filter_media">Media</string>
+    <string name="shell_sort_size">Sort: Size</string>
     <string name="shell_filter_all">All</string>
+    <string name="shell_filter_video">Video</string>
+    <string name="shell_filter_audio">Audio</string>
+    <string name="shell_filter_media">Media</string>
     <string name="shell_storage_grant_access">Grant storage access</string>
     <string name="shell_storage_permission_title">Storage access needed</string>
     <string name="shell_storage_permission_subtitle">Allow mpvNova to browse local folders and video files on this device.</string>

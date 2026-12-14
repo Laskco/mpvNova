@@ -15,7 +15,6 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.util.Predicate
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -43,9 +42,10 @@ internal class ShellPaneOpenFolderFragment :
     private var activeTreeUri: Uri? = null
     private var activeTreeTitle: String = ""
     private var docFragment: MPVDocumentPickerFragment? = null
-    private var mediaOnlyFilter: Boolean = false
+    private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var pendingFocusBrowserList: Boolean = false
     private var pendingFocusSavedIndex: Int? = null
+    private var skipNextResumeRefresh: Boolean = false
 
     private val documentTreeLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -76,8 +76,9 @@ internal class ShellPaneOpenFolderFragment :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         childFragmentManager.registerFragmentLifecycleCallbacks(pickerLifecycleCallbacks, false)
-        mediaOnlyFilter = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .getBoolean(PREF_FILTER_STATE, false)
+        filterMode = StorageFilterMode.readFromPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+        )
         savedInstanceState?.getString(STATE_ACTIVE_TREE_URI)?.let { raw ->
             activeTreeUri = Uri.parse(raw)
             activeTreeTitle = savedInstanceState.getString(STATE_ACTIVE_TREE_TITLE).orEmpty()
@@ -111,8 +112,8 @@ internal class ShellPaneOpenFolderFragment :
             handleBrowserHeaderKey(keyCode, event, isLeftMost = false)
         }
 
-        applyShellTextTreatment(binding.root)
         applyCompactPadding((activity as? MainActivity)?.isCompactLayout() == true)
+        skipNextResumeRefresh = true
 
         val restoredTree = activeTreeUri
         if (restoredTree != null) {
@@ -129,13 +130,18 @@ internal class ShellPaneOpenFolderFragment :
         if (!isHidden && _binding != null) {
             syncFilterFromPrefs()
             syncOpenFolderStateToHost()
-            refreshSavedTrees()
+            if (skipNextResumeRefresh) {
+                skipNextResumeRefresh = false
+            } else {
+                refreshSavedTrees()
+            }
         }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
+            skipNextResumeRefresh = false
             syncFilterFromPrefs()
             syncOpenFolderStateToHost()
             refreshSavedTrees()
@@ -149,12 +155,13 @@ internal class ShellPaneOpenFolderFragment :
     }
 
     private fun syncFilterFromPrefs() {
-        val configured = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .getBoolean(PREF_FILTER_STATE, false)
-        if (configured != mediaOnlyFilter) {
-            mediaOnlyFilter = configured
+        val configured = StorageFilterMode.readFromPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+        )
+        if (configured != filterMode) {
+            filterMode = configured
             updateFilterButtonLabel()
-            docFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_DOC_FILTER else null
+            docFragment?.filterPredicate = filterMode.toDocumentPredicate()
         }
     }
 
@@ -364,11 +371,11 @@ internal class ShellPaneOpenFolderFragment :
         val existing = childFragmentManager.findFragmentById(R.id.shellOpenFolderBrowserContainer)
             as? MPVDocumentPickerFragment
         val fragment = if (existing != null && existing.getRoot() == uri) {
-            existing.filterPredicate = if (mediaOnlyFilter) MEDIA_DOC_FILTER else null
+            existing.filterPredicate = filterMode.toDocumentPredicate()
             existing
         } else {
             MPVDocumentPickerFragment.newInstance(uri).also { created ->
-                created.filterPredicate = if (mediaOnlyFilter) MEDIA_DOC_FILTER else null
+                created.filterPredicate = filterMode.toDocumentPredicate()
                 childFragmentManager.beginTransaction()
                     .setReorderingAllowed(true)
                     .replace(R.id.shellOpenFolderBrowserContainer, created, DOC_CHILD_TAG)
@@ -418,27 +425,26 @@ internal class ShellPaneOpenFolderFragment :
     }
 
     private fun toggleFileFilter() {
-        mediaOnlyFilter = !mediaOnlyFilter
-        PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .edit()
-            .putBoolean(PREF_FILTER_STATE, mediaOnlyFilter)
-            .apply()
+        filterMode = filterMode.next()
+        StorageFilterMode.writeToPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+            filterMode,
+        )
         updateFilterButtonLabel()
-        docFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_DOC_FILTER else null
+        docFragment?.filterPredicate = filterMode.toDocumentPredicate()
     }
 
     private fun updateFilterButtonLabel() {
         val b = _binding ?: return
         val context = requireContext()
-        b.shellOpenFolderFilterBtn.setText(
-            if (mediaOnlyFilter) R.string.shell_filter_media else R.string.shell_filter_all,
-        )
-        b.shellOpenFolderFilterBtn.isActivated = mediaOnlyFilter
+        b.shellOpenFolderFilterBtn.setText(filterMode.labelRes())
+        val filterActive = filterMode != StorageFilterMode.ALL
+        b.shellOpenFolderFilterBtn.isActivated = filterActive
         b.shellOpenFolderFilterBtn.setTextColor(
             resolveAttrOrColor(
                 context,
-                if (mediaOnlyFilter) R.attr.mpvAccentHot else R.attr.mpvTextDim,
-                if (mediaOnlyFilter) R.color.tv_purple_hot else R.color.tv_text_dim,
+                if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
             ),
         )
     }
@@ -496,7 +502,6 @@ internal class ShellPaneOpenFolderFragment :
     private fun wireDocRow(recycler: RecyclerView, view: View) {
         if (view.getTag(R.id.shell_row_wired) == true) return
         view.setTag(R.id.shell_row_wired, true)
-        applyShellTextTreatment(view)
         view.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
         }
@@ -583,6 +588,7 @@ internal class ShellPaneOpenFolderFragment :
         }
 
         fun submit(items: List<SavedTreeEntry>) {
+            if (entries == items) return
             entries = items
             notifyDataSetChanged()
         }
@@ -595,7 +601,6 @@ internal class ShellPaneOpenFolderFragment :
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.shell_item_action_row, parent, false)
-            applyShellTextTreatment(view)
             return ViewHolder(view)
         }
 
@@ -678,7 +683,6 @@ internal class ShellPaneOpenFolderFragment :
 
     private companion object {
         const val DOC_CHILD_TAG = "shell_open_folder_doc_child"
-        const val PREF_FILTER_STATE = "MainActivity_filter_state"
         const val STATE_ACTIVE_TREE_URI = "open_folder_active_tree_uri"
         const val STATE_ACTIVE_TREE_TITLE = "open_folder_active_tree_title"
         const val FULL_H_PAD_DP = 24
@@ -691,14 +695,5 @@ internal class ShellPaneOpenFolderFragment :
             Thread(runnable, "mpvNova-open-folder").apply { isDaemon = true }
         }
         val MAIN_HANDLER = Handler(Looper.getMainLooper())
-
-        val MEDIA_DOC_FILTER = Predicate<DocumentPickerFragment.Document> { doc ->
-            if (doc.isDirectory) {
-                true
-            } else {
-                val ext = doc.displayName.substringAfterLast('.', "")
-                Utils.MEDIA_EXTENSIONS.contains(ext.lowercase())
-            }
-        }
     }
 }

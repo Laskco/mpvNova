@@ -21,7 +21,8 @@ public class MPVFilePickerFragment extends FilePickerFragment {
 
     public enum SortMode {
         NAME_ASC,
-        DATE_DESC
+        DATE_DESC,
+        SIZE_DESC
     }
 
     public interface OnLocationChangedListener {
@@ -102,13 +103,22 @@ public class MPVFilePickerFragment extends FilePickerFragment {
                 directories.put(file, file.isDirectory());
         }
         final IdentityHashMap<File, Long> modifiedTimes;
+        final IdentityHashMap<File, Long> fileSizes;
         if (sortMode == SortMode.DATE_DESC) {
             modifiedTimes = new IdentityHashMap<>(files.size());
+            fileSizes = null;
             for (File file : files) {
                 modifiedTimes.put(file, file.lastModified());
             }
+        } else if (sortMode == SortMode.SIZE_DESC) {
+            modifiedTimes = null;
+            fileSizes = new IdentityHashMap<>(files.size());
+            for (File file : files) {
+                fileSizes.put(file, Boolean.TRUE.equals(directories.get(file)) ? 0L : file.length());
+            }
         } else {
             modifiedTimes = null;
+            fileSizes = null;
         }
         Collections.sort(files, (lhs, rhs) -> {
             final boolean ldir = Boolean.TRUE.equals(directories.get(lhs));
@@ -120,6 +130,12 @@ public class MPVFilePickerFragment extends FilePickerFragment {
                 final long rmod = modifiedTimes.get(rhs);
                 if (lmod != rmod) {
                     return Long.compare(rmod, lmod);
+                }
+            } else if (fileSizes != null && !ldir) {
+                final long lsize = fileSizes.get(lhs);
+                final long rsize = fileSizes.get(rhs);
+                if (lsize != rsize) {
+                    return Long.compare(rsize, lsize);
                 }
             }
             return naturalCompare(lhs.getName(), rhs.getName());

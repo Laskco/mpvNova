@@ -18,7 +18,6 @@ import app.mpvnova.player.databinding.ShellPaneStorageBinding
 import `is`.xyz.filepicker.AbstractFilePickerFragment
 import `is`.xyz.filepicker.FilePickerFragment
 import java.io.File
-import java.io.FileFilter
 
 @Suppress("TooManyFunctions")
 internal class ShellPaneStorageFragment :
@@ -36,9 +35,10 @@ internal class ShellPaneStorageFragment :
     private var places: List<StoragePlace> = emptyList()
     private var activePlaceId: String? = null
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
-    private var mediaOnlyFilter: Boolean = false
+    private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var initializedLocation = false
     private var pendingInitialListFocus = false
+    private var skipNextResumeRefresh = false
 
     private val pickerLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentViewCreated(
@@ -58,7 +58,7 @@ internal class ShellPaneStorageFragment :
         childFragmentManager.registerFragmentLifecycleCallbacks(pickerLifecycleCallbacks, false)
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         sortMode = StorageSortMode.fromPrefValue(prefs.getString(PREF_STORAGE_SORT_MODE, null))
-        mediaOnlyFilter = prefs.getBoolean(PREF_FILTER_STATE, false)
+        filterMode = StorageFilterMode.readFromPrefs(prefs)
         activePlaceId = savedInstanceState?.getString(STATE_ACTIVE_PLACE_ID)
         initializedLocation = savedInstanceState?.getBoolean(STATE_INITIALIZED, false) ?: false
     }
@@ -67,8 +67,8 @@ internal class ShellPaneStorageFragment :
         _binding = ShellPaneStorageBinding.bind(view)
         val restoreState = savedInstanceState != null
         bindControls()
-        applyShellTextTreatment(binding.root)
         applyCompactMode((activity as? MainActivity)?.isCompactLayout() == true)
+        skipNextResumeRefresh = true
 
         val cached = StorageVolumesHelper.cachedPlacesOrNull()
         if (cached != null) {
@@ -94,6 +94,11 @@ internal class ShellPaneStorageFragment :
     override fun onResume() {
         super.onResume()
         if (_binding == null || isHidden) return
+        if (skipNextResumeRefresh) {
+            skipNextResumeRefresh = false
+            syncFilterFromPrefs()
+            return
+        }
         syncFilterFromPrefs()
         refreshVolumesAndPermission()
     }
@@ -101,6 +106,7 @@ internal class ShellPaneStorageFragment :
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
+            skipNextResumeRefresh = false
             syncFilterFromPrefs()
             syncStorageDepthToHost()
             refreshVolumesAndPermission()
@@ -108,12 +114,13 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun syncFilterFromPrefs() {
-        val configured = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .getBoolean(PREF_FILTER_STATE, false)
-        if (configured != mediaOnlyFilter) {
-            mediaOnlyFilter = configured
+        val configured = StorageFilterMode.readFromPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+        )
+        if (configured != filterMode) {
+            filterMode = configured
             updateControlChipLabels()
-            pickerFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
+            pickerFragment?.filterPredicate = filterMode.toFileFilter()
         }
     }
 
@@ -302,14 +309,10 @@ internal class ShellPaneStorageFragment :
         container.removeAllViews()
         val marginEnd = CHIP_GAP_DP.dpToPx(requireContext())
         places.forEachIndexed { index, place ->
-            val chip = OutlinedButton(requireContext()).apply {
+            val chip = ShellChipButton(requireContext()).apply {
                 text = place.label
-                isAllCaps = false
-                isSingleLine = true
                 isFocusable = true
                 isClickable = true
-                minWidth = 0
-                minimumWidth = 0
                 minHeight = CHIP_HEIGHT_DP.dpToPx(context)
                 minimumHeight = minHeight
                 textSize = CHIP_TEXT_SIZE_SP
@@ -317,7 +320,6 @@ internal class ShellPaneStorageFragment :
                 setTextColor(context.colorFromRes(R.color.tv_text))
                 setBackgroundResource(R.drawable.bg_shell_chip)
                 stateListAnimator = null
-                setPadding(CHIP_H_PAD_DP.dpToPx(context), 0, CHIP_H_PAD_DP.dpToPx(context), 0)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     CHIP_HEIGHT_DP.dpToPx(context),
@@ -392,7 +394,7 @@ internal class ShellPaneStorageFragment :
         val fragment = existing ?: MPVFilePickerFragment().also { created ->
             created.setAutoRequestPermission(false)
             created.sortMode = sortMode.toPickerSortMode()
-            created.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
+            created.filterPredicate = filterMode.toFileFilter()
             if (hasPerm && (!restoreState || !initializedLocation)) {
                 applyInitialPlaceConfig(created)
             }
@@ -414,7 +416,7 @@ internal class ShellPaneStorageFragment :
             configureInitialLocation(forceReset = true)
         } else if (existing != null) {
             fragment.sortMode = sortMode.toPickerSortMode()
-            fragment.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
+            fragment.filterPredicate = filterMode.toFileFilter()
             onLocationChanged("")
         }
     }
@@ -446,7 +448,7 @@ internal class ShellPaneStorageFragment :
     private fun configureInitialLocation(forceReset: Boolean) {
         val fragment = pickerFragment ?: return
         fragment.sortMode = sortMode.toPickerSortMode()
-        fragment.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
+        fragment.filterPredicate = filterMode.toFileFilter()
         if (!forceReset && fragment.currentDirectory() != null) {
             initializedLocation = true
             onLocationChanged("")
@@ -475,11 +477,7 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun toggleSortMode() {
-        sortMode = if (sortMode == StorageSortMode.NAME_ASC) {
-            StorageSortMode.DATE_DESC
-        } else {
-            StorageSortMode.NAME_ASC
-        }
+        sortMode = sortMode.next()
         PreferenceManager.getDefaultSharedPreferences(requireContext())
             .edit()
             .putString(PREF_STORAGE_SORT_MODE, sortMode.prefValue)
@@ -489,30 +487,32 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun toggleFileFilter() {
-        mediaOnlyFilter = !mediaOnlyFilter
-        PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .edit()
-            .putBoolean(PREF_FILTER_STATE, mediaOnlyFilter)
-            .apply()
+        filterMode = filterMode.next()
+        StorageFilterMode.writeToPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+            filterMode,
+        )
         updateControlChipLabels()
-        pickerFragment?.filterPredicate = if (mediaOnlyFilter) MEDIA_FILE_FILTER else null
+        pickerFragment?.filterPredicate = filterMode.toFileFilter()
     }
 
     private fun updateControlChipLabels() {
         val b = _binding ?: return
         val context = requireContext()
-        b.shellStorageSortBtn.setText(
-            if (sortMode == StorageSortMode.NAME_ASC) R.string.shell_sort_name else R.string.shell_sort_date,
-        )
-        b.shellStorageFilterBtn.setText(
-            if (mediaOnlyFilter) R.string.shell_filter_media else R.string.shell_filter_all,
-        )
-        b.shellStorageFilterBtn.isActivated = mediaOnlyFilter
+        val sortLabelRes = when (sortMode) {
+            StorageSortMode.NAME_ASC -> R.string.shell_sort_name
+            StorageSortMode.DATE_DESC -> R.string.shell_sort_date
+            StorageSortMode.SIZE_DESC -> R.string.shell_sort_size
+        }
+        b.shellStorageSortBtn.setText(sortLabelRes)
+        b.shellStorageFilterBtn.setText(filterMode.labelRes())
+        val filterActive = filterMode != StorageFilterMode.ALL
+        b.shellStorageFilterBtn.isActivated = filterActive
         b.shellStorageFilterBtn.setTextColor(
             resolveAttrOrColor(
                 context,
-                if (mediaOnlyFilter) R.attr.mpvAccentHot else R.attr.mpvTextDim,
-                if (mediaOnlyFilter) R.color.tv_purple_hot else R.color.tv_text_dim,
+                if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
             ),
         )
     }
@@ -610,7 +610,6 @@ internal class ShellPaneStorageFragment :
     private fun wirePickerRow(recycler: RecyclerView, view: View) {
         if (view.getTag(R.id.shell_row_wired) == true) return
         view.setTag(R.id.shell_row_wired, true)
-        applyShellTextTreatment(view)
         view.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
         }
@@ -645,51 +644,12 @@ internal class ShellPaneStorageFragment :
         }
     }
 
-    private fun focusFirstRecyclerRow(recycler: RecyclerView): Boolean {
-        val itemCount = recycler.adapter?.itemCount ?: 0
-        if (itemCount == 0) return false
-        val preferredPos = if (itemCount > 1) 1 else 0
-        val preferred = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
-        if (preferred != null && preferred.isFocusable && preferred.isVisible && preferred.requestFocus()) {
-            return true
-        }
-        val existing = (0 until recycler.childCount)
-            .asSequence()
-            .map { recycler.getChildAt(it) }
-            .firstOrNull { it.isFocusable && it.isVisible }
-        if (existing != null && existing.requestFocus()) return true
-        if (recycler.childCount == 0) {
-            recycler.post {
-                val target = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
-                    ?: recycler.findViewHolderForAdapterPosition(0)?.itemView
-                target?.requestFocus()
-            }
-            return true
-        }
-        return false
-    }
-
-    private fun computeDirectoryDepth(rootDir: File?, currentDir: File?): Int {
-        if (rootDir == null || currentDir == null) return 0
-        val rootPath = rootDir.absolutePath.trimEnd('/')
-        val currentPath = currentDir.absolutePath.trimEnd('/')
-        if (currentPath == rootPath || !currentPath.startsWith("$rootPath/")) return 0
-        return currentPath.removePrefix("$rootPath/").split('/').count { it.isNotEmpty() }
-    }
-
-    private fun StorageSortMode.toPickerSortMode(): MPVFilePickerFragment.SortMode = when (this) {
-        StorageSortMode.NAME_ASC -> MPVFilePickerFragment.SortMode.NAME_ASC
-        StorageSortMode.DATE_DESC -> MPVFilePickerFragment.SortMode.DATE_DESC
-    }
-
     private companion object {
         const val PICKER_CHILD_TAG = "shell_storage_picker_child"
         const val PREF_STORAGE_SORT_MODE = "storage_sort_mode"
-        const val PREF_FILTER_STATE = "MainActivity_filter_state"
         const val STATE_ACTIVE_PLACE_ID = "storage_active_place_id"
         const val STATE_INITIALIZED = "storage_initialized"
         const val CHIP_HEIGHT_DP = 44
-        const val CHIP_H_PAD_DP = 12
         const val CHIP_GAP_DP = 6
         const val CHIP_TEXT_SIZE_SP = 12f
         const val FULL_H_PAD_DP = 24
@@ -697,11 +657,45 @@ internal class ShellPaneStorageFragment :
         const val FULL_BOT_PAD_DP = 18
         const val COMPACT_H_PAD_DP = 16
         const val COMPACT_V_PAD_DP = 16
-        const val COMPACT_CONTROLS_TOP_DP = 10
         const val FULL_CONTROLS_GAP_DP = 16
-
-        val MEDIA_FILE_FILTER = FileFilter { file ->
-            file.isDirectory || Utils.MEDIA_EXTENSIONS.contains(file.extension.lowercase())
-        }
+        const val COMPACT_CONTROLS_TOP_DP = 12
     }
+}
+
+private fun focusFirstRecyclerRow(recycler: RecyclerView): Boolean {
+    val itemCount = recycler.adapter?.itemCount ?: 0
+    if (itemCount == 0) return false
+    val preferredPos = if (itemCount > 1) 1 else 0
+    val preferred = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
+    if (preferred != null && preferred.isFocusable && preferred.isVisible && preferred.requestFocus()) {
+        return true
+    }
+    val existing = (0 until recycler.childCount)
+        .asSequence()
+        .map { recycler.getChildAt(it) }
+        .firstOrNull { it.isFocusable && it.isVisible }
+    if (existing != null && existing.requestFocus()) return true
+    if (recycler.childCount == 0) {
+        recycler.post {
+            val target = recycler.findViewHolderForAdapterPosition(preferredPos)?.itemView
+                ?: recycler.findViewHolderForAdapterPosition(0)?.itemView
+            target?.requestFocus()
+        }
+        return true
+    }
+    return false
+}
+
+private fun computeDirectoryDepth(rootDir: File?, currentDir: File?): Int {
+    if (rootDir == null || currentDir == null) return 0
+    val rootPath = rootDir.absolutePath.trimEnd('/')
+    val currentPath = currentDir.absolutePath.trimEnd('/')
+    if (currentPath == rootPath || !currentPath.startsWith("$rootPath/")) return 0
+    return currentPath.removePrefix("$rootPath/").split('/').count { it.isNotEmpty() }
+}
+
+private fun StorageSortMode.toPickerSortMode(): MPVFilePickerFragment.SortMode = when (this) {
+    StorageSortMode.NAME_ASC -> MPVFilePickerFragment.SortMode.NAME_ASC
+    StorageSortMode.DATE_DESC -> MPVFilePickerFragment.SortMode.DATE_DESC
+    StorageSortMode.SIZE_DESC -> MPVFilePickerFragment.SortMode.SIZE_DESC
 }
