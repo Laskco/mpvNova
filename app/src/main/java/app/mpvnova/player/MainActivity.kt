@@ -464,10 +464,13 @@ class MainActivity :
             ShellEffect.CloseNetworkServer,
             -> {
                 val handled = (currentPaneFragment() as? ShellPaneNetworkFragment)?.handleBackAction() == true
-                if (handled) {
-                    shellState = transition.state
-                } else {
-                    returnFocusToRail()
+                if (!handled) {
+                    shellState = ShellNavigationState.withNetworkBrowserState(shellState, active = false, depth = 0)
+                    if (isCompact) {
+                        finish()
+                    } else {
+                        returnFocusToRail()
+                    }
                 }
             }
             ShellEffect.OpenFolderGoUp,

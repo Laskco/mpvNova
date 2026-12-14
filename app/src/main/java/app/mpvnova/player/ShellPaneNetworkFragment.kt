@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
@@ -31,16 +32,22 @@ internal class ShellPaneNetworkFragment :
 
     private lateinit var adapter: ShellNetworkListAdapter
     private var discoveryManager: LanDiscoveryManager? = null
+    private var activeServerDialog: AlertDialog? = null
 
     private var savedServers: List<NetworkServer> = emptyList()
     private var discoveredServers: List<DiscoveredLanServer> = emptyList()
     private var activeServer: NetworkServer? = null
+    private var pendingRestoreServerId: String? = null
+    private var pendingRestorePath: String = ""
     private var currentPath: String = ""
     private var rawEntries: List<NetworkEntry> = emptyList()
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var loadGeneration: Int = 0
     private var isLoading: Boolean = false
+    private var isLaunching: Boolean = false
+    private var serversLoadedOnce: Boolean = false
+    private var pendingInitialFocus: Boolean = false
     private var lastError: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +55,14 @@ internal class ShellPaneNetworkFragment :
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         sortMode = StorageSortMode.fromPrefValue(prefs.getString(PREF_NETWORK_SORT_MODE, null))
         filterMode = StorageFilterMode.fromPrefValueOrDefault(prefs.getString(PREF_NETWORK_FILTER_MODE, null))
+        pendingRestoreServerId = savedInstanceState?.getString(STATE_ACTIVE_SERVER_ID)
+        pendingRestorePath = savedInstanceState?.getString(STATE_CURRENT_PATH).orEmpty()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_ACTIVE_SERVER_ID, activeServer?.id ?: pendingRestoreServerId)
+        outState.putString(STATE_CURRENT_PATH, if (activeServer != null) currentPath else pendingRestorePath)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -63,23 +78,32 @@ internal class ShellPaneNetworkFragment :
             context = requireContext(),
             onServersChanged = { found ->
                 if (!isAdded || _binding == null) return@LanDiscoveryManager
+                val hadList = binding.shellNetworkList.isVisible
                 discoveredServers = found
-                if (activeServer == null) renderCurrentView()
+                if (activeServer == null) {
+                    renderCurrentView()
+                    if (!hadList && binding.shellNetworkList.isVisible && canFocusPane()) {
+                        focusFirstListRow(binding, deferAfterLayout = true)
+                    }
+                }
             },
             onScanFinished = { count ->
                 if (!isAdded || _binding == null) return@LanDiscoveryManager
                 updateScanChip()
-                val msg = if (count > 0) {
-                    getString(R.string.network_scan_found_count, count)
-                } else {
-                    getString(R.string.network_scan_none_found)
+                if (!isHidden) {
+                    val msg = if (count > 0) {
+                        getString(R.string.network_scan_found_count, count)
+                    } else {
+                        getString(R.string.network_scan_none_found)
+                    }
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             },
         )
         bindControls()
         applyShellTextTreatment(binding.root)
         applyCompactMode((activity as? MainActivity)?.isCompactLayout() == true)
+        syncBrowserStateToHost()
         reloadServers()
     }
 
@@ -88,6 +112,7 @@ internal class ShellPaneNetworkFragment :
         if (hidden) {
             stopLanScan()
         } else if (_binding != null) {
+            isLaunching = false
             syncBrowserStateToHost()
             if (activeServer == null) reloadServers()
         }
@@ -95,12 +120,13 @@ internal class ShellPaneNetworkFragment :
 
     override fun onResume() {
         super.onResume()
+        isLaunching = false
         val b = _binding ?: return
-        if (isHidden) return
+        if (!canFocusPane()) return
         val act = activity as? MainActivity ?: return
         if (act.currentFocus == null) {
             b.shellNetworkList.post {
-                if (isAdded && !isHidden && _binding != null && activity?.currentFocus == null) {
+                if (canFocusPane() && activity?.currentFocus == null) {
                     focusFirstPaneTarget()
                 }
             }
@@ -113,19 +139,38 @@ internal class ShellPaneNetworkFragment :
     }
 
     override fun onDestroyView() {
-        stopLanScan()
+        activeServerDialog?.dismiss()
+        activeServerDialog = null
+        discoveryManager?.release()
         discoveryManager = null
         resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
     }
 
+    private fun canFocusPane(): Boolean {
+        val host = activity as? MainActivity ?: return false
+        val root = _binding?.root ?: return false
+        return isAdded && !isHidden && root.isVisible && host.isSettingsPaneFocused
+    }
+
     override fun focusFirstPaneTarget(): Boolean {
         val b = _binding ?: return false
         return when {
-            b.shellNetworkList.isVisible && adapter.itemCount > 0 -> focusFirstListRow(b)
-            b.shellNetworkStatusCard.isVisible -> b.shellNetworkStatusPrimaryBtn.requestFocus()
-            else -> (if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn).requestFocus()
+            b.shellNetworkList.isVisible && adapter.itemCount > 0 -> {
+                pendingInitialFocus = false
+                focusFirstListRow(b)
+            }
+            b.shellNetworkStatusCard.isVisible -> {
+                pendingInitialFocus = false
+                b.shellNetworkStatusPrimaryBtn.requestFocus()
+            }
+            else -> {
+                if (!serversLoadedOnce && activeServer == null) {
+                    pendingInitialFocus = true
+                }
+                (if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn).requestFocus()
+            }
         }
     }
 
@@ -137,6 +182,7 @@ internal class ShellPaneNetworkFragment :
             if (target != null && target.requestFocus()) return true
         }
         b.shellNetworkList.post {
+            if (!canFocusPane()) return@post
             val list = _binding?.shellNetworkList ?: return@post
             if (!list.isVisible || adapter.itemCount == 0) return@post
             val vh = list.findViewHolderForAdapterPosition(0)?.itemView
@@ -174,7 +220,8 @@ internal class ShellPaneNetworkFragment :
 
     override fun onEditSavedServer(server: NetworkServer) {
         val ctx = context ?: return
-        NetworkServerDialog.show(ctx, initial = server) { updated ->
+        activeServerDialog?.dismiss()
+        activeServerDialog = NetworkServerDialog.show(ctx, initial = server) { updated ->
             NetworkStreamProxy.invalidateServerHandles(updated.id)
             NetworkServerStore.upsertAsync(ctx, updated) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
@@ -184,6 +231,7 @@ internal class ShellPaneNetworkFragment :
                     loadDirectory(updated, currentPath)
                 } else {
                     renderCurrentView()
+                    if (canFocusPane()) focusListOrPaneDeferred()
                 }
             }
         }
@@ -204,7 +252,7 @@ internal class ShellPaneNetworkFragment :
                     closeActiveServer()
                 } else {
                     renderCurrentView()
-                    focusFirstPaneTarget()
+                    if (canFocusPane()) focusListOrPaneDeferred()
                 }
             }
         }
@@ -220,11 +268,13 @@ internal class ShellPaneNetworkFragment :
             useHttps = discovered.useHttps,
             createdAtMs = 0L,
         )
-        NetworkServerDialog.show(ctx, initial = prefill) { created ->
+        activeServerDialog?.dismiss()
+        activeServerDialog = NetworkServerDialog.show(ctx, initial = prefill) { created ->
             NetworkServerStore.upsertAsync(ctx, created) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
                 savedServers = list
                 renderCurrentView()
+                if (canFocusPane()) focusListOrPaneDeferred()
             }
         }
     }
@@ -240,8 +290,18 @@ internal class ShellPaneNetworkFragment :
             Toast.makeText(host, R.string.network_unsupported_file, Toast.LENGTH_SHORT).show()
             return
         }
+        if (isLaunching) return
+        isLaunching = true
         val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries)
-        val queuedFollowing = buildNetworkAutoNextUrls(host, server, entry)
+        val queuedFollowing = buildNetworkAutoNextUrls(
+            host = host,
+            server = server,
+            selected = entry,
+            rawEntries = rawEntries,
+            filterMode = filterMode,
+            sortMode = sortMode,
+            initialSidecarCount = sidecarSubs.size,
+        )
         ShellPlaybackLauncher.launchNetworkFile(
             context = host,
             server = server,
@@ -253,50 +313,14 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
-    private fun buildNetworkAutoNextUrls(
-        host: MainActivity,
-        server: NetworkServer,
-        selected: NetworkEntry,
-    ): ArrayList<String> {
-        val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(host)
-            .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
-        if (!autoNextEnabled) return arrayListOf()
-        val selectedExt = selected.extensionLower()
-        val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
-        val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
-        if (!isVideoFamily && !isAudioFamily) return arrayListOf()
-
-        val ordered = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
-            .filter { candidate ->
-                !candidate.isDirectory && if (isVideoFamily) {
-                    candidate.extensionLower() in Utils.VIDEO_EXTENSIONS
-                } else {
-                    candidate.extensionLower() in Utils.AUDIO_EXTENSIONS
-                }
-            }
-        val startIdx = ordered.indexOfFirst { it.path == selected.path }
-        if (startIdx < 0 || startIdx >= ordered.lastIndex) return arrayListOf()
-
-        val queued = ArrayList<String>()
-        val limit = (startIdx + 1 + MAX_NETWORK_QUEUE_FOLLOWING).coerceAtMost(ordered.size)
-        for (i in (startIdx + 1) until limit) {
-            val nextEntry = ordered[i]
-            val nextSubs = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries)
-                .map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
-            queued.add(
-                NetworkStreamProxy.registerFile(
-                    server = server,
-                    relativePath = nextEntry.path,
-                    fileName = nextEntry.name,
-                    sidecarSubUrls = nextSubs,
-                ),
-            )
-        }
-        return queued
-    }
-
     override fun onLeftFromRow() {
         (activity as? MainActivity)?.returnFocusToRail()
+    }
+
+    override fun onUpFromFirstRow(): Boolean {
+        val b = _binding ?: return false
+        val target = if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn
+        return target.requestFocus()
     }
 
     override fun onRowFocused() {
@@ -318,46 +342,42 @@ internal class ShellPaneNetworkFragment :
         binding.shellNetworkRefreshBtn.setOnClickListener {
             activeServer?.let { loadDirectory(it, currentPath) }
         }
-        val leftEdgeViews = listOf(
-            binding.shellNetworkAddBtn,
-            binding.shellNetworkServersBtn,
-            binding.shellNetworkStatusPrimaryBtn,
+        bindHeaderNavigationListeners(
+            binding = binding,
+            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onDownFromHeader = ::focusBodyFromHeader,
+            onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
-        leftEdgeViews.forEach { chip ->
-            chip.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    (activity as? MainActivity)?.returnFocusToRail()
-                    true
-                } else {
-                    false
-                }
-            }
-        }
-        listOf(
-            binding.shellNetworkAddBtn,
-            binding.shellNetworkScanBtn,
-            binding.shellNetworkServersBtn,
-            binding.shellNetworkUpBtn,
-            binding.shellNetworkSortBtn,
-            binding.shellNetworkFilterBtn,
-            binding.shellNetworkRefreshBtn,
-            binding.shellNetworkStatusPrimaryBtn,
-            binding.shellNetworkStatusSecondaryBtn,
-        ).forEach { chip ->
-            chip.setOnFocusChangeListener { _, hasFocus ->
-                if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
-            }
-        }
         updateSortAndFilterChipLabels()
+    }
+
+    private fun focusBodyFromHeader(): Boolean {
+        val b = _binding ?: return false
+        return when {
+            b.shellNetworkList.isVisible && adapter.itemCount > 0 -> focusFirstListRow(b)
+            b.shellNetworkStatusCard.isVisible -> b.shellNetworkStatusPrimaryBtn.requestFocus()
+            else -> true
+        }
+    }
+
+    private fun focusListOrPaneDeferred() {
+        val b = _binding ?: return
+        if (b.shellNetworkList.isVisible && adapter.itemCount > 0) {
+            focusFirstListRow(b, deferAfterLayout = true)
+        } else {
+            focusFirstPaneTarget()
+        }
     }
 
     private fun openAddServerDialog() {
         val ctx = context ?: return
-        NetworkServerDialog.show(ctx, initial = null) { created ->
+        activeServerDialog?.dismiss()
+        activeServerDialog = NetworkServerDialog.show(ctx, initial = null) { created ->
             NetworkServerStore.upsertAsync(ctx, created) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
                 savedServers = list
                 renderCurrentView()
+                if (canFocusPane()) focusListOrPaneDeferred()
             }
         }
     }
@@ -400,8 +420,28 @@ internal class ShellPaneNetworkFragment :
         val ctx = context ?: return
         NetworkServerStore.loadAllAsync(ctx) { list ->
             if (!isAdded || _binding == null) return@loadAllAsync
+            serversLoadedOnce = true
             savedServers = list
-            if (activeServer == null) renderCurrentView()
+            val restoreId = pendingRestoreServerId
+            if (restoreId != null && activeServer == null) {
+                pendingRestoreServerId = null
+                val restorePath = pendingRestorePath
+                pendingRestorePath = ""
+                val restored = list.firstOrNull { it.id == restoreId }
+                if (restored != null) {
+                    activeServer = restored
+                    loadDirectory(restored, restorePath)
+                    return@loadAllAsync
+                }
+                syncBrowserStateToHost()
+            }
+            if (activeServer == null) {
+                renderCurrentView()
+                if (pendingInitialFocus && canFocusPane()) {
+                    pendingInitialFocus = false
+                    focusListOrPaneDeferred()
+                }
+            }
         }
     }
 
@@ -423,10 +463,8 @@ internal class ShellPaneNetworkFragment :
                 lastError = null
                 renderCurrentView()
                 binding.shellNetworkList.scrollToPosition(0)
-                if (binding.shellNetworkList.isVisible && adapter.itemCount > 0) {
-                    focusFirstListRow(binding, deferAfterLayout = true)
-                } else {
-                    focusFirstPaneTarget()
+                if (canFocusPane()) {
+                    focusListOrPaneDeferred()
                 }
             },
             onError = { message ->
@@ -435,7 +473,9 @@ internal class ShellPaneNetworkFragment :
                 rawEntries = emptyList()
                 lastError = message
                 renderCurrentView()
-                focusFirstPaneTarget()
+                if (canFocusPane()) {
+                    focusFirstPaneTarget()
+                }
             },
         )
     }
@@ -450,10 +490,8 @@ internal class ShellPaneNetworkFragment :
         syncBrowserStateToHost()
         renderCurrentView()
         binding.shellNetworkList.scrollToPosition(0)
-        if (binding.shellNetworkList.isVisible && adapter.itemCount > 0) {
-            focusFirstListRow(binding, deferAfterLayout = true)
-        } else {
-            focusFirstPaneTarget()
+        if (canFocusPane()) {
+            focusListOrPaneDeferred()
         }
     }
 
@@ -528,20 +566,19 @@ internal class ShellPaneNetworkFragment :
                 .forEach { add(NetworkListRow.DiscoveredServer(it)) }
         }
         if (rows.isEmpty()) {
-            binding.shellNetworkList.isVisible = false
-            binding.shellNetworkStatusCard.isVisible = true
-            binding.shellNetworkStatusTitle.setText(R.string.network_empty_title)
-            binding.shellNetworkStatusBody.setText(R.string.network_empty_body)
-            binding.shellNetworkStatusPrimaryBtn.setText(R.string.network_add_server)
-            binding.shellNetworkStatusPrimaryBtn.setOnClickListener { openAddServerDialog() }
             val scanLabel = if (discoveryManager?.isScanning() == true) {
                 R.string.network_scanning_lan
             } else {
                 R.string.network_scan_lan
             }
-            binding.shellNetworkStatusSecondaryBtn.isVisible = true
-            binding.shellNetworkStatusSecondaryBtn.setText(scanLabel)
-            binding.shellNetworkStatusSecondaryBtn.setOnClickListener { toggleLanScan() }
+            showStatusCard(
+                titleRes = R.string.network_empty_title,
+                bodyText = getString(R.string.network_empty_body),
+                primaryLabelRes = R.string.network_add_server,
+                onPrimary = ::openAddServerDialog,
+                secondaryLabelRes = scanLabel,
+                onSecondary = ::toggleLanScan,
+            )
         } else {
             binding.shellNetworkStatusCard.isVisible = false
             binding.shellNetworkList.isVisible = true
@@ -558,6 +595,7 @@ internal class ShellPaneNetworkFragment :
         }
         if (isLoading) {
             binding.shellNetworkList.isVisible = false
+            resetSettingsScrollbarThumb()
             binding.shellNetworkStatusCard.isVisible = false
             binding.shellNetworkLoadingState.isVisible = true
             return
@@ -565,28 +603,26 @@ internal class ShellPaneNetworkFragment :
         binding.shellNetworkLoadingState.isVisible = false
         val err = lastError
         if (err != null) {
-            binding.shellNetworkList.isVisible = false
-            binding.shellNetworkStatusCard.isVisible = true
-            binding.shellNetworkStatusTitle.setText(R.string.network_error_title)
-            binding.shellNetworkStatusBody.text = err
-            binding.shellNetworkStatusPrimaryBtn.setText(R.string.network_retry)
-            binding.shellNetworkStatusPrimaryBtn.setOnClickListener { loadDirectory(server, currentPath) }
-            binding.shellNetworkStatusSecondaryBtn.isVisible = true
-            binding.shellNetworkStatusSecondaryBtn.setText(R.string.network_edit_server)
-            binding.shellNetworkStatusSecondaryBtn.setOnClickListener { onEditSavedServer(server) }
+            showStatusCard(
+                titleRes = R.string.network_error_title,
+                bodyText = err,
+                primaryLabelRes = R.string.network_retry,
+                onPrimary = { loadDirectory(server, currentPath) },
+                secondaryLabelRes = R.string.network_edit_server,
+                onSecondary = { onEditSavedServer(server) },
+            )
             return
         }
         val visible = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
         if (visible.isEmpty()) {
-            binding.shellNetworkList.isVisible = false
-            binding.shellNetworkStatusCard.isVisible = true
-            binding.shellNetworkStatusTitle.setText(R.string.network_folder_empty_title)
-            binding.shellNetworkStatusBody.setText(R.string.network_folder_empty_body)
-            binding.shellNetworkStatusPrimaryBtn.setText(R.string.network_refresh)
-            binding.shellNetworkStatusPrimaryBtn.setOnClickListener { loadDirectory(server, currentPath) }
-            binding.shellNetworkStatusSecondaryBtn.isVisible = currentPath.isNotEmpty()
-            binding.shellNetworkStatusSecondaryBtn.setText(R.string.network_folder_up)
-            binding.shellNetworkStatusSecondaryBtn.setOnClickListener { handleBackAction() }
+            showStatusCard(
+                titleRes = R.string.network_folder_empty_title,
+                bodyText = getString(R.string.network_folder_empty_body),
+                primaryLabelRes = R.string.network_refresh,
+                onPrimary = { loadDirectory(server, currentPath) },
+                secondaryLabelRes = if (currentPath.isNotEmpty()) R.string.network_folder_up else null,
+                onSecondary = { handleBackAction() },
+            )
         } else {
             binding.shellNetworkStatusCard.isVisible = false
             binding.shellNetworkList.isVisible = true
@@ -594,49 +630,186 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
+    private fun showStatusCard(
+        titleRes: Int,
+        bodyText: String,
+        primaryLabelRes: Int,
+        onPrimary: () -> Unit,
+        secondaryLabelRes: Int?,
+        onSecondary: () -> Unit,
+    ) {
+        adapter.submit(emptyList())
+        binding.shellNetworkList.isVisible = false
+        resetSettingsScrollbarThumb()
+        binding.shellNetworkStatusCard.isVisible = true
+        binding.shellNetworkStatusTitle.setText(titleRes)
+        binding.shellNetworkStatusBody.text = bodyText
+        binding.shellNetworkStatusPrimaryBtn.setText(primaryLabelRes)
+        binding.shellNetworkStatusPrimaryBtn.setOnClickListener { onPrimary() }
+        binding.shellNetworkStatusSecondaryBtn.isVisible = secondaryLabelRes != null
+        if (secondaryLabelRes != null) {
+            binding.shellNetworkStatusSecondaryBtn.setText(secondaryLabelRes)
+            binding.shellNetworkStatusSecondaryBtn.setOnClickListener { onSecondary() }
+        }
+    }
+
     private fun syncBrowserStateToHost() {
+        if (isHidden) return
         val active = activeServer != null
-        val depth = if (!active || currentPath.isEmpty()) 0 else currentPath.split('/').size
+        val depth = if (!active || currentPath.isEmpty()) 0 else currentPath.split('/').count { it.isNotEmpty() }
         (activity as? MainActivity)?.updateNetworkBrowserState(active = active, depth = depth)
     }
 
     private fun applyCompactMode(compact: Boolean) {
         val b = _binding ?: return
-        val ctx = requireContext()
-        val hPad = (if (compact) COMPACT_H_PAD_DP else FULL_H_PAD_DP).dpToPx(ctx)
-        val topPad = (if (compact) COMPACT_V_PAD_DP else FULL_TOP_PAD_DP).dpToPx(ctx)
-        val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(ctx)
-        b.shellNetworkRoot.setPadding(hPad, topPad, hPad, botPad)
-        b.shellNetworkHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        val titleLp = b.shellNetworkTitleGroup.layoutParams as LinearLayout.LayoutParams
-        val scrollLp = b.shellNetworkControlsScroll.layoutParams as LinearLayout.LayoutParams
-        if (compact) {
-            titleLp.width = LinearLayout.LayoutParams.MATCH_PARENT
-            titleLp.weight = 0f
-            scrollLp.width = LinearLayout.LayoutParams.MATCH_PARENT
-            scrollLp.marginStart = 0
-            scrollLp.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(ctx)
-        } else {
-            titleLp.width = 0
-            titleLp.weight = 1f
-            scrollLp.width = LinearLayout.LayoutParams.WRAP_CONTENT
-            scrollLp.marginStart = FULL_CONTROLS_START_DP.dpToPx(ctx)
-            scrollLp.topMargin = 0
-        }
-        b.shellNetworkTitleGroup.layoutParams = titleLp
-        b.shellNetworkControlsScroll.layoutParams = scrollLp
+        applyCompactNetworkLayout(requireContext(), b, compact)
     }
 
     companion object {
         private const val PREF_NETWORK_SORT_MODE = "network_file_sort_mode"
         private const val PREF_NETWORK_FILTER_MODE = "network_file_filter_mode"
-        private const val FULL_H_PAD_DP = 24
-        private const val FULL_TOP_PAD_DP = 22
-        private const val FULL_BOT_PAD_DP = 18
-        private const val COMPACT_H_PAD_DP = 12
-        private const val COMPACT_V_PAD_DP = 12
-        private const val COMPACT_CONTROLS_TOP_DP = 10
-        private const val FULL_CONTROLS_START_DP = 16
-        private const val MAX_NETWORK_QUEUE_FOLLOWING = 64
+        private const val STATE_ACTIVE_SERVER_ID = "network_active_server_id"
+        private const val STATE_CURRENT_PATH = "network_current_path"
     }
+}
+
+private const val FULL_H_PAD_DP = 24
+private const val FULL_TOP_PAD_DP = 22
+private const val FULL_BOT_PAD_DP = 18
+private const val COMPACT_H_PAD_DP = 12
+private const val COMPACT_V_PAD_DP = 12
+private const val COMPACT_CONTROLS_TOP_DP = 10
+private const val FULL_CONTROLS_START_DP = 16
+private const val MAX_NETWORK_QUEUE_FOLLOWING = 64
+private const val MAX_PROXY_REGISTRATION_BUDGET = 400
+
+private fun bindHeaderNavigationListeners(
+    binding: ShellPaneNetworkBinding,
+    onLeftToRail: () -> Unit,
+    onDownFromHeader: () -> Boolean,
+    onFocused: () -> Unit,
+) {
+    val leftEdgeViews = setOf(
+        binding.shellNetworkAddBtn,
+        binding.shellNetworkServersBtn,
+        binding.shellNetworkStatusPrimaryBtn,
+    )
+    val headerChips = listOf(
+        binding.shellNetworkAddBtn,
+        binding.shellNetworkScanBtn,
+        binding.shellNetworkServersBtn,
+        binding.shellNetworkUpBtn,
+        binding.shellNetworkSortBtn,
+        binding.shellNetworkFilterBtn,
+        binding.shellNetworkRefreshBtn,
+    )
+    headerChips.forEach { chip ->
+        chip.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (chip in leftEdgeViews) {
+                        onLeftToRail()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> onDownFromHeader()
+                else -> false
+            }
+        }
+    }
+    binding.shellNetworkStatusPrimaryBtn.setOnKeyListener { _, keyCode, event ->
+        if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            onLeftToRail()
+            true
+        } else {
+            false
+        }
+    }
+    (headerChips + listOf(binding.shellNetworkStatusPrimaryBtn, binding.shellNetworkStatusSecondaryBtn))
+        .forEach { chip ->
+            chip.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) onFocused()
+            }
+        }
+}
+
+private fun applyCompactNetworkLayout(
+    ctx: android.content.Context,
+    b: ShellPaneNetworkBinding,
+    compact: Boolean,
+) {
+    val hPad = (if (compact) COMPACT_H_PAD_DP else FULL_H_PAD_DP).dpToPx(ctx)
+    val topPad = (if (compact) COMPACT_V_PAD_DP else FULL_TOP_PAD_DP).dpToPx(ctx)
+    val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(ctx)
+    b.shellNetworkRoot.setPadding(hPad, topPad, hPad, botPad)
+    b.shellNetworkHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+    val titleLp = b.shellNetworkTitleGroup.layoutParams as LinearLayout.LayoutParams
+    val scrollLp = b.shellNetworkControlsScroll.layoutParams as LinearLayout.LayoutParams
+    if (compact) {
+        titleLp.width = LinearLayout.LayoutParams.MATCH_PARENT
+        titleLp.weight = 0f
+        scrollLp.width = LinearLayout.LayoutParams.MATCH_PARENT
+        scrollLp.marginStart = 0
+        scrollLp.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(ctx)
+    } else {
+        titleLp.width = 0
+        titleLp.weight = 1f
+        scrollLp.width = LinearLayout.LayoutParams.WRAP_CONTENT
+        scrollLp.marginStart = FULL_CONTROLS_START_DP.dpToPx(ctx)
+        scrollLp.topMargin = 0
+    }
+    b.shellNetworkTitleGroup.layoutParams = titleLp
+    b.shellNetworkControlsScroll.layoutParams = scrollLp
+}
+
+private fun buildNetworkAutoNextUrls(
+    host: MainActivity,
+    server: NetworkServer,
+    selected: NetworkEntry,
+    rawEntries: List<NetworkEntry>,
+    filterMode: StorageFilterMode,
+    sortMode: StorageSortMode,
+    initialSidecarCount: Int,
+): ArrayList<String> {
+    val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(host)
+        .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
+    if (!autoNextEnabled) return arrayListOf()
+    val selectedExt = selected.extensionLower()
+    val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
+    val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
+    if (!isVideoFamily && !isAudioFamily) return arrayListOf()
+
+    val ordered = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
+        .filter { candidate ->
+            !candidate.isDirectory && if (isVideoFamily) {
+                candidate.extensionLower() in Utils.VIDEO_EXTENSIONS
+            } else {
+                candidate.extensionLower() in Utils.AUDIO_EXTENSIONS
+            }
+        }
+    val startIdx = ordered.indexOfFirst { it.path == selected.path }
+    if (startIdx < 0 || startIdx >= ordered.lastIndex) return arrayListOf()
+
+    val queued = ArrayList<String>()
+    var registeredBudget = 1 + initialSidecarCount
+    val limit = (startIdx + 1 + MAX_NETWORK_QUEUE_FOLLOWING).coerceAtMost(ordered.size)
+    for (i in (startIdx + 1) until limit) {
+        val nextEntry = ordered[i]
+        val nextSubEntries = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries)
+        if (registeredBudget + 1 + nextSubEntries.size > MAX_PROXY_REGISTRATION_BUDGET) break
+        val nextSubs = nextSubEntries.map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
+        queued.add(
+            NetworkStreamProxy.registerFile(
+                server = server,
+                relativePath = nextEntry.path,
+                fileName = nextEntry.name,
+                sidecarSubUrls = nextSubs,
+            ),
+        )
+        registeredBudget += 1 + nextSubs.size
+    }
+    return queued
 }

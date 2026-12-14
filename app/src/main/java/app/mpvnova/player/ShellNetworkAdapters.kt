@@ -18,18 +18,18 @@ import app.mpvnova.player.network.NetworkServer
 import java.util.Date
 
 internal sealed interface NetworkListRow {
-    val stableId: Long
+    val stableKey: String
 
     data class SavedServer(val server: NetworkServer) : NetworkListRow {
-        override val stableId: Long = ("S:" + server.id).hashCode().toLong()
+        override val stableKey: String = "S:${server.id}"
     }
 
     data class DiscoveredServer(val discovered: DiscoveredLanServer) : NetworkListRow {
-        override val stableId: Long = ("D:" + discovered.stableKey).hashCode().toLong()
+        override val stableKey: String = "D:${discovered.stableKey}"
     }
 
     data class RemoteEntry(val entry: NetworkEntry) : NetworkListRow {
-        override val stableId: Long = ("E:" + entry.path).hashCode().toLong()
+        override val stableKey: String = "E:${entry.isDirectory}:${entry.path}"
     }
 }
 
@@ -40,6 +40,7 @@ internal interface NetworkListCallbacks {
     fun onAddDiscoveredServer(discovered: DiscoveredLanServer)
     fun onOpenRemoteEntry(entry: NetworkEntry)
     fun onLeftFromRow()
+    fun onUpFromFirstRow(): Boolean
     fun onRowFocused()
 }
 
@@ -47,6 +48,9 @@ internal class ShellNetworkListAdapter(
     private val callbacks: NetworkListCallbacks,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<NetworkListRow> = emptyList()
+    private var rowStableIds: LongArray = LongArray(0)
+    private val idMap = HashMap<String, Long>()
+    private var nextStableId = 1L
 
     init {
         setHasStableIds(true)
@@ -55,12 +59,20 @@ internal class ShellNetworkListAdapter(
     fun submit(nextRows: List<NetworkListRow>) {
         if (rows == nextRows) return
         rows = nextRows
+        val seenThisPass = HashMap<String, Int>(nextRows.size)
+        rowStableIds = LongArray(nextRows.size) { index ->
+            val baseKey = nextRows[index].stableKey
+            val occurrence = seenThisPass[baseKey] ?: 0
+            seenThisPass[baseKey] = occurrence + 1
+            val uniqueKey = if (occurrence == 0) baseKey else "$baseKey#$occurrence"
+            idMap.getOrPut(uniqueKey) { nextStableId++ }
+        }
         notifyDataSetChanged()
     }
 
     override fun getItemCount(): Int = rows.size
 
-    override fun getItemId(position: Int): Long = rows[position].stableId
+    override fun getItemId(position: Int): Long = rowStableIds[position]
 
     override fun getItemViewType(position: Int): Int = when (rows[position]) {
         is NetworkListRow.SavedServer,
@@ -103,11 +115,14 @@ internal class ShellNetworkListAdapter(
                 if (hasFocus) callbacks.onRowFocused()
             }
             primary.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    callbacks.onLeftFromRow()
-                    true
-                } else {
-                    false
+                if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        callbacks.onLeftFromRow()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> bindingAdapterPosition == 0 && callbacks.onUpFromFirstRow()
+                    else -> false
                 }
             }
             editBtn.setOnFocusChangeListener { _, hasFocus ->
@@ -116,6 +131,14 @@ internal class ShellNetworkListAdapter(
             deleteBtn.setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) callbacks.onRowFocused()
             }
+            val upListener = View.OnKeyListener { _, keyCode, event ->
+                event.action == KeyEvent.ACTION_DOWN &&
+                    keyCode == KeyEvent.KEYCODE_DPAD_UP &&
+                    bindingAdapterPosition == 0 &&
+                    callbacks.onUpFromFirstRow()
+            }
+            editBtn.setOnKeyListener(upListener)
+            deleteBtn.setOnKeyListener(upListener)
         }
 
         fun bindSaved(server: NetworkServer) {
@@ -148,6 +171,8 @@ internal class ShellNetworkListAdapter(
             )
             editBtn.isVisible = false
             deleteBtn.isVisible = false
+            editBtn.setOnClickListener(null)
+            deleteBtn.setOnClickListener(null)
             primary.setOnClickListener { callbacks.onAddDiscoveredServer(discovered) }
             primary.setOnLongClickListener(null)
         }
@@ -165,11 +190,14 @@ internal class ShellNetworkListAdapter(
                 if (hasFocus) callbacks.onRowFocused()
             }
             row.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    callbacks.onLeftFromRow()
-                    true
-                } else {
-                    false
+                if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        callbacks.onLeftFromRow()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> bindingAdapterPosition == 0 && callbacks.onUpFromFirstRow()
+                    else -> false
                 }
             }
         }

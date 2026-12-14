@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import app.mpvnova.player.AppearanceTheme
@@ -16,14 +17,17 @@ import app.mpvnova.player.resolveAttrOrColor
 
 private const val MAX_PORT = 65_535
 private const val DIALOG_WIDTH_FRACTION = 0.72f
+private const val DIALOG_COMPACT_WIDTH_FRACTION = 0.92f
+private const val COMPACT_WIDTH_THRESHOLD_DP = 600f
 private const val DIALOG_MAX_WIDTH_DP = 580
+private const val TESTING_BUTTON_ALPHA = 0.55f
 
 internal object NetworkServerDialog {
     fun show(
         context: Context,
         initial: NetworkServer? = null,
         onSave: (NetworkServer) -> Unit,
-    ) {
+    ): AlertDialog {
         val binding = DialogNetworkServerBinding.inflate(LayoutInflater.from(context))
         val isEditing = initial != null && initial.createdAtMs > 0L
         binding.networkDialogTitle.setText(
@@ -34,31 +38,34 @@ internal object NetworkServerDialog {
         applyInitialValues(binding, initial, selectedProtocol)
         applyProtocolVisibility(context, binding, selectedProtocol)
         applySwitchThemeTints(context, binding)
-
-        binding.networkProtoSmb.setOnClickListener {
-            selectedProtocol = NetworkProtocol.SMB
-            applyProtocolVisibility(context, binding, selectedProtocol)
-        }
-        binding.networkProtoWebDav.setOnClickListener {
-            selectedProtocol = NetworkProtocol.WEBDAV
-            if (initial == null) binding.networkSwitchHttps.isChecked = true
-            applyProtocolVisibility(context, binding, selectedProtocol)
-        }
-        binding.networkProtoHttp.setOnClickListener {
-            selectedProtocol = NetworkProtocol.HTTP
-            if (initial == null) binding.networkSwitchHttps.isChecked = false
-            applyProtocolVisibility(context, binding, selectedProtocol)
+        bindProtocolChips(context, binding, isEditing) { proto ->
+            selectedProtocol = proto
         }
         binding.networkSwitchGuest.setOnCheckedChangeListener { _, isChecked ->
             binding.networkCredentialsBox.isVisible = !isChecked
+            updateDynamicImeOptions(binding, selectedProtocol)
         }
 
         val dialog = AlertDialog.Builder(context).setView(binding.root).create()
+        var dismissed = false
+        var testing = false
+        var testGeneration = 0
+        dialog.setOnDismissListener {
+            dismissed = true
+            testGeneration++
+        }
         binding.networkDialogCancelBtn.setOnClickListener { dialog.dismiss() }
         binding.networkDialogTestBtn.setOnClickListener {
+            if (testing) return@setOnClickListener
             val candidate = buildServerFromInputs(context, binding, selectedProtocol, initial)
                 ?: return@setOnClickListener
-            runConnectionTest(context, binding, candidate)
+            testing = true
+            val gen = ++testGeneration
+            runConnectionTest(context, binding, candidate) {
+                !dismissed && dialog.isShowing && gen == testGeneration
+            }.also { onFinishRef ->
+                onFinishRef { testing = false }
+            }
         }
         binding.networkDialogSaveBtn.setOnClickListener {
             val candidate = buildServerFromInputs(context, binding, selectedProtocol, initial)
@@ -70,11 +77,52 @@ internal object NetworkServerDialog {
         UiFont.applyToViewTree(binding.root)
         AppearanceTheme.applyTextPaletteToViewTree(binding.root)
         dialog.show()
+        configureDialogWindow(context, dialog, selectedProtocol, binding)
+        return dialog
+    }
+
+    private fun bindProtocolChips(
+        context: Context,
+        binding: DialogNetworkServerBinding,
+        isEditing: Boolean,
+        onProtocolChanged: (NetworkProtocol) -> Unit,
+    ) {
+        binding.networkProtoSmb.setOnClickListener {
+            onProtocolChanged(NetworkProtocol.SMB)
+            applyProtocolVisibility(context, binding, NetworkProtocol.SMB)
+        }
+        binding.networkProtoWebDav.setOnClickListener {
+            onProtocolChanged(NetworkProtocol.WEBDAV)
+            if (!isEditing) binding.networkSwitchHttps.isChecked = true
+            applyProtocolVisibility(context, binding, NetworkProtocol.WEBDAV)
+        }
+        binding.networkProtoHttp.setOnClickListener {
+            onProtocolChanged(NetworkProtocol.HTTP)
+            if (!isEditing) binding.networkSwitchHttps.isChecked = false
+            applyProtocolVisibility(context, binding, NetworkProtocol.HTTP)
+        }
+    }
+
+    private fun configureDialogWindow(
+        context: Context,
+        dialog: AlertDialog,
+        selectedProtocol: NetworkProtocol,
+        binding: DialogNetworkServerBinding,
+    ) {
         dialog.window?.let { window ->
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            window.decorView.setPadding(0, 0, 0, 0)
+            @Suppress("DEPRECATION")
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             val dm = context.resources.displayMetrics
+            val screenWidthDp = dm.widthPixels / dm.density
+            val fraction = if (screenWidthDp < COMPACT_WIDTH_THRESHOLD_DP) {
+                DIALOG_COMPACT_WIDTH_FRACTION
+            } else {
+                DIALOG_WIDTH_FRACTION
+            }
             val maxPx = (DIALOG_MAX_WIDTH_DP * dm.density).toInt()
-            val widthPx = (dm.widthPixels * DIALOG_WIDTH_FRACTION).toInt().coerceAtMost(maxPx)
+            val widthPx = (dm.widthPixels * fraction).toInt().coerceAtMost(maxPx)
             window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
         }
         val initialFocusView = when (selectedProtocol) {
@@ -129,6 +177,19 @@ internal object NetworkServerDialog {
         binding.networkInputHost.setHint(
             if (isSmb) R.string.network_hint_host_smb else R.string.network_hint_host_http,
         )
+        updateDynamicImeOptions(binding, protocol)
+    }
+
+    private fun updateDynamicImeOptions(
+        binding: DialogNetworkServerBinding,
+        protocol: NetworkProtocol,
+    ) {
+        val guest = binding.networkSwitchGuest.isChecked
+        val isSmb = protocol == NetworkProtocol.SMB
+        binding.networkInputPath.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+            if (guest) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+        binding.networkInputPassword.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+            if (isSmb) EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_DONE
     }
 
     private fun applySwitchThemeTints(context: Context, binding: DialogNetworkServerBinding) {
@@ -227,13 +288,17 @@ internal object NetworkServerDialog {
         context: Context,
         binding: DialogNetworkServerBinding,
         server: NetworkServer,
-    ) {
-        binding.networkDialogTestBtn.isEnabled = false
+        isStillActive: () -> Boolean,
+    ): ((() -> Unit) -> Unit) {
+        var onDone: (() -> Unit)? = null
+        binding.networkDialogTestBtn.alpha = TESTING_BUTTON_ALPHA
         binding.networkTestStatus.isVisible = true
         binding.networkTestStatus.setTextColor(resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim))
         binding.networkTestStatus.setText(R.string.network_testing)
         NetworkRepository.testConnectionAsync(server) { result ->
-            binding.networkDialogTestBtn.isEnabled = true
+            onDone?.invoke()
+            if (!isStillActive()) return@testConnectionAsync
+            binding.networkDialogTestBtn.alpha = 1f
             binding.networkTestStatus.isVisible = true
             val color = if (result.success) {
                 resolveAttrOrColor(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
@@ -243,6 +308,7 @@ internal object NetworkServerDialog {
             binding.networkTestStatus.setTextColor(color)
             binding.networkTestStatus.text = result.message
         }
+        return { callback -> onDone = callback }
     }
 
     private const val SWITCH_TRACK_ALPHA = 110

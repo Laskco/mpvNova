@@ -721,8 +721,8 @@ private fun hideVisiblePaneFragments(
         }
         .forEach { hidden ->
             (hidden.view as? ViewGroup)?.let { root ->
-                if (root.hasFocus()) root.clearFocus()
                 root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                if (root.hasFocus()) root.clearFocus()
             }
             tx.hide(hidden)
         }

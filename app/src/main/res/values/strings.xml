@@ -1215,7 +1215,7 @@
     <string name="network_error_host_required">Host or URL is required</string>
     <string name="network_error_port_invalid">Port must be between 1 and 65535</string>
     <string name="network_discovered_badge">LAN</string>
-    <string name="network_discovered_subtitle">%1$s  •  %2$s:%3$d  •  Tap to add</string>
+    <string name="network_discovered_subtitle">%1$s  •  %2$s:%3$d  •  Select to add</string>
     <string name="network_share_badge">Share</string>
     <string name="network_recent_unavailable">Saved network server is no longer available</string>
     <string name="network_unsupported_file">Not a playable media file</string>
