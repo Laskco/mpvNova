@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import app.mpvnova.player.databinding.ShellPaneOpenUrlBinding
 import app.mpvnova.player.preferences.showSettingsInputDialog
 
@@ -34,7 +35,7 @@ internal class ShellPaneOpenUrlFragment :
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         binding.shellOpenUrlList.setHasFixedSize(true)
-        binding.shellOpenUrlList.itemAnimator = null
+        (binding.shellOpenUrlList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         binding.shellOpenUrlList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellOpenUrlList, thumb)
@@ -61,7 +62,9 @@ internal class ShellPaneOpenUrlFragment :
     }
 
     override fun focusFirstPaneTarget(): Boolean {
-        val recycler = _binding?.shellOpenUrlList ?: return false
+        val b = _binding ?: return false
+        b.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        val recycler = b.shellOpenUrlList
         val first = (0 until recycler.childCount)
             .asSequence()
             .map { recycler.getChildAt(it) }
@@ -132,12 +135,26 @@ internal class ShellPaneOpenUrlFragment :
         val removedPos = recentUrls.indexOfFirst { it.id == item.id }.let { if (it >= 0) it + 1 else 0 }
         RecentHistoryStore.removeAsync(context, item.id) { loaded ->
             if (!isAdded || _binding == null) return@removeAsync
-            recentUrls = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
-            adapter.submit(recentUrls)
+            val hadPaneFocus = (activity as? MainActivity)?.isSettingsPaneFocused == true
+            val currentIdx = recentUrls.indexOfFirst { it.id == item.id }
+            val updated = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
+            val singleRemoved = currentIdx >= 0 && updated.size == recentUrls.size - 1
+            if (hadPaneFocus) {
+                binding.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                binding.shellOpenUrlBody.requestFocus()
+            }
+            recentUrls = updated
+            if (singleRemoved) {
+                adapter.removeAt(currentIdx + 1, recentUrls)
+            } else {
+                adapter.submit(recentUrls)
+            }
             val targetPos = removedPos.coerceIn(0, recentUrls.size)
             binding.shellOpenUrlList.post {
-                _binding?.shellOpenUrlList
-                    ?.findViewHolderForAdapterPosition(targetPos)
+                val b = _binding ?: return@post
+                b.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                b.shellOpenUrlList
+                    .findViewHolderForAdapterPosition(targetPos)
                     ?.itemView
                     ?.findViewById<View>(R.id.shellActionRowPrimary)
                     ?.requestFocus()
@@ -164,6 +181,11 @@ internal class ShellPaneOpenUrlFragment :
             notifyDataSetChanged()
         }
 
+        fun removeAt(adapterPosition: Int, items: List<RecentHistoryItem>) {
+            entries = items
+            notifyItemRemoved(adapterPosition)
+        }
+
         override fun getItemCount(): Int = entries.size + 1
 
         override fun getItemId(position: Int): Long =
@@ -179,7 +201,7 @@ internal class ShellPaneOpenUrlFragment :
             if (position == 0) {
                 holder.bindInputRow()
             } else {
-                holder.bindUrlRow(entries[position - 1], position)
+                holder.bindUrlRow(entries[position - 1])
             }
         }
 
@@ -211,8 +233,7 @@ internal class ShellPaneOpenUrlFragment :
                 }
             }
 
-            fun bindUrlRow(item: RecentHistoryItem, position: Int) {
-                val isLast = position == entries.size
+            fun bindUrlRow(item: RecentHistoryItem) {
                 title.text = item.launchTarget
                 subtitle.text = item.sourceLabel
                 badge.setText(R.string.shell_open_url_badge_recent)
@@ -230,7 +251,7 @@ internal class ShellPaneOpenUrlFragment :
                             removeBtn.requestFocus()
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.size
                         else -> false
                     }
                 }
@@ -244,7 +265,7 @@ internal class ShellPaneOpenUrlFragment :
                             true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> true
-                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.size
                         else -> false
                     }
                 }

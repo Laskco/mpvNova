@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import app.mpvnova.player.databinding.ShellPaneRecentBinding
 import app.mpvnova.player.preferences.SettingsChoiceItem
 import app.mpvnova.player.preferences.showSettingsChoiceDialog
@@ -44,7 +45,7 @@ internal class ShellPaneRecentFragment :
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         binding.shellRecentList.setHasFixedSize(true)
-        binding.shellRecentList.itemAnimator = null
+        (binding.shellRecentList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         binding.shellRecentList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellRecentList, thumb)
@@ -134,6 +135,7 @@ internal class ShellPaneRecentFragment :
 
     override fun focusFirstPaneTarget(): Boolean {
         val b = _binding ?: return false
+        b.shellRecentBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         return if (items.isEmpty()) {
             b.shellRecentEmptyStorageBtn.requestFocus()
         } else {
@@ -162,7 +164,7 @@ internal class ShellPaneRecentFragment :
         }
     }
 
-    private fun renderItems() {
+    private fun renderItems(skipAdapterSubmit: Boolean = false) {
         val b = _binding ?: return
         val count = items.size
         b.shellRecentCount.text = if (count == 1) {
@@ -172,6 +174,7 @@ internal class ShellPaneRecentFragment :
         }
         val paneFocused = (activity as? MainActivity)?.isSettingsPaneFocused == true
         if (count == 0) {
+            b.shellRecentBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             b.shellRecentEmpty.isVisible = true
             if (paneFocused) {
                 b.shellRecentEmptyStorageBtn.requestFocus()
@@ -183,7 +186,9 @@ internal class ShellPaneRecentFragment :
             b.shellRecentList.isVisible = true
             b.shellRecentEmpty.isVisible = false
         }
-        adapter.submit(items)
+        if (!skipAdapterSubmit) {
+            adapter.submit(items)
+        }
         if (paneFocused && b.root.findFocus() == null) {
             b.root.post {
                 if (isAdded && _binding != null &&
@@ -252,15 +257,31 @@ internal class ShellPaneRecentFragment :
         val removedIndex = items.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
         RecentHistoryStore.removeAsync(context, item.id) { remaining ->
             if (!isAdded || _binding == null) return@removeAsync
+            val hadPaneFocus = (activity as? MainActivity)?.isSettingsPaneFocused == true
+            val currentIndex = items.indexOfFirst { it.id == item.id }
+            val singleRemoved = currentIndex >= 0 && remaining.size == items.size - 1
+            if (remaining.isNotEmpty() && hadPaneFocus) {
+                // Park focus invisibly on the body container so detaching the row never flashes "Clear".
+                binding.shellRecentBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                binding.shellRecentBody.requestFocus()
+            }
             items = remaining
-            renderItems()
+            if (singleRemoved) {
+                adapter.removeAt(currentIndex, remaining)
+                renderItems(skipAdapterSubmit = true)
+            } else {
+                renderItems()
+            }
             if (remaining.isEmpty()) {
+                binding.shellRecentBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                 binding.shellRecentEmptyStorageBtn.requestFocus()
             } else {
                 val targetIndex = removedIndex.coerceAtMost(remaining.lastIndex)
                 binding.shellRecentList.post {
-                    _binding?.shellRecentList
-                        ?.findViewHolderForAdapterPosition(targetIndex)
+                    val b = _binding ?: return@post
+                    b.shellRecentBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                    b.shellRecentList
+                        .findViewHolderForAdapterPosition(targetIndex)
                         ?.itemView
                         ?.findViewById<View>(R.id.recentRowPrimary)
                         ?.requestFocus()
@@ -325,6 +346,11 @@ internal class ShellPaneRecentFragment :
             notifyDataSetChanged()
         }
 
+        fun removeAt(index: Int, newEntries: List<RecentHistoryItem>) {
+            entries = newEntries
+            notifyItemRemoved(index)
+        }
+
         override fun getItemCount(): Int = entries.size
 
         override fun getItemId(position: Int): Long = entries[position].id.hashCode().toLong()
@@ -336,7 +362,7 @@ internal class ShellPaneRecentFragment :
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            holder.bind(entries[position], position)
+            holder.bind(entries[position])
         }
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -347,7 +373,7 @@ internal class ShellPaneRecentFragment :
             private val progress: ProgressBar = view.findViewById(R.id.recentRowProgress)
             private val removeBtn: ImageButton = view.findViewById(R.id.recentRowRemoveBtn)
 
-            fun bind(item: RecentHistoryItem, position: Int) {
+            fun bind(item: RecentHistoryItem) {
                 title.text = item.title
                 subtitle.text = itemView.context.getString(
                     R.string.shell_recent_meta_format,
@@ -378,8 +404,8 @@ internal class ShellPaneRecentFragment :
                             removeBtn.requestFocus()
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_UP -> if (position == 0) onUpFromFirstRow() else false
-                        KeyEvent.KEYCODE_DPAD_DOWN -> position == entries.lastIndex
+                        KeyEvent.KEYCODE_DPAD_UP -> if (bindingAdapterPosition == 0) onUpFromFirstRow() else false
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.lastIndex
                         else -> false
                     }
                 }
@@ -395,8 +421,8 @@ internal class ShellPaneRecentFragment :
                             true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> true
-                        KeyEvent.KEYCODE_DPAD_UP -> if (position == 0) onUpFromFirstRow() else false
-                        KeyEvent.KEYCODE_DPAD_DOWN -> position == entries.lastIndex
+                        KeyEvent.KEYCODE_DPAD_UP -> if (bindingAdapterPosition == 0) onUpFromFirstRow() else false
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.lastIndex
                         else -> false
                     }
                 }

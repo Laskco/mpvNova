@@ -186,6 +186,7 @@ internal class ShellPaneOpenFolderFragment :
 
     override fun focusFirstPaneTarget(): Boolean {
         val b = _binding ?: return false
+        b.shellOpenFolderBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         val handled: Boolean
         if (activeTreeUri != null && b.shellOpenFolderBrowserContainer.isVisible) {
             val recycler = docFragment?.view?.findViewById<RecyclerView>(android.R.id.list)
@@ -357,12 +358,13 @@ internal class ShellPaneOpenFolderFragment :
         activeTreeTitle = title
         pendingFocusBrowserList = focusBrowser
         val b = _binding ?: return
+        if (focusBrowser) {
+            b.shellOpenFolderBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            b.shellOpenFolderBody.requestFocus()
+        }
         b.shellOpenFolderBrowserContainer.isVisible = true
         b.shellOpenFolderBackBtn.isVisible = true
         b.shellOpenFolderFilterBtn.isVisible = true
-        if (focusBrowser) {
-            b.shellOpenFolderBackBtn.requestFocus()
-        }
         b.shellOpenFolderList.isVisible = false
         b.shellOpenFolderTitle.text = title
         b.shellOpenFolderSubtitle.setText(R.string.shell_open_folder_root_label)
@@ -395,6 +397,12 @@ internal class ShellPaneOpenFolderFragment :
         activeTreeTitle = ""
         pendingFocusBrowserList = false
         docFragment = null
+        if (focusList) {
+            _binding?.let { b ->
+                b.shellOpenFolderBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                b.shellOpenFolderBody.requestFocus()
+            }
+        }
         showSavedTreesMode(focusFirst = focusList)
         childFragmentManager.findFragmentById(R.id.shellOpenFolderBrowserContainer)?.let { existing ->
             childFragmentManager.beginTransaction().remove(existing).commitNowAllowingStateLoss()
