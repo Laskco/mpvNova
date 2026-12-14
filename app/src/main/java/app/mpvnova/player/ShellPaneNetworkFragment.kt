@@ -10,7 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.SimpleItemAnimator
+import androidx.recyclerview.widget.LinearLayoutManager
 import app.mpvnova.player.databinding.ShellPaneNetworkBinding
 import app.mpvnova.player.network.DiscoveredLanServer
 import app.mpvnova.player.network.LanDiscoveryManager
@@ -43,6 +43,8 @@ internal class ShellPaneNetworkFragment :
     private var pendingRestorePath: String = ""
     private var currentPath: String = ""
     private var rawEntries: List<NetworkEntry> = emptyList()
+    private val lastFocusedPathByDir = HashMap<String, String>()
+    private val scrollPositionByDir = HashMap<String, Int>()
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var loadGeneration: Int = 0
@@ -77,22 +79,9 @@ internal class ShellPaneNetworkFragment :
         _binding = ShellPaneNetworkBinding.bind(view)
         adapter = ShellNetworkListAdapter(this)
         binding.shellNetworkList.layoutManager = TvWeightedLinearLayoutManager(requireContext())
-        (binding.shellNetworkList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         binding.shellNetworkList.adapter = adapter
         binding.shellNetworkBody.setOnKeyListener { _, keyCode, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-            when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    releaseBodyFocus()
-                    (activity as? MainActivity)?.returnFocusToRail()
-                    true
-                }
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    releaseBodyFocus()
-                    onUpFromFirstRow()
-                }
-                else -> false
-            }
+            handleNetworkBodyKey(keyCode, event, ::releaseBodyFocus, ::onLeftFromRow, ::onUpFromFirstRow)
         }
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellNetworkList, thumb)
@@ -210,26 +199,21 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
-    private fun focusFirstListRow(b: ShellPaneNetworkBinding, deferAfterLayout: Boolean = false): Boolean {
-        if (!deferAfterLayout) {
-            releaseBodyFocus()
-            val firstChild = b.shellNetworkList.getChildAt(0)
-            val target = firstChild?.findViewById<View>(R.id.networkServerPrimary)
-                ?: firstChild?.findViewById<View>(R.id.networkEntryRow)
-            if (target != null && target.requestFocus()) return true
-        }
-        b.shellNetworkList.post {
-            releaseBodyFocus()
-            if (!canFocusPane()) return@post
-            val list = _binding?.shellNetworkList ?: return@post
-            if (!list.isVisible || adapter.itemCount == 0) return@post
-            val vh = list.findViewHolderForAdapterPosition(0)?.itemView
-                ?: list.getChildAt(0)
-            (vh?.findViewById<View>(R.id.networkServerPrimary)
-                ?: vh?.findViewById<View>(R.id.networkEntryRow))?.requestFocus()
-        }
-        return true
-    }
+    private fun focusListRowAt(
+        b: ShellPaneNetworkBinding,
+        position: Int = 0,
+        deferAfterLayout: Boolean = false,
+    ): Boolean = focusNetworkListRowAt(
+        list = b.shellNetworkList,
+        adapterCount = { adapter.itemCount },
+        position = position,
+        deferAfterLayout = deferAfterLayout,
+        canFocus = ::canFocusPane,
+        releaseBodyFocus = ::releaseBodyFocus,
+    )
+
+    private fun focusFirstListRow(b: ShellPaneNetworkBinding, deferAfterLayout: Boolean = false): Boolean =
+        focusListRowAt(b, position = 0, deferAfterLayout = deferAfterLayout)
 
     override fun onCompactModeChanged(compact: Boolean) {
         applyCompactMode(compact)
@@ -250,6 +234,8 @@ internal class ShellPaneNetworkFragment :
         if (isLoading) return
         stopLanScan()
         NetworkServerStore.touchLastUsedAsync(requireContext(), server.id)
+        lastFocusedPathByDir.clear()
+        scrollPositionByDir.clear()
         activeServer = server
         currentPath = ""
         lastError = null
@@ -300,16 +286,8 @@ internal class ShellPaneNetworkFragment :
 
     override fun onAddDiscoveredServer(discovered: DiscoveredLanServer) {
         val ctx = context ?: return
-        val prefill = NetworkServer(
-            name = discovered.serviceName,
-            protocol = discovered.protocol,
-            host = discovered.host,
-            port = discovered.port.takeIf { it != discovered.protocol.defaultPort },
-            useHttps = discovered.useHttps,
-            createdAtMs = 0L,
-        )
         activeServerDialog?.dismiss()
-        activeServerDialog = NetworkServerDialog.show(ctx, initial = prefill) { created ->
+        activeServerDialog = NetworkServerDialog.show(ctx, initial = prefillFromDiscovered(discovered)) { created ->
             NetworkServerStore.upsertAsync(ctx, created) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
                 savedServers = list
@@ -322,7 +300,12 @@ internal class ShellPaneNetworkFragment :
     override fun onOpenRemoteEntry(entry: NetworkEntry) {
         val server = activeServer ?: return
         if (entry.isDirectory) {
-            if (!isLoading) loadDirectory(server, entry.path)
+            if (!isLoading) {
+                lastFocusedPathByDir[currentPath] = entry.path
+                val lm = binding.shellNetworkList.layoutManager as? LinearLayoutManager
+                scrollPositionByDir[currentPath] = lm?.findFirstVisibleItemPosition()?.coerceAtLeast(0) ?: 0
+                loadDirectory(server, entry.path)
+            }
             return
         }
         launchRemoteFile(server, entry)
@@ -486,9 +469,21 @@ internal class ShellPaneNetworkFragment :
                 rawEntries = entries
                 lastError = null
                 renderCurrentView()
-                binding.shellNetworkList.scrollToPosition(0)
+                val targetFocusPos = restoreDirectoryScrollAndFocusTarget(
+                    binding.shellNetworkList,
+                    entries,
+                    currentPath,
+                    filterMode,
+                    sortMode,
+                    lastFocusedPathByDir,
+                    scrollPositionByDir,
+                )
                 if (canFocusPane()) {
-                    focusListOrPaneDeferred()
+                    if (binding.shellNetworkList.isVisible && adapter.itemCount > 0) {
+                        focusListRowAt(binding, targetFocusPos, deferAfterLayout = true)
+                    } else {
+                        focusFirstPaneTarget()
+                    }
                 } else {
                     releaseBodyFocus()
                 }
@@ -514,6 +509,8 @@ internal class ShellPaneNetworkFragment :
         loadGeneration++
         binding.root.removeCallbacks(showLoadingRunnable)
         parkFocusInBody()
+        lastFocusedPathByDir.clear()
+        scrollPositionByDir.clear()
         activeServer = null
         currentPath = ""
         rawEntries = emptyList()
@@ -669,6 +666,99 @@ internal class ShellPaneNetworkFragment :
 }
 
 private const val PREF_NETWORK_SORT_MODE = "network_file_sort_mode"
+
+private fun handleNetworkBodyKey(
+    keyCode: Int,
+    event: KeyEvent,
+    releaseBodyFocus: () -> Unit,
+    onLeftToRail: () -> Unit,
+    onUpToHeader: () -> Boolean,
+): Boolean {
+    if (event.action != KeyEvent.ACTION_DOWN) return false
+    return when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> {
+            releaseBodyFocus()
+            onLeftToRail()
+            true
+        }
+        KeyEvent.KEYCODE_DPAD_UP -> {
+            releaseBodyFocus()
+            onUpToHeader()
+        }
+        else -> false
+    }
+}
+
+private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServer = NetworkServer(
+    name = discovered.serviceName,
+    protocol = discovered.protocol,
+    host = discovered.host,
+    port = discovered.port.takeIf { it != discovered.protocol.defaultPort },
+    useHttps = discovered.useHttps,
+    createdAtMs = 0L,
+)
+
+private fun restoreDirectoryScrollAndFocusTarget(
+    list: TvNativeScrollbarRecyclerView,
+    entries: List<NetworkEntry>,
+    currentPath: String,
+    filterMode: StorageFilterMode,
+    sortMode: StorageSortMode,
+    lastFocusedPathByDir: MutableMap<String, String>,
+    scrollPositionByDir: MutableMap<String, Int>,
+): Int {
+    val visible = NetworkRepository.filterAndSort(entries, filterMode, sortMode)
+    val rememberedPath = lastFocusedPathByDir.remove(currentPath)
+    val targetFocusPos = if (rememberedPath != null) {
+        visible.indexOfFirst { it.path == rememberedPath }.coerceAtLeast(0)
+    } else {
+        0
+    }
+    val savedScroll = scrollPositionByDir.remove(currentPath) ?: 0
+    (list.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(savedScroll.coerceAtLeast(0), 0)
+    list.revealNativeScrollbar()
+    return targetFocusPos
+}
+
+private fun focusNetworkListRowAt(
+    list: TvNativeScrollbarRecyclerView,
+    adapterCount: () -> Int,
+    position: Int,
+    deferAfterLayout: Boolean,
+    canFocus: () -> Boolean,
+    releaseBodyFocus: () -> Unit,
+): Boolean {
+    val targetPos = position.coerceAtLeast(0)
+    if (!deferAfterLayout && targetPos == 0) {
+        releaseBodyFocus()
+        val firstChild = list.getChildAt(0)
+        val target = firstChild?.findViewById<View>(R.id.networkServerPrimary)
+            ?: firstChild?.findViewById<View>(R.id.networkEntryRow)
+        if (target != null && target.requestFocus()) return true
+    }
+    list.post {
+        releaseBodyFocus()
+        val count = adapterCount()
+        if (!canFocus() || !list.isVisible || count == 0) return@post
+        val clamped = targetPos.coerceAtMost(count - 1)
+        val vh = list.findViewHolderForAdapterPosition(clamped)?.itemView
+            ?: if (clamped == 0) list.getChildAt(0) else null
+        val rowFocusTarget = vh?.findViewById<View>(R.id.networkServerPrimary)
+            ?: vh?.findViewById<View>(R.id.networkEntryRow)
+        if (rowFocusTarget != null) {
+            rowFocusTarget.requestFocus()
+        } else {
+            list.scrollToPosition(clamped)
+            list.post {
+                if (!canFocus()) return@post
+                val vh2 = list.findViewHolderForAdapterPosition(clamped)?.itemView
+                (vh2?.findViewById<View>(R.id.networkServerPrimary)
+                    ?: vh2?.findViewById<View>(R.id.networkEntryRow))?.requestFocus()
+            }
+        }
+    }
+    return true
+}
 private const val PREF_NETWORK_FILTER_MODE = "network_file_filter_mode"
 private const val STATE_ACTIVE_SERVER_ID = "network_active_server_id"
 private const val STATE_CURRENT_PATH = "network_current_path"

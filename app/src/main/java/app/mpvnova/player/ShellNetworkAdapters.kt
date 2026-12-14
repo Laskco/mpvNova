@@ -48,31 +48,24 @@ internal class ShellNetworkListAdapter(
     private val callbacks: NetworkListCallbacks,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<NetworkListRow> = emptyList()
-    private var rowStableIds: LongArray = LongArray(0)
-    private val idMap = HashMap<String, Long>()
-    private var nextStableId = 1L
-
-    init {
-        setHasStableIds(true)
-    }
 
     fun submit(nextRows: List<NetworkListRow>) {
         if (rows == nextRows) return
+        val oldCount = rows.size
         rows = nextRows
-        val seenThisPass = HashMap<String, Int>(nextRows.size)
-        rowStableIds = LongArray(nextRows.size) { index ->
-            val baseKey = nextRows[index].stableKey
-            val occurrence = seenThisPass[baseKey] ?: 0
-            seenThisPass[baseKey] = occurrence + 1
-            val uniqueKey = if (occurrence == 0) baseKey else "$baseKey#$occurrence"
-            idMap.getOrPut(uniqueKey) { nextStableId++ }
+        val newCount = rows.size
+        val changedCount = minOf(oldCount, newCount)
+        if (changedCount > 0) {
+            notifyItemRangeChanged(0, changedCount)
         }
-        notifyDataSetChanged()
+        if (newCount > oldCount) {
+            notifyItemRangeInserted(oldCount, newCount - oldCount)
+        } else if (oldCount > newCount) {
+            notifyItemRangeRemoved(newCount, oldCount - newCount)
+        }
     }
 
     override fun getItemCount(): Int = rows.size
-
-    override fun getItemId(position: Int): Long = rowStableIds[position]
 
     override fun getItemViewType(position: Int): Int = when (rows[position]) {
         is NetworkListRow.SavedServer,
