@@ -435,6 +435,7 @@ private fun MPVActivity.playerBarControlView(control: PlayerBarControl): View = 
     PlayerBarControl.FILTERS -> binding.videoFiltersBtn
     PlayerBarControl.VERTICAL_SCALE -> binding.verticalScaleBtn
     PlayerBarControl.SUBTITLE_ADJUST -> binding.subAdjustBtn
+    PlayerBarControl.SHADERS -> binding.shadersBtn
     PlayerBarControl.STATS -> binding.statsToggleBtn
     PlayerBarControl.VOICE_BOOST -> binding.voiceBoostBtn
     PlayerBarControl.VOLUME_BOOST -> binding.volumeBoostBtn
