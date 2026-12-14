@@ -235,9 +235,10 @@ internal fun MPVActivity.recordRecentHistoryProgress(
     } else {
         currentRecentPositionMs().coerceAtLeast(0L)
     }
+    val completed = (fromEndFile && playbackSession.playbackCompletionReached) ||
+        (allowDuringFinish && isPlaybackCompleteForResult(rawPositionMs, rawDurationMs))
     val positionMs = resolveRecentHistoryPositionMs(
-        fromEndFile = fromEndFile,
-        allowDuringFinish = allowDuringFinish,
+        completed = completed,
         rawPositionMs = rawPositionMs,
         rawDurationMs = rawDurationMs,
     )
@@ -247,11 +248,15 @@ internal fun MPVActivity.recordRecentHistoryProgress(
     } else if (allowDuringFinish) {
         playbackSession.recentHistoryFinishRecorded = true
     }
-    RecentHistoryStore.upsertAsync(
-        applicationContext,
-        item,
-        preserveExistingPositionIfZero = false,
-    )
+    if (completed) {
+        RecentHistoryStore.removeAsync(applicationContext, item.id)
+    } else {
+        RecentHistoryStore.upsertAsync(
+            applicationContext,
+            item,
+            preserveExistingPositionIfZero = false,
+        )
+    }
 }
 
 private fun PlaybackSessionState.shouldSkipRecentHistorySave(
@@ -269,18 +274,13 @@ private fun PlaybackSessionState.shouldSkipRecentHistorySave(
 }
 
 private fun MPVActivity.resolveRecentHistoryPositionMs(
-    fromEndFile: Boolean,
-    allowDuringFinish: Boolean,
+    completed: Boolean,
     rawPositionMs: Long,
     rawDurationMs: Long,
-): Long {
-    val completed = (fromEndFile && playbackSession.playbackCompletionReached) ||
-        (allowDuringFinish && isPlaybackCompleteForResult(rawPositionMs, rawDurationMs))
-    return when {
-        completed || !playbackSession.shouldSavePosition -> 0L
-        rawPositionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS -> 0L
-        else -> rawPositionMs.boundedBy(rawDurationMs)
-    }
+): Long = when {
+    completed || !playbackSession.shouldSavePosition -> 0L
+    rawPositionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS -> 0L
+    else -> rawPositionMs.boundedBy(rawDurationMs)
 }
 
 private fun MPVActivity.buildRecentHistoryItem(
