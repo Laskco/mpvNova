@@ -28,6 +28,7 @@ private const val OPNUM_NETR_SHARE_ENUM = 15
 private const val SHARE_TYPE_MASK = 0xFFFF
 private const val SHARE_TYPE_DISKTREE = 0
 private const val RESPONSE_BUFFER_SIZE = 65_536
+private const val MAX_STUB_BYTES = 1024 * 1024
 private const val MAX_SHARES_GUARD = 1024
 private const val PTR_SERVER = 0x00020000
 private const val PTR_CONTAINER = 0x00020004
@@ -87,29 +88,65 @@ internal object SmbShareEnumerator {
         request: ByteArray,
     ): ByteArray {
         val assembled = ByteArrayOutputStream()
-        var chunk = pipe.transact(request)
-        var read = chunk.size
-        var done = false
+        val pending = ByteArrayOutputStream()
+        pending.write(pipe.transact(request))
         val readBuf = ByteArray(RESPONSE_BUFFER_SIZE)
+        var done = false
         while (!done) {
-            if (read < PDU_HEADER_LEN) throw IOException("Truncated DCE/RPC response fragment")
-            val pduType = chunk[2].toInt() and BYTE_MASK
-            if (pduType != PDU_TYPE_RESPONSE) {
-                throw IOException("Unexpected DCE/RPC response PDU type: $pduType")
+            val fragment = readNextResponseFragment(pipe, pending, readBuf)
+            val stubLen = (fragment.fragLen - fragment.authLen - PDU_HEADER_LEN).coerceAtLeast(0)
+            if (assembled.size() + stubLen > MAX_STUB_BYTES) {
+                throw IOException("DCE/RPC share enumeration response too large")
             }
-            val flags = chunk[3].toInt() and BYTE_MASK
-            val fragLen = ((chunk[8].toInt() and BYTE_MASK) or ((chunk[9].toInt() and BYTE_MASK) shl SHIFT_8))
-                .coerceAtMost(read)
-            if (fragLen > PDU_HEADER_LEN) {
-                assembled.write(chunk, PDU_HEADER_LEN, fragLen - PDU_HEADER_LEN)
+            if (stubLen > 0) {
+                assembled.write(fragment.data, PDU_HEADER_LEN, stubLen)
             }
-            done = (flags and PFC_LAST_FRAG) != 0
-            if (!done) {
-                read = pipe.read(readBuf)
-                chunk = readBuf
-            }
+            done = (fragment.flags and PFC_LAST_FRAG) != 0
         }
         return assembled.toByteArray()
+    }
+
+    private data class RpcFragment(
+        val data: ByteArray,
+        val flags: Int,
+        val fragLen: Int,
+        val authLen: Int,
+    )
+
+    private fun readNextResponseFragment(
+        pipe: NamedPipe,
+        pending: ByteArrayOutputStream,
+        readBuf: ByteArray,
+    ): RpcFragment {
+        readUntilBuffered(pipe, pending, readBuf, PDU_HEADER_LEN)
+        val header = pending.toByteArray()
+        val pduType = header[2].toInt() and BYTE_MASK
+        val fragLen = (header[8].toInt() and BYTE_MASK) or ((header[9].toInt() and BYTE_MASK) shl SHIFT_8)
+        if (pduType != PDU_TYPE_RESPONSE || fragLen < PDU_HEADER_LEN) {
+            throw IOException("Invalid DCE/RPC response PDU: type=$pduType fragLen=$fragLen")
+        }
+        readUntilBuffered(pipe, pending, readBuf, fragLen)
+        val data = pending.toByteArray()
+        val flags = data[3].toInt() and BYTE_MASK
+        val authLen = (data[10].toInt() and BYTE_MASK) or ((data[11].toInt() and BYTE_MASK) shl SHIFT_8)
+        pending.reset()
+        if (data.size > fragLen) {
+            pending.write(data, fragLen, data.size - fragLen)
+        }
+        return RpcFragment(data = data, flags = flags, fragLen = fragLen, authLen = authLen)
+    }
+
+    private fun readUntilBuffered(
+        pipe: NamedPipe,
+        pending: ByteArrayOutputStream,
+        readBuf: ByteArray,
+        minBytes: Int,
+    ) {
+        while (pending.size() < minBytes) {
+            val n = pipe.read(readBuf)
+            if (n <= 0) throw IOException("Truncated DCE/RPC response fragment")
+            pending.write(readBuf, 0, n)
+        }
     }
 
     private fun buildBindPdu(): ByteArray {
@@ -182,18 +219,26 @@ internal object SmbShareEnumerator {
 
     private fun parseNetShareEnumStub(stub: ByteArray): List<String> {
         val reader = NdrReader(stub)
-        reader.readInt() // level
-        reader.readInt() // union switch
+        val level = reader.readInt()
+        val unionSwitch = reader.readInt()
+        if (level != 1 || unionSwitch != 1) {
+            throw IOException("Unexpected NetrShareEnum info level: $level/$unionSwitch")
+        }
         val containerPtr = reader.readInt()
         if (containerPtr == 0) return emptyList()
         val entriesRead = reader.readInt()
         val arrayPtr = reader.readInt()
         if (entriesRead <= 0 || arrayPtr == 0) return emptyList()
-        val maxCount = reader.readInt().coerceAtMost(MAX_SHARES_GUARD)
-        val count = entriesRead.coerceAtMost(maxCount)
+        val maxCount = reader.readInt()
+        if (maxCount < 0 || entriesRead > maxCount || entriesRead > MAX_SHARES_GUARD) {
+            throw IOException("Invalid NetrShareEnum entry count: $entriesRead/$maxCount")
+        }
+        return readShareEntries(reader, entriesRead)
+    }
 
-        val headers = ArrayList<ShareInfoHeader>(count)
-        for (i in 0 until count) {
+    private fun readShareEntries(reader: NdrReader, entriesRead: Int): List<String> {
+        val headers = ArrayList<ShareInfoHeader>(entriesRead)
+        for (i in 0 until entriesRead) {
             headers.add(
                 ShareInfoHeader(
                     namePtr = reader.readInt(),
@@ -235,9 +280,11 @@ internal object SmbShareEnumerator {
         fun readConformantUtf16String(): String {
             readInt() // maxCount
             readInt() // offset
-            val actualCount = readInt().coerceAtLeast(0)
-            val byteCount = actualCount * 2
-            if (pos + byteCount > data.size) throw IOException("Truncated NDR string")
+            val actualCount = readInt()
+            if (actualCount < 0) throw IOException("Invalid NDR string length")
+            val byteCountLong = actualCount.toLong() * 2L
+            if (byteCountLong > (data.size - pos).toLong()) throw IOException("Truncated NDR string")
+            val byteCount = byteCountLong.toInt()
             val raw = String(data, pos, byteCount, Charsets.UTF_16LE)
             pos += byteCount
             align4()

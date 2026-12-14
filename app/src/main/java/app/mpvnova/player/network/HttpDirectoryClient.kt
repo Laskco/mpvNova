@@ -1,12 +1,15 @@
 package app.mpvnova.player.network
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.URI
 import java.util.Locale
 
 private const val HTTP_OK_MIN = 200
 private const val HTTP_OK_MAX = 299
 private const val MAX_HTML_BYTES = 4 * 1024 * 1024
+private const val HTML_BUFFER_BYTES = 16 * 1024
 private val ANCHOR_REGEX = Regex(
     """<a\s+[^>]*href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))[^>]*>(.*?)</a>""",
     setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
@@ -30,9 +33,7 @@ internal object HttpDirectoryClient {
                 throw IOException("HTTP directory listing failed (HTTP $code)")
             }
             val html = conn.inputStream.use { stream ->
-                val bytes = stream.readBytes()
-                val clamped = if (bytes.size > MAX_HTML_BYTES) bytes.copyOf(MAX_HTML_BYTES) else bytes
-                String(clamped, Charsets.UTF_8)
+                String(readBoundedBytes(stream, MAX_HTML_BYTES), Charsets.UTF_8)
             }
             val finalUrl = conn.url.toString()
             return parseHtmlDirectory(html, server, relativePath, finalUrl)
@@ -94,23 +95,17 @@ internal object HttpDirectoryClient {
         requestedRelativePath: String,
     ): NetworkEntry? {
         if (shouldIgnoreHref(rawHref, labelText)) return null
-        val safeHref = encodeUnsafeHrefChars(rawHref)
+        val unescapedHref = decodeHtmlEntities(rawHref)
+        val safeHref = encodeUnsafeHrefChars(unescapedHref)
         val resolved = runCatching { currentUri.resolve(safeHref) }.getOrNull() ?: return null
-        if (!resolved.host.equals(currentUri.host, ignoreCase = true) || resolved.port != currentUri.port) {
-            return null
-        }
+        if (!isSameOrigin(resolved, currentUri)) return null
         val decodedTarget = decodeNormalizedPath(resolved.rawPath.orEmpty())
         if (decodedTarget == currentDecoded || isParentPath(decodedTarget, currentDecoded)) return null
-        if (baseDecoded.isNotEmpty() && !decodedTarget.startsWith("$baseDecoded/")) return null
+        if (currentDecoded.isNotEmpty() && !decodedTarget.startsWith("$currentDecoded/")) return null
 
-        val isDir = rawHref.endsWith('/') || resolved.rawPath.orEmpty().endsWith('/')
-        val relative = if (baseDecoded.isNotEmpty()) {
-            NetworkModels.normalizeRelativePath(decodedTarget.removePrefix("$baseDecoded/"))
-        } else {
-            decodedTarget
-        }
-        val fallbackName = relative.substringAfterLast('/')
-        val cleanName = fallbackName.ifEmpty { labelText.trimEnd('/') }
+        val isDir = unescapedHref.endsWith('/') || resolved.rawPath.orEmpty().endsWith('/')
+        val relative = resolveRelativePath(decodedTarget, baseDecoded, currentDecoded, requestedRelativePath)
+        val cleanName = relative.substringAfterLast('/').ifEmpty { labelText.trimEnd('/') }
         if (cleanName.isEmpty() || cleanName == "." || cleanName == "..") return null
 
         val sizeBytes = if (isDir) -1L else parseTrailingSize(trailingSnippet)
@@ -121,6 +116,28 @@ internal object HttpDirectoryClient {
             isDirectory = isDir,
             sizeBytes = sizeBytes,
         )
+    }
+
+    private fun isSameOrigin(resolved: URI, currentUri: URI): Boolean {
+        val resolvedScheme = resolved.scheme?.lowercase(Locale.US).orEmpty()
+        val currentScheme = currentUri.scheme?.lowercase(Locale.US).orEmpty()
+        return resolvedScheme == currentScheme &&
+            resolved.host.equals(currentUri.host, ignoreCase = true) &&
+            NetworkHttpSupport.normalizedPort(resolvedScheme, resolved.port) ==
+            NetworkHttpSupport.normalizedPort(currentScheme, currentUri.port)
+    }
+
+    private fun resolveRelativePath(
+        decodedTarget: String,
+        baseDecoded: String,
+        currentDecoded: String,
+        requestedRelativePath: String,
+    ): String = when {
+        baseDecoded.isNotEmpty() && decodedTarget.startsWith("$baseDecoded/") ->
+            NetworkModels.normalizeRelativePath(decodedTarget.removePrefix("$baseDecoded/"))
+        currentDecoded.isNotEmpty() && decodedTarget.startsWith("$currentDecoded/") ->
+            NetworkModels.joinRelativePath(requestedRelativePath, decodedTarget.removePrefix("$currentDecoded/"))
+        else -> decodedTarget
     }
 
     private fun shouldIgnoreHref(rawHref: String, labelText: String): Boolean {
@@ -144,13 +161,29 @@ internal object HttpDirectoryClient {
         return NetworkModels.normalizeRelativePath(decoded)
     }
 
-    private fun stripHtml(raw: String): String = raw
-        .replace(HTML_TAG_REGEX, "")
+    private fun decodeHtmlEntities(raw: String): String = raw
         .replace("&amp;", "&")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+
+    private fun stripHtml(raw: String): String = decodeHtmlEntities(raw.replace(HTML_TAG_REGEX, ""))
+
+    private fun readBoundedBytes(stream: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(HTML_BUFFER_BYTES)
+        var total = 0
+        while (total < maxBytes) {
+            val toRead = (maxBytes - total).coerceAtMost(buf.size)
+            val read = stream.read(buf, 0, toRead)
+            if (read < 0) break
+            out.write(buf, 0, read)
+            total += read
+        }
+        return out.toByteArray()
+    }
 
     private fun extractTrailingLine(html: String, startIndex: Int): String {
         if (startIndex >= html.length) return ""
@@ -168,6 +201,7 @@ internal object HttpDirectoryClient {
         val value = match.groupValues[1].toDoubleOrNull() ?: return -1L
         val unit = match.groupValues[2].uppercase(Locale.US)
         val multiplier = when {
+            unit.startsWith("P") -> KIB * KIB * KIB * KIB * KIB
             unit.startsWith("T") -> KIB * KIB * KIB * KIB
             unit.startsWith("G") -> KIB * KIB * KIB
             unit.startsWith("M") -> KIB * KIB

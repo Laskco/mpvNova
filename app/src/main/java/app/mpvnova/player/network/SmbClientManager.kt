@@ -4,6 +4,7 @@ import android.util.Log
 import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.mssmb2.SMB2CreateDisposition
+import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.protocol.commons.EnumWithValue
@@ -61,7 +62,9 @@ internal object SmbClientManager {
                     FileAttributes.FILE_ATTRIBUTE_DIRECTORY,
                 )
                 val entryPath = NetworkModels.joinRelativePath(cleanPath, name)
-                val modifiedMs = runCatching { info.lastWriteTime.toEpochMillis() }.getOrDefault(0L)
+                val modifiedMs = runCatching { info.lastWriteTime.toEpochMillis() }
+                    .getOrDefault(0L)
+                    .coerceAtLeast(0L)
                 entries.add(
                     NetworkEntry(
                         name = name,
@@ -167,10 +170,12 @@ internal object SmbClientManager {
         return try {
             connection.authenticate(AuthenticationContext.guest())
         } catch (guestError: SMBApiException) {
-            Log.d(SMB_TAG, "SMB guest auth failed (${guestError.status}); retrying anonymous", guestError)
+            Log.d(SMB_TAG, "SMB guest auth failed (${guestError.status}); retrying anonymous")
+            if (!connection.isConnected) throw IOException("SMB connection closed after guest auth", guestError)
             connection.authenticate(AuthenticationContext.anonymous())
         } catch (guestError: SMBRuntimeException) {
-            Log.d(SMB_TAG, "SMB guest auth runtime error; retrying anonymous", guestError)
+            Log.d(SMB_TAG, "SMB guest auth runtime error; retrying anonymous")
+            if (!connection.isConnected) throw IOException("SMB connection closed after guest auth", guestError)
             connection.authenticate(AuthenticationContext.anonymous())
         }
     }
@@ -218,6 +223,7 @@ internal object SmbClientManager {
         private val smbFilePath: String,
     ) : Closeable {
         private val ioLock = Any()
+        private var closed = false
         private var connection: Connection? = null
         private var session: Session? = null
         private var diskShare: DiskShare? = null
@@ -230,44 +236,51 @@ internal object SmbClientManager {
         }
 
         fun readAt(fileOffset: Long, dest: ByteArray, length: Int): Int = synchronized(ioLock) {
+            if (closed) throw IOException("SMB stream handle is closed")
             try {
                 readInternalLocked(fileOffset, dest, length)
-            } catch (e: SMBRuntimeException) {
-                Log.w(SMB_TAG, "SMB read interrupted; reconnecting $smbFilePath", e)
-                closeLocked()
-                readInternalLocked(fileOffset, dest, length)
             } catch (e: IOException) {
-                Log.w(SMB_TAG, "SMB IO error; reconnecting $smbFilePath", e)
-                closeLocked()
+                if (closed) throw e
+                Log.w(SMB_TAG, "SMB read error; reconnecting (${e.javaClass.simpleName})")
+                resetLocked()
                 readInternalLocked(fileOffset, dest, length)
             }
         }
 
         override fun close() = synchronized(ioLock) {
-            closeLocked()
+            closed = true
+            resetLocked()
         }
 
         private fun readInternalLocked(fileOffset: Long, dest: ByteArray, length: Int): Int {
             ensureOpenLocked()
             val file = smbFile ?: throw IOException("SMB file handle is closed")
-            return file.read(dest, fileOffset, 0, length)
+            return try {
+                file.read(dest, fileOffset, 0, length)
+            } catch (e: SMBRuntimeException) {
+                throw wrapSmbException("SMB read failed", e)
+            }
         }
 
         private fun ensureOpenLocked() {
+            if (closed) throw IOException("SMB stream handle is closed")
             if (smbFile != null && connection?.isConnected == true) return
-            closeLocked()
+            resetLocked()
             val conn = connect(server)
+            var sess: Session? = null
+            var share: DiskShare? = null
+            var file: SmbFile? = null
             var opened = false
             try {
-                val sess = authenticate(conn, server)
-                val share = connectDiskShare(sess, shareName)
-                val file = share.openFile(
+                sess = authenticate(conn, server)
+                share = connectDiskShare(sess, shareName)
+                file = share.openFile(
                     smbFilePath,
                     EnumSet.of(AccessMask.FILE_READ_DATA, AccessMask.FILE_READ_ATTRIBUTES),
                     null,
                     SMB2ShareAccess.ALL,
                     SMB2CreateDisposition.FILE_OPEN,
-                    null,
+                    EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE),
                 )
                 cachedLength = file.fileInformation.standardInformation.endOfFile
                 connection = conn
@@ -275,16 +288,24 @@ internal object SmbClientManager {
                 diskShare = share
                 smbFile = file
                 opened = true
-            } catch (e: SMBApiException) {
-                throw IOException("SMB open failed (${e.status})", e)
             } catch (e: SMBRuntimeException) {
-                throw IOException("SMB open failed: ${e.message}", e)
+                throw wrapSmbException("SMB open failed", e)
             } finally {
-                if (!opened) closeQuietly(conn)
+                if (!opened) {
+                    closeQuietly(file)
+                    closeQuietly(share)
+                    closeQuietly(sess)
+                    closeQuietly(conn)
+                }
             }
         }
 
-        private fun closeLocked() {
+        private fun wrapSmbException(prefix: String, e: SMBRuntimeException): IOException {
+            val detail = if (e is SMBApiException) " (${e.status})" else ": ${e.message}"
+            return IOException("$prefix$detail", e)
+        }
+
+        private fun resetLocked() {
             closeQuietly(smbFile)
             closeQuietly(diskShare)
             closeQuietly(session)

@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
 private const val STORE_TAG = "NetworkServerStore"
 private const val SERVERS_FILE_NAME = "network_servers.json"
 private const val SERVERS_SCHEMA_VERSION = 1
+private const val MAX_PORT = 65_535
 
 object NetworkServerStore {
     private val lock = Any()
@@ -55,7 +56,7 @@ object NetworkServerStore {
     }
 
     private fun upsertLocked(filesDir: File, server: NetworkServer): List<NetworkServer> {
-        val current = readLocked(filesDir)
+        val current = readLockedOrNull(filesDir) ?: return emptyList()
         val updated = buildList {
             var replaced = false
             current.forEach { existing ->
@@ -116,23 +117,34 @@ object NetworkServerStore {
     }
 
     private fun removeLocked(filesDir: File, serverId: String): List<NetworkServer> {
-        val remaining = readLocked(filesDir).filterNot { it.id == serverId }
+        val current = readLockedOrNull(filesDir) ?: return emptyList()
+        val remaining = current.filterNot { it.id == serverId }
         writeLocked(filesDir, remaining)
         return remaining
     }
 
     private fun migrateLegacyLocked(context: Context) {
         if (legacyMigrated) return
-        legacyMigrated = true
         val targetDir = context.noBackupFilesDir
         val targetFile = File(targetDir, SERVERS_FILE_NAME)
         val legacyFile = File(context.filesDir, SERVERS_FILE_NAME)
-        if (targetFile.isFile || !legacyFile.isFile) return
+        if (targetFile.isFile || !legacyFile.isFile) {
+            legacyMigrated = true
+            return
+        }
         try {
             if (!targetDir.exists()) targetDir.mkdirs()
-            if (!legacyFile.renameTo(targetFile)) {
-                targetFile.writeBytes(legacyFile.readBytes())
+            if (legacyFile.renameTo(targetFile)) {
+                legacyMigrated = true
+                return
+            }
+            val tmp = File(targetDir, "$SERVERS_FILE_NAME.migrate.tmp")
+            tmp.writeBytes(legacyFile.readBytes())
+            if (tmp.renameTo(targetFile)) {
                 legacyFile.delete()
+                legacyMigrated = true
+            } else {
+                tmp.delete()
             }
         } catch (e: IOException) {
             Log.w(STORE_TAG, "Failed migrating network servers to no-backup storage", e)
@@ -151,7 +163,10 @@ object NetworkServerStore {
         }
     }
 
-    private fun readLocked(filesDir: File): List<NetworkServer> {
+    private fun readLocked(filesDir: File): List<NetworkServer> =
+        readLockedOrNull(filesDir) ?: emptyList()
+
+    private fun readLockedOrNull(filesDir: File): List<NetworkServer>? {
         val file = File(filesDir, SERVERS_FILE_NAME)
         if (!file.isFile) return emptyList()
         return try {
@@ -159,10 +174,10 @@ object NetworkServerStore {
             decodeServers(raw)
         } catch (e: IOException) {
             Log.w(STORE_TAG, "Failed reading network servers store", e)
-            emptyList()
+            null
         } catch (e: JSONException) {
             Log.w(STORE_TAG, "Failed parsing network servers store", e)
-            emptyList()
+            null
         }
     }
 
@@ -223,7 +238,7 @@ object NetworkServerStore {
         val id = obj.optString("id").takeIf { it.isNotBlank() }
         if (host.isEmpty() || id == null) return null
         val portVal = if (obj.has("port") && !obj.isNull("port")) {
-            obj.optInt("port", 0).takeIf { it > 0 }
+            obj.optInt("port", 0).takeIf { it in 1..MAX_PORT }
         } else {
             null
         }

@@ -15,6 +15,8 @@ private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_REDIRECT_MIN = 300
 private const val HTTP_REDIRECT_MAX = 399
 private const val HTTP_NOT_MODIFIED = 304
+private const val DEFAULT_HTTP_PORT = 80
+private const val DEFAULT_HTTPS_PORT = 443
 private const val DIGEST_NONCE_BYTES = 8
 private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
@@ -47,26 +49,43 @@ internal object NetworkHttpSupport {
             method = method,
             headers = headers,
             requestBody = requestBody,
-            authHeader = buildBasicAuthHeader(server),
+            authHeader = buildInitialBasicAuthHeader(server),
         )
         if (initial.responseCode != HTTP_UNAUTHORIZED || server.guest || server.username.isBlank()) {
             return initial
         }
-        val challenge = initial.getHeaderField("WWW-Authenticate").orEmpty()
-        if (!challenge.startsWith("Digest ", ignoreCase = true)) {
-            return initial
+        val challenges = collectWwwAuthenticateHeaders(initial)
+        val digestChallenge = findDigestChallenge(challenges)
+        if (digestChallenge != null) {
+            val retryUrl = initial.url.toString()
+            val requestUri = extractRequestUri(initial.url)
+            val digestAuth = buildDigestAuthHeader(server, method, requestUri, digestChallenge) ?: return initial
+            initial.disconnect()
+            return executeWithRedirects(
+                server = server,
+                urlString = retryUrl,
+                method = method,
+                headers = headers,
+                requestBody = requestBody,
+                authHeader = digestAuth,
+            )
         }
-        val requestUri = extractRequestUri(initial.url)
-        val digestAuth = buildDigestAuthHeader(server, method, requestUri, challenge) ?: return initial
-        initial.disconnect()
-        return executeWithRedirects(
-            server = server,
-            urlString = urlString,
-            method = method,
-            headers = headers,
-            requestBody = requestBody,
-            authHeader = digestAuth,
-        )
+        if (challenges.any { it.startsWith("Basic", ignoreCase = true) } &&
+            buildInitialBasicAuthHeader(server) == null
+        ) {
+            val basicAuth = buildBasicAuthHeader(server) ?: return initial
+            val retryUrl = initial.url.toString()
+            initial.disconnect()
+            return executeWithRedirects(
+                server = server,
+                urlString = retryUrl,
+                method = method,
+                headers = headers,
+                requestBody = requestBody,
+                authHeader = basicAuth,
+            )
+        }
+        return initial
     }
 
     fun buildTargetUrl(server: NetworkServer, relativePath: String, isDirectory: Boolean = false): String {
@@ -147,7 +166,35 @@ internal object NetworkHttpSupport {
         return conn
     }
 
-    fun buildInitialBasicAuthHeader(server: NetworkServer): String? = buildBasicAuthHeader(server)
+    fun buildInitialBasicAuthHeader(server: NetworkServer): String? =
+        if (server.useHttps) buildBasicAuthHeader(server) else null
+
+    fun buildBasicChallengeHeader(server: NetworkServer): String? = buildBasicAuthHeader(server)
+
+    fun findDigestChallenge(challenges: List<String>): String? =
+        challenges.firstOrNull { it.trim().startsWith("Digest ", ignoreCase = true) }?.trim()
+
+    fun isSameOriginForAuth(origin: URI?, candidate: URI?): Boolean {
+        if (origin == null || candidate == null) return false
+        val originScheme = origin.scheme?.lowercase(Locale.US) ?: return false
+        val candidateScheme = candidate.scheme?.lowercase(Locale.US) ?: return false
+        if (originScheme == "https" && candidateScheme != "https") return false
+        if (originScheme != candidateScheme && !(originScheme == "http" && candidateScheme == "https")) {
+            return false
+        }
+        val originPort = normalizedPort(originScheme, origin.port)
+        val candidatePort = normalizedPort(candidateScheme, candidate.port)
+        return origin.host.equals(candidate.host, ignoreCase = true) && originPort == candidatePort
+    }
+
+    fun normalizedPort(scheme: String, port: Int): Int =
+        if (port > 0) port else if (scheme.equals("https", ignoreCase = true)) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+
+    private fun collectWwwAuthenticateHeaders(conn: HttpURLConnection): List<String> =
+        conn.headerFields.entries
+            .filter { it.key.equals("WWW-Authenticate", ignoreCase = true) }
+            .flatMap { it.value.orEmpty() }
+            .filter { it.isNotBlank() }
 
     fun buildDigestResponseHeader(
         server: NetworkServer,
@@ -198,18 +245,21 @@ internal object NetworkHttpSupport {
         val realm = params["realm"] ?: return null
         val nonce = params["nonce"] ?: return null
         val qopRaw = params["qop"].orEmpty()
-        val qop = qopRaw.split(',').map { it.trim() }.firstOrNull { it == "auth" }
+        val qop = qopRaw.split(',').map { it.trim() }.firstOrNull { it.equals("auth", ignoreCase = true) }
         val rawAlg = params["algorithm"]?.uppercase(Locale.US) ?: "MD5"
-        val hashAlg = when {
-            rawAlg.startsWith("SHA-256") -> "SHA-256"
-            else -> "MD5"
+        val isSess = rawAlg.endsWith("-SESS")
+        val hashAlg = when (rawAlg) {
+            "MD5", "MD5-SESS" -> "MD5"
+            "SHA-256", "SHA-256-SESS" -> "SHA-256"
+            else -> return null
         }
-        val ha1 = digestHex(hashAlg, "${server.username}:$realm:${server.password}")
-        val ha2 = digestHex(hashAlg, "$method:$uri")
         val nc = "00000001"
         val cnonce = randomHex(DIGEST_NONCE_BYTES)
+        val baseHa1 = digestHex(hashAlg, "${server.username}:$realm:${server.password}")
+        val ha1 = if (isSess) digestHex(hashAlg, "$baseHa1:$nonce:$cnonce") else baseHa1
+        val ha2 = digestHex(hashAlg, "$method:$uri")
         val response = if (qop != null) {
-            digestHex(hashAlg, "$ha1:$nonce:$nc:$cnonce:$qop:$ha2")
+            digestHex(hashAlg, "$ha1:$nonce:$nc:$cnonce:auth:$ha2")
         } else {
             digestHex(hashAlg, "$ha1:$nonce:$ha2")
         }
@@ -249,9 +299,8 @@ internal object NetworkHttpSupport {
     }
 
     private fun shouldAttachAuth(origin: URI?, candidateUrl: String): Boolean {
-        if (origin == null) return true
-        val candidate = runCatching { URI(candidateUrl) }.getOrNull() ?: return false
-        return origin.host.equals(candidate.host, ignoreCase = true) && origin.port == candidate.port
+        val candidate = runCatching { URI(candidateUrl) }.getOrNull()
+        return isSameOriginForAuth(origin, candidate)
     }
 
     private fun isRedirect(code: Int): Boolean =
@@ -279,6 +328,9 @@ internal object NetworkHttpSupport {
         }
     }
 
-    private fun escapeQuoted(value: String): String =
-        value.replace("\\", "\\\\").replace("\"", "\\\"")
+    private fun escapeQuoted(value: String): String = value
+        .replace("\r", "")
+        .replace("\n", "")
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
 }

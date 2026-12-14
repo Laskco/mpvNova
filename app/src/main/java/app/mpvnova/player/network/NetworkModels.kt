@@ -9,6 +9,7 @@ import java.util.UUID
 private const val SMB_DEFAULT_PORT = 445
 private const val HTTP_DEFAULT_PORT = 80
 private const val HTTPS_DEFAULT_PORT = 443
+private const val MAX_VALID_PORT = 65_535
 private const val NETWORK_REF_SCHEME = "mpvnova-net"
 private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
@@ -46,10 +47,26 @@ data class NetworkServer(
     val createdAtMs: Long = System.currentTimeMillis(),
     val lastUsedAtMs: Long = createdAtMs,
 ) {
-    fun effectivePort(): Int = port?.takeIf { it > 0 } ?: when (protocol) {
+    fun effectivePort(): Int = port?.takeIf { it in 1..MAX_VALID_PORT } ?: when (protocol) {
         NetworkProtocol.SMB -> SMB_DEFAULT_PORT
         NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
     }
+
+    fun hasSameConnection(other: NetworkServer): Boolean =
+        protocol == other.protocol &&
+            host == other.host &&
+            effectivePort() == other.effectivePort() &&
+            share == other.share &&
+            basePath == other.basePath &&
+            username == other.username &&
+            password == other.password &&
+            domain == other.domain &&
+            guest == other.guest &&
+            useHttps == other.useHttps
+
+    override fun toString(): String =
+        "NetworkServer(id=$id, name=$name, protocol=$protocol, host=$host, port=$port, " +
+            "share=$share, basePath=$basePath, guest=$guest, useHttps=$useHttps)"
 
     fun displayTitle(): String = name.trim().ifEmpty {
         when (protocol) {
@@ -61,7 +78,7 @@ data class NetworkServer(
     fun subtitleSummary(): String = when (protocol) {
         NetworkProtocol.SMB -> buildString {
             append("smb://")
-            append(host)
+            append(formatUriHost(host))
             val resolvedPort = effectivePort()
             if (resolvedPort != SMB_DEFAULT_PORT) append(":$resolvedPort")
             if (share.isNotBlank()) append("/$share")
@@ -75,7 +92,7 @@ data class NetworkServer(
         val scheme = if (useHttps) "https" else "http"
         val resolvedPort = effectivePort()
         val defaultPort = if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
-        val hostPart = if (host.contains(':') && !host.startsWith('[')) "[$host]" else host
+        val hostPart = formatUriHost(host)
         val portPart = if (resolvedPort != defaultPort) ":$resolvedPort" else ""
         val normalizedPath = normalizeRelativePath(basePath)
         return if (normalizedPath.isEmpty()) {
@@ -83,6 +100,15 @@ data class NetworkServer(
         } else {
             "$scheme://$hostPart$portPart/${encodePathSegments(normalizedPath)}/"
         }
+    }
+
+    private fun formatUriHost(rawHost: String): String {
+        val trimmed = rawHost.trim()
+        val isIpv6 = trimmed.count { it == ':' } >= 2
+        if (!isIpv6) return trimmed
+        val bare = trimmed.removePrefix("[").removeSuffix("]")
+        val escapedZone = bare.replace("%", "%25")
+        return "[$escapedZone]"
     }
 }
 
@@ -119,10 +145,20 @@ data class NetworkTargetRef(
 )
 
 object NetworkModels {
-    fun normalizeRelativePath(raw: String): String = raw
-        .trim()
-        .replace('\\', '/')
-        .trim('/')
+    fun normalizeRelativePath(raw: String): String {
+        val segments = raw.replace('\\', '/')
+            .split('/')
+            .filter { it.isNotEmpty() && it != "." }
+        val resolved = ArrayDeque<String>()
+        segments.forEach { seg ->
+            if (seg == "..") {
+                resolved.removeLastOrNull()
+            } else {
+                resolved.addLast(seg)
+            }
+        }
+        return resolved.joinToString("/")
+    }
 
     fun joinRelativePath(base: String, child: String): String {
         val cleanBase = normalizeRelativePath(base)
@@ -182,10 +218,16 @@ object NetworkModels {
             }
             if (ch.code < ASCII_LIMIT) {
                 out.write(ch.code)
+                i++
+            } else if (Character.isHighSurrogate(ch) && i + 1 < segment.length &&
+                Character.isLowSurrogate(segment[i + 1])
+            ) {
+                out.write(segment.substring(i, i + 2).toByteArray(Charsets.UTF_8))
+                i += 2
             } else {
                 out.write(ch.toString().toByteArray(Charsets.UTF_8))
+                i++
             }
-            i++
         }
         return String(out.toByteArray(), Charsets.UTF_8)
     }

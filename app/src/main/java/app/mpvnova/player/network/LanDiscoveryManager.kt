@@ -15,6 +15,7 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -45,6 +46,10 @@ internal class LanDiscoveryManager(
 
     private val lock = Any()
     private val activeListeners = ArrayList<NsdManager.DiscoveryListener>()
+    private val activeServiceCallbacks = ArrayList<NsdManager.ServiceInfoCallback>()
+    private val legacyResolveQueue = ArrayDeque<Pair<NsdServiceInfo, String>>()
+    private var legacyResolveInFlight = false
+    private var activeProbePool: ExecutorService? = null
     private val discovered = LinkedHashMap<String, DiscoveredLanServer>()
     private val scanGeneration = AtomicInteger(0)
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -73,14 +78,23 @@ internal class LanDiscoveryManager(
         cancelAutoStop()
         val manager = nsdManager
         val count: Int
-        val listenersToStop = synchronized(lock) {
+        val listenersToStop: List<NsdManager.DiscoveryListener>
+        val callbacksToStop: List<NsdManager.ServiceInfoCallback>
+        val probePoolToStop: ExecutorService?
+        synchronized(lock) {
             val wasScanning = scanning
             scanning = false
             count = if (wasScanning) discovered.size else -1
-            val copy = activeListeners.toList()
+            listenersToStop = activeListeners.toList()
             activeListeners.clear()
-            copy
+            callbacksToStop = activeServiceCallbacks.toList()
+            activeServiceCallbacks.clear()
+            legacyResolveQueue.clear()
+            legacyResolveInFlight = false
+            probePoolToStop = activeProbePool
+            activeProbePool = null
         }
+        probePoolToStop?.shutdownNow()
         if (manager != null) {
             listenersToStop.forEach { listener ->
                 try {
@@ -89,10 +103,32 @@ internal class LanDiscoveryManager(
                     Log.d(DISCOVERY_TAG, "NSD listener already stopped", e)
                 }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                unregisterApi34Callbacks(manager, callbacksToStop)
+            }
         }
         releaseMulticastLock()
         if (notifyFinished && count >= 0) {
             mainHandler.post { onScanFinished(count) }
+        }
+    }
+
+    fun release() {
+        stopScan(notifyFinished = false)
+        callbackExecutor.shutdownNow()
+    }
+
+    @Suppress("NewApi")
+    private fun unregisterApi34Callbacks(
+        manager: NsdManager,
+        callbacks: List<NsdManager.ServiceInfoCallback>,
+    ) {
+        callbacks.forEach { cb ->
+            try {
+                manager.unregisterServiceInfoCallback(cb)
+            } catch (e: IllegalArgumentException) {
+                Log.d(DISCOVERY_TAG, "NSD callback already unregistered", e)
+            }
         }
     }
 
@@ -112,11 +148,24 @@ internal class LanDiscoveryManager(
     }
 
     private fun startSubnetSmbProbe(gen: Int) {
-        val localIps = findLocalPrivateIpv4Addresses()
-        if (localIps.isEmpty()) return
         callbackExecutor.execute {
+            if (scanGeneration.get() != gen) return@execute
+            val localIps = findLocalPrivateIpv4Addresses()
+            if (localIps.isEmpty() || scanGeneration.get() != gen) return@execute
             val pool = Executors.newFixedThreadPool(PROBE_THREADS) { runnable ->
                 Thread(runnable, "mpvNova-smb-probe").apply { isDaemon = true }
+            }
+            val accepted = synchronized(lock) {
+                if (scanning && scanGeneration.get() == gen) {
+                    activeProbePool = pool
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!accepted) {
+                pool.shutdownNow()
+                return@execute
             }
             try {
                 localIps.forEach { localBytes ->
@@ -146,8 +195,7 @@ internal class LanDiscoveryManager(
                 socket.connect(InetSocketAddress(ip, SMB_PORT), PROBE_TIMEOUT_MS)
                 true
             }
-        } catch (e: IOException) {
-            Log.v(DISCOVERY_TAG, "SMB probe miss for $ip: ${e.message}")
+        } catch (_: IOException) {
             false
         }
         if (!reachable || scanGeneration.get() != gen) return
@@ -236,14 +284,18 @@ internal class LanDiscoveryManager(
     ) {
         var callbackRef: NsdManager.ServiceInfoCallback? = null
         val callback = object : NsdManager.ServiceInfoCallback {
-            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
+            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                callbackRef?.let { cb -> synchronized(lock) { activeServiceCallbacks.remove(cb) } }
+            }
 
             override fun onServiceUpdated(updated: NsdServiceInfo) {
                 val hostAddr = updated.hostAddresses.firstOrNull { it is Inet4Address }
+                    ?: updated.hostAddresses.firstOrNull { !it.isLinkLocalAddress }
                     ?: updated.hostAddresses.firstOrNull()
-                val host = hostAddr?.hostAddress ?: return
+                val host = hostAddr?.hostAddress?.substringBefore('%') ?: return
                 recordResolved(updated.serviceName, serviceType, host, updated.port, gen)
                 callbackRef?.let { cb ->
+                    synchronized(lock) { activeServiceCallbacks.remove(cb) }
                     try {
                         manager.unregisterServiceInfoCallback(cb)
                     } catch (e: IllegalArgumentException) {
@@ -254,12 +306,24 @@ internal class LanDiscoveryManager(
 
             override fun onServiceLost() = Unit
 
-            override fun onServiceInfoCallbackUnregistered() = Unit
+            override fun onServiceInfoCallbackUnregistered() {
+                callbackRef?.let { cb -> synchronized(lock) { activeServiceCallbacks.remove(cb) } }
+            }
         }
         callbackRef = callback
+        val registered = synchronized(lock) {
+            if (!scanning || scanGeneration.get() != gen) {
+                false
+            } else {
+                activeServiceCallbacks.add(callback)
+                true
+            }
+        }
+        if (!registered) return
         try {
             manager.registerServiceInfoCallback(serviceInfo, callbackExecutor, callback)
         } catch (e: IllegalArgumentException) {
+            synchronized(lock) { activeServiceCallbacks.remove(callback) }
             Log.d(DISCOVERY_TAG, "Failed registering NSD callback", e)
         }
     }
@@ -271,22 +335,53 @@ internal class LanDiscoveryManager(
         serviceType: String,
         gen: Int,
     ) {
+        val shouldStart = synchronized(lock) {
+            if (!scanning || scanGeneration.get() != gen) return
+            legacyResolveQueue.addLast(serviceInfo to serviceType)
+            if (legacyResolveInFlight) {
+                false
+            } else {
+                legacyResolveInFlight = true
+                true
+            }
+        }
+        if (shouldStart) {
+            pumpLegacyResolveQueue(manager, gen)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pumpLegacyResolveQueue(manager: NsdManager, gen: Int) {
+        val next = synchronized(lock) {
+            if (!scanning || scanGeneration.get() != gen || legacyResolveQueue.isEmpty()) {
+                legacyResolveInFlight = false
+                null
+            } else {
+                legacyResolveQueue.removeFirst()
+            }
+        } ?: return
+        val (serviceInfo, serviceType) = next
         try {
             manager.resolveService(
                 serviceInfo,
                 object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                        Log.d(DISCOVERY_TAG, "NSD resolve failed for ${info.serviceName} ($errorCode)")
+                        Log.d(DISCOVERY_TAG, "NSD resolve failed ($errorCode)")
+                        pumpLegacyResolveQueue(manager, gen)
                     }
 
                     override fun onServiceResolved(resolved: NsdServiceInfo) {
-                        val host = resolved.host?.hostAddress ?: return
-                        recordResolved(resolved.serviceName, serviceType, host, resolved.port, gen)
+                        val host = resolved.host?.hostAddress?.substringBefore('%')
+                        if (!host.isNullOrBlank()) {
+                            recordResolved(resolved.serviceName, serviceType, host, resolved.port, gen)
+                        }
+                        pumpLegacyResolveQueue(manager, gen)
                     }
                 },
             )
         } catch (e: IllegalArgumentException) {
             Log.d(DISCOVERY_TAG, "NSD legacy resolve rejected", e)
+            pumpLegacyResolveQueue(manager, gen)
         }
     }
 

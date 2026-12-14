@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
 private const val DEFAULT_HTTP_PORT = 80
 private const val DEFAULT_HTTPS_PORT = 443
 private const val DEFAULT_SMB_PORT = 445
+private const val MAX_VALID_PORT = 65_535
 
 internal object NetworkRepository {
     private val ioExecutor = Executors.newCachedThreadPool { runnable ->
@@ -25,6 +26,7 @@ internal object NetworkRepository {
         "srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "lrc", "txt",
     )
 
+    @Suppress("TooGenericExceptionCaught")
     fun listDirectoryAsync(
         server: NetworkServer,
         relativePath: String,
@@ -41,10 +43,14 @@ internal object NetworkRepository {
             } catch (e: IllegalArgumentException) {
                 val msg = e.message?.takeIf { it.isNotBlank() } ?: "Invalid server configuration"
                 mainHandler.post { onError(msg) }
+            } catch (e: RuntimeException) {
+                val msg = e.message?.takeIf { it.isNotBlank() } ?: "Connection failed"
+                mainHandler.post { onError(msg) }
             }
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun testConnectionAsync(
         server: NetworkServer,
         onResult: (NetworkTestResult) -> Unit,
@@ -60,6 +66,8 @@ internal object NetworkRepository {
                 NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Connection failed")
             } catch (e: IllegalArgumentException) {
                 NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Invalid server settings")
+            } catch (e: RuntimeException) {
+                NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Connection failed")
             }
             mainHandler.post { onResult(result) }
         }
@@ -131,6 +139,18 @@ internal object NetworkRepository {
         )
     }
 
+    fun resolveProxyUrlForRefAsync(
+        context: Context,
+        networkRef: String,
+        onResult: (ResolvedNetworkPlayback?) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        ioExecutor.execute {
+            val resolved = runCatching { resolveProxyUrlForRef(appContext, networkRef) }.getOrNull()
+            mainHandler.post { onResult(resolved) }
+        }
+    }
+
     fun parseUserHostInput(
         protocol: NetworkProtocol,
         rawHostOrUrl: String,
@@ -140,13 +160,17 @@ internal object NetworkRepository {
         useHttpsToggle: Boolean,
     ): ParsedServerEndpoint {
         val trimmed = rawHostOrUrl.trim()
+        if (protocol == NetworkProtocol.SMB && (trimmed.startsWith("\\\\") || trimmed.startsWith("//"))) {
+            return parseUncSmbInput(trimmed, explicitPort, explicitShare, explicitBasePath)
+        }
         if (!trimmed.contains("://")) {
-            return ParsedServerEndpoint(
-                host = trimmed.trimEnd('/'),
-                port = explicitPort,
-                share = explicitShare.trim().trim('/', '\\'),
-                basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
-                useHttps = useHttpsToggle,
+            return parsePlainHostInput(
+                protocol = protocol,
+                trimmed = trimmed,
+                explicitPort = explicitPort,
+                explicitShare = explicitShare,
+                explicitBasePath = explicitBasePath,
+                useHttpsToggle = useHttpsToggle,
             )
         }
         val uri = runCatching { Uri.parse(trimmed) }.getOrNull()
@@ -182,6 +206,68 @@ internal object NetworkRepository {
                 useHttps = resolvedHttps,
             )
         }
+    }
+
+    private fun parseUncSmbInput(
+        trimmed: String,
+        explicitPort: Int?,
+        explicitShare: String,
+        explicitBasePath: String,
+    ): ParsedServerEndpoint {
+        val parts = trimmed.replace('\\', '/').trimStart('/').split('/').filter { it.isNotEmpty() }
+        val hostPart = parts.firstOrNull().orEmpty()
+        val parsedShare = explicitShare.trim().trim('/', '\\').ifEmpty { parts.getOrNull(1).orEmpty() }
+        val uncRest = if (parts.size > 2) parts.drop(2).joinToString("/") else ""
+        return ParsedServerEndpoint(
+            host = hostPart,
+            port = explicitPort,
+            share = parsedShare,
+            basePath = NetworkModels.joinRelativePath(uncRest, explicitBasePath),
+            useHttps = false,
+        )
+    }
+
+    private fun parsePlainHostInput(
+        protocol: NetworkProtocol,
+        trimmed: String,
+        explicitPort: Int?,
+        explicitShare: String,
+        explicitBasePath: String,
+        useHttpsToggle: Boolean,
+    ): ParsedServerEndpoint {
+        val clean = trimmed.trimEnd('/')
+        var parsedHost = clean
+        var inlinePort: Int? = null
+        if (clean.startsWith('[') && "]:" in clean) {
+            val closeBracket = clean.indexOf(']')
+            val portCandidate = clean.substring(closeBracket + 2).toIntOrNull()
+            if (portCandidate != null && portCandidate in 1..MAX_VALID_PORT) {
+                parsedHost = clean.substring(1, closeBracket)
+                inlinePort = portCandidate
+            }
+        } else if (clean.count { it == ':' } == 1) {
+            val colon = clean.indexOf(':')
+            val portCandidate = clean.substring(colon + 1).toIntOrNull()
+            if (portCandidate != null && portCandidate in 1..MAX_VALID_PORT) {
+                parsedHost = clean.substring(0, colon)
+                inlinePort = portCandidate
+            }
+        }
+        val finalPort = explicitPort ?: inlinePort
+        val cleanPort = when (protocol) {
+            NetworkProtocol.SMB -> finalPort?.takeIf { it != DEFAULT_SMB_PORT }
+            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> {
+                val defaultP = if (useHttpsToggle) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+                finalPort?.takeIf { it != defaultP }
+            }
+        }
+        return ParsedServerEndpoint(
+            host = parsedHost,
+            port = cleanPort,
+            share = explicitShare.trim().trim('/', '\\'),
+            basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
+            useHttps = useHttpsToggle,
+        )
     }
 
     data class ParsedServerEndpoint(

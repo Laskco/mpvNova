@@ -17,6 +17,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.GZIPInputStream
 
 private const val PROXY_TAG = "NetworkStreamProxy"
 private const val PROXY_BACKLOG = 32
@@ -25,7 +26,7 @@ private const val SMB_IDLE_TIMEOUT_MS = 90_000L
 private const val SMB_SWEEP_INTERVAL_SECONDS = 60L
 private const val SMB_CHUNK_BYTES = 512 * 1024
 private const val HTTP_CHUNK_BYTES = 256 * 1024
-private const val MAX_REGISTERED_STREAMS = 384
+private const val MAX_REGISTERED_STREAMS = 1024
 private const val TOKEN_BYTE_COUNT = 16
 private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
@@ -56,6 +57,8 @@ internal object NetworkStreamProxy {
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
     private var idleSweeper: ScheduledExecutorService? = null
+    @Volatile
+    private var hasRegisteredSmbStreams = false
     private val workerPool = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "mpvNova-net-proxy-worker").apply { isDaemon = true }
     }
@@ -73,7 +76,8 @@ internal object NetworkStreamProxy {
     ) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RegisteredStream>): Boolean {
             if (size <= MAX_REGISTERED_STREAMS) return false
-            eldest.value.closeHandle()
+            val evicted = eldest.value
+            workerPool.execute { evicted.closeHandle() }
             return true
         }
     }
@@ -82,22 +86,38 @@ internal object NetworkStreamProxy {
         server: NetworkServer,
         relativePath: String,
         fileName: String,
-        sidecarSubUrls: List<String> = emptyList(),
+        sidecarSubUrls: List<String>? = null,
     ): String {
         val port = ensureStarted()
         val normalizedPath = NetworkModels.normalizeRelativePath(relativePath)
         val hash = NetworkModels.stableStreamHash(server.id, normalizedPath)
         val safeName = fileName.trim().ifEmpty { normalizedPath.substringAfterLast('/').ifEmpty { "stream" } }
+        if (server.protocol == NetworkProtocol.SMB) {
+            hasRegisteredSmbStreams = true
+        }
+        var staleToClose: RegisteredStream? = null
         synchronized(registryLock) {
             val existing = streams[hash]
-            if (existing != null && existing.server == server && existing.relativePath == normalizedPath) {
-                existing.sidecarSubUrls = sidecarSubUrls
+            if (existing != null && existing.server.hasSameConnection(server) &&
+                existing.relativePath == normalizedPath
+            ) {
+                if (sidecarSubUrls != null) {
+                    existing.sidecarSubUrls = sidecarSubUrls
+                }
                 existing.touch()
                 streams[hash] = existing
             } else {
-                existing?.closeHandle()
-                streams[hash] = RegisteredStream(server, normalizedPath, safeName, sidecarSubUrls)
+                staleToClose = existing
+                streams[hash] = RegisteredStream(
+                    server = server,
+                    relativePath = normalizedPath,
+                    fileName = safeName,
+                    sidecarSubUrls = sidecarSubUrls.orEmpty(),
+                )
             }
+        }
+        staleToClose?.let { stale ->
+            workerPool.execute { stale.closeHandle() }
         }
         val encodedName = NetworkModels.percentEncodeSegment(safeName)
         return "http://127.0.0.1:$port/s/$sessionToken/$hash/$encodedName"
@@ -117,6 +137,7 @@ internal object NetworkStreamProxy {
     }
 
     fun closeIdleSmbHandlesAsync(minIdleMs: Long = 0L) {
+        if (!hasRegisteredSmbStreams) return
         workerPool.execute {
             closeIdleSmbHandles(minIdleMs)
         }
@@ -135,14 +156,20 @@ internal object NetworkStreamProxy {
     }
 
     fun invalidateServerHandles(serverId: String) {
+        val toClose = ArrayList<RegisteredStream>()
         synchronized(registryLock) {
             val iter = streams.entries.iterator()
             while (iter.hasNext()) {
                 val entry = iter.next()
                 if (entry.value.server.id == serverId) {
-                    entry.value.closeHandle()
+                    toClose.add(entry.value)
                     iter.remove()
                 }
+            }
+        }
+        if (toClose.isNotEmpty()) {
+            workerPool.execute {
+                toClose.forEach { it.closeHandle() }
             }
         }
     }
@@ -189,6 +216,7 @@ internal object NetworkStreamProxy {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun handleClient(socket: Socket) {
         socket.use { client ->
             try {
@@ -198,11 +226,13 @@ internal object NetworkStreamProxy {
                 val output = client.getOutputStream()
                 val req = parseRequest(input) ?: return
                 dispatchRequest(req, output)
-            } catch (e: SocketException) {
+            } catch (_: SocketException) {
                 // Normal when libmpv aborts a probe/read during seek or playback end.
-                Log.v(PROXY_TAG, "Proxy client closed connection: ${e.message}")
+                Log.v(PROXY_TAG, "Proxy client closed connection")
             } catch (e: IOException) {
-                Log.w(PROXY_TAG, "Proxy client IO error", e)
+                Log.w(PROXY_TAG, "Proxy client IO error: ${e.javaClass.simpleName}")
+            } catch (e: RuntimeException) {
+                Log.w(PROXY_TAG, "Proxy client unexpected error: ${e.javaClass.simpleName}")
             }
         }
     }
@@ -215,13 +245,13 @@ internal object NetworkStreamProxy {
         val pathOnly = req.rawTarget.substringBefore('?')
         val parts = pathOnly.trimStart('/').split('/')
         if (parts.size < PATH_PARTS_MIN || parts[0] != "s" || parts[1] != sessionToken) {
-            Log.w(PROXY_TAG, "Proxy rejected invalid path/token: ${req.rawTarget}")
+            Log.w(PROXY_TAG, "Proxy rejected invalid path or session token")
             writeErrorResponse(output, HTTP_NOT_FOUND, "Not Found")
             return
         }
         val stream = synchronized(registryLock) { streams[parts[2]] }
         if (stream == null) {
-            Log.w(PROXY_TAG, "Proxy stream hash not found: ${parts[2]}")
+            Log.w(PROXY_TAG, "Proxy stream entry not found")
             writeErrorResponse(output, HTTP_NOT_FOUND, "Stream Not Found")
             return
         }
@@ -252,14 +282,14 @@ internal object NetworkStreamProxy {
         val handle = try {
             stream.getOrCreateSmbHandle()
         } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed opening SMB stream handle", e)
+            Log.w(PROXY_TAG, "Failed opening SMB stream handle: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
         val totalLength = try {
             handle.fileLength()
         } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed reading SMB file length", e)
+            Log.w(PROXY_TAG, "Failed reading SMB file length: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
@@ -317,43 +347,68 @@ internal object NetworkStreamProxy {
                 headers = forwardHeaders,
             )
         } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed connecting remote HTTP/WebDAV stream", e)
+            Log.w(PROXY_TAG, "Failed connecting remote HTTP/WebDAV stream: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
         try {
             val statusCode = conn.responseCode
-            val reason = conn.responseMessage?.takeIf { it.isNotBlank() } ?: "OK"
-            val contentType = conn.contentType?.takeIf { it.isNotBlank() } ?: guessMimeType(stream.fileName)
-            val contentLength = conn.getHeaderField("Content-Length")?.trim()?.toLongOrNull() ?: -1L
-            val contentRange = conn.getHeaderField("Content-Range")
-            val headersText = buildResponseHeaders(
-                statusCode = statusCode,
-                statusReason = reason,
-                contentType = contentType,
-                contentLength = contentLength,
-                contentRange = contentRange,
-            )
-            output.write(headersText.toByteArray(Charsets.US_ASCII))
-            output.flush()
-            if (req.method == "HEAD") return
-
-            val remoteStream = if (statusCode in HTTP_OK until HTTP_BAD_REQUEST) {
-                conn.inputStream
-            } else {
-                conn.errorStream
-            } ?: return
-            remoteStream.use { input ->
-                val buf = ByteArray(HTTP_CHUNK_BYTES)
-                while (true) {
-                    val read = input.read(buf)
-                    if (read < 0) break
-                    output.write(buf, 0, read)
-                }
-                output.flush()
+            val contentEncoding = conn.getHeaderField("Content-Encoding")?.trim()?.lowercase(Locale.US).orEmpty()
+            val isGzip = contentEncoding == "gzip" || contentEncoding == "x-gzip"
+            writeHttpBackedHeaders(conn, stream.fileName, statusCode, isGzip, output)
+            if (req.method != "HEAD") {
+                streamHttpResponseBody(conn, statusCode, isGzip, output)
             }
         } finally {
             conn.disconnect()
+        }
+    }
+
+    private fun writeHttpBackedHeaders(
+        conn: java.net.HttpURLConnection,
+        fileName: String,
+        statusCode: Int,
+        isGzip: Boolean,
+        output: OutputStream,
+    ) {
+        val reason = conn.responseMessage?.takeIf { it.isNotBlank() } ?: "OK"
+        val contentType = conn.contentType?.takeIf { it.isNotBlank() } ?: guessMimeType(fileName)
+        val contentLength = if (isGzip) {
+            -1L
+        } else {
+            conn.getHeaderField("Content-Length")?.trim()?.toLongOrNull() ?: -1L
+        }
+        val contentRange = if (isGzip) null else conn.getHeaderField("Content-Range")
+        val acceptRanges = conn.getHeaderField("Accept-Ranges")?.trim()?.takeIf { it.isNotEmpty() }
+        val headersText = buildResponseHeaders(
+            statusCode = statusCode,
+            statusReason = reason,
+            contentType = contentType,
+            contentLength = contentLength,
+            contentRange = contentRange,
+            acceptRanges = acceptRanges,
+        )
+        output.write(headersText.toByteArray(Charsets.US_ASCII))
+        output.flush()
+    }
+
+    private fun streamHttpResponseBody(
+        conn: java.net.HttpURLConnection,
+        statusCode: Int,
+        isGzip: Boolean,
+        output: OutputStream,
+    ) {
+        val isSuccess = statusCode in HTTP_OK until HTTP_BAD_REQUEST
+        val rawStream = (if (isSuccess) conn.inputStream else conn.errorStream) ?: return
+        val remoteStream = if (isGzip && isSuccess) GZIPInputStream(rawStream) else rawStream
+        remoteStream.use { input ->
+            val buf = ByteArray(HTTP_CHUNK_BYTES)
+            while (true) {
+                val read = input.read(buf)
+                if (read < 0) break
+                output.write(buf, 0, read)
+            }
+            output.flush()
         }
     }
 
@@ -404,7 +459,9 @@ internal object NetworkStreamProxy {
     )
 
     private fun resolveByteRange(rangeHeader: String?, totalLength: Long): ByteRange? {
-        if (totalLength <= 0L) return ByteRange(0L, -1L, isPartial = false)
+        if (totalLength <= 0L) {
+            return if (rangeHeader.isNullOrBlank()) ByteRange(0L, -1L, isPartial = false) else null
+        }
         if (rangeHeader.isNullOrBlank() || !rangeHeader.startsWith("bytes=", ignoreCase = true)) {
             return ByteRange(0L, totalLength - 1L, isPartial = false)
         }
@@ -438,9 +495,12 @@ internal object NetworkStreamProxy {
         contentType: String,
         contentLength: Long,
         contentRange: String?,
+        acceptRanges: String? = "bytes",
     ): String = buildString {
         append("HTTP/1.1 ").append(statusCode).append(' ').append(statusReason).append("\r\n")
-        append("Accept-Ranges: bytes\r\n")
+        if (!acceptRanges.isNullOrBlank()) {
+            append("Accept-Ranges: ").append(acceptRanges).append("\r\n")
+        }
         append("Content-Type: ").append(contentType).append("\r\n")
         if (contentLength >= 0L) {
             append("Content-Length: ").append(contentLength).append("\r\n")
