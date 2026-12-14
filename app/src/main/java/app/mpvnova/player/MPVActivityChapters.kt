@@ -176,8 +176,8 @@ internal fun MPVActivity.showChapterPickerDialog() {
         PlayerDialogLayout(
             widthFraction = 0.46f,
             maxWidthDp = 560f,
-            heightFraction = 0.62f,
-            maxHeightDp = 540f,
+            heightFraction = 0.72f,
+            maxHeightDp = 560f,
         )
     )
 }

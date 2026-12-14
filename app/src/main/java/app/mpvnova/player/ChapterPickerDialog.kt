@@ -23,6 +23,7 @@ internal class ChapterPickerDialog(
         binding.list.setItemViewCacheSize(CHAPTER_LIST_VIEW_CACHE_SIZE)
         binding.list.adapter = Adapter(this)
         binding.list.setHasFixedSize(true)
+        TvScrollbars.bind(binding.list, binding.chapterScrollbarThumb)
         scrollToSelectedChapter()
         handleInsetsAsPadding(binding.root)
         return binding.root
@@ -52,11 +53,11 @@ internal class ChapterPickerDialog(
             }
         }
         binding.list.scrollToPosition(focusPosition)
+        TvScrollbars.revealAfterLayout(binding.list, binding.chapterScrollbarThumb)
         binding.list.post {
             binding.list.findViewHolderForAdapterPosition(focusPosition)
                 ?.itemView
                 ?.requestFocus()
-            binding.list.revealNativeScrollbar()
         }
     }
 
