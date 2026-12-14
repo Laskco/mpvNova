@@ -129,7 +129,7 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 - Intro, outro, recap, and credits skipping
 - Audio filters (Voice boost, Volume boost, unified DRC/Leveler, Surround downmix), Bluetooth delay, and video adjustments
 - Automatic Hi10P/MPEG2 fallbacks and decoder controls
-- Network shares browser (SMB, WebDAV, and HTTP) with LAN discovery and local Range-streaming proxy
+- Built-in **Network** shares browser for SMB, WebDAV, and HTTP servers with LAN discovery, guest or authenticated login, sidecar subtitles, and Recent resume
 - Network and buffering presets
 - GPU shader management
 - Playback resume, auto-next, and per-series memory
