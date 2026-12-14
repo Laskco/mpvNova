@@ -278,7 +278,9 @@ internal class ShellPaneStorageFragment :
         } else {
             computeDirectoryDepth(place?.rootDir ?: pickerFragment?.root, currentDir).coerceAtLeast(1)
         }
-        (activity as? MainActivity)?.updateStorageDirectoryDepth(depth)
+        if (!isHidden) {
+            (activity as? MainActivity)?.updateStorageDirectoryDepth(depth)
+        }
         val shouldFocusListNow = pendingInitialListFocus
         if (canRestorePaneFocus(forceFocus = shouldFocusListNow)) {
             pendingInitialListFocus = false
@@ -293,7 +295,8 @@ internal class ShellPaneStorageFragment :
     private fun canRestorePaneFocus(forceFocus: Boolean): Boolean {
         val host = activity as? MainActivity ?: return false
         val root = _binding?.root ?: return false
-        return isAdded && host.isSettingsPaneFocused && (forceFocus || root.findFocus() == null)
+        return isAdded && !isHidden && root.isVisible && host.isSettingsPaneFocused &&
+            (forceFocus || root.findFocus() == null)
     }
 
     override fun onStoragePermissionGranted() {
