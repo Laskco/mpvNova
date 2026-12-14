@@ -43,7 +43,10 @@ internal class ShellPaneNetworkFragment :
     private var pendingRestorePath: String = ""
     private var currentPath: String = ""
     private var rawEntries: List<NetworkEntry> = emptyList()
-    private val dirCache = HashMap<String, List<NetworkEntry>>()
+    private val dirCache = object : LinkedHashMap<String, List<NetworkEntry>>(MAX_CACHED_DIRS, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<NetworkEntry>>): Boolean =
+            size > MAX_CACHED_DIRS
+    }
     private val lastFocusedPathByDir = HashMap<String, String>()
     private val scrollPositionByDir = HashMap<String, Int>()
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
@@ -886,6 +889,7 @@ private const val PREF_NETWORK_FILTER_MODE = "network_file_filter_mode"
 private const val STATE_ACTIVE_SERVER_ID = "network_active_server_id"
 private const val STATE_CURRENT_PATH = "network_current_path"
 private const val LOADING_INDICATOR_DELAY_MS = 220L
+private const val MAX_CACHED_DIRS = 64
 private const val NETWORK_LIST_PREFETCH_COUNT = 12
 private const val NETWORK_LIST_VIEW_CACHE_SIZE = 20
 private const val FULL_H_PAD_DP = 24
