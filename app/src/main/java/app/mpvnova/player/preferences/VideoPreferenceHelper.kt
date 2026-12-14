@@ -1,8 +1,10 @@
 package app.mpvnova.player.preferences
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
@@ -133,7 +135,17 @@ internal class VideoPreferenceHelper(
                 },
                 SettingsChoiceItem(title = fragment.getString(R.string.action_open_doc)) {
                     shaderImportCallback = callback
-                    shaderDocumentPicker.launch(arrayOf("*/*"))
+                    try {
+                        shaderDocumentPicker.launch(arrayOf("*/*"))
+                    } catch (_: ActivityNotFoundException) {
+                        shaderImportCallback = null
+                        Toast.makeText(
+                            fragment.requireContext(),
+                            R.string.storage_browser_unavailable,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        callback(emptyList())
+                    }
                 },
                 SettingsChoiceItem(title = fragment.getString(R.string.shader_import_folder)) {
                     shaderImportCallback = callback

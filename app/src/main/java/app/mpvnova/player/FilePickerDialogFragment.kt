@@ -99,8 +99,7 @@ class FilePickerDialogFragment :
         }
         binding.pickerTitle.text = title
         binding.selectFolderBtn.isVisible = pickerMode == MODE_FOLDER_PICKER
-        binding.filterToggleBtn.isVisible =
-            pickerMode != MODE_FOLDER_PICKER && pickerMode != MODE_SHADER_FILE_PICKER
+        binding.filterToggleBtn.isVisible = pickerMode == MODE_FILE_PICKER
 
         bindActions()
         populateVolumeChips()
@@ -156,6 +155,10 @@ class FilePickerDialogFragment :
     }
 
     override fun onFilePicked(file: File) {
+        if (pickerMode == MODE_FOLDER_PICKER) {
+            _binding?.selectFolderBtn?.requestFocus()
+            return
+        }
         deliverSuccess(
             path = file.absolutePath,
             localFile = file.canQueueFromSelectedDirectory(),
@@ -186,6 +189,8 @@ class FilePickerDialogFragment :
 
     override fun onStoragePermissionGranted() {
         if (!isAdded || _binding == null) return
+        availableVolumes = null
+        populateVolumeChips()
         showPickerContent()
         configureInitialLocation(forceReset = !initializedContent)
     }
@@ -373,20 +378,13 @@ class FilePickerDialogFragment :
         val fragment = pickerFragment ?: return
         filterMode = filterMode.next()
         fragment.filterPredicate = filterMode.toFileFilter()
-        StorageFilterMode.writeToPrefs(
-            PreferenceManager.getDefaultSharedPreferences(requireContext()),
-            filterMode,
-        )
         updateFilterToggleLabel()
-        Toast.makeText(
-            requireContext(),
-            if (filterMode == StorageFilterMode.ALL) {
-                R.string.notice_show_all_files
-            } else {
-                R.string.notice_show_media_files
-            },
-            Toast.LENGTH_SHORT,
-        ).show()
+        val notice = if (filterMode == StorageFilterMode.ALL) {
+            getString(R.string.notice_show_all_files)
+        } else {
+            getString(filterMode.labelRes())
+        }
+        Toast.makeText(requireContext(), notice, Toast.LENGTH_SHORT).show()
     }
 
     private fun applyConfiguredFilter(fragment: MPVFilePickerFragment) {
@@ -482,6 +480,7 @@ class FilePickerDialogFragment :
         const val MODE_FILE_PICKER = 1
         const val MODE_FOLDER_PICKER = 3
         const val MODE_SHADER_FILE_PICKER = 4
+        const val MODE_ALL_FILES_PICKER = 5
 
         const val DEFAULT_REQUEST_KEY = "mpvnova.file_picker_result"
         const val RESULT_OK = "result_ok"

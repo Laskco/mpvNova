@@ -1,6 +1,8 @@
 package app.mpvnova.player
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.widget.Toast
 import java.io.File
 import app.mpvnova.player.preferences.SettingsChoiceItem
 import app.mpvnova.player.preferences.showSettingsChoiceDialog
@@ -40,7 +42,13 @@ private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
             pendingActivityResultCallback = { resultCode, data ->
                 callback(shaderImportUrisFromResult(resultCode, data))
             }
-            documentResultLauncher.launch(arrayOf("*/*"))
+            try {
+                documentResultLauncher.launch(arrayOf("*/*"))
+            } catch (_: ActivityNotFoundException) {
+                pendingActivityResultCallback = null
+                Toast.makeText(this, R.string.storage_browser_unavailable, Toast.LENGTH_LONG).show()
+                callback(emptyList())
+            }
         },
         SettingsChoiceItem(title = getString(R.string.shader_import_folder)) {
             openFilePickerFor(

@@ -1,12 +1,14 @@
 package app.mpvnova.player
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import java.io.File
@@ -86,7 +88,7 @@ private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityRe
     view.findViewById<Button>(R.id.fileBtn).setOnClickListener {
         launchedPicker = true
         dialog.dismiss()
-        openFilePickerFor(title, FilePickerDialogFragment.MODE_FILE_PICKER, callback = callback)
+        openFilePickerFor(title, FilePickerDialogFragment.MODE_ALL_FILES_PICKER, callback = callback)
     }
     view.findViewById<Button>(R.id.urlBtn).setOnClickListener {
         launchedPicker = true
@@ -97,7 +99,13 @@ private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityRe
         launchedPicker = true
         dialog.dismiss()
         pendingActivityResultCallback = callback
-        documentResultLauncher.launch(arrayOf("*/*"))
+        try {
+            documentResultLauncher.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            pendingActivityResultCallback = null
+            Toast.makeText(this, R.string.storage_browser_unavailable, Toast.LENGTH_LONG).show()
+            callback(Activity.RESULT_CANCELED, null)
+        }
     }
     dialog = with(AlertDialog.Builder(this)) {
         setView(view)
