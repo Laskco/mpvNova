@@ -3,6 +3,7 @@ package app.mpvnova.player
 enum class MainSection(val prefValue: String) {
     RECENT("recent"),
     STORAGE("storage"),
+    NETWORK("network"),
     OPEN_FOLDER("open_folder"),
     OPEN_URL("open_url"),
     SETTINGS("settings");
@@ -11,6 +12,7 @@ enum class MainSection(val prefValue: String) {
         fun fromStartupTarget(target: StartupTabTarget): MainSection = when (target) {
             StartupTabTarget.RECENT -> RECENT
             StartupTabTarget.STORAGE -> STORAGE
+            StartupTabTarget.NETWORK -> NETWORK
             StartupTabTarget.OPEN_FOLDER -> OPEN_FOLDER
             StartupTabTarget.OPEN_URL -> OPEN_URL
             StartupTabTarget.SETTINGS -> SETTINGS
@@ -113,10 +115,13 @@ enum class StorageFilterMode(val prefValue: String) {
         fun readFromPrefs(prefs: android.content.SharedPreferences): StorageFilterMode {
             val saved = prefs.getString(PREF_KEY, null)
             if (saved != null) {
-                return entries.firstOrNull { it.prefValue == saved } ?: ALL
+                return fromPrefValueOrDefault(saved)
             }
             return if (prefs.getBoolean(LEGACY_BOOLEAN_KEY, false)) MEDIA else ALL
         }
+
+        fun fromPrefValueOrDefault(value: String?): StorageFilterMode =
+            entries.firstOrNull { it.prefValue == value } ?: ALL
 
         fun writeToPrefs(prefs: android.content.SharedPreferences, mode: StorageFilterMode) {
             prefs.edit()
@@ -133,6 +138,8 @@ data class ShellUiState(
     val focusZone: FocusZone = FocusZone.RAIL,
     val settingsSubFragmentDepth: Int = 0,
     val storageDirectoryDepth: Int = 0,
+    val networkServerActive: Boolean = false,
+    val networkDirectoryDepth: Int = 0,
     val openFolderTreeActive: Boolean = false,
     val openFolderDirectoryDepth: Int = 0,
 )
@@ -152,6 +159,8 @@ sealed interface ShellEffect {
     data object PopSettingsSubScreen : ShellEffect
     data class CloseSettingsCategory(val closedCategory: SettingsCategory) : ShellEffect
     data object StorageGoUp : ShellEffect
+    data object NetworkGoUp : ShellEffect
+    data object CloseNetworkServer : ShellEffect
     data object OpenFolderGoUp : ShellEffect
     data object CloseOpenFolderTree : ShellEffect
     data class PersistLastUsedMainTab(val section: MainSection) : ShellEffect
@@ -196,6 +205,8 @@ object ShellNavigationState {
             focusZone = if (enter) FocusZone.PANE else FocusZone.RAIL,
             settingsSubFragmentDepth = 0,
             storageDirectoryDepth = if (sectionChanged) 0 else state.storageDirectoryDepth,
+            networkServerActive = if (sectionChanged) false else state.networkServerActive,
+            networkDirectoryDepth = if (sectionChanged) 0 else state.networkDirectoryDepth,
             openFolderTreeActive = if (sectionChanged) false else state.openFolderTreeActive,
             openFolderDirectoryDepth = if (sectionChanged) 0 else state.openFolderDirectoryDepth,
         )
@@ -245,6 +256,15 @@ object ShellNavigationState {
 
     fun withStorageDirectoryDepth(state: ShellUiState, depth: Int): ShellUiState =
         state.copy(storageDirectoryDepth = depth.coerceAtLeast(0))
+
+    fun withNetworkBrowserState(
+        state: ShellUiState,
+        active: Boolean,
+        depth: Int = 0,
+    ): ShellUiState = state.copy(
+        networkServerActive = active,
+        networkDirectoryDepth = if (active) depth.coerceAtLeast(0) else 0,
+    )
 
     fun withOpenFolderTree(
         state: ShellUiState,
@@ -297,6 +317,18 @@ object ShellNavigationState {
                 state.copy(storageDirectoryDepth = state.storageDirectoryDepth - 1),
                 ShellEffect.StorageGoUp,
             )
+        state.mainSection == MainSection.NETWORK && state.networkServerActive ->
+            if (state.networkDirectoryDepth > 0) {
+                ShellTransition(
+                    state.copy(networkDirectoryDepth = state.networkDirectoryDepth - 1),
+                    ShellEffect.NetworkGoUp,
+                )
+            } else {
+                ShellTransition(
+                    state.copy(networkServerActive = false, networkDirectoryDepth = 0),
+                    ShellEffect.CloseNetworkServer,
+                )
+            }
         state.mainSection == MainSection.OPEN_FOLDER && state.openFolderTreeActive ->
             if (state.openFolderDirectoryDepth > 0) {
                 ShellTransition(

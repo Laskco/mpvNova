@@ -151,6 +151,7 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
     }
     val launchTarget = when (origin) {
         RecentOrigin.OPEN_FOLDER -> intent.data?.toString() ?: filepath
+        RecentOrigin.NETWORK -> intent.getStringExtra(EXTRA_RECENT_LAUNCH_TARGET) ?: filepath
         RecentOrigin.STORAGE, RecentOrigin.OPEN_URL -> filepath ?: intent.data?.toString()
     }?.takeIf { it.isNotBlank() }
     playbackSession.recentLaunchTarget = launchTarget

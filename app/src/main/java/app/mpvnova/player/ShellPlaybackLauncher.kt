@@ -5,7 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.core.content.ContextCompat
+import app.mpvnova.player.network.NetworkEntry
+import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkRepository
+import app.mpvnova.player.network.NetworkServer
+import app.mpvnova.player.network.NetworkStreamProxy
 import java.io.File
 
 internal object ShellPlaybackLauncher {
@@ -82,6 +88,37 @@ internal object ShellPlaybackLauncher {
         launch(intent)
     }
 
+    fun launchNetworkFile(
+        context: Context,
+        server: NetworkServer,
+        entry: NetworkEntry,
+        sidecarSubtitles: List<NetworkEntry> = emptyList(),
+        playFromStart: Boolean = false,
+        launch: (Intent) -> Unit,
+    ) {
+        val proxyUrl = NetworkStreamProxy.registerFile(server, entry.path, entry.name)
+        val networkRef = NetworkModels.encodeNetworkRef(server.id, entry.path)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(proxyUrl)).apply {
+            setClass(context, MPVActivity::class.java)
+            putExtra("title", entry.name)
+            putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
+            putExtra(EXTRA_RECENT_LAUNCH_TARGET, networkRef)
+            putExtra(EXTRA_RECENT_SOURCE_LABEL, server.displayTitle())
+            putExtra(EXTRA_RECENT_DISPLAY_TITLE, entry.name)
+            if (playFromStart) {
+                putExtra("from_start", true)
+            }
+            if (sidecarSubtitles.isNotEmpty()) {
+                val subUris = sidecarSubtitles.map { sub ->
+                    Uri.parse(NetworkStreamProxy.registerFile(server, sub.path, sub.name))
+                }.toTypedArray()
+                putExtra("subs", subUris)
+                putExtra("subs.enable", arrayOf(subUris.first()))
+            }
+        }
+        launch(intent)
+    }
+
     fun launchRecentItem(
         context: Context,
         item: RecentHistoryItem,
@@ -89,6 +126,26 @@ internal object ShellPlaybackLauncher {
         launch: (Intent) -> Unit,
     ) {
         val target = item.launchTarget
+        if (item.origin == RecentOrigin.NETWORK || NetworkModels.isNetworkRef(target)) {
+            val resolved = NetworkRepository.resolveProxyUrlForRef(context, target)
+            if (resolved == null) {
+                Toast.makeText(context, R.string.network_recent_unavailable, Toast.LENGTH_SHORT).show()
+                return
+            }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.proxyUrl)).apply {
+                setClass(context, MPVActivity::class.java)
+                putExtra("title", item.title)
+                putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
+                putExtra(EXTRA_RECENT_LAUNCH_TARGET, resolved.networkRef)
+                putExtra(EXTRA_RECENT_SOURCE_LABEL, resolved.server.displayTitle())
+                putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
+                if (playFromStart) {
+                    putExtra("from_start", true)
+                }
+            }
+            launch(intent)
+            return
+        }
         val lower = target.lowercase()
         val useActionViewUri = lower.startsWith("content://") ||
             (item.origin == RecentOrigin.OPEN_URL && (lower.contains("://") || lower.startsWith("data:")))
@@ -139,6 +196,8 @@ internal fun Bundle.putShellState(state: ShellUiState) {
     putString("shell_focus_zone", state.focusZone.name)
     putInt("shell_settings_depth", state.settingsSubFragmentDepth)
     putInt("shell_storage_depth", state.storageDirectoryDepth)
+    putBoolean("shell_network_active", state.networkServerActive)
+    putInt("shell_network_depth", state.networkDirectoryDepth)
     putBoolean("shell_open_folder_active", state.openFolderTreeActive)
     putInt("shell_open_folder_depth", state.openFolderDirectoryDepth)
 }
@@ -161,6 +220,8 @@ internal fun Bundle.readShellState(): ShellUiState? {
         focusZone = focusZone,
         settingsSubFragmentDepth = if (activeCategory != null) getInt("shell_settings_depth", 0) else 0,
         storageDirectoryDepth = getInt("shell_storage_depth", 0),
+        networkServerActive = getBoolean("shell_network_active", false),
+        networkDirectoryDepth = getInt("shell_network_depth", 0),
         openFolderTreeActive = getBoolean("shell_open_folder_active", false),
         openFolderDirectoryDepth = getInt("shell_open_folder_depth", 0),
     )

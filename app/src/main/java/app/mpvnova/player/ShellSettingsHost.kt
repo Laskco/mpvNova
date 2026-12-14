@@ -74,6 +74,7 @@ internal object ShellSettingsHost {
     ): Fragment = when (section) {
         MainSection.RECENT -> ShellPaneRecentFragment()
         MainSection.STORAGE -> ShellPaneStorageFragment()
+        MainSection.NETWORK -> ShellPaneNetworkFragment()
         MainSection.OPEN_FOLDER -> ShellPaneOpenFolderFragment()
         MainSection.OPEN_URL -> ShellPaneOpenUrlFragment()
         MainSection.SETTINGS -> ShellPaneSettingsOverviewFragment.newInstance(focusSettingsCategory)
@@ -689,6 +690,7 @@ internal fun commitShellPaneFragment(
             if (focusSettingsCategory != null && existingMain is ShellPaneSettingsOverviewFragment) {
                 existingMain.setTargetCategory(focusSettingsCategory)
             }
+            (existingMain.view as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             tx.show(existingMain)
             existingMain
         } else {
@@ -717,5 +719,11 @@ private fun hideVisiblePaneFragments(
                 it !== excludeB &&
                 !it.isHidden
         }
-        .forEach(tx::hide)
+        .forEach { hidden ->
+            (hidden.view as? ViewGroup)?.let { root ->
+                if (root.hasFocus()) root.clearFocus()
+                root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            }
+            tx.hide(hidden)
+        }
 }

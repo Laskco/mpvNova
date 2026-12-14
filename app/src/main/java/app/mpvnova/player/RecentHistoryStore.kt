@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import androidx.preference.PreferenceManager
+import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkServerStore
 import `is`.xyz.filepicker.DocumentPickerFragment
 import java.io.File
 import java.io.FileNotFoundException
@@ -18,6 +20,7 @@ const val EXTRA_RECENT_ORIGIN = "app.mpvnova.player.extra.RECENT_ORIGIN"
 const val EXTRA_RECENT_SOURCE_LABEL = "app.mpvnova.player.extra.RECENT_SOURCE_LABEL"
 const val EXTRA_RECENT_DISPLAY_TITLE = "app.mpvnova.player.extra.RECENT_DISPLAY_TITLE"
 const val EXTRA_RECENT_TREE_URI = "app.mpvnova.player.extra.RECENT_TREE_URI"
+const val EXTRA_RECENT_LAUNCH_TARGET = "app.mpvnova.player.extra.RECENT_LAUNCH_TARGET"
 
 private const val RECENT_HISTORY_VERSION = 1
 private const val RECENT_HISTORY_FILE = "recent_history.json"
@@ -176,6 +179,10 @@ object RecentHistoryStore {
         if (item.origin == RecentOrigin.OPEN_URL) return true
         val target = item.launchTarget.trim()
         if (target.isEmpty()) return false
+        if (item.origin == RecentOrigin.NETWORK || NetworkModels.isNetworkRef(target)) {
+            val ref = NetworkModels.parseNetworkRef(target) ?: return false
+            return NetworkServerStore.findById(context, ref.serverId) != null
+        }
         return when {
             target.startsWith("content://") -> isContentUriReadable(context, Uri.parse(target), item.treeUri)
             target.startsWith("file://") -> isLocalFileReadable(Uri.parse(target).path)
@@ -321,6 +328,7 @@ object RecentHistoryStore {
 
 enum class RecentOrigin(val wireValue: String) {
     STORAGE("storage"),
+    NETWORK("network"),
     OPEN_FOLDER("open_folder"),
     OPEN_URL("open_url");
 
@@ -370,6 +378,7 @@ internal fun recentContainerTag(origin: RecentOrigin, target: String): String {
 
 internal fun recentDefaultSourceLabel(origin: RecentOrigin, target: String): String = when (origin) {
     RecentOrigin.STORAGE -> File(target).parentFile?.name?.takeIf { it.isNotBlank() } ?: "Storage"
+    RecentOrigin.NETWORK -> "Network"
     RecentOrigin.OPEN_FOLDER -> "Open Folder"
     RecentOrigin.OPEN_URL -> runCatching { Uri.parse(target).host }.getOrNull()
         ?.takeIf { it.isNotBlank() } ?: "Open URL"

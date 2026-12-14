@@ -371,6 +371,10 @@ class MainActivity :
         shellState = ShellNavigationState.withStorageDirectoryDepth(shellState, depth)
     }
 
+    internal fun updateNetworkBrowserState(active: Boolean, depth: Int) {
+        shellState = ShellNavigationState.withNetworkBrowserState(shellState, active, depth)
+    }
+
     internal fun updateOpenFolderState(active: Boolean, depth: Int) {
         shellState = ShellNavigationState.withOpenFolderTree(shellState, active, depth)
     }
@@ -394,18 +398,10 @@ class MainActivity :
         if (restored != null) {
             shellState = restored
             if (restored.settingsSubFragmentDepth > 0) {
-                subScreenStack.addLast(
-                    SubScreenHeaderEntry(
-                        prefKey = savedInstanceState.getString(STATE_SUB_PREF_KEY),
-                        title = savedInstanceState.getCharSequence(STATE_SUB_TITLE),
-                        subtitle = savedInstanceState.getCharSequence(STATE_SUB_SUBTITLE),
-                        backLabel = savedInstanceState.getCharSequence(STATE_SUB_BACK_LABEL),
-                    ),
-                )
+                subScreenStack.addLast(savedInstanceState.readSubScreenHeaderEntry())
             }
         } else {
-            val target = StartupTabPreference.resolveStartupTarget(preferences)
-            shellState = ShellNavigationState.initialState(target)
+            shellState = ShellNavigationState.initialState(StartupTabPreference.resolveStartupTarget(preferences))
         }
     }
 
@@ -458,6 +454,16 @@ class MainActivity :
             is ShellEffect.CloseSettingsCategory -> closeSettingsCategory()
             ShellEffect.StorageGoUp -> {
                 val handled = (currentPaneFragment() as? ShellPaneStorageFragment)?.goUp() == true
+                if (handled) {
+                    shellState = transition.state
+                } else {
+                    returnFocusToRail()
+                }
+            }
+            ShellEffect.NetworkGoUp,
+            ShellEffect.CloseNetworkServer,
+            -> {
+                val handled = (currentPaneFragment() as? ShellPaneNetworkFragment)?.handleBackAction() == true
                 if (handled) {
                     shellState = transition.state
                 } else {
@@ -677,13 +683,6 @@ class MainActivity :
     private fun currentPaneFragment(): Fragment? =
         findVisiblePaneFragment(supportFragmentManager)
 
-    private fun paneKeyFor(state: ShellUiState): String =
-        if (state.mainSection == MainSection.SETTINGS && state.activeSettingsCategory != null) {
-            "settings:${state.activeSettingsCategory.name}"
-        } else {
-            "main:${state.mainSection.name}"
-        }
-
     private fun hasPendingAppearanceChange(): Boolean =
         appearanceRefreshPending ||
             AppearanceTheme.currentCustomization(this) != appliedThemeCustomization ||
@@ -710,3 +709,17 @@ class MainActivity :
         binding.root.postDelayed(runnable, HOME_UPDATE_CHECK_DELAY_MS)
     }
 }
+
+private fun paneKeyFor(state: ShellUiState): String =
+    if (state.mainSection == MainSection.SETTINGS && state.activeSettingsCategory != null) {
+        "settings:${state.activeSettingsCategory.name}"
+    } else {
+        "main:${state.mainSection.name}"
+    }
+
+private fun Bundle.readSubScreenHeaderEntry(): SubScreenHeaderEntry = SubScreenHeaderEntry(
+    prefKey = getString(STATE_SUB_PREF_KEY),
+    title = getCharSequence(STATE_SUB_TITLE),
+    subtitle = getCharSequence(STATE_SUB_SUBTITLE),
+    backLabel = getCharSequence(STATE_SUB_BACK_LABEL),
+)
