@@ -17,13 +17,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.DialogFilePickerBinding
 import `is`.xyz.filepicker.AbstractFilePickerFragment
 import `is`.xyz.filepicker.FilePickerFragment
 import java.io.File
-import java.io.FileFilter
 import kotlin.math.roundToInt
 
 @Suppress("TooManyFunctions")
@@ -40,14 +41,36 @@ class FilePickerDialogFragment :
 
     private var pickerFragment: MPVFilePickerFragment? = null
     private var availableVolumes: List<Utils.StoragePath>? = null
+    private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var resultDelivered = false
     private var initializedContent = false
+
+    private val pickerLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentViewCreated(
+            fm: FragmentManager,
+            f: Fragment,
+            v: View,
+            savedInstanceState: Bundle?,
+        ) {
+            if (f is MPVFilePickerFragment) {
+                wirePickerScrollbar(v)
+            }
+        }
+    }
 
     private val pickerMode: Int
         get() = arguments?.getInt(ARG_MODE, MODE_FILE_PICKER) ?: MODE_FILE_PICKER
 
     private val requestKey: String
         get() = arguments?.getString(ARG_REQUEST_KEY).orEmpty().ifBlank { DEFAULT_REQUEST_KEY }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        childFragmentManager.registerFragmentLifecycleCallbacks(pickerLifecycleCallbacks, false)
+        filterMode = StorageFilterMode.readFromPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+        )
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = DialogFilePickerBinding.inflate(layoutInflater)
@@ -121,9 +144,15 @@ class FilePickerDialogFragment :
     }
 
     override fun onDestroyView() {
+        _binding?.filePickerScrollbarThumb?.let(TvScrollbars::resetThumb)
         _binding = null
         pickerFragment = null
         super.onDestroyView()
+    }
+
+    override fun onDestroy() {
+        childFragmentManager.unregisterFragmentLifecycleCallbacks(pickerLifecycleCallbacks)
+        super.onDestroy()
     }
 
     override fun onFilePicked(file: File) {
@@ -194,6 +223,7 @@ class FilePickerDialogFragment :
         }
         fragment.setAutoRequestPermission(false)
         pickerFragment = fragment
+        fragment.view?.let(::wirePickerScrollbar)
 
         if (!FilePickerFragment.hasPermission(requireContext(), File("/"))) {
             showPermissionFallback()
@@ -262,17 +292,14 @@ class FilePickerDialogFragment :
         binding.volumeChipsScroll.isVisible = volumes.isNotEmpty()
         val marginEnd = dp(CHIP_MARGIN_END_DP)
         volumes.forEachIndexed { index, volume ->
-            val chip = OutlinedButton(requireContext()).apply {
+            val chip = ShellChipButton(requireContext()).apply {
                 text = volume.description
-                isAllCaps = false
-                isSingleLine = true
                 isFocusable = true
                 isClickable = true
                 textSize = CHIP_TEXT_SIZE_SP
                 setTextColor(requireContext().getColor(R.color.tv_text))
                 setBackgroundResource(R.drawable.bg_list_row)
                 stateListAnimator = null
-                setPadding(dp(CHIP_H_PADDING_DP), 0, dp(CHIP_H_PADDING_DP), 0)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     dp(CHIP_HEIGHT_DP),
@@ -320,41 +347,64 @@ class FilePickerDialogFragment :
             availableVolumes = it
         }
 
+    private fun wirePickerScrollbar(root: View) {
+        val thumb = _binding?.filePickerScrollbarThumb ?: return
+        val recycler = root.findViewById<RecyclerView>(android.R.id.list) ?: return
+        if (recycler.getTag(R.id.shell_recycler_wired) == true) return
+        recycler.setTag(R.id.shell_recycler_wired, true)
+        recycler.isVerticalScrollBarEnabled = false
+        (recycler.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            if (lp.marginStart != 0 || lp.marginEnd != 0) {
+                lp.marginStart = 0
+                lp.marginEnd = 0
+                recycler.layoutParams = lp
+            }
+        }
+        recycler.setPadding(
+            dp(LIST_PADDING_START_DP),
+            recycler.paddingTop,
+            dp(LIST_PADDING_END_DP),
+            recycler.paddingBottom,
+        )
+        TvScrollbars.bind(recycler, thumb)
+    }
+
     private fun toggleFileFilter() {
         val fragment = pickerFragment ?: return
-        val nextShowMedia = fragment.filterPredicate == null
-        fragment.filterPredicate = if (nextShowMedia) MEDIA_FILE_FILTER else null
-        PreferenceManager.getDefaultSharedPreferences(requireContext())
-            .edit()
-            .putBoolean(PREF_FILTER_STATE, nextShowMedia)
-            .apply()
+        filterMode = filterMode.next()
+        fragment.filterPredicate = filterMode.toFileFilter()
+        StorageFilterMode.writeToPrefs(
+            PreferenceManager.getDefaultSharedPreferences(requireContext()),
+            filterMode,
+        )
         updateFilterToggleLabel()
         Toast.makeText(
             requireContext(),
-            if (nextShowMedia) R.string.notice_show_media_files else R.string.notice_show_all_files,
+            if (filterMode == StorageFilterMode.ALL) {
+                R.string.notice_show_all_files
+            } else {
+                R.string.notice_show_media_files
+            },
             Toast.LENGTH_SHORT,
         ).show()
     }
 
     private fun applyConfiguredFilter(fragment: MPVFilePickerFragment) {
-        val shouldFilter = pickerMode == MODE_FILE_PICKER &&
-            PreferenceManager.getDefaultSharedPreferences(requireContext())
-                .getBoolean(PREF_FILTER_STATE, false)
-        fragment.filterPredicate = if (shouldFilter) MEDIA_FILE_FILTER else null
+        val activeMode = if (pickerMode == MODE_FILE_PICKER) filterMode else StorageFilterMode.ALL
+        fragment.filterPredicate = activeMode.toFileFilter()
     }
 
     private fun updateFilterToggleLabel() {
         val b = _binding ?: return
-        val filteringMedia = pickerFragment?.filterPredicate != null
-        b.filterToggleBtn.setText(
-            if (filteringMedia) R.string.shell_filter_media else R.string.shell_filter_all,
-        )
-        b.filterToggleBtn.isActivated = filteringMedia
+        val activeMode = if (pickerMode == MODE_FILE_PICKER) filterMode else StorageFilterMode.ALL
+        val filterActive = activeMode != StorageFilterMode.ALL
+        b.filterToggleBtn.setText(activeMode.labelRes())
+        b.filterToggleBtn.isActivated = filterActive
         b.filterToggleBtn.setTextColor(
             resolveAttrOrColor(
                 requireContext(),
-                if (filteringMedia) R.attr.mpvAccentHot else R.attr.mpvTextDim,
-                if (filteringMedia) R.color.tv_purple_hot else R.color.tv_text_dim,
+                if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
             ),
         )
     }
@@ -446,20 +496,16 @@ class FilePickerDialogFragment :
         private const val ARG_DEFAULT_PATH = "default_path"
         private const val ARG_REQUEST_KEY = "request_key"
         private const val STATE_INITIALIZED = "picker_initialized"
-        private const val PREF_FILTER_STATE = "MainActivity_filter_state"
         private const val PREF_DEFAULT_FILE_MANAGER_PATH = "default_file_manager_path"
         private const val DIALOG_WIDTH_FRACTION = 0.82f
         private const val DIALOG_HEIGHT_FRACTION = 0.84f
         private const val DIALOG_MAX_WIDTH_DP = 860f
         private const val DIALOG_MAX_HEIGHT_DP = 660f
         private const val CHIP_HEIGHT_DP = 38
-        private const val CHIP_H_PADDING_DP = 14
         private const val CHIP_MARGIN_END_DP = 8
         private const val CHIP_TEXT_SIZE_SP = 13f
-
-        internal val MEDIA_FILE_FILTER = FileFilter { file ->
-            file.isDirectory || Utils.MEDIA_EXTENSIONS.contains(file.extension.lowercase())
-        }
+        private const val LIST_PADDING_START_DP = 6
+        private const val LIST_PADDING_END_DP = 14
 
         fun show(
             fragmentManager: FragmentManager,

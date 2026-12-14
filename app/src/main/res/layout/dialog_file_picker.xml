@@ -64,20 +64,21 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <Button
+        <app.mpvnova.player.ShellChipButton
             android:id="@+id/filterToggleBtn"
-            style="@style/Mpv.SurfaceButton"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_shell_chip"
+            android:clickable="true"
+            android:focusable="true"
             android:minWidth="0dp"
             android:minHeight="38dp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
             android:text="@string/shell_filter_all"
             android:textColor="@color/tv_text_dim"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <FrameLayout
@@ -97,6 +98,19 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             tools:layout="@layout/nnf_fragment_filepicker" />
+
+        <View
+            android:id="@+id/filePickerScrollbarThumb"
+            android:layout_width="3dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="8dp"
+            android:alpha="0"
+            android:background="@drawable/bg_tv_scrollbar_thumb"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
 
         <LinearLayout
             android:id="@+id/permissionFallbackContainer"
