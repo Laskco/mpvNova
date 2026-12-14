@@ -142,14 +142,18 @@ internal class ShellRailAdapter(
 
     fun submitMain(active: MainSection) {
         if (activeMainSection == active) return
+        val previousPos = positionForMainSection(activeMainSection)
         activeMainSection = active
-        notifyItemRangeChanged(0, rows.size, PAYLOAD_ACTIVE_STATE)
+        val nextPos = positionForMainSection(active)
+        if (previousPos >= 0) notifyItemChanged(previousPos, PAYLOAD_ACTIVE_STATE)
+        if (nextPos >= 0 && nextPos != previousPos) notifyItemChanged(nextPos, PAYLOAD_ACTIVE_STATE)
     }
 
     fun setActiveHighlightSuppressed(suppressed: Boolean) {
         if (suppressActiveHighlight == suppressed) return
         suppressActiveHighlight = suppressed
-        notifyItemRangeChanged(0, rows.size, PAYLOAD_ACTIVE_STATE)
+        val activePos = positionForMainSection(activeMainSection)
+        if (activePos >= 0) notifyItemChanged(activePos, PAYLOAD_ACTIVE_STATE)
     }
 
     fun setInitialActive(active: MainSection) {

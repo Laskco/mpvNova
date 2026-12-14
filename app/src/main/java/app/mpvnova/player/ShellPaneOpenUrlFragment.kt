@@ -33,14 +33,13 @@ internal class ShellPaneOpenUrlFragment :
             onLeftFromRow = { (activity as? MainActivity)?.returnFocusToRail() },
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
+        binding.shellOpenUrlList.setHasFixedSize(true)
         binding.shellOpenUrlList.itemAnimator = null
         binding.shellOpenUrlList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellOpenUrlList, thumb)
         }
-        applyShellTextTreatment(binding.root)
         applyCompactPadding((activity as? MainActivity)?.isCompactLayout() == true)
-        reloadRecentUrls()
     }
 
     override fun onResume() {
@@ -92,7 +91,7 @@ internal class ShellPaneOpenUrlFragment :
 
     private fun reloadRecentUrls() {
         val context = context ?: return
-        RecentHistoryStore.loadAllAsync(context) { loaded ->
+        RecentHistoryStore.loadAllAsync(context, reconcileWatchLater = false) { loaded ->
             if (!isAdded || _binding == null) return@loadAllAsync
             recentUrls = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
             adapter.submit(recentUrls)
@@ -160,6 +159,7 @@ internal class ShellPaneOpenUrlFragment :
         }
 
         fun submit(items: List<RecentHistoryItem>) {
+            if (entries == items) return
             entries = items
             notifyDataSetChanged()
         }
@@ -172,7 +172,6 @@ internal class ShellPaneOpenUrlFragment :
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.shell_item_action_row, parent, false)
-            applyShellTextTreatment(view)
             return ViewHolder(view)
         }
 

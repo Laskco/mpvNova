@@ -35,8 +35,13 @@ internal class ShellPaneSettingsOverviewFragment :
         spanCount = if (isCompact) COMPACT_COLUMNS else LANDSCAPE_COLUMNS
         gridLayoutManager = GridLayoutManager(requireContext(), spanCount)
         binding.shellSettingsOverviewGrid.layoutManager = gridLayoutManager
+        binding.shellSettingsOverviewGrid.setHasFixedSize(true)
         binding.shellSettingsOverviewGrid.itemAnimator = null
+        val iconTintList = ColorStateList.valueOf(
+            resolveAttrOrColor(requireContext(), R.attr.mpvAccentHot, R.color.tv_purple_hot),
+        )
         binding.shellSettingsOverviewGrid.adapter = OverviewAdapter(
+            iconTintList = iconTintList,
             onCardClicked = { category ->
                 (activity as? MainActivity)?.openSettingsCategory(category)
             },
@@ -47,7 +52,6 @@ internal class ShellPaneSettingsOverviewFragment :
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellSettingsOverviewGrid, thumb)
         }
-        applyShellTextTreatment(binding.root)
         applyCompactPadding(isCompact)
     }
 
@@ -99,6 +103,7 @@ internal class ShellPaneSettingsOverviewFragment :
     }
 
     private class OverviewAdapter(
+        private val iconTintList: ColorStateList,
         private val onCardClicked: (SettingsCategory) -> Unit,
         private val spanCountProvider: () -> Int,
         private val onReturnToRail: () -> Unit,
@@ -106,12 +111,17 @@ internal class ShellPaneSettingsOverviewFragment :
     ) : RecyclerView.Adapter<OverviewAdapter.ViewHolder>() {
         private val entries = ShellSettingsCatalog.entries
 
+        init {
+            setHasStableIds(true)
+        }
+
+        override fun getItemId(position: Int): Long = entries[position].category.index.toLong()
+
         override fun getItemCount(): Int = entries.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.shell_item_overview_card, parent, false)
-            applyShellTextTreatment(view)
             return ViewHolder(view)
         }
 
@@ -124,10 +134,12 @@ internal class ShellPaneSettingsOverviewFragment :
             private val title: TextView = view.findViewById(R.id.shellOverviewCardTitle)
             private val summary: TextView = view.findViewById(R.id.shellOverviewCardSummary)
 
+            init {
+                icon.imageTintList = iconTintList
+            }
+
             fun bind(descriptor: SettingsCategoryDescriptor, position: Int) {
                 icon.setImageResource(descriptor.iconRes)
-                val iconTint = resolveAttrOrColor(itemView.context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
-                icon.imageTintList = ColorStateList.valueOf(iconTint)
                 title.setText(descriptor.titleRes)
                 summary.setText(descriptor.summaryRes)
                 itemView.setOnClickListener { onCardClicked(descriptor.category) }

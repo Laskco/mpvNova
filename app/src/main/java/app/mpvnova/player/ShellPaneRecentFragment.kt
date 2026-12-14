@@ -43,15 +43,14 @@ internal class ShellPaneRecentFragment :
             onUpFromFirstRow = { binding.shellRecentClearBtn.requestFocus() },
             onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
+        binding.shellRecentList.setHasFixedSize(true)
         binding.shellRecentList.itemAnimator = null
         binding.shellRecentList.adapter = adapter
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellRecentList, thumb)
         }
         bindPaneButtons()
-        applyShellTextTreatment(binding.root)
         applyCompactPadding((activity as? MainActivity)?.isCompactLayout() == true)
-        reloadItems()
     }
 
     private fun bindPaneButtons() {
@@ -312,6 +311,7 @@ internal class ShellPaneRecentFragment :
         }
 
         fun submit(newEntries: List<RecentHistoryItem>) {
+            if (entries == newEntries) return
             entries = newEntries
             notifyDataSetChanged()
         }
@@ -323,7 +323,6 @@ internal class ShellPaneRecentFragment :
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_recent_history, parent, false)
-            applyShellTextTreatment(view)
             return ViewHolder(view)
         }
 

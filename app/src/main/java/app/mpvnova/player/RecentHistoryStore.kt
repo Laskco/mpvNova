@@ -52,22 +52,28 @@ object RecentHistoryStore {
     }
     internal val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
-    fun loadAll(context: Context): List<RecentHistoryItem> {
-        val savePositionEnabled = PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(PREF_SAVE_POSITION, true)
+    fun loadAll(context: Context, reconcileWatchLater: Boolean = true): List<RecentHistoryItem> {
+        val savePositionEnabled = reconcileWatchLater &&
+            PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_SAVE_POSITION, true)
         return loadAll(context.filesDir, savePositionEnabled)
     }
 
     fun loadAll(filesDir: File, savePositionEnabled: Boolean = true): List<RecentHistoryItem> = synchronized(lock) {
-        readEntriesLocked(filesDir).map { item ->
-            reconcileWatchLaterPosition(filesDir, item, savePositionEnabled)
+        val entries = readEntriesLocked(filesDir)
+        if (!savePositionEnabled) return@synchronized entries
+        entries.map { item ->
+            reconcileWatchLaterPosition(filesDir, item, true)
         }
     }
 
-    fun loadAllAsync(context: Context, onResult: (List<RecentHistoryItem>) -> Unit) {
+    fun loadAllAsync(
+        context: Context,
+        reconcileWatchLater: Boolean = true,
+        onResult: (List<RecentHistoryItem>) -> Unit,
+    ) {
         val appContext = context.applicationContext
         ioExecutor.execute {
-            val items = loadAll(appContext)
+            val items = loadAll(appContext, reconcileWatchLater)
             mainHandler.post { onResult(items) }
         }
     }

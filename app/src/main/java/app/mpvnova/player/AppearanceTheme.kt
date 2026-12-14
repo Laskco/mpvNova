@@ -47,6 +47,12 @@ object AppearanceTheme {
     @Volatile
     private var cachedCustomization: ColorThemeCustomization? = null
 
+    @Volatile
+    private var cachedCustomPaletteKey: Pair<String, ColorFocusWashStrength>? = null
+
+    @Volatile
+    private var cachedCustomPalette: CustomAccentPalette? = null
+
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (key == null || key in ColorThemeCustomizationStore.ALL_PREF_KEYS) {
             cachedCustomization = ColorThemeCustomizationStore.read(prefs)
@@ -206,9 +212,10 @@ object AppearanceTheme {
 
     @ColorInt
     private fun resolveCustomAccentOverride(context: Context, @AttrRes attr: Int): Int? {
+        if (!isCustomAccentOverridableAttr(attr)) return null
         val style = currentCustomization(context)
-        val base = parseCustomHexColor(style.customAccentHex) ?: return null
-        val palette = deriveCustomAccentPalette(base, style.focusWash)
+        val hex = style.customAccentHex ?: return null
+        val palette = resolveCachedCustomPalette(hex, style.focusWash) ?: return null
         return when (attr) {
             R.attr.mpvAccent -> palette.accent
             R.attr.mpvAccentHot -> palette.accentHot
@@ -238,6 +245,33 @@ object AppearanceTheme {
             }
             else -> null
         }
+    }
+
+    private fun isCustomAccentOverridableAttr(@AttrRes attr: Int): Boolean = when (attr) {
+        R.attr.mpvAccent,
+        R.attr.mpvAccentHot,
+        R.attr.mpvAccentDeep,
+        R.attr.mpvStrokeFocus,
+        R.attr.mpvFocusWash,
+        R.attr.mpvFocusWashSoft,
+        R.attr.mpvFilterActiveIcon,
+        R.attr.mpvStroke,
+        R.attr.mpvStrokeStrong,
+        -> true
+        else -> false
+    }
+
+    private fun resolveCachedCustomPalette(
+        hex: String,
+        focusWash: ColorFocusWashStrength,
+    ): CustomAccentPalette? {
+        val key = hex to focusWash
+        if (cachedCustomPaletteKey == key) return cachedCustomPalette
+        val base = parseCustomHexColor(hex)
+        val derived = base?.let { deriveCustomAccentPalette(it, focusWash) }
+        cachedCustomPaletteKey = key
+        cachedCustomPalette = derived
+        return derived
     }
 
     private fun preferences(context: Context): SharedPreferences =

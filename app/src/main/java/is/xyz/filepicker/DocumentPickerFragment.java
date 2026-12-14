@@ -40,11 +40,14 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
     private final HashMap<Uri, Document> mLastRead;
     // maps document ID of directories to parent path
     private final HashMap<String, Uri> mParents;
+    // retains display names across subfolder navigations so getName(mCurrentPath) avoids SAF IPC
+    private final HashMap<Uri, String> mKnownNames;
     protected Predicate<Document> mFilterPredicate;
 
     public DocumentPickerFragment() {
         mLastRead = new HashMap<>();
         mParents = new HashMap<>();
+        mKnownNames = new HashMap<>();
     }
 
     public DocumentPickerFragment(@NonNull Uri root) {
@@ -149,6 +152,10 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
         if (doc != null) {
             return doc.displayName;
         }
+        String cachedName = mKnownNames.get(path);
+        if (cachedName != null) {
+            return cachedName;
+        }
 
         // retrieve the data uncached (not supposed to happen)
         final ContentResolver contentResolver = requireContext().getContentResolver();
@@ -157,7 +164,9 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
             if (c == null || !c.moveToFirst())
                 return "";
             final String name = readString(c, c.getColumnIndex(cols[0]));
-            return name != null ? name : "";
+            String resolved = name != null ? name : "";
+            mKnownNames.put(path, resolved);
+            return resolved;
         } catch (SecurityException | IllegalArgumentException e) {
             Log.w(TAG, "getName() query failed for " + path, e);
             return "";
@@ -217,8 +226,18 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
         // Only delivered results may update the UI's caches. Canceled workers never touch them.
         if (data instanceof DocumentResult) {
             DocumentResult result = (DocumentResult) data;
+            for (Document existing : mLastRead.values()) {
+                if (existing.isDirectory() && existing.displayName != null) {
+                    mKnownNames.put(existing.uri, existing.displayName);
+                }
+            }
             mLastRead.clear();
             mLastRead.putAll(result.documents);
+            for (Document doc : result.documents.values()) {
+                if (doc.isDirectory() && doc.displayName != null) {
+                    mKnownNames.put(doc.uri, doc.displayName);
+                }
+            }
             mParents.putAll(result.parents);
         }
         super.onLoadFinished(loader, data);

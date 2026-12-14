@@ -29,6 +29,7 @@ import app.mpvnova.player.databinding.ShellSettingsSupportMpvnovaBinding
 import app.mpvnova.player.databinding.ShellSettingsUpdatesBinding
 import app.mpvnova.player.preferences.AppUpdateAvailability
 import app.mpvnova.player.preferences.ReleaseHistoryEntry
+import app.mpvnova.player.preferences.ReleaseMarkdownColors
 import app.mpvnova.player.preferences.displayTitle
 import app.mpvnova.player.preferences.downloadUpdate
 import app.mpvnova.player.preferences.normalizedVersion
@@ -95,8 +96,6 @@ internal class ShellSettingsAppUpdatesFragment :
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellUpdatesScroll, thumb)
         }
-        applyShellTextTreatment(binding.root)
-        renderUpdateState()
     }
 
     override fun onStart() {
@@ -186,7 +185,7 @@ internal class ShellSettingsReleaseNotesFragment :
     private var entries: List<ReleaseHistoryEntry> = emptyList()
 
     private val availabilityListener: () -> Unit = {
-        if (isAdded && _binding != null) loadEntries()
+        if (isAdded && _binding != null) loadEntriesAsync(triggerRemoteRefresh = false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -205,6 +204,7 @@ internal class ShellSettingsReleaseNotesFragment :
                 }
             },
         )
+        binding.shellReleaseNotesList.setHasFixedSize(true)
         binding.shellReleaseNotesList.itemAnimator = null
         binding.shellReleaseNotesList.isFocusable = false
         binding.shellReleaseNotesList.adapter = adapter
@@ -228,18 +228,12 @@ internal class ShellSettingsReleaseNotesFragment :
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellReleaseNotesList, thumb)
         }
-        applyShellTextTreatment(binding.root)
-        loadEntries()
     }
 
     override fun onStart() {
         super.onStart()
         AppUpdateAvailability.addListener(availabilityListener)
-        loadEntries()
-        AppUpdateAvailability.refreshReleaseHistoryIfNeeded(
-            requireContext(),
-            force = entries.size <= 1,
-        )
+        loadEntriesAsync()
     }
 
     override fun onStop() {
@@ -270,39 +264,72 @@ internal class ShellSettingsReleaseNotesFragment :
         }
     }
 
-    private fun loadEntries() {
-        val b = _binding ?: return
-        val context = context ?: return
-        val wasEmpty = entries.isEmpty()
-        val emptyBtnFocused = b.shellReleaseNotesCheckBtn.hasFocus()
-        entries = context.readReleaseHistoryEntries()
-        b.shellReleaseNotesList.isVisible = entries.isNotEmpty()
-        b.shellReleaseNotesEmpty.isVisible = entries.isEmpty()
-        adapter.submit(entries)
-        if (wasEmpty && entries.isNotEmpty() && emptyBtnFocused) {
-            focusFirstPaneTarget()
+    private fun loadEntriesAsync(triggerRemoteRefresh: Boolean = true) {
+        val ctx = context ?: return
+        val appContext = ctx.applicationContext
+        val markdownColors = ReleaseMarkdownColors.fromContext(ctx)
+        RELEASE_NOTES_EXECUTOR.execute {
+            val loaded = appContext.readReleaseHistoryEntries()
+            val rendered = loaded.map { entry ->
+                RenderedReleaseNote(
+                    entry = entry,
+                    renderedBody = renderReleaseMarkdown(markdownColors, entry.notes),
+                )
+            }
+            RELEASE_NOTES_HANDLER.post {
+                val b = _binding ?: return@post
+                if (!isAdded) return@post
+                val wasEmpty = entries.isEmpty()
+                val emptyBtnFocused = b.shellReleaseNotesCheckBtn.hasFocus()
+                entries = loaded
+                b.shellReleaseNotesList.isVisible = rendered.isNotEmpty()
+                b.shellReleaseNotesEmpty.isVisible = rendered.isEmpty()
+                adapter.submit(rendered)
+                if (wasEmpty && rendered.isNotEmpty() && emptyBtnFocused) {
+                    focusFirstPaneTarget()
+                }
+                if (triggerRemoteRefresh) {
+                    AppUpdateAvailability.refreshReleaseHistoryIfNeeded(
+                        appContext,
+                        force = loaded.size <= 1,
+                    )
+                }
+            }
         }
     }
+
+    private data class RenderedReleaseNote(
+        val entry: ReleaseHistoryEntry,
+        val renderedBody: CharSequence,
+    )
 
     private class ReleaseNotesAdapter(
         private val onFocused: () -> Unit,
         private val onFocusBackTarget: () -> Boolean,
     ) : RecyclerView.Adapter<ReleaseNotesAdapter.ViewHolder>() {
-        private var items: List<ReleaseHistoryEntry> = emptyList()
-        private val renderedBodies = mutableMapOf<String, CharSequence>()
+        private var items: List<RenderedReleaseNote> = emptyList()
 
-        fun submit(newItems: List<ReleaseHistoryEntry>) {
+        init {
+            setHasStableIds(true)
+        }
+
+        fun submit(newItems: List<RenderedReleaseNote>) {
+            if (items.size == newItems.size &&
+                items.indices.all { items[it].entry == newItems[it].entry }
+            ) {
+                return
+            }
             items = newItems
-            renderedBodies.clear()
             notifyDataSetChanged()
         }
 
         override fun getItemCount(): Int = items.size
 
+        override fun getItemId(position: Int): Long = items[position].entry.tag.hashCode().toLong()
+
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.shell_item_release_note, parent, false)
-            applyShellTextTreatment(view)
             return ViewHolder(view)
         }
 
@@ -316,7 +343,8 @@ internal class ShellSettingsReleaseNotesFragment :
             private val title: TextView = view.findViewById(R.id.shellReleaseNoteTitle)
             private val body: TextView = view.findViewById(R.id.shellReleaseNoteBody)
 
-            fun bind(entry: ReleaseHistoryEntry, position: Int) {
+            fun bind(item: RenderedReleaseNote, position: Int) {
+                val entry = item.entry
                 tag.text = entry.tag
                 badge.isVisible = versionsMatch(entry.tag, normalizedVersion(BuildConfig.VERSION_NAME))
                 if (entry.title.isNullOrBlank()) {
@@ -325,9 +353,7 @@ internal class ShellSettingsReleaseNotesFragment :
                     title.isVisible = true
                     title.text = entry.title
                 }
-                body.text = renderedBodies.getOrPut(entry.tag) {
-                    renderReleaseMarkdown(body.context, entry.notes)
-                }
+                body.text = item.renderedBody
                 itemView.nextFocusUpId = if (position == 0) R.id.settings_back_focus_target else View.NO_ID
                 itemView.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
                 itemView.setOnKeyListener { _, keyCode, event ->
@@ -343,6 +369,13 @@ internal class ShellSettingsReleaseNotesFragment :
                 }
             }
         }
+    }
+
+    companion object {
+        private val RELEASE_NOTES_EXECUTOR = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "mpvNova-release-notes").apply { isDaemon = true }
+        }
+        private val RELEASE_NOTES_HANDLER = Handler(Looper.getMainLooper())
     }
 }
 

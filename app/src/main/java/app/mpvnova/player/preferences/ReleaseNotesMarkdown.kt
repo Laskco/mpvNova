@@ -48,7 +48,26 @@ private const val NESTED_HANGING_DP = 30f
 private const val QUOTE_INDENT_DP = 14f
 private const val NESTED_SPACES_THRESHOLD = 2
 
-internal fun renderReleaseMarkdown(context: Context, rawMarkdown: String): CharSequence {
+internal data class ReleaseMarkdownColors(
+    @param:ColorInt val primaryColor: Int,
+    @param:ColorInt val accentColor: Int,
+    @param:ColorInt val mutedColor: Int,
+    val density: Float,
+) {
+    companion object {
+        fun fromContext(context: Context): ReleaseMarkdownColors = ReleaseMarkdownColors(
+            primaryColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextPrimary, R.color.tv_text),
+            accentColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvAccentHot, R.color.tv_purple_hot),
+            mutedColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextMute, R.color.tv_text_mute),
+            density = context.resources.displayMetrics.density,
+        )
+    }
+}
+
+internal fun renderReleaseMarkdown(context: Context, rawMarkdown: String): CharSequence =
+    renderReleaseMarkdown(ReleaseMarkdownColors.fromContext(context), rawMarkdown)
+
+internal fun renderReleaseMarkdown(colors: ReleaseMarkdownColors, rawMarkdown: String): CharSequence {
     val normalized = rawMarkdown
         .replace("\r\n", "\n")
         .replace('\r', '\n')
@@ -56,11 +75,11 @@ internal fun renderReleaseMarkdown(context: Context, rawMarkdown: String): CharS
         .trim()
     if (normalized.isEmpty()) return ""
 
-    val density = context.resources.displayMetrics.density
+    val density = colors.density
     val palette = MarkdownThemePalette(
-        primaryColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextPrimary, R.color.tv_text),
-        accentColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvAccentHot, R.color.tv_purple_hot),
-        mutedColor = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextMute, R.color.tv_text_mute),
+        primaryColor = colors.primaryColor,
+        accentColor = colors.accentColor,
+        mutedColor = colors.mutedColor,
         bulletIndentPx = (BULLET_INDENT_DP * density).roundToInt(),
         bulletHangingPx = (BULLET_HANGING_DP * density).roundToInt(),
         nestedIndentPx = (NESTED_INDENT_DP * density).roundToInt(),

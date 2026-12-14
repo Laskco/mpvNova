@@ -106,7 +106,6 @@ class MainActivity :
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applyShellTextTreatment(binding.root)
 
         preferences.registerOnSharedPreferenceChangeListener(appearancePreferenceListener)
         ShellSettingsHost.applyWindowInsets(binding)
@@ -290,7 +289,9 @@ class MainActivity :
         if (shellState.mainSection == section) return
         val transition = ShellNavigationState.selectMainSection(shellState, section, enter = false)
         shellState = transition.state
-        if (transition.effect is ShellEffect.PersistLastUsedMainTab) {
+        if (transition.effect is ShellEffect.PersistLastUsedMainTab &&
+            StartupTabPreference.isRememberTabEnabled(preferences)
+        ) {
             StartupTabPreference.saveLastUsedMainTab(preferences, transition.effect.section.prefValue)
         }
         updateRailSelection()
@@ -489,7 +490,9 @@ class MainActivity :
         focusPane: Boolean,
     ) {
         shellState = transition.state
-        if (transition.effect is ShellEffect.PersistLastUsedMainTab) {
+        if (transition.effect is ShellEffect.PersistLastUsedMainTab &&
+            StartupTabPreference.isRememberTabEnabled(preferences)
+        ) {
             StartupTabPreference.saveLastUsedMainTab(preferences, transition.effect.section.prefValue)
         }
         val nextKey = paneKeyFor(shellState)
