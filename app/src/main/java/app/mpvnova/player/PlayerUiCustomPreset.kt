@@ -215,14 +215,10 @@ private fun JSONObject.readPlayerUiPresetHiddenControls(): Set<PlayerBarControl>
         ?.filterTo(mutableSetOf()) { it.canHide }
         ?: return PlayerUiCustomization.DEFAULT.hiddenControls
     val savedOrder = optJSONArray("controlOrder")?.playerControls().orEmpty()
-    if (PlayerBarControl.VERTICAL_SCALE !in savedOrder) {
-        hidden += PlayerBarControl.VERTICAL_SCALE
-    }
-    if (PlayerBarControl.SUBTITLE_ADJUST !in savedOrder) {
-        hidden += PlayerBarControl.SUBTITLE_ADJUST
-    }
-    if (PlayerBarControl.SHADERS !in savedOrder) {
-        hidden += PlayerBarControl.SHADERS
+    for (control in OPTIONAL_MIGRATED_PLAYER_CONTROLS) {
+        if (control !in savedOrder) {
+            hidden += control
+        }
     }
     if (savedOrder.isNotEmpty() && PlayerBarControl.PICTURE_IN_PICTURE !in savedOrder) {
         hidden += PlayerBarControl.PICTURE_IN_PICTURE

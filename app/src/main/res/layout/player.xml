@@ -339,6 +339,96 @@
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/aspectRatioBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/aspect_ratio"
+                        app:srcCompat="@drawable/ic_aspect_ratio_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/subDelayBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/sub_delay"
+                        app:srcCompat="@drawable/ic_sub_delay"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/audioDelayBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/audio_delay"
+                        app:srcCompat="@drawable/ic_audio_delay_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/screenshotBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/btn_screenshot"
+                        app:srcCompat="@drawable/ic_screenshot_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/playlistBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/action_playlist"
+                        app:srcCompat="@drawable/ic_playlist_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/debandingBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/pref_video_debanding_title"
+                        app:srcCompat="@drawable/ic_debanding_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/subStyleBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/sub_style_title"
+                        app:srcCompat="@drawable/ic_sub_style_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/searchSubtitlesBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/opensubtitles_search_title"
+                        app:srcCompat="@drawable/ic_search_subtitles_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/screensaverBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/pref_screensaver_title"
+                        app:srcCompat="@drawable/ic_screensaver_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
                         android:id="@+id/voiceBoostBtn"
                         style="@style/MpvPlayer.ButtonBarIconButton"
                         android:layout_width="wrap_content"

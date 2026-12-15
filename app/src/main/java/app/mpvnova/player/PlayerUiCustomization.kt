@@ -180,6 +180,15 @@ internal enum class PlayerBarControl(
     VERTICAL_SCALE("vertical_scale", R.id.verticalScaleBtn, R.string.vertical_scale, true),
     SUBTITLE_ADJUST("subtitle_adjust", R.id.subAdjustBtn, R.string.subtitle_adjust, true),
     SHADERS("shaders", R.id.shadersBtn, R.string.shader_manager_title, true),
+    ASPECT_RATIO("aspect_ratio", R.id.aspectRatioBtn, R.string.aspect_ratio, true),
+    SUBTITLE_DELAY("subtitle_delay", R.id.subDelayBtn, R.string.sub_delay, true),
+    AUDIO_DELAY("audio_delay", R.id.audioDelayBtn, R.string.audio_delay, true),
+    SCREENSHOT("screenshot", R.id.screenshotBtn, R.string.btn_screenshot, true),
+    PLAYLIST("playlist", R.id.playlistBtn, R.string.action_playlist, true),
+    DEBANDING("debanding", R.id.debandingBtn, R.string.pref_video_debanding_title, true),
+    SUBTITLE_STYLE("subtitle_style", R.id.subStyleBtn, R.string.sub_style_title, true),
+    SEARCH_SUBTITLES("search_subtitles", R.id.searchSubtitlesBtn, R.string.opensubtitles_search_title, true),
+    SCREENSAVER("screensaver", R.id.screensaverBtn, R.string.pref_screensaver_title, true),
     STATS("stats", R.id.statsToggleBtn, R.string.toggle_stats, true),
     VOICE_BOOST("voice_boost", R.id.voiceBoostBtn, R.string.btn_voice_boost, true),
     VOLUME_BOOST("volume_boost", R.id.volumeBoostBtn, R.string.btn_volume_boost, true),
@@ -191,10 +200,22 @@ internal enum class PlayerBarControl(
     }
 }
 
-private val DEFAULT_HIDDEN_PLAYER_CONTROLS = setOf(
+internal val OPTIONAL_MIGRATED_PLAYER_CONTROLS = setOf(
     PlayerBarControl.VERTICAL_SCALE,
     PlayerBarControl.SUBTITLE_ADJUST,
     PlayerBarControl.SHADERS,
+    PlayerBarControl.ASPECT_RATIO,
+    PlayerBarControl.SUBTITLE_DELAY,
+    PlayerBarControl.AUDIO_DELAY,
+    PlayerBarControl.SCREENSHOT,
+    PlayerBarControl.PLAYLIST,
+    PlayerBarControl.DEBANDING,
+    PlayerBarControl.SUBTITLE_STYLE,
+    PlayerBarControl.SEARCH_SUBTITLES,
+    PlayerBarControl.SCREENSAVER,
+)
+
+private val DEFAULT_HIDDEN_PLAYER_CONTROLS = OPTIONAL_MIGRATED_PLAYER_CONTROLS + setOf(
     PlayerBarControl.FILTERS,
     PlayerBarControl.PICTURE_IN_PICTURE,
 )
@@ -365,13 +386,10 @@ private val CINEMA_PLAYER_UI_PRESET = PlayerUiCustomization(
     timeControlGapDp = 20,
     controlAlignment = PlayerControlAlignment.CENTER,
     controlSpacingDp = 4,
-    hiddenControls = setOf(
+    hiddenControls = OPTIONAL_MIGRATED_PLAYER_CONTROLS + setOf(
         PlayerBarControl.PREVIOUS,
         PlayerBarControl.NEXT,
         PlayerBarControl.FILTERS,
-        PlayerBarControl.VERTICAL_SCALE,
-        PlayerBarControl.SUBTITLE_ADJUST,
-        PlayerBarControl.SHADERS,
         PlayerBarControl.STATS,
         PlayerBarControl.VOICE_BOOST,
         PlayerBarControl.VOLUME_BOOST,
@@ -708,21 +726,18 @@ internal object PlayerUiCustomizationStore {
             DEFAULT_HIDDEN_PLAYER_CONTROLS.mapTo(mutableSetOf()) { it.prefValue },
         ).mapNotNullTo(mutableSetOf()) { PlayerBarControl.fromPref(it) }
         val savedOrder = values.getString(CONTROL_ORDER, null)
-        if (PlayerBarControl.VERTICAL_SCALE.prefValue !in savedOrder.orEmpty().split(',')) {
-            controls += PlayerBarControl.VERTICAL_SCALE
-        }
-        if (PlayerBarControl.SUBTITLE_ADJUST.prefValue !in savedOrder.orEmpty().split(',')) {
-            controls += PlayerBarControl.SUBTITLE_ADJUST
-        }
-        if (PlayerBarControl.SHADERS.prefValue !in savedOrder.orEmpty().split(',')) {
-            controls += PlayerBarControl.SHADERS
+        val savedOrderTokens = savedOrder.orEmpty().split(',')
+        for (control in OPTIONAL_MIGRATED_PLAYER_CONTROLS) {
+            if (control.prefValue !in savedOrderTokens) {
+                controls += control
+            }
         }
 
         // New optional controls stay hidden for users with a layout saved by an older version.
-        if (savedOrder != null && PlayerBarControl.FILTERS.prefValue !in savedOrder.split(',')) {
+        if (savedOrder != null && PlayerBarControl.FILTERS.prefValue !in savedOrderTokens) {
             controls += PlayerBarControl.FILTERS
         }
-        if (savedOrder != null && PlayerBarControl.PICTURE_IN_PICTURE.prefValue !in savedOrder.split(',')) {
+        if (savedOrder != null && PlayerBarControl.PICTURE_IN_PICTURE.prefValue !in savedOrderTokens) {
             controls += PlayerBarControl.PICTURE_IN_PICTURE
         }
         return controls

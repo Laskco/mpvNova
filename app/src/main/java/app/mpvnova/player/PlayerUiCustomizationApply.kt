@@ -436,6 +436,15 @@ private fun MPVActivity.playerBarControlView(control: PlayerBarControl): View = 
     PlayerBarControl.VERTICAL_SCALE -> binding.verticalScaleBtn
     PlayerBarControl.SUBTITLE_ADJUST -> binding.subAdjustBtn
     PlayerBarControl.SHADERS -> binding.shadersBtn
+    PlayerBarControl.ASPECT_RATIO -> binding.aspectRatioBtn
+    PlayerBarControl.SUBTITLE_DELAY -> binding.subDelayBtn
+    PlayerBarControl.AUDIO_DELAY -> binding.audioDelayBtn
+    PlayerBarControl.SCREENSHOT -> binding.screenshotBtn
+    PlayerBarControl.PLAYLIST -> binding.playlistBtn
+    PlayerBarControl.DEBANDING -> binding.debandingBtn
+    PlayerBarControl.SUBTITLE_STYLE -> binding.subStyleBtn
+    PlayerBarControl.SEARCH_SUBTITLES -> binding.searchSubtitlesBtn
+    PlayerBarControl.SCREENSAVER -> binding.screensaverBtn
     PlayerBarControl.STATS -> binding.statsToggleBtn
     PlayerBarControl.VOICE_BOOST -> binding.voiceBoostBtn
     PlayerBarControl.VOLUME_BOOST -> binding.volumeBoostBtn
@@ -485,6 +494,7 @@ private fun MPVActivity.isControlAvailableForCurrentMedia(control: PlayerBarCont
             PlayerBarControl.SETTINGS,
             PlayerBarControl.PREVIOUS,
             PlayerBarControl.NEXT,
+            PlayerBarControl.PLAYLIST,
             PlayerBarControl.SPEED,
             -> true
             else -> false
@@ -496,6 +506,7 @@ private fun MPVActivity.isControlAvailableForCurrentMedia(control: PlayerBarCont
 private fun MPVActivity.dynamicPlayerControlAvailability(control: PlayerBarControl): Boolean = when (control) {
     PlayerBarControl.CHAPTERS -> playbackSession.cachedChapters.isNotEmpty()
     PlayerBarControl.PICTURE_IN_PICTURE -> isPictureInPictureActionAvailable()
+    PlayerBarControl.SEARCH_SUBTITLES -> OpenSubtitlesSettings.isAvailable(this)
     PlayerBarControl.PREVIOUS,
     PlayerBarControl.NEXT,
     -> useAudioUI || psc.playlistCount != 1

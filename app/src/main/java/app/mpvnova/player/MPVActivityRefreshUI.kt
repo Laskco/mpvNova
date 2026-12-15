@@ -144,13 +144,16 @@ internal fun MPVActivity.refreshUi() {
 // live in the button group permanently (TV redesign).
 private val AUDIO_UI_BUTTONS = intArrayOf(
     R.id.prevBtn, R.id.cycleAudioBtn, R.id.playBtn,
-    R.id.nextChapterBtn, R.id.cycleSpeedBtn, R.id.nextBtn,
+    R.id.nextChapterBtn, R.id.playlistBtn, R.id.cycleSpeedBtn, R.id.nextBtn,
 )
 private val VIDEO_UI_BUTTONS = intArrayOf(
     R.id.playBtn, R.id.nextChapterBtn, R.id.prevBtn, R.id.nextBtn,
     R.id.cycleSubsBtn, R.id.cycleAudioBtn,
     R.id.cycleSpeedBtn, R.id.cycleDecoderBtn, R.id.videoFiltersBtn, R.id.statsToggleBtn,
     R.id.verticalScaleBtn, R.id.subAdjustBtn, R.id.shadersBtn,
+    R.id.aspectRatioBtn, R.id.subDelayBtn, R.id.audioDelayBtn, R.id.screenshotBtn,
+    R.id.playlistBtn, R.id.debandingBtn, R.id.subStyleBtn, R.id.searchSubtitlesBtn,
+    R.id.screensaverBtn,
     R.id.voiceBoostBtn, R.id.volumeBoostBtn, R.id.nightModeBtn,
 )
 private val AUDIO_UI_TITLE_GROUP = intArrayOf(R.id.titleTextView, R.id.minorTitleTextView)

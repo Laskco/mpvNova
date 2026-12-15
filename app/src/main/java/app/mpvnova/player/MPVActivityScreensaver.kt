@@ -66,6 +66,20 @@ internal fun MPVActivity.startScreensaver() {
     screensaver.callbackScheduled = false
     if (screensaver.active || !psc.pause || screensaver.mode == ScreensaverMode.OFF) return
     if (inPictureInPicture()) return
+    activateScreensaverOverlay(screensaver.mode)
+}
+
+internal fun MPVActivity.triggerScreensaverNow() {
+    if (screensaver.active || inPictureInPicture()) return
+    screensaver.cancelIdleTimer(eventUiHandler)
+    if (!psc.pause) {
+        player.paused = true
+    }
+    val mode = screensaver.mode.takeUnless { it == ScreensaverMode.OFF } ?: ScreensaverMode.DIM
+    activateScreensaverOverlay(mode)
+}
+
+private fun MPVActivity.activateScreensaverOverlay(mode: ScreensaverMode) {
     screensaver.active = true
     // Being idle inside a menu/panel still triggers it: close any open player dialogs (without
     // bouncing the drawer back) so the overlay sits on top of everything.
@@ -76,7 +90,7 @@ internal fun MPVActivity.startScreensaver() {
         inPlayerUpdateManager.clearHostedDialogs()
     }
     hideControls()
-    if (screensaver.mode == ScreensaverMode.DIM) startDimScreensaver() else startLogoScreensaver()
+    if (mode == ScreensaverMode.DIM) startDimScreensaver() else startLogoScreensaver()
 }
 
 internal fun MPVActivity.ensureScreensaverOverlayBinding(): PlayerScreensaverOverlayBinding =

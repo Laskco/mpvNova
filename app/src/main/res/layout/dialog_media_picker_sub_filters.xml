@@ -137,7 +137,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_subtitles_black_24dp"
+                android:src="@drawable/ic_sub_style_24dp"
                 app:tint="@color/tv_text" />
         </FrameLayout>
 
@@ -676,7 +676,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_subtitles_black_24dp"
+                android:src="@drawable/ic_secondary_sub_24dp"
                 app:tint="@color/tv_text" />
         </FrameLayout>
 
