@@ -21,6 +21,12 @@ internal enum class VideoDeinterlaceMode(
     @param:StringRes val compactLabelRes: Int,
     @param:StringRes val detailRes: Int,
 ) {
+    OFF(
+        prefValue = "no",
+        titleRes = R.string.video_processing_disabled,
+        compactLabelRes = R.string.video_processing_disabled,
+        detailRes = R.string.video_deinterlace_off_detail,
+    ),
     AUTO(
         prefValue = "auto",
         titleRes = R.string.video_deinterlace_auto_title,
@@ -44,22 +50,16 @@ internal enum class VideoDeinterlaceMode(
         titleRes = R.string.video_deinterlace_yadif_title,
         compactLabelRes = R.string.video_deinterlace_yadif_compact,
         detailRes = R.string.video_deinterlace_yadif_detail,
-    ),
-    OFF(
-        prefValue = "no",
-        titleRes = R.string.video_processing_disabled,
-        compactLabelRes = R.string.video_processing_disabled,
-        detailRes = R.string.video_deinterlace_off_detail,
     );
 
     companion object {
         fun fromPref(value: String?): VideoDeinterlaceMode =
-            entries.firstOrNull { it.prefValue == value } ?: AUTO
+            entries.firstOrNull { it.prefValue == value } ?: OFF
     }
 }
 
 internal fun SharedPreferences.videoDeinterlaceMode(): VideoDeinterlaceMode =
-    VideoDeinterlaceMode.fromPref(getString(PREF_VIDEO_DEINTERLACE, VideoDeinterlaceMode.AUTO.prefValue))
+    VideoDeinterlaceMode.fromPref(getString(PREF_VIDEO_DEINTERLACE, VideoDeinterlaceMode.OFF.prefValue))
 
 internal enum class VideoScalerSetting(
     val preferenceKey: String,
