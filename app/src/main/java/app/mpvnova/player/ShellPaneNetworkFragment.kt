@@ -25,7 +25,7 @@ import app.mpvnova.player.network.NetworkStreamProxy
 import app.mpvnova.player.preferences.showSettingsConfirmationDialog
 import app.mpvnova.player.preferences.showSettingsInputDialog
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 internal class ShellPaneNetworkFragment :
     Fragment(R.layout.shell_pane_network),
     ShellFocusablePane,
@@ -39,6 +39,7 @@ internal class ShellPaneNetworkFragment :
     private var activeServerDialog: AlertDialog? = null
 
     private var savedServers: List<NetworkServer> = emptyList()
+    private var pinnedFolders: List<PinnedNetworkFolder> = emptyList()
     private var discoveredServers: List<DiscoveredLanServer> = emptyList()
     private var activeServer: NetworkServer? = null
     private var pendingRestoreServerId: String? = null
@@ -106,6 +107,11 @@ internal class ShellPaneNetworkFragment :
             if (isAdded && _binding != null && activeServer != null) {
                 renderCurrentView()
             }
+        }
+        PinnedFoldersStore.loadNetworkAsync(requireContext()) { loadedPins ->
+            if (!isAdded || _binding == null) return@loadNetworkAsync
+            pinnedFolders = loadedPins
+            refreshPinnedChips()
         }
         reloadServers()
     }
@@ -297,6 +303,12 @@ internal class ShellPaneNetworkFragment :
         ) {
             val ctx = context ?: return@showSettingsConfirmationDialog
             NetworkStreamProxy.invalidateServerHandles(server.id)
+            PinnedFoldersStore.removeNetworkPinsForServerAsync(ctx, server.id) { updatedPins ->
+                if (isAdded && _binding != null) {
+                    pinnedFolders = updatedPins
+                    refreshPinnedChips()
+                }
+            }
             NetworkServerStore.removeAsync(ctx, server.id) { remaining ->
                 if (!isAdded || _binding == null) return@removeAsync
                 savedServers = remaining
@@ -338,6 +350,30 @@ internal class ShellPaneNetworkFragment :
         launchRemoteFile(server, entry)
     }
 
+    override fun onLongClickRemoteEntry(entry: NetworkEntry) {
+        val server = activeServer ?: return
+        if (!entry.isDirectory) return
+        val ctx = context ?: return
+        val cleanPath = NetworkModels.normalizeRelativePath(entry.path)
+        val alreadyPinned = pinnedFolders.any { it.serverId == server.id && it.relativePath == cleanPath }
+        val chipLabel = "${server.displayTitle()} / ${entry.name}"
+        val titleRes = if (alreadyPinned) R.string.shell_unpin_folder_title else R.string.shell_pin_folder_title
+        val msgRes = if (alreadyPinned) R.string.shell_unpin_folder_message else R.string.shell_pin_folder_message
+        val actionRes = if (alreadyPinned) R.string.shell_unpin_action else R.string.shell_pin_action
+        showSettingsConfirmationDialog(getString(titleRes), getString(msgRes, chipLabel), getString(actionRes)) {
+            PinnedFoldersStore.toggleNetworkPinAsync(ctx, server.id, cleanPath, chipLabel) { pinned, updated ->
+                if (!isAdded || _binding == null) return@toggleNetworkPinAsync
+                pinnedFolders = updated
+                refreshPinnedChips()
+                val msg = getString(
+                    if (pinned) R.string.shell_folder_pinned_toast else R.string.shell_folder_unpinned_toast,
+                    entry.name,
+                )
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun launchRemoteFile(server: NetworkServer, entry: NetworkEntry) {
         val host = activity as? MainActivity ?: return
         if (!NetworkRepository.isPlayableMediaEntry(entry)) {
@@ -355,6 +391,9 @@ internal class ShellPaneNetworkFragment :
 
     override fun onUpFromFirstRow(): Boolean {
         val b = _binding ?: return false
+        if (activeServer == null && b.shellNetworkPinnedScroll.isVisible && b.shellNetworkPinnedRow.childCount > 0) {
+            return b.shellNetworkPinnedRow.getChildAt(0).requestFocus()
+        }
         val target = if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn
         return target.requestFocus()
     }
@@ -390,11 +429,71 @@ internal class ShellPaneNetworkFragment :
 
     private fun focusBodyFromHeader(): Boolean {
         val b = _binding ?: return false
+        if (activeServer == null && b.shellNetworkPinnedScroll.isVisible && b.shellNetworkPinnedRow.childCount > 0) {
+            return b.shellNetworkPinnedRow.getChildAt(0).requestFocus()
+        }
+        return focusListOrStatusCard()
+    }
+
+    private fun focusListOrStatusCard(): Boolean {
+        val b = _binding ?: return false
         return when {
             b.shellNetworkList.isVisible && adapter.itemCount > 0 -> focusFirstListRow(b)
             b.shellNetworkStatusCard.isVisible -> b.shellNetworkStatusPrimaryBtn.requestFocus()
             else -> true
         }
+    }
+
+    private fun openPinnedNetworkFolder(pin: PinnedNetworkFolder) {
+        val server = savedServers.firstOrNull { it.id == pin.serverId } ?: return
+        if (isLoading) return
+        stopLanScan()
+        NetworkServerStore.touchLastUsedAsync(requireContext(), server.id)
+        dirCache.clear()
+        lastFocusedPathByDir.clear()
+        scrollPositionByDir.clear()
+        activeServer = server
+        currentPath = pin.relativePath
+        lastError = null
+        syncBrowserStateToHost()
+        loadDirectory(server, pin.relativePath)
+    }
+
+    private fun promptUnpinNetworkFolder(pin: PinnedNetworkFolder) {
+        val ctx = context ?: return
+        showSettingsConfirmationDialog(
+            title = getString(R.string.shell_unpin_folder_title),
+            message = getString(R.string.shell_unpin_folder_message, pin.label),
+            confirmText = getString(R.string.shell_unpin_action),
+        ) {
+            PinnedFoldersStore.removeNetworkPinAsync(ctx, pin.serverId, pin.relativePath) { updated ->
+                if (!isAdded || _binding == null) return@removeNetworkPinAsync
+                pinnedFolders = updated
+                refreshPinnedChips()
+                Toast.makeText(
+                    ctx,
+                    getString(R.string.shell_folder_unpinned_toast, pin.label),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    private fun refreshPinnedChips() {
+        val b = _binding ?: return
+        populateNetworkPinnedChips(
+            ctx = requireContext(),
+            binding = b,
+            visible = activeServer == null,
+            savedServers = savedServers,
+            pinnedFolders = pinnedFolders,
+            onOpenPin = ::openPinnedNetworkFolder,
+            onUnpin = ::promptUnpinNetworkFolder,
+            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onUpToHeader = { b.shellNetworkAddBtn.requestFocus() },
+            onDownToBody = ::focusListOrStatusCard,
+            onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+        )
     }
 
     private fun focusListOrPaneDeferred() {
@@ -649,6 +748,7 @@ internal class ShellPaneNetworkFragment :
                 onClearSearch = { setSearchQuery("") },
             ),
         )
+        refreshPinnedChips()
     }
 
     private fun syncBrowserStateToHost() {
@@ -987,6 +1087,81 @@ private const val MAX_CACHED_DIRS = 64
 private const val NETWORK_LIST_PREFETCH_COUNT = 12
 private const val NETWORK_LIST_VIEW_CACHE_SIZE = 20
 private const val FULL_H_PAD_DP = 24
+private const val PIN_CHIP_HEIGHT_DP = 40
+private const val PIN_CHIP_GAP_DP = 6
+private const val PIN_CHIP_TEXT_SIZE_SP = 12f
+
+@Suppress("LongParameterList")
+private fun populateNetworkPinnedChips(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    visible: Boolean,
+    savedServers: List<NetworkServer>,
+    pinnedFolders: List<PinnedNetworkFolder>,
+    onOpenPin: (PinnedNetworkFolder) -> Unit,
+    onUnpin: (PinnedNetworkFolder) -> Unit,
+    onLeftToRail: () -> Unit,
+    onUpToHeader: () -> Boolean,
+    onDownToBody: () -> Boolean,
+    onFocused: () -> Unit,
+) {
+    val serverIds = savedServers.mapTo(HashSet(savedServers.size)) { it.id }
+    val validPins = if (visible) pinnedFolders.filter { it.serverId in serverIds } else emptyList()
+    binding.shellNetworkPinnedScroll.isVisible = validPins.isNotEmpty()
+    val container = binding.shellNetworkPinnedRow
+    val desiredKeys = validPins.map { "${it.stableKey}|${it.label}" }
+    if (container.tag == desiredKeys) return
+    container.tag = desiredKeys
+    container.removeAllViews()
+    if (validPins.isEmpty()) return
+
+    val chipHeight = PIN_CHIP_HEIGHT_DP.dpToPx(ctx)
+    val chipGap = PIN_CHIP_GAP_DP.dpToPx(ctx)
+    val accentColor = resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+    validPins.forEachIndexed { index, pin ->
+        val chip = ShellChipButton(ctx).apply {
+            text = pin.label
+            isFocusable = true
+            isClickable = true
+            minHeight = chipHeight
+            minimumHeight = chipHeight
+            textSize = PIN_CHIP_TEXT_SIZE_SP
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(accentColor)
+            setBackgroundResource(R.drawable.bg_shell_chip)
+            stateListAnimator = null
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                chipHeight,
+            ).apply {
+                if (index < validPins.lastIndex) marginEnd = chipGap
+            }
+            setOnClickListener { onOpenPin(pin) }
+            setOnLongClickListener {
+                onUnpin(pin)
+                true
+            }
+            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
+            setOnKeyListener { _, keyCode, event ->
+                if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> if (index == 0) {
+                        onLeftToRail()
+                        true
+                    } else {
+                        false
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> index == validPins.lastIndex
+                    KeyEvent.KEYCODE_DPAD_UP -> onUpToHeader()
+                    KeyEvent.KEYCODE_DPAD_DOWN -> onDownToBody()
+                    else -> false
+                }
+            }
+        }
+        container.addView(chip)
+    }
+    applyShellTextTreatment(container)
+}
 
 private fun buildServerListRows(
     savedServers: List<NetworkServer>,

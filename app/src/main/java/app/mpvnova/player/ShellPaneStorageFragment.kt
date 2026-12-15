@@ -21,12 +21,13 @@ import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.ShellPaneStorageBinding
+import app.mpvnova.player.preferences.showSettingsConfirmationDialog
 import app.mpvnova.player.preferences.showSettingsInputDialog
 import `is`.xyz.filepicker.AbstractFilePickerFragment
 import `is`.xyz.filepicker.FilePickerFragment
 import java.io.File
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 internal class ShellPaneStorageFragment :
     Fragment(R.layout.shell_pane_storage),
     ShellFocusablePane,
@@ -40,6 +41,7 @@ internal class ShellPaneStorageFragment :
 
     private var pickerFragment: MPVFilePickerFragment? = null
     private var places: List<StoragePlace> = emptyList()
+    private var pinnedFolders: List<PinnedLocalFolder> = emptyList()
     private var activePlaceId: String? = null
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
@@ -92,6 +94,11 @@ internal class ShellPaneStorageFragment :
             if (isAdded && _binding != null) {
                 pickerFragment?.notifyWatchIndicatorsChanged()
             }
+        }
+        PinnedFoldersStore.loadLocalAsync(requireContext()) { loadedPins ->
+            if (!isAdded || _binding == null) return@loadLocalAsync
+            pinnedFolders = loadedPins
+            populateQuickPlaceChips()
         }
 
         val cached = StorageVolumesHelper.cachedPlacesOrNull()
@@ -279,7 +286,34 @@ internal class ShellPaneStorageFragment :
         }
     }
 
-    override fun onDirPicked(dir: File) = Unit
+    override fun onDirPicked(dir: File) {
+        val ctx = context ?: return
+        val normalized = PinnedFoldersStore.normalizeLocalDirPath(dir.absolutePath)
+        val alreadyPinned = pinnedFolders.any { it.path == normalized }
+        val label = dir.name.ifEmpty { normalized }
+        val titleRes = if (alreadyPinned) R.string.shell_unpin_folder_title else R.string.shell_pin_folder_title
+        val msgRes = if (alreadyPinned) R.string.shell_unpin_folder_message else R.string.shell_pin_folder_message
+        val actionRes = if (alreadyPinned) R.string.shell_unpin_action else R.string.shell_pin_action
+        showSettingsConfirmationDialog(
+            title = getString(titleRes),
+            message = getString(msgRes, label),
+            confirmText = getString(actionRes),
+        ) {
+            PinnedFoldersStore.toggleLocalPinAsync(ctx, normalized, label) { pinned, updated ->
+                if (!isAdded || _binding == null) return@toggleLocalPinAsync
+                pinnedFolders = updated
+                if (!pinned && activePlaceId == "pin:$normalized") {
+                    activePlaceId = places.firstOrNull()?.id
+                }
+                populateQuickPlaceChips()
+                val msg = getString(
+                    if (pinned) R.string.shell_folder_pinned_toast else R.string.shell_folder_unpinned_toast,
+                    label,
+                )
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     override fun onDocumentPicked(uri: Uri, isDir: Boolean) = Unit
 
@@ -380,7 +414,7 @@ internal class ShellPaneStorageFragment :
             }
         }
         binding.shellStorageSortBtn.setOnKeyListener { _, keyCode, event ->
-            handleStripChipKey(keyCode, event, isFirstChip = places.isEmpty(), isLastChip = false)
+            handleStripChipKey(keyCode, event, isFirstChip = allPlaceChips().isEmpty(), isLastChip = false)
         }
         binding.shellStorageFilterBtn.setOnKeyListener { _, keyCode, event ->
             handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = false)
@@ -391,41 +425,53 @@ internal class ShellPaneStorageFragment :
         updateControlChipLabels()
     }
 
-    private fun populateQuickPlaceChips() {
-        val container = binding.shellStoragePlacesRow
-        container.removeAllViews()
-        val marginEnd = CHIP_GAP_DP.dpToPx(requireContext())
-        places.forEachIndexed { index, place ->
-            val chip = ShellChipButton(requireContext()).apply {
-                text = place.label
-                isFocusable = true
-                isClickable = true
-                minHeight = CHIP_HEIGHT_DP.dpToPx(context)
-                minimumHeight = minHeight
-                textSize = CHIP_TEXT_SIZE_SP
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(context.colorFromRes(R.color.tv_text))
-                setBackgroundResource(R.drawable.bg_shell_chip)
-                stateListAnimator = null
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    CHIP_HEIGHT_DP.dpToPx(context),
-                ).apply {
-                    if (index < places.lastIndex) this.marginEnd = marginEnd
-                }
-                tag = place.id
-                setOnClickListener { selectPlace(place) }
-                setOnFocusChangeListener { _, hasFocus ->
-                    if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
-                }
-                setOnKeyListener { _, keyCode, event ->
-                    handleStripChipKey(keyCode, event, isFirstChip = index == 0, isLastChip = false)
-                }
-            }
-            container.addView(chip)
+    private fun allPlaceChips(): List<StoragePlace> {
+        val systemPaths = places.mapTo(HashSet(places.size)) {
+            PinnedFoldersStore.normalizeLocalDirPath(it.initialDir.absolutePath)
         }
-        applyShellTextTreatment(container)
+        val pinnedPlaces = pinnedFolders
+            .filter { it.path !in systemPaths && File(it.path).isDirectory }
+            .map { pin ->
+                val dir = File(pin.path)
+                StoragePlace(id = pin.placeId, label = pin.label, rootDir = dir, initialDir = dir)
+            }
+        return places + pinnedPlaces
+    }
+
+    private fun populateQuickPlaceChips() {
+        populateStorageQuickPlaceChips(
+            context = requireContext(),
+            container = binding.shellStoragePlacesRow,
+            combined = allPlaceChips(),
+            onSelect = ::selectPlace,
+            onUnpin = ::promptUnpinLocalFolder,
+            onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onStripKey = ::handleStripChipKey,
+        )
         updateActivePlaceChip()
+    }
+
+    private fun promptUnpinLocalFolder(place: StoragePlace) {
+        val ctx = context ?: return
+        showSettingsConfirmationDialog(
+            title = getString(R.string.shell_unpin_folder_title),
+            message = getString(R.string.shell_unpin_folder_message, place.label),
+            confirmText = getString(R.string.shell_unpin_action),
+        ) {
+            PinnedFoldersStore.removeLocalPinAsync(ctx, place.initialDir.absolutePath) { updated ->
+                if (!isAdded || _binding == null) return@removeLocalPinAsync
+                pinnedFolders = updated
+                val wasActive = activePlaceId == place.id
+                if (wasActive) activePlaceId = places.firstOrNull()?.id
+                populateQuickPlaceChips()
+                if (wasActive) places.firstOrNull()?.let(::selectPlace)
+                Toast.makeText(
+                    ctx,
+                    getString(R.string.shell_folder_unpinned_toast, place.label),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
     }
 
     private fun handleStripChipKey(
@@ -672,7 +718,7 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun activePlace(): StoragePlace? =
-        places.firstOrNull { it.id == activePlaceId } ?: places.firstOrNull()
+        allPlaceChips().firstOrNull { it.id == activePlaceId } ?: places.firstOrNull()
 
     private fun applyCompactMode(compact: Boolean) {
         val b = _binding ?: return
@@ -766,6 +812,59 @@ private fun handleStoragePickerRowKey(
 }
 
 private const val FULL_H_PAD_DP = 24
+private const val STORAGE_CHIP_HEIGHT_DP = 44
+private const val STORAGE_CHIP_GAP_DP = 6
+private const val STORAGE_CHIP_TEXT_SIZE_SP = 12f
+
+@Suppress("LongParameterList")
+private fun populateStorageQuickPlaceChips(
+    context: Context,
+    container: LinearLayout,
+    combined: List<StoragePlace>,
+    onSelect: (StoragePlace) -> Unit,
+    onUnpin: (StoragePlace) -> Unit,
+    onFocused: () -> Unit,
+    onStripKey: (Int, KeyEvent, Boolean, Boolean) -> Boolean,
+) {
+    container.removeAllViews()
+    val marginEnd = STORAGE_CHIP_GAP_DP.dpToPx(context)
+    val chipHeight = STORAGE_CHIP_HEIGHT_DP.dpToPx(context)
+    combined.forEachIndexed { index, place ->
+        val isPinned = place.id.startsWith("pin:")
+        val chip = ShellChipButton(context).apply {
+            text = place.label
+            isFocusable = true
+            isClickable = true
+            minHeight = chipHeight
+            minimumHeight = chipHeight
+            textSize = STORAGE_CHIP_TEXT_SIZE_SP
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(context.colorFromRes(R.color.tv_text))
+            setBackgroundResource(R.drawable.bg_shell_chip)
+            stateListAnimator = null
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                chipHeight,
+            ).apply {
+                if (index < combined.lastIndex) this.marginEnd = marginEnd
+            }
+            tag = place.id
+            setOnClickListener { onSelect(place) }
+            if (isPinned) {
+                setOnLongClickListener {
+                    onUnpin(place)
+                    true
+                }
+            }
+            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
+            setOnKeyListener { _, keyCode, event ->
+                onStripKey(keyCode, event, index == 0, false)
+            }
+        }
+        container.addView(chip)
+    }
+    applyShellTextTreatment(container)
+}
 private const val FULL_TOP_PAD_DP = 22
 private const val FULL_BOT_PAD_DP = 18
 private const val COMPACT_H_PAD_DP = 16
