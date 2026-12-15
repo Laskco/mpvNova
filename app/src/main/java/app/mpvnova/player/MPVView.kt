@@ -23,7 +23,6 @@ internal const val MPV_VIEW_HWDEC_MEDIACODEC_COPY = "mediacodec-copy"
 internal const val MPV_VIEW_HWDEC_AUTO_SAFE = "auto-safe"
 internal const val MPV_VIEW_HWDEC_NONE = "no"
 internal const val MPV_VIEW_HWDEC_CODECS = "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1"
-internal const val MPV_VIEW_HWDEC_CODECS_WITHOUT_MPEG2_AND_MPEG4 = "h264,hevc,vp8,vp9,av1"
 internal const val MPV_VIEW_VO_GPU = "gpu"
 internal const val MPV_VIEW_VO_GPU_NEXT = "gpu-next"
 internal const val MPV_VIEW_MIN_VALID_ASPECT = 0.001
@@ -183,7 +182,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             startupHwdec(preferences, startupMode)?.let { mpvSetOptionString("hwdec", it) }
         }
         applyNativeDecoderFallbackPolicy(startupMode)
-        applyMpeg2SoftwareFallbackSetting(preferences.mpeg2SoftwareFallbackEnabled())
+        applySoftwareFallbackCodecSettings(
+            mpeg2Enabled = preferences.mpeg2SoftwareFallbackEnabled(),
+            mpeg4Enabled = preferences.mpeg4SoftwareFallbackEnabled(),
+        )
         mpvSetOptionString("save-position-on-quit", "no")
         reconcileManagedShaders()
     }

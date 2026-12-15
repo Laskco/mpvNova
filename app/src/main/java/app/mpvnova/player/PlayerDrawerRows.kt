@@ -10,6 +10,7 @@ internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     DECODER(PlayerDrawerActionGroup.VIDEO),
     PREFERRED_DECODER(PlayerDrawerActionGroup.VIDEO),
     HI10P_FALLBACK(PlayerDrawerActionGroup.VIDEO),
+    SOFTWARE_FALLBACKS(PlayerDrawerActionGroup.VIDEO),
     VIDEO_EDGE_CLEANUP(PlayerDrawerActionGroup.VIDEO),
     ASPECT(PlayerDrawerActionGroup.VIDEO),
     CONTRAST(PlayerDrawerActionGroup.VIDEO),
@@ -199,13 +200,6 @@ internal enum class PlayerDrawerPreference(
         PREF_HI10P_FALLBACK,
         isNvidiaShieldDevice(),
     ),
-    MPEG2_SOFTWARE_FALLBACK(
-        PlayerDrawerPreferenceGroup.VIDEO,
-        R.string.pref_mpeg2_software_fallback_title,
-        R.string.pref_mpeg2_software_fallback_summary,
-        PREF_MPEG2_SOFTWARE_FALLBACK,
-        isNvidiaShieldDevice(),
-    ),
     LOW_QUALITY_DECODING(
         PlayerDrawerPreferenceGroup.PROCESSING,
         R.string.pref_video_fastdecode_title,
@@ -302,6 +296,11 @@ internal enum class PlayerDrawerOption(
         PlayerDrawerAction.HI10P_FALLBACK,
         R.string.pref_shield_decoder_fallback_title,
         R.string.pref_shield_decoder_fallback_summary,
+    ),
+    SOFTWARE_FALLBACKS(
+        PlayerDrawerAction.SOFTWARE_FALLBACKS,
+        R.string.pref_software_fallbacks_title,
+        R.string.pref_software_fallbacks_summary,
     ),
     FILTER_PRESETS(
         PlayerDrawerAction.FILTER_PRESETS,
@@ -429,7 +428,7 @@ private fun MPVActivity.addVideoRows(rows: MutableList<PlayerDrawerRow>) {
     }
     rows.addPref(PlayerDrawerPreference.HI10P_FALLBACK)
     rows.addOption(PlayerDrawerOption.HI10P_FALLBACK)
-    rows.addPref(PlayerDrawerPreference.MPEG2_SOFTWARE_FALLBACK)
+    rows.addOption(PlayerDrawerOption.SOFTWARE_FALLBACKS)
     rows.addOption(PlayerDrawerOption.VIDEO_EDGE_CLEANUP)
     rows.addPref(PlayerDrawerPreference.AUTOPAUSE_HI10P)
 }

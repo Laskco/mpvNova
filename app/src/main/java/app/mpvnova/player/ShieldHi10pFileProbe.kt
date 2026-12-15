@@ -84,7 +84,7 @@ internal fun String.indicatesInterlacedVideoByName(): Boolean =
 private fun MPVActivity.canPreloadInterlacedFallback(): Boolean =
     decoderFallback.autoDecoderFallback &&
         decoderFallback.sessionDecoderMode == null &&
-        isNvidiaShieldDevice()
+        decoderFallback.interlacedSoftwareFallbackEnabled
 
 // "Hi10"/"Hi10P" is the anime-release shorthand for H.264 High-10 specifically. Generic
 // "10-bit" markers are ambiguous (HEVC Main10 too, which Shield decodes in hardware), so

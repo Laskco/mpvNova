@@ -286,7 +286,7 @@ internal fun MPVActivity.maybeApplyHi10pFallback() {
 internal fun MPVActivity.maybeApplyInterlacedFallback() {
     if (!decoderFallback.autoDecoderFallback ||
         decoderFallback.gpuNextFallbackState.rendererFallbackApplied ||
-        !isNvidiaShieldDevice() ||
+        !decoderFallback.interlacedSoftwareFallbackEnabled ||
         !player.decoderState.videoInterlaced
     ) {
         return

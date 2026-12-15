@@ -572,7 +572,6 @@ private fun drawerStableScrollOffset(
 private fun SharedPreferences.rawValue(preference: PlayerDrawerPreference): Boolean {
     return when (preference) {
         PlayerDrawerPreference.HI10P_FALLBACK -> hi10pFallbackEnabled()
-        PlayerDrawerPreference.MPEG2_SOFTWARE_FALLBACK -> mpeg2SoftwareFallbackEnabled()
         PlayerDrawerPreference.AUTOPAUSE_HI10P -> autoPauseHi10pEnabled()
         else -> getBoolean(preference.key, preference.defaultValue)
     }

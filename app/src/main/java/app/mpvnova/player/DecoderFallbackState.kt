@@ -21,6 +21,8 @@ internal class DecoderFallbackState(
     var hi10pFallbackEnabled = isNvidiaShieldDevice()
     var hi10pFallbackTuning = MPVView.SHIELD_DECODER_FALLBACK_COPY
     var mpeg2SoftwareFallbackEnabled = isNvidiaShieldDevice()
+    var mpeg4SoftwareFallbackEnabled = isNvidiaShieldDevice()
+    var interlacedSoftwareFallbackEnabled = isNvidiaShieldDevice()
     var preferredDecoderMode = ""
     val gpuNextFallbackState = GpuNextFallbackState()
     @Volatile

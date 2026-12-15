@@ -110,6 +110,47 @@ internal fun MPVActivity.pickHi10pFallbackTuning() {
     binding.fallbackOptions.getChildAt(selectedIndex)?.requestFocus()
 }
 
+internal fun MPVActivity.pickSoftwareDecodeFallbacks() {
+    val restore = keepPlaybackForDialog()
+    lateinit var dialog: AlertDialog
+    val binding = inflateSoftwareFallbacksPanel(
+        context = this,
+        onDone = { dialog.dismiss() },
+        onStateChanged = { state ->
+            val interlacedChanged = decoderFallback.interlacedSoftwareFallbackEnabled != state.interlaced
+            decoderFallback.mpeg2SoftwareFallbackEnabled = state.mpeg2
+            decoderFallback.mpeg4SoftwareFallbackEnabled = state.mpeg4
+            decoderFallback.interlacedSoftwareFallbackEnabled = state.interlaced
+            player.applySoftwareFallbackCodecSettings(
+                mpeg2Enabled = state.mpeg2,
+                mpeg4Enabled = state.mpeg4,
+            )
+            if (interlacedChanged) {
+                if (state.interlaced && decoderFallback.sessionDecoderMode == null) {
+                    maybeApplyInterlacedFallback()
+                } else if (!state.interlaced && player.decoderState.interlacedSoftwareFallbackActive) {
+                    restoreDecoderAfterAutomaticHi10pFallback()
+                }
+            }
+            refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
+        },
+    )
+
+    dialog = with(AlertDialog.Builder(this)) {
+        setView(binding.root)
+        setOnDismissListener { restore(); reopenDrawerIfPending() }
+        create()
+    }
+    showWidePlayerDialog(
+        dialog,
+        PlayerDialogLayout(
+            widthFraction = 0.56f,
+            maxWidthDp = 720f,
+        ),
+    )
+    binding.fallbackOptions.getChildAt(0)?.requestFocus()
+}
+
 private fun buildHi10pFallbackRow(
     inflater: LayoutInflater,
     parent: DialogPlayerShieldFallbackBinding,

@@ -139,10 +139,6 @@ private fun MPVActivity.handleDrawerVideoPreference(
     when (preference) {
         PlayerDrawerPreference.DECODER_AUTO_FALLBACK -> handleDrawerAutoFallbackChange(newValue)
         PlayerDrawerPreference.HI10P_FALLBACK -> handleDrawerHi10pFallbackChange(newValue)
-        PlayerDrawerPreference.MPEG2_SOFTWARE_FALLBACK -> {
-            decoderFallback.mpeg2SoftwareFallbackEnabled = newValue
-            player.applyMpeg2SoftwareFallbackSetting(newValue)
-        }
         else -> Unit
     }
     if (preference == PlayerDrawerPreference.DECODER_AUTO_FALLBACK) {

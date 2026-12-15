@@ -52,6 +52,9 @@ private fun MPVActivity.handleVideoDrawerAction(
         PlayerDrawerAction.HI10P_FALLBACK -> {
             dismissDrawerExpectingReopen(dismiss); pickHi10pFallbackTuning()
         }
+        PlayerDrawerAction.SOFTWARE_FALLBACKS -> {
+            dismissDrawerExpectingReopen(dismiss); pickSoftwareDecodeFallbacks()
+        }
         PlayerDrawerAction.ASPECT -> {
             dismissDrawerExpectingReopen(dismiss)
             openAspectMenu { /* aspect dialog owns its restore via pauseForDialog */ }

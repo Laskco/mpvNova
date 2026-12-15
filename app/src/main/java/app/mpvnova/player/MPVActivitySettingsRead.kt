@@ -51,6 +51,8 @@ private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
         MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
     ).toHi10pFallbackTuning()
     decoderFallback.mpeg2SoftwareFallbackEnabled = prefs.mpeg2SoftwareFallbackEnabled()
+    decoderFallback.mpeg4SoftwareFallbackEnabled = prefs.mpeg4SoftwareFallbackEnabled()
+    decoderFallback.interlacedSoftwareFallbackEnabled = prefs.interlacedSoftwareFallbackEnabled()
     decoderFallback.preferredDecoderMode = prefs.getString("preferred_decoder_mode", "") ?: ""
 }
 

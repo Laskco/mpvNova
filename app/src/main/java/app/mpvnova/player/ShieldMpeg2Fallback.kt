@@ -1,35 +1,41 @@
 package app.mpvnova.player
 
 private const val SHIELD_MPEG2_FALLBACK_PROPERTY = "user-data/mpvnova/shield-mpeg2-fallback"
+private const val SHIELD_MPEG4_FALLBACK_PROPERTY = "user-data/mpvnova/shield-mpeg4-fallback"
 
-internal fun MPVView.applyMpeg2SoftwareFallbackSetting(enabled: Boolean) {
-    applyMpeg2CodecGuard(enabled)
-    mpvSetPropertyString(SHIELD_MPEG2_FALLBACK_PROPERTY, if (enabled) "yes" else "no")
-}
-
-private fun MPVView.applyMpeg2CodecGuard(enabled: Boolean) {
-    val codecs = mpeg2HwdecCodecs(
-        enabled = enabled,
+internal fun MPVView.applySoftwareFallbackCodecSettings(
+    mpeg2Enabled: Boolean,
+    mpeg4Enabled: Boolean,
+) {
+    val codecs = softwareFallbackHwdecCodecs(
+        mpeg2Enabled = mpeg2Enabled,
+        mpeg4Enabled = mpeg4Enabled,
         configuredCodecs = decoderState.configuredHwdecCodecs,
     )
     setRuntimeOption("hwdec-codecs", codecs)
+    mpvSetPropertyString(SHIELD_MPEG2_FALLBACK_PROPERTY, if (mpeg2Enabled) "yes" else "no")
+    mpvSetPropertyString(SHIELD_MPEG4_FALLBACK_PROPERTY, if (mpeg4Enabled) "yes" else "no")
 }
 
-internal fun mpeg2HwdecCodecs(
-    enabled: Boolean,
+internal fun softwareFallbackHwdecCodecs(
+    mpeg2Enabled: Boolean,
+    mpeg4Enabled: Boolean,
     configuredCodecs: String,
 ): String {
-    return if (!enabled) {
-        configuredCodecs
-    } else {
-        val configured = configuredCodecs.split(',').map(String::trim).filter(String::isNotEmpty)
-        if (configured.any { it.equals("all", ignoreCase = true) }) {
-            MPV_VIEW_HWDEC_CODECS_WITHOUT_MPEG2_AND_MPEG4
-        } else {
-            configured
-                .filterNot { it.equals("mpeg2video", ignoreCase = true) || it.equals("mpeg4", ignoreCase = true) }
-                .joinToString(",")
-                .ifEmpty { "none" }
-        }
+    if (!mpeg2Enabled && !mpeg4Enabled) {
+        return configuredCodecs
     }
+    val configured = configuredCodecs.split(',').map(String::trim).filter(String::isNotEmpty)
+    val base = if (configured.any { it.equals("all", ignoreCase = true) }) {
+        MPV_VIEW_HWDEC_CODECS.split(',')
+    } else {
+        configured
+    }
+    return base
+        .filterNot { codec ->
+            (mpeg2Enabled && codec.equals("mpeg2video", ignoreCase = true)) ||
+                (mpeg4Enabled && codec.equals("mpeg4", ignoreCase = true))
+        }
+        .joinToString(",")
+        .ifEmpty { "none" }
 }
