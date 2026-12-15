@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.RecyclerView;
 
 import is.xyz.filepicker.DocumentPickerFragment;
 
@@ -14,6 +16,10 @@ public class MPVDocumentPickerFragment extends DocumentPickerFragment {
 
     public interface OnRootUpListener {
         void onRootUpRequested();
+    }
+
+    public interface OnBeforeNavigateListener {
+        void onBeforeNavigateToDocument(@NonNull Uri nextPath);
     }
 
     public MPVDocumentPickerFragment() {
@@ -31,6 +37,56 @@ public class MPVDocumentPickerFragment extends DocumentPickerFragment {
         args.putString(ARG_ROOT, root.toString());
         fragment.setArguments(args);
         return fragment;
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull DirViewHolder vh, int position, @NonNull Uri data) {
+        super.onBindViewHolder(vh, position, data);
+        ProgressBar progressBar = vh.itemView.findViewById(R.id.item_watch_progress);
+        View watchedBadge = vh.itemView.findViewById(R.id.item_watched_badge);
+        if (progressBar == null && watchedBadge == null) {
+            return;
+        }
+        if (isDir(data)) {
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            return;
+        }
+        WatchedStatus status = WatchedStatusStore.lookupDocumentUri(data);
+        if (status != null && status.isWatched()) {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.VISIBLE);
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+        } else if (status != null && status.isInProgress()) {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            if (progressBar != null) {
+                progressBar.setProgress(status.progressPercent());
+                progressBar.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    protected void refresh(@NonNull Uri nextPath) {
+        if (mCurrentPath != null && !mCurrentPath.equals(nextPath)) {
+            Fragment parent = getParentFragment();
+            if (parent instanceof OnBeforeNavigateListener) {
+                ((OnBeforeNavigateListener) parent).onBeforeNavigateToDocument(nextPath);
+            }
+        }
+        super.refresh(nextPath);
+    }
+
+    public void notifyWatchIndicatorsChanged() {
+        if (mAdapter != null) {
+            RecyclerView.Adapter<?> adapter = mAdapter;
+            int count = adapter.getItemCount();
+            if (count > 0) {
+                adapter.notifyItemRangeChanged(0, count);
+            }
+        }
     }
 
     @Override

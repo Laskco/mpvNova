@@ -112,6 +112,10 @@ public class DocumentPickerFragment extends AbstractFilePickerFragment<Uri> {
         }
     }
 
+    public void setFilterPredicateSilently(@Nullable Predicate<Document> predicate) {
+        this.mFilterPredicate = predicate;
+    }
+
     /**
      * Returns the filter that determines the documents to be shown
      *

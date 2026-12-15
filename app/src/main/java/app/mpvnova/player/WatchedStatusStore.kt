@@ -1,9 +1,13 @@
 package app.mpvnova.player
 
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkStreamProxy
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -15,6 +19,7 @@ private const val WATCHED_STORE_FILE = "watched_status.json"
 private const val MAX_WATCHED_ENTRIES = 2_000
 private const val WATCHED_THRESHOLD_PERCENT = 90
 private const val PERCENT_MAX = 100
+private const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY = "com.android.externalstorage.documents"
 
 internal data class WatchedStatus(
     val positionMs: Long,
@@ -39,6 +44,10 @@ internal object WatchedStatusStore {
         Thread(runnable, "mpvNova-watched-status").apply { isDaemon = true }
     }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val primaryStorageRoot by lazy {
+        runCatching { Environment.getExternalStorageDirectory().absolutePath }
+            .getOrDefault("/storage/emulated/0")
+    }
 
     @Volatile
     private var snapshot: Map<String, WatchedStatus> = emptyMap()
@@ -61,6 +70,11 @@ internal object WatchedStatusStore {
         return if (normalized.isEmpty()) null else "file:$normalized"
     }
 
+    fun keyForDocumentUri(rawUri: String?): String? {
+        val raw = rawUri?.trim().orEmpty()
+        return if (raw.startsWith("content://", ignoreCase = true)) "uri:$raw" else null
+    }
+
     fun keyForNetworkRef(networkRef: String?): String? {
         val parsed = NetworkModels.parseNetworkRef(networkRef) ?: return null
         val canonical = NetworkModels.encodeNetworkRef(parsed.serverId, parsed.path)
@@ -72,14 +86,31 @@ internal object WatchedStatusStore {
 
     fun keyForRecentItem(item: RecentHistoryItem): String? {
         val target = item.launchTarget.ifBlank { item.id }
-        if (NetworkModels.isNetworkRef(target)) {
-            return keyForNetworkRef(target)
+        return when {
+            NetworkModels.isNetworkRef(target) -> keyForNetworkRef(target)
+            item.origin == RecentOrigin.OPEN_URL -> null
+            target.startsWith("/") || target.startsWith("file://", ignoreCase = true) ->
+                keyForLocalPath(target)
+            target.startsWith("content://", ignoreCase = true) ->
+                keyForDocumentUri(target)
+            else -> null
         }
-        if (item.origin == RecentOrigin.OPEN_URL) return null
-        return if (target.startsWith("/") || target.startsWith("file://", ignoreCase = true)) {
-            keyForLocalPath(target)
+    }
+
+    private fun keysForRecentItem(item: RecentHistoryItem): List<String> {
+        val primary = keyForRecentItem(item) ?: return emptyList()
+        val target = item.launchTarget.ifBlank { item.id }
+        val localMirror = if (target.startsWith("content://", ignoreCase = true)) {
+            runCatching { Uri.parse(target) }.getOrNull()
+                ?.let(::resolveExternalStoragePath)
+                ?.let(::keyForLocalPath)
         } else {
             null
+        }
+        return if (localMirror != null && localMirror != primary) {
+            listOf(primary, localMirror)
+        } else {
+            listOf(primary)
         }
     }
 
@@ -90,8 +121,58 @@ internal object WatchedStatusStore {
         return snapshot[key]
     }
 
+    @JvmStatic
+    fun lookupDocumentUri(uri: Uri?): WatchedStatus? {
+        if (uri == null) return null
+        val uriStatus = keyForDocumentUri(uri.toString())?.let { snapshot[it] }
+        val fileStatus = resolveExternalStoragePath(uri)?.let(::keyForLocalPath)?.let { snapshot[it] }
+        return when {
+            uriStatus == null -> fileStatus
+            fileStatus == null -> uriStatus
+            fileStatus.updatedAtMs > uriStatus.updatedAtMs -> fileStatus
+            else -> uriStatus
+        }
+    }
+
     fun lookupNetworkFile(serverId: String, relativePath: String): WatchedStatus? =
         snapshot[keyForNetworkFile(serverId, relativePath)]
+
+    fun lookupNetworkRef(networkRef: String?): WatchedStatus? {
+        val key = keyForNetworkRef(networkRef) ?: return null
+        return snapshot[key]
+    }
+
+    fun lookupPlaybackTarget(filename: String?): WatchedStatus? {
+        val raw = filename?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val proxyMeta = NetworkStreamProxy.lookupMetadataForProxyUrl(raw)
+        return when {
+            proxyMeta != null -> lookupNetworkRef(proxyMeta.networkRef)
+            NetworkModels.isNetworkRef(raw) -> lookupNetworkRef(raw)
+            raw.startsWith("content://", ignoreCase = true) ->
+                runCatching { Uri.parse(raw) }.getOrNull()?.let(::lookupDocumentUri)
+            raw.startsWith("/") || raw.startsWith("file://", ignoreCase = true) ->
+                keyForLocalPath(raw)?.let { snapshot[it] }
+            else -> null
+        }
+    }
+
+    private fun resolveExternalStoragePath(uri: Uri): String? {
+        val docId = uri.takeIf { it.authority == EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY }
+            ?.let { runCatching { DocumentsContract.getDocumentId(it) }.getOrNull() }
+            ?.takeIf { ':' in it }
+        val volume = docId?.substringBefore(':').orEmpty()
+        val relPath = docId?.substringAfter(':')?.trim('/').orEmpty()
+        val validVolume = volume.isNotEmpty() && volume != "." && volume != ".." && '/' !in volume
+        val validRel = relPath.isNotEmpty() &&
+            relPath.splitToSequence('/').none { it.isEmpty() || it == "." || it == ".." }
+        return if (validVolume && validRel) {
+            val root = if (volume == "primary") primaryStorageRoot else "/storage/$volume"
+            "$root/$relPath"
+        } else {
+            null
+        }
+    }
 
     fun ensureLoadedAsync(context: Context, forceReload: Boolean = false, onReady: (() -> Unit)? = null) {
         if (loadedOnce && seededFromRecent && !forceReload) {
@@ -112,7 +193,8 @@ internal object WatchedStatusStore {
         item: RecentHistoryItem,
         completed: Boolean,
     ) {
-        val key = keyForRecentItem(item) ?: return
+        val keys = keysForRecentItem(item)
+        if (keys.isEmpty()) return
         val appContext = context.applicationContext
         val now = System.currentTimeMillis()
         val entry = WatchedStatus(
@@ -122,12 +204,12 @@ internal object WatchedStatusStore {
             updatedAtMs = now,
         )
         ioExecutor.execute {
-            recordLocked(appContext.filesDir, key, entry)
+            recordKeysLocked(appContext.filesDir, keys, entry)
         }
     }
 
     internal fun recordForTest(filesDir: File, key: String, status: WatchedStatus) {
-        recordLocked(filesDir, key, status)
+        recordKeysLocked(filesDir, listOf(key), status)
     }
 
     internal fun loadFromDirForTest(filesDir: File): Map<String, WatchedStatus> = synchronized(lock) {
@@ -145,18 +227,23 @@ internal object WatchedStatusStore {
             val map = LinkedHashMap(readEntriesLocked(filesDir))
             var seeded = false
             recent.forEach { item ->
-                val key = keyForRecentItem(item) ?: return@forEach
-                if (key !in map &&
+                val keys = keysForRecentItem(item)
+                if (keys.isNotEmpty() &&
                     item.durationMs > 0L &&
                     item.positionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS
                 ) {
-                    map[key] = WatchedStatus(
+                    val seededEntry = WatchedStatus(
                         positionMs = item.positionMs,
                         durationMs = item.durationMs,
                         completed = false,
                         updatedAtMs = item.lastPlayedAtMs,
                     )
-                    seeded = true
+                    keys.forEach { key ->
+                        if (key !in map) {
+                            map[key] = seededEntry
+                            seeded = true
+                        }
+                    }
                 }
             }
             if (seeded) {
@@ -168,29 +255,38 @@ internal object WatchedStatusStore {
         }
     }
 
-    private fun recordLocked(filesDir: File, key: String, status: WatchedStatus) = synchronized(lock) {
+    private fun recordKeysLocked(
+        filesDir: File,
+        keys: List<String>,
+        status: WatchedStatus,
+    ) = synchronized(lock) {
         val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
-        val existing = current[key]
         val statusWatched = status.isWatched()
-        if (!statusWatched && status.positionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS) {
-            if (existing == null || existing.isWatched()) {
-                loadedOnce = true
-                snapshot = HashMap(current)
-                return@synchronized
+        var changed = false
+        for (key in keys) {
+            val existing = current[key]
+            if (!statusWatched && status.positionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS) {
+                if (existing == null || existing.isWatched()) continue
             }
+            val merged = if (statusWatched) {
+                status.copy(
+                    completed = true,
+                    durationMs = if (status.durationMs > 0L) status.durationMs else existing?.durationMs ?: 0L,
+                )
+            } else {
+                status
+            }
+            current[key] = merged
+            changed = true
         }
-        val merged = if (statusWatched) {
-            status.copy(
-                completed = true,
-                durationMs = if (status.durationMs > 0L) status.durationMs else existing?.durationMs ?: 0L,
-            )
+        val finalMap = if (changed) {
+            val trimmed = trimMap(current)
+            writeEntriesLocked(filesDir, trimmed)
+            trimmed
         } else {
-            status
+            current
         }
-        current[key] = merged
-        val trimmed = trimMap(current)
-        writeEntriesLocked(filesDir, trimmed)
-        snapshot = HashMap(trimmed)
+        snapshot = HashMap(finalMap)
         loadedOnce = true
     }
 

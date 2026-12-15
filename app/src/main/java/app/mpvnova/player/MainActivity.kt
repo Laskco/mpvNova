@@ -447,9 +447,10 @@ class MainActivity :
     }
 
     private fun handleShellBack() {
-        val currentStorage = currentPaneFragment() as? ShellPaneStorageFragment
-        if (shellState.focusZone == FocusZone.PANE && currentStorage?.clearActiveSearchIfAny() == true) {
-            return
+        val pane = currentPaneFragment()
+        if (shellState.focusZone == FocusZone.PANE) {
+            if ((pane as? ShellPaneStorageFragment)?.clearActiveSearchIfAny() == true) return
+            if ((pane as? ShellPaneOpenFolderFragment)?.clearActiveSearchIfAny() == true) return
         }
         val transition = ShellNavigationState.onKey(shellState, ShellNavAction.BACK)
         when (transition.effect) {

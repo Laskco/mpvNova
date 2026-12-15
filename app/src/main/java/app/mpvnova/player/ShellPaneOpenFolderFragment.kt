@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -15,12 +16,14 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.util.Predicate
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.ShellPaneOpenFolderBinding
+import app.mpvnova.player.preferences.showSettingsInputDialog
 import `is`.xyz.filepicker.AbstractFilePickerFragment
 import `is`.xyz.filepicker.DocumentPickerFragment
 import java.io.File
@@ -32,7 +35,8 @@ internal class ShellPaneOpenFolderFragment :
     ShellFocusablePane,
     AbstractFilePickerFragment.OnFilePickedListener,
     MPVFilePickerFragment.OnLocationChangedListener,
-    MPVDocumentPickerFragment.OnRootUpListener {
+    MPVDocumentPickerFragment.OnRootUpListener,
+    MPVDocumentPickerFragment.OnBeforeNavigateListener {
     private var _binding: ShellPaneOpenFolderBinding? = null
     private val binding: ShellPaneOpenFolderBinding
         get() = checkNotNull(_binding)
@@ -43,6 +47,7 @@ internal class ShellPaneOpenFolderFragment :
     private var activeTreeTitle: String = ""
     private var docFragment: MPVDocumentPickerFragment? = null
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
+    private var searchQuery: String = ""
     private var pendingFocusBrowserList: Boolean = false
     private var pendingFocusSavedIndex: Int? = null
     private var skipNextResumeRefresh: Boolean = false
@@ -101,19 +106,29 @@ internal class ShellPaneOpenFolderFragment :
         }
         binding.shellOpenFolderBackBtn.onFocusChangeListener = focusNotifier
         binding.shellOpenFolderFilterBtn.onFocusChangeListener = focusNotifier
+        binding.shellOpenFolderSearchBtn.onFocusChangeListener = focusNotifier
         binding.shellOpenFolderBackBtn.setOnClickListener {
             closeTreeBrowser(focusList = true)
         }
         binding.shellOpenFolderBackBtn.setOnKeyListener { _, keyCode, event ->
-            handleBrowserHeaderKey(keyCode, event, isLeftMost = true)
+            handleBrowserHeaderKey(keyCode, event, isLeftMost = true, isRightMost = false)
         }
         binding.shellOpenFolderFilterBtn.setOnClickListener { toggleFileFilter() }
         binding.shellOpenFolderFilterBtn.setOnKeyListener { _, keyCode, event ->
-            handleBrowserHeaderKey(keyCode, event, isLeftMost = false)
+            handleBrowserHeaderKey(keyCode, event, isLeftMost = false, isRightMost = false)
+        }
+        binding.shellOpenFolderSearchBtn.setOnClickListener { openSearchDialog() }
+        binding.shellOpenFolderSearchBtn.setOnKeyListener { _, keyCode, event ->
+            handleBrowserHeaderKey(keyCode, event, isLeftMost = false, isRightMost = true)
         }
 
         applyCompactPadding((activity as? MainActivity)?.isCompactLayout() == true)
         skipNextResumeRefresh = true
+        WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+            if (isAdded && _binding != null) {
+                docFragment?.notifyWatchIndicatorsChanged()
+            }
+        }
 
         val restoredTree = activeTreeUri
         if (restoredTree != null) {
@@ -134,6 +149,11 @@ internal class ShellPaneOpenFolderFragment :
                 skipNextResumeRefresh = false
             } else {
                 refreshSavedTrees()
+                WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+                    if (isAdded && _binding != null) {
+                        docFragment?.notifyWatchIndicatorsChanged()
+                    }
+                }
             }
         }
     }
@@ -145,6 +165,11 @@ internal class ShellPaneOpenFolderFragment :
             syncFilterFromPrefs()
             syncOpenFolderStateToHost()
             refreshSavedTrees()
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+                if (isAdded && _binding != null) {
+                    docFragment?.notifyWatchIndicatorsChanged()
+                }
+            }
         }
     }
 
@@ -161,7 +186,7 @@ internal class ShellPaneOpenFolderFragment :
         if (configured != filterMode) {
             filterMode = configured
             updateFilterButtonLabel()
-            docFragment?.filterPredicate = filterMode.toDocumentPredicate()
+            applyCombinedDocumentFilter()
         }
     }
 
@@ -215,7 +240,14 @@ internal class ShellPaneOpenFolderFragment :
         applyCompactPadding(compact)
     }
 
+    fun clearActiveSearchIfAny(): Boolean {
+        if (activeTreeUri == null || searchQuery.isEmpty()) return false
+        setSearchQuery("")
+        return true
+    }
+
     fun handleBackAction(): Boolean {
+        if (clearActiveSearchIfAny()) return true
         val fragment = docFragment
         if (activeTreeUri == null || fragment == null) return false
         return if (!fragment.isBackTop) {
@@ -225,6 +257,13 @@ internal class ShellPaneOpenFolderFragment :
             closeTreeBrowser(focusList = true)
             true
         }
+    }
+
+    override fun onBeforeNavigateToDocument(nextPath: Uri) {
+        if (searchQuery.isEmpty()) return
+        searchQuery = ""
+        updateSearchButtonLabel()
+        docFragment?.setFilterPredicateSilently(filterMode.toDocumentPredicate())
     }
 
     override fun onFilePicked(file: File) = Unit
@@ -356,6 +395,7 @@ internal class ShellPaneOpenFolderFragment :
     private fun openTreeBrowser(uri: Uri, title: String, focusBrowser: Boolean) {
         activeTreeUri = uri
         activeTreeTitle = title
+        searchQuery = ""
         pendingFocusBrowserList = focusBrowser
         val b = _binding ?: return
         if (focusBrowser) {
@@ -363,21 +403,24 @@ internal class ShellPaneOpenFolderFragment :
             b.shellOpenFolderBody.requestFocus()
         }
         b.shellOpenFolderBrowserContainer.isVisible = true
+        b.shellOpenFolderControlsScroll.isVisible = true
         b.shellOpenFolderBackBtn.isVisible = true
         b.shellOpenFolderFilterBtn.isVisible = true
+        b.shellOpenFolderSearchBtn.isVisible = true
         b.shellOpenFolderList.isVisible = false
         b.shellOpenFolderTitle.text = title
         b.shellOpenFolderSubtitle.setText(R.string.shell_open_folder_root_label)
         updateFilterButtonLabel()
+        updateSearchButtonLabel()
 
         val existing = childFragmentManager.findFragmentById(R.id.shellOpenFolderBrowserContainer)
             as? MPVDocumentPickerFragment
         val fragment = if (existing != null && existing.getRoot() == uri) {
-            existing.filterPredicate = filterMode.toDocumentPredicate()
+            existing.filterPredicate = buildCombinedDocumentPredicate()
             existing
         } else {
             MPVDocumentPickerFragment.newInstance(uri).also { created ->
-                created.filterPredicate = filterMode.toDocumentPredicate()
+                created.filterPredicate = buildCombinedDocumentPredicate()
                 childFragmentManager.beginTransaction()
                     .setReorderingAllowed(true)
                     .replace(R.id.shellOpenFolderBrowserContainer, created, DOC_CHILD_TAG)
@@ -395,6 +438,7 @@ internal class ShellPaneOpenFolderFragment :
     private fun closeTreeBrowser(focusList: Boolean) {
         activeTreeUri = null
         activeTreeTitle = ""
+        searchQuery = ""
         pendingFocusBrowserList = false
         docFragment = null
         if (focusList) {
@@ -420,8 +464,10 @@ internal class ShellPaneOpenFolderFragment :
             focusFirstPaneTarget()
         }
         b.shellOpenFolderBrowserContainer.isVisible = false
+        b.shellOpenFolderControlsScroll.isVisible = false
         b.shellOpenFolderBackBtn.isVisible = false
         b.shellOpenFolderFilterBtn.isVisible = false
+        b.shellOpenFolderSearchBtn.isVisible = false
         b.shellOpenFolderTitle.setText(R.string.tv_tile_open_folder)
         b.shellOpenFolderSubtitle.setText(R.string.shell_open_folder_subtitle)
         if (b.shellOpenFolderList.getTag(R.id.shell_recycler_wired) != true) {
@@ -439,7 +485,62 @@ internal class ShellPaneOpenFolderFragment :
             filterMode,
         )
         updateFilterButtonLabel()
-        docFragment?.filterPredicate = filterMode.toDocumentPredicate()
+        applyCombinedDocumentFilter()
+    }
+
+    private fun openSearchDialog() {
+        showSettingsInputDialog(
+            title = getString(R.string.shell_search_dialog_title),
+            message = getString(R.string.shell_search_dialog_message),
+            initialValue = searchQuery,
+            inputType = InputType.TYPE_CLASS_TEXT,
+            validate = { null },
+        ) { value ->
+            setSearchQuery(value.trim())
+        }
+    }
+
+    private fun setSearchQuery(query: String) {
+        if (searchQuery == query) return
+        searchQuery = query
+        updateSearchButtonLabel()
+        applyCombinedDocumentFilter()
+    }
+
+    private fun applyCombinedDocumentFilter() {
+        docFragment?.filterPredicate = buildCombinedDocumentPredicate()
+    }
+
+    private fun buildCombinedDocumentPredicate(): Predicate<DocumentPickerFragment.Document>? {
+        val base = filterMode.toDocumentPredicate()
+        val query = searchQuery
+        return if (query.isEmpty()) {
+            base
+        } else {
+            Predicate { doc ->
+                doc.displayName.contains(query, ignoreCase = true) &&
+                    (base == null || base.test(doc))
+            }
+        }
+    }
+
+    private fun updateSearchButtonLabel() {
+        val b = _binding ?: return
+        val context = requireContext()
+        val active = searchQuery.isNotEmpty()
+        b.shellOpenFolderSearchBtn.text = if (active) {
+            context.getString(R.string.shell_search_chip_active, searchQuery)
+        } else {
+            context.getString(R.string.shell_search_chip)
+        }
+        b.shellOpenFolderSearchBtn.isActivated = active
+        b.shellOpenFolderSearchBtn.setTextColor(
+            resolveAttrOrColor(
+                context,
+                if (active) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+                if (active) R.color.tv_purple_hot else R.color.tv_text_dim,
+            ),
+        )
     }
 
     private fun updateFilterButtonLabel() {
@@ -461,6 +562,7 @@ internal class ShellPaneOpenFolderFragment :
         keyCode: Int,
         event: KeyEvent,
         isLeftMost: Boolean,
+        isRightMost: Boolean,
     ): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return false
         return when {
@@ -468,7 +570,7 @@ internal class ShellPaneOpenFolderFragment :
                 (activity as? MainActivity)?.returnFocusToRail()
                 true
             }
-            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && !isLeftMost -> true
+            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isRightMost -> true
             keyCode == KeyEvent.KEYCODE_DPAD_UP -> (activity as? MainActivity)?.isCompactLayout() != true
             keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> {
                 val recycler = docFragment?.view?.findViewById<RecyclerView>(android.R.id.list)
