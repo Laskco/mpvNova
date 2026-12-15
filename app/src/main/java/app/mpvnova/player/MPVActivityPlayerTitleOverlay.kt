@@ -47,7 +47,7 @@ private fun MPVActivity.shouldShowPlayerTitleOverlay(title: String): Boolean {
 internal fun MPVActivity.shouldShowTitleWhileControlsHidden(): Boolean {
     val playbackAllowsTitle =
         !playbackSession.playbackEnded && !inPictureInPicture() && !isStatsOverlayVisible()
-    val pausedTitleEnabled = showTitleOnPause && psc.pause
+    val pausedTitleEnabled = showTitleOnPause && psc.pause && !decoderFallback.hi10pFallbackResumeAfter
     val dialogAllowsTitle =
         !overlayChrome.hasOpenDialog || playerTextStylePreviewActive
     return playbackAllowsTitle && pausedTitleEnabled && dialogAllowsTitle

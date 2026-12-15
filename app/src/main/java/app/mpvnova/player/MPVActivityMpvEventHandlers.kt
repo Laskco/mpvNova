@@ -130,6 +130,7 @@ private fun MPVActivity.handleMpvStartFile() {
         player.applyDefaultDecoderForFileLoad()
     }
     applySessionDecoderModeIfNeeded()
+    scheduleHttpH264InterlacedProbeIfNeeded(startedMpvPath, requireH264Codec = false)
     addAutomaticSubtitleOptions(path)
     runOnloadCommands()
     applyRememberedVideoAdjustments()

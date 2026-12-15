@@ -27,6 +27,8 @@ internal class DecoderFallbackState(
     val gpuNextFallbackState = GpuNextFallbackState()
     @Volatile
     var automaticHi10pFallbackPath: String? = null
+    @Volatile
+    var lastProbedHttpInterlacedPath: String? = null
 
     fun clearPendingResync(
         handler: Handler,
@@ -55,6 +57,7 @@ internal class DecoderFallbackState(
         player.invalidateHi10pH264Cache()
         player.decoderState.implicitHi10pDefaultSoftwareActive = false
         player.decoderState.videoInterlaced = false
+        lastProbedHttpInterlacedPath = null
         if (automaticHi10pFallbackPath != path) {
             player.decoderState.interlacedSoftwareFallbackActive = false
         }

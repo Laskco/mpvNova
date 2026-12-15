@@ -25,6 +25,7 @@ internal fun MPVActivity.updatePlaybackDuration(durationMs: Long) {
 }
 
 internal fun MPVActivity.handlePauseUi(paused: Boolean) {
+    if (paused && decoderFallback.hi10pFallbackResumeAfter) return
     updatePlaybackStatus(paused)
     updateSubDelayHudPauseState(paused)
     // Unpause + overlay still up + autopause-eligible → hide overlay.
@@ -308,6 +309,17 @@ internal fun MPVActivity.maybeApplyInterlacedFallback() {
 }
 
 private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolean) {
+    if (!playbackSession.initialFileLoadApplied) {
+        if (interlaced) {
+            player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+        } else {
+            player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+        }
+        decoderFallback.sessionDecoderMode = null
+        decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
+        updateDecoderButton()
+        return
+    }
     val willReinitVideo = hi10pFallbackWillReinitVideo()
     val canSeek = willReinitVideo && mpvGetPropertyBoolean("seekable") != false
     // seeking == false iff playback_initialized && restart_complete (real frame rendered).

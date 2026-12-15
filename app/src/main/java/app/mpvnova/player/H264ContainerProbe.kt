@@ -33,6 +33,10 @@ private const val EBML_CODEC_PRIVATE_ID_BYTES = 2
 private const val EBML_VINT_LEADING_MASK = 0x80
 private const val EBML_VINT_MAX_BYTES = 8
 private const val BYTE_MASK = 0xFF
+private const val MPEG_TS_SYNC_BYTE: Byte = 0x47
+private const val MPEG_TS_PACKET_SIZE = 188
+private const val M2TS_PACKET_SIZE = 192
+private const val M2TS_SYNC_OFFSET = 4
 private const val SHIFT_24 = 24
 private const val SHIFT_16 = 16
 private const val SHIFT_8 = 8
@@ -46,14 +50,21 @@ private val h264StreamProbeExecutor = Executors.newSingleThreadExecutor { runnab
     Thread(runnable, "mpvNova-h264-probe").apply { isDaemon = true }
 }
 
-internal fun MPVActivity.scheduleHttpH264InterlacedProbeIfNeeded(path: String?) {
+internal fun MPVActivity.scheduleHttpH264InterlacedProbeIfNeeded(
+    path: String?,
+    requireH264Codec: Boolean = true,
+) {
     if (path.isNullOrBlank() || !isHttpOrHttpsUrl(path) || !canRunHttpInterlacedProbe()) return
-    val codec = (mpvGetPropertyString("current-tracks/video/codec")
-        ?: mpvGetPropertyString("video-codec"))
-        .orEmpty()
-        .trim()
-        .lowercase(Locale.US)
-    if (codec != "h264") return
+    if (decoderFallback.lastProbedHttpInterlacedPath == path) return
+    if (requireH264Codec) {
+        val codec = (mpvGetPropertyString("current-tracks/video/codec")
+            ?: mpvGetPropertyString("video-codec"))
+            .orEmpty()
+            .trim()
+            .lowercase(Locale.US)
+        if (codec != "h264") return
+    }
+    decoderFallback.lastProbedHttpInterlacedPath = path
 
     val headers = collectCurrentMpvHttpHeaders()
     h264StreamProbeExecutor.execute {
@@ -82,13 +93,20 @@ private fun MPVActivity.canRunHttpInterlacedProbe(): Boolean {
 
 internal fun probeContainerBytesForH264Characteristics(data: ByteArray): H264SpsCharacteristics {
     if (data.isEmpty()) return H264SpsCharacteristics()
-    extractMkvAvcCodecPrivate(data)?.let { avcc ->
-        return h264CsdCharacteristics(avcc)
-    }
-    extractMp4AvcConfig(data)?.let { avcc ->
-        return h264CsdCharacteristics(avcc)
-    }
-    return h264CsdCharacteristics(data)
+    val csd = extractMkvAvcCodecPrivate(data)
+        ?: extractMp4AvcConfig(data)
+        ?: data.takeIf(::looksLikeMpegTs)
+    return csd?.let(::h264CsdCharacteristics) ?: H264SpsCharacteristics()
+}
+
+private fun looksLikeMpegTs(data: ByteArray): Boolean {
+    val isTs = data.size > MPEG_TS_PACKET_SIZE &&
+        data[0] == MPEG_TS_SYNC_BYTE &&
+        data[MPEG_TS_PACKET_SIZE] == MPEG_TS_SYNC_BYTE
+    val isM2ts = data.size > M2TS_PACKET_SIZE + M2TS_SYNC_OFFSET &&
+        data[M2TS_SYNC_OFFSET] == MPEG_TS_SYNC_BYTE &&
+        data[M2TS_SYNC_OFFSET + M2TS_PACKET_SIZE] == MPEG_TS_SYNC_BYTE
+    return isTs || isM2ts
 }
 
 internal fun extractMkvAvcCodecPrivate(data: ByteArray): ByteArray? {

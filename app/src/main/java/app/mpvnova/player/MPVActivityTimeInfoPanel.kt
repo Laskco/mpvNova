@@ -13,7 +13,11 @@ internal fun MPVActivity.markPlaybackEnded() {
 }
 
 internal fun MPVActivity.shouldShowClockWhileControlsHidden(): Boolean {
-    return !playbackSession.playbackEnded && !isStatsOverlayVisible() && showClockOnPause && psc.pause
+    return !playbackSession.playbackEnded &&
+        !isStatsOverlayVisible() &&
+        showClockOnPause &&
+        psc.pause &&
+        !decoderFallback.hi10pFallbackResumeAfter
 }
 
 internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
