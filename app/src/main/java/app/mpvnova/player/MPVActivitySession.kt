@@ -2,7 +2,10 @@ package app.mpvnova.player
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
+import app.mpvnova.player.network.JellyfinPlaybackReporter
+import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkStreamProxy
+import java.util.UUID
 import android.util.Log
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -252,6 +255,23 @@ internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs:
         if (positionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS) {
             WatchedStatusStore.recordProgressAsync(applicationContext, item, completed = false)
         }
+        if (origin == RecentOrigin.NETWORK &&
+            NetworkStreamProxy.isProtocolForRef(item.launchTarget, NetworkProtocol.JELLYFIN)
+        ) {
+            if (playbackSession.jellyfinStartedRef != item.launchTarget) {
+                val playSessionId = UUID.randomUUID().toString()
+                playbackSession.jellyfinPlaySessionId = playSessionId
+                playbackSession.jellyfinStartedRef = item.launchTarget
+                playbackSession.jellyfinStoppedSent = false
+                JellyfinPlaybackReporter.reportStartAsync(
+                    context = applicationContext,
+                    networkRef = item.launchTarget,
+                    positionMs = positionMs,
+                    isPaused = psc.pause,
+                    playSessionId = playSessionId,
+                )
+            }
+        }
     }
 
 internal fun MPVActivity.recordRecentHistoryProgress(
@@ -293,6 +313,14 @@ internal fun MPVActivity.recordRecentHistoryProgress(
         )
     }
     WatchedStatusStore.recordProgressAsync(applicationContext, item, completed = completed)
+    if (origin == RecentOrigin.NETWORK) {
+        syncJellyfinProgressOrStop(
+            networkRef = item.launchTarget,
+            positionMs = rawPositionMs.coerceAtLeast(0L),
+            isStop = fromEndFile || allowDuringFinish,
+            completed = completed,
+        )
+    }
 }
 
 private fun PlaybackSessionState.shouldSkipRecentHistorySave(

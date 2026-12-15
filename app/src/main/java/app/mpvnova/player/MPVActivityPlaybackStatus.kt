@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
+import app.mpvnova.player.network.JellyfinPlaybackReporter
 import kotlin.math.roundToInt
 
 internal fun MPVActivity.updatePlaybackDuration(durationMs: Long) {
@@ -36,7 +37,54 @@ internal fun MPVActivity.handlePauseUi(paused: Boolean) {
         hideControlsFade()
     }
     onScreensaverPauseChanged(paused)
+    reportJellyfinPauseState(paused)
     if (paused) triggerSilentAppUpdateCheckNow()
+}
+
+internal fun MPVActivity.syncJellyfinProgressOrStop(
+    networkRef: String,
+    positionMs: Long,
+    isStop: Boolean,
+    completed: Boolean,
+) {
+    val playSessionId = playbackSession.jellyfinPlaySessionId ?: return
+    if (playbackSession.jellyfinStoppedSent) return
+    if (isStop) {
+        playbackSession.jellyfinStoppedSent = true
+        JellyfinPlaybackReporter.reportStoppedAsync(
+            context = applicationContext,
+            networkRef = networkRef,
+            positionMs = positionMs,
+            completed = completed,
+            playSessionId = playSessionId,
+        )
+    } else {
+        JellyfinPlaybackReporter.reportProgressAsync(
+            context = applicationContext,
+            networkRef = networkRef,
+            positionMs = positionMs,
+            isPaused = psc.pause,
+            playSessionId = playSessionId,
+        )
+    }
+}
+
+private fun MPVActivity.reportJellyfinPauseState(paused: Boolean) {
+    if (!playbackSession.initialFileLoadApplied ||
+        playbackSession.playbackEnded ||
+        playbackSession.jellyfinStoppedSent
+    ) {
+        return
+    }
+    val ref = playbackSession.jellyfinStartedRef ?: return
+    val playSessionId = playbackSession.jellyfinPlaySessionId ?: return
+    JellyfinPlaybackReporter.reportProgressAsync(
+        context = applicationContext,
+        networkRef = ref,
+        positionMs = currentRecentPositionMs().coerceAtLeast(0L),
+        isPaused = paused,
+        playSessionId = playSessionId,
+    )
 }
 
 internal fun MPVActivity.togglePauseFromUser() {

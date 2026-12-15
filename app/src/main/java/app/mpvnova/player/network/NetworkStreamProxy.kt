@@ -143,6 +143,12 @@ internal object NetworkStreamProxy {
         )
     }
 
+    fun isProtocolForRef(networkRef: String?, protocol: NetworkProtocol): Boolean {
+        val ref = NetworkModels.parseNetworkRef(networkRef) ?: return false
+        val hash = NetworkModels.stableStreamHash(ref.serverId, ref.path)
+        return synchronized(registryLock) { streams[hash]?.server?.protocol == protocol }
+    }
+
     fun closeIdleSmbHandlesAsync(minIdleMs: Long = 0L) {
         if (!hasRegisteredSmbStreams) return
         workerPool.execute {

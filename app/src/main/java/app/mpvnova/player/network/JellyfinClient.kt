@@ -13,6 +13,7 @@ import java.util.Locale
 private const val JELLYFIN_CONNECT_TIMEOUT_MS = 10_000
 private const val JELLYFIN_READ_TIMEOUT_MS = 15_000
 private const val JELLYFIN_HTTP_OK_MIN = 200
+private const val JELLYFIN_HTTP_NO_CONTENT = 204
 private const val JELLYFIN_HTTP_OK_MAX = 299
 private const val JELLYFIN_HTTP_UNAUTHORIZED = 401
 private const val JELLYFIN_RESUME_PATH = "_resume"
@@ -295,10 +296,23 @@ internal object JellyfinClient {
         return if (isAudio) "mp3" else "mkv"
     }
 
-    private fun extractItemId(relativePath: String): String {
+    internal fun extractItemId(relativePath: String): String {
         val clean = NetworkModels.normalizeRelativePath(relativePath)
         val last = clean.substringAfterLast('/')
         return NetworkModels.percentDecodeSegment(last)
+    }
+
+    internal fun postNoContentWithRetry(
+        server: NetworkServer,
+        body: String?,
+        buildUrl: (userId: String) -> String,
+    ) {
+        val session = ensureSession(server)
+        val first = httpRequestOrUnauthorized(buildUrl(session.userId), "POST", body, authHeaders(session.accessToken))
+        if (first != null) return
+        invalidateServer(server.id)
+        val refreshed = ensureSession(server)
+        httpRequest(buildUrl(refreshed.userId), "POST", body, authHeaders(refreshed.accessToken))
     }
 
     private fun ensureSession(server: NetworkServer): JellyfinSession {
@@ -405,18 +419,24 @@ internal object JellyfinClient {
             if (body != null) {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            } else if (method == "POST") {
+                doOutput = true
+                setFixedLengthStreamingMode(0)
             }
         }
         try {
             if (body != null) {
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            } else if (method == "POST") {
+                conn.outputStream.close()
             }
             val code = conn.responseCode
-            if (code == JELLYFIN_HTTP_UNAUTHORIZED) return null
-            if (code !in JELLYFIN_HTTP_OK_MIN..JELLYFIN_HTTP_OK_MAX) {
-                throw IOException("Jellyfin HTTP error $code")
+            return when {
+                code == JELLYFIN_HTTP_UNAUTHORIZED -> null
+                code !in JELLYFIN_HTTP_OK_MIN..JELLYFIN_HTTP_OK_MAX -> throw IOException("Jellyfin HTTP error $code")
+                code == JELLYFIN_HTTP_NO_CONTENT -> ""
+                else -> conn.inputStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             }
-            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             conn.disconnect()
         }

@@ -83,6 +83,12 @@ internal class PlaybackSessionState(
     var recentHistoryFinishRecorded = false
     @Volatile
     var disableRecentOnPlaylistAdvance = false
+    @Volatile
+    var jellyfinPlaySessionId: String? = null
+    @Volatile
+    var jellyfinStartedRef: String? = null
+    @Volatile
+    var jellyfinStoppedSent = false
 
     // Stream loading.
     var streamOpenLoading = false

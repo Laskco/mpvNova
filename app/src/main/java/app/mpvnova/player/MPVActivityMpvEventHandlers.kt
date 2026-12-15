@@ -100,6 +100,9 @@ private fun MPVActivity.handleMpvStartFile() {
     playbackSession.playbackEnded = false
     playbackSession.recentHistoryEndRecorded = false
     playbackSession.recentHistoryFinishRecorded = false
+    playbackSession.jellyfinStartedRef = null
+    playbackSession.jellyfinPlaySessionId = null
+    playbackSession.jellyfinStoppedSent = false
     playbackSession.lastPeriodicSavedPositionSec = Int.MIN_VALUE
     currentTrackSeriesKey = null
     currentAspectSeriesKey = null
