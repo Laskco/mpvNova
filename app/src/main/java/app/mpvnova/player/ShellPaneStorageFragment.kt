@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.ShellPaneStorageBinding
+import app.mpvnova.player.preferences.showSettingsInputDialog
 import `is`.xyz.filepicker.AbstractFilePickerFragment
 import `is`.xyz.filepicker.FilePickerFragment
 import java.io.File
@@ -41,6 +43,8 @@ internal class ShellPaneStorageFragment :
     private var activePlaceId: String? = null
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
+    private var searchQuery: String = ""
+    private var lastLocationPath: String? = null
     private var initializedLocation = false
     private var pendingInitialListFocus = false
     private var skipNextResumeRefresh = false
@@ -84,6 +88,11 @@ internal class ShellPaneStorageFragment :
         bindControls()
         applyCompactMode((activity as? MainActivity)?.isCompactLayout() == true)
         skipNextResumeRefresh = true
+        WatchedStatusStore.ensureLoadedAsync(requireContext()) {
+            if (isAdded && _binding != null) {
+                pickerFragment?.notifyWatchIndicatorsChanged()
+            }
+        }
 
         val cached = StorageVolumesHelper.cachedPlacesOrNull()
         if (cached != null) {
@@ -137,6 +146,11 @@ internal class ShellPaneStorageFragment :
         }
         syncFilterFromPrefs()
         refreshVolumesAndPermission()
+        WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+            if (isAdded && _binding != null) {
+                pickerFragment?.notifyWatchIndicatorsChanged()
+            }
+        }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
@@ -146,6 +160,11 @@ internal class ShellPaneStorageFragment :
             syncFilterFromPrefs()
             syncStorageDepthToHost()
             refreshVolumesAndPermission()
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+                if (isAdded && _binding != null) {
+                    pickerFragment?.notifyWatchIndicatorsChanged()
+                }
+            }
         }
     }
 
@@ -155,7 +174,7 @@ internal class ShellPaneStorageFragment :
         if (configured != filterMode) {
             filterMode = configured
             updateControlChipLabels()
-            pickerFragment?.filterPredicate = filterMode.toFileFilter()
+            applyCombinedPickerFilter()
         }
         val configuredPath = prefs.getString(PREF_DEFAULT_FILE_MANAGER_PATH, null)
         if (configuredPath != appliedDefaultPathPref) {
@@ -240,6 +259,10 @@ internal class ShellPaneStorageFragment :
     }
 
     fun goUp(): Boolean {
+        if (searchQuery.isNotEmpty()) {
+            setSearchQuery("")
+            return true
+        }
         val fragment = pickerFragment ?: return false
         if (_binding?.shellStoragePickerContainer?.isVisible != true || fragment.isBackTop) {
             return false
@@ -270,6 +293,13 @@ internal class ShellPaneStorageFragment :
     override fun onLocationChanged(location: String) {
         val b = _binding ?: return
         val currentDir = pickerFragment?.currentDirectory()
+        val dirPath = currentDir?.absolutePath
+        if (dirPath != null && lastLocationPath != null && dirPath != lastLocationPath && searchQuery.isNotEmpty()) {
+            searchQuery = ""
+            updateControlChipLabels()
+            applyCombinedPickerFilter()
+        }
+        lastLocationPath = dirPath
         val place = activePlace()
         b.shellStorageTitle.text = place?.label ?: getString(R.string.shell_nav_storage)
         b.shellStoragePath.text = currentDir?.absolutePath ?: location
@@ -321,6 +351,7 @@ internal class ShellPaneStorageFragment :
     private fun bindControls() {
         binding.shellStorageSortBtn.setOnClickListener { toggleSortMode() }
         binding.shellStorageFilterBtn.setOnClickListener { toggleFileFilter() }
+        binding.shellStorageSearchBtn.setOnClickListener { openSearchDialog() }
         binding.shellStorageGrantBtn.setOnClickListener {
             pickerFragment?.requestStoragePermission()
         }
@@ -329,6 +360,7 @@ internal class ShellPaneStorageFragment :
         }
         binding.shellStorageSortBtn.onFocusChangeListener = focusNotifier
         binding.shellStorageFilterBtn.onFocusChangeListener = focusNotifier
+        binding.shellStorageSearchBtn.onFocusChangeListener = focusNotifier
         binding.shellStorageGrantBtn.onFocusChangeListener = focusNotifier
         binding.shellStorageGrantBtn.setOnKeyListener { _, keyCode, event ->
             if (event.action == KeyEvent.ACTION_DOWN) {
@@ -351,6 +383,9 @@ internal class ShellPaneStorageFragment :
             handleStripChipKey(keyCode, event, isFirstChip = places.isEmpty(), isLastChip = false)
         }
         binding.shellStorageFilterBtn.setOnKeyListener { _, keyCode, event ->
+            handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = false)
+        }
+        binding.shellStorageSearchBtn.setOnKeyListener { _, keyCode, event ->
             handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = true)
         }
         updateControlChipLabels()
@@ -523,7 +558,7 @@ internal class ShellPaneStorageFragment :
     private fun configureInitialLocation(forceReset: Boolean) {
         val fragment = pickerFragment ?: return
         fragment.sortMode = sortMode.toPickerSortMode()
-        fragment.filterPredicate = filterMode.toFileFilter()
+        applyCombinedPickerFilter()
         if (!forceReset && fragment.currentDirectory() != null) {
             initializedLocation = true
             onLocationChanged("")
@@ -534,6 +569,11 @@ internal class ShellPaneStorageFragment :
 
     private fun selectPlace(place: StoragePlace) {
         activePlaceId = place.id
+        if (searchQuery.isNotEmpty()) {
+            searchQuery = ""
+            updateControlChipLabels()
+            applyCombinedPickerFilter()
+        }
         updateActivePlaceChip()
         val fragment = pickerFragment ?: return
         if (!FilePickerFragment.hasPermission(requireContext(), place.initialDir)) {
@@ -568,12 +608,43 @@ internal class ShellPaneStorageFragment :
             filterMode,
         )
         updateControlChipLabels()
-        pickerFragment?.filterPredicate = filterMode.toFileFilter()
+        applyCombinedPickerFilter()
+    }
+
+    private fun openSearchDialog() {
+        showSettingsInputDialog(
+            title = getString(R.string.shell_search_dialog_title),
+            message = getString(R.string.shell_search_dialog_message),
+            initialValue = searchQuery,
+            inputType = InputType.TYPE_CLASS_TEXT,
+            validate = { null },
+        ) { value ->
+            setSearchQuery(value.trim())
+        }
+    }
+
+    private fun setSearchQuery(query: String) {
+        if (searchQuery == query) return
+        searchQuery = query
+        updateControlChipLabels()
+        applyCombinedPickerFilter()
+    }
+
+    private fun applyCombinedPickerFilter() {
+        val baseFilter = filterMode.toFileFilter()
+        val q = searchQuery
+        pickerFragment?.filterPredicate = if (q.isEmpty()) {
+            baseFilter
+        } else {
+            java.io.FileFilter { file ->
+                file.name.contains(q, ignoreCase = true) && (baseFilter == null || baseFilter.accept(file))
+            }
+        }
     }
 
     private fun updateControlChipLabels() {
         val b = _binding ?: return
-        applyStorageControlChipLabels(b, requireContext(), sortMode, filterMode)
+        applyStorageControlChipLabels(b, requireContext(), sortMode, filterMode, searchQuery)
     }
 
     private fun updateActivePlaceChip() {
@@ -609,68 +680,13 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun wirePickerRecycler(root: View) {
-        val recycler = root.findViewById<RecyclerView>(android.R.id.list) ?: return
-        if (recycler.getTag(R.id.shell_recycler_wired) == true) return
-        recycler.setTag(R.id.shell_recycler_wired, true)
-        recycler.isVerticalScrollBarEnabled = false
-        recycler.setPadding(0, recycler.paddingTop, 0, recycler.paddingBottom)
-        (recycler.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-            if (lp.marginEnd != 0 || lp.marginStart != 0) {
-                lp.marginStart = 0
-                lp.marginEnd = 0
-                recycler.layoutParams = lp
-            }
-        }
-        activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
-            TvScrollbars.bind(recycler, thumb)
-        }
-        for (i in 0 until recycler.childCount) {
-            wirePickerRow(recycler, recycler.getChildAt(i))
-        }
-        recycler.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
-            override fun onChildViewAttachedToWindow(view: View) {
-                wirePickerRow(recycler, view)
-            }
-
-            override fun onChildViewDetachedFromWindow(view: View) = Unit
-        })
-    }
-
-    private fun wirePickerRow(recycler: RecyclerView, view: View) {
-        if (view.getTag(R.id.shell_row_wired) == true) return
-        view.setTag(R.id.shell_row_wired, true)
-        view.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
-        }
-        view.setOnKeyListener { child, keyCode, event ->
-            handlePickerRowKey(recycler, child, keyCode, event)
-        }
-    }
-
-    private fun handlePickerRowKey(
-        recycler: RecyclerView,
-        row: View,
-        keyCode: Int,
-        event: KeyEvent,
-    ): Boolean {
-        if (event.action != KeyEvent.ACTION_DOWN) return false
-        return when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                (activity as? MainActivity)?.returnFocusToRail()
-                true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> true
-            KeyEvent.KEYCODE_DPAD_UP -> {
-                val pos = recycler.getChildAdapterPosition(row)
-                if (pos == 0) focusFirstChip() else false
-            }
-            KeyEvent.KEYCODE_DPAD_DOWN -> {
-                val pos = recycler.getChildAdapterPosition(row)
-                val count = recycler.adapter?.itemCount ?: 0
-                pos != RecyclerView.NO_POSITION && count > 0 && pos >= count - 1
-            }
-            else -> false
-        }
+        wireStoragePickerRecycler(
+            root = root,
+            thumb = activity?.findViewById(R.id.settingsScrollbarThumb),
+            onNotifyFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onReturnToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onFocusFirstChip = ::focusFirstChip,
+        )
     }
 
     private companion object {
@@ -682,6 +698,70 @@ internal class ShellPaneStorageFragment :
         const val CHIP_HEIGHT_DP = 44
         const val CHIP_GAP_DP = 6
         const val CHIP_TEXT_SIZE_SP = 12f
+    }
+}
+
+private fun wireStoragePickerRecycler(
+    root: View,
+    thumb: View?,
+    onNotifyFocused: () -> Unit,
+    onReturnToRail: () -> Unit,
+    onFocusFirstChip: () -> Boolean,
+) {
+    val recycler = root.findViewById<RecyclerView>(android.R.id.list) ?: return
+    if (recycler.getTag(R.id.shell_recycler_wired) == true) return
+    recycler.setTag(R.id.shell_recycler_wired, true)
+    recycler.isVerticalScrollBarEnabled = false
+    recycler.setPadding(0, recycler.paddingTop, 0, recycler.paddingBottom)
+    (recycler.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+        if (lp.marginEnd != 0 || lp.marginStart != 0) {
+            lp.marginStart = 0
+            lp.marginEnd = 0
+            recycler.layoutParams = lp
+        }
+    }
+    if (thumb != null) TvScrollbars.bind(recycler, thumb)
+    val wireRow: (View) -> Unit = { view ->
+        if (view.getTag(R.id.shell_row_wired) != true) {
+            view.setTag(R.id.shell_row_wired, true)
+            view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onNotifyFocused() }
+            view.setOnKeyListener { child, keyCode, event ->
+                handleStoragePickerRowKey(recycler, child, keyCode, event, onReturnToRail, onFocusFirstChip)
+            }
+        }
+    }
+    for (i in 0 until recycler.childCount) wireRow(recycler.getChildAt(i))
+    recycler.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+        override fun onChildViewAttachedToWindow(view: View) = wireRow(view)
+        override fun onChildViewDetachedFromWindow(view: View) = Unit
+    })
+}
+
+private fun handleStoragePickerRowKey(
+    recycler: RecyclerView,
+    row: View,
+    keyCode: Int,
+    event: KeyEvent,
+    onReturnToRail: () -> Unit,
+    onFocusFirstChip: () -> Boolean,
+): Boolean {
+    if (event.action != KeyEvent.ACTION_DOWN) return false
+    return when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> {
+            onReturnToRail()
+            true
+        }
+        KeyEvent.KEYCODE_DPAD_RIGHT -> true
+        KeyEvent.KEYCODE_DPAD_UP -> {
+            val pos = recycler.getChildAdapterPosition(row)
+            if (pos == 0) onFocusFirstChip() else false
+        }
+        KeyEvent.KEYCODE_DPAD_DOWN -> {
+            val pos = recycler.getChildAdapterPosition(row)
+            val count = recycler.adapter?.itemCount ?: 0
+            pos != RecyclerView.NO_POSITION && count > 0 && pos >= count - 1
+        }
+        else -> false
     }
 }
 
@@ -698,6 +778,7 @@ private fun applyStorageControlChipLabels(
     context: Context,
     sortMode: StorageSortMode,
     filterMode: StorageFilterMode,
+    searchQuery: String,
 ) {
     val sortLabelRes = when (sortMode) {
         StorageSortMode.NAME_ASC -> R.string.shell_sort_name
@@ -713,6 +794,20 @@ private fun applyStorageControlChipLabels(
             context,
             if (filterActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
             if (filterActive) R.color.tv_purple_hot else R.color.tv_text_dim,
+        ),
+    )
+    val searchActive = searchQuery.isNotEmpty()
+    binding.shellStorageSearchBtn.text = if (searchActive) {
+        context.getString(R.string.shell_search_chip_active, searchQuery)
+    } else {
+        context.getString(R.string.shell_search_chip)
+    }
+    binding.shellStorageSearchBtn.isActivated = searchActive
+    binding.shellStorageSearchBtn.setTextColor(
+        resolveAttrOrColor(
+            context,
+            if (searchActive) R.attr.mpvAccentHot else R.attr.mpvTextDim,
+            if (searchActive) R.color.tv_purple_hot else R.color.tv_text_dim,
         ),
     )
 }

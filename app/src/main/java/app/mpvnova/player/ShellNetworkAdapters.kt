@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -30,7 +31,10 @@ internal sealed interface NetworkListRow {
         override val stableKey: String = "D:${discovered.stableKey}"
     }
 
-    data class RemoteEntry(val entry: NetworkEntry) : NetworkListRow {
+    data class RemoteEntry(
+        val entry: NetworkEntry,
+        val watchedStatus: WatchedStatus? = null,
+    ) : NetworkListRow {
         override val stableKey: String = "E:${entry.isDirectory}:${entry.path}"
     }
 }
@@ -41,6 +45,7 @@ internal interface NetworkListCallbacks {
     fun onDeleteSavedServer(server: NetworkServer)
     fun onAddDiscoveredServer(discovered: DiscoveredLanServer)
     fun onOpenRemoteEntry(entry: NetworkEntry)
+    fun onLongClickRemoteEntry(entry: NetworkEntry) = Unit
     fun onLeftFromRow()
     fun onUpFromFirstRow(): Boolean
     fun onRowFocused()
@@ -108,7 +113,7 @@ internal class ShellNetworkListAdapter(
         when (val row = rows[position]) {
             is NetworkListRow.SavedServer -> (holder as ServerViewHolder).bindSaved(row.server)
             is NetworkListRow.DiscoveredServer -> (holder as ServerViewHolder).bindDiscovered(row.discovered)
-            is NetworkListRow.RemoteEntry -> (holder as EntryViewHolder).bind(row.entry)
+            is NetworkListRow.RemoteEntry -> (holder as EntryViewHolder).bind(row.entry, row.watchedStatus)
         }
     }
 
@@ -195,8 +200,11 @@ internal class ShellNetworkListAdapter(
         private val icon: ImageView = view.findViewById(R.id.networkEntryIcon)
         private val name: TextView = view.findViewById(R.id.networkEntryName)
         private val meta: TextView = view.findViewById(R.id.networkEntryMeta)
+        private val progressBar: ProgressBar = view.findViewById(R.id.networkEntryProgress)
+        private val watchedBadge: ImageView = view.findViewById(R.id.networkEntryWatchedBadge)
         private var boundIconRes: Int = 0
         private var boundAccent: Boolean? = null
+        private var boundWatchedTintApplied: Boolean = false
 
         init {
             applyShellTextTreatment(view)
@@ -216,7 +224,7 @@ internal class ShellNetworkListAdapter(
             }
         }
 
-        fun bind(entry: NetworkEntry) {
+        fun bind(entry: NetworkEntry, watchedStatus: WatchedStatus?) {
             val ctx = itemView.context
             ensureThemeCache(ctx)
             val ext = entry.extensionLower()
@@ -241,7 +249,45 @@ internal class ShellNetworkListAdapter(
             val metaText = formatMeta(ctx, entry)
             meta.isVisible = metaText.isNotEmpty()
             if (metaText.isNotEmpty()) meta.text = metaText
+            bindWatchIndicator(entry, watchedStatus)
             row.setOnClickListener { callbacks.onOpenRemoteEntry(entry) }
+            row.setOnLongClickListener(
+                if (entry.isDirectory) {
+                    View.OnLongClickListener {
+                        callbacks.onLongClickRemoteEntry(entry)
+                        true
+                    }
+                } else {
+                    null
+                },
+            )
+        }
+
+        private fun bindWatchIndicator(entry: NetworkEntry, watchedStatus: WatchedStatus?) {
+            if (entry.isDirectory || watchedStatus == null) {
+                progressBar.isVisible = false
+                watchedBadge.isVisible = false
+                return
+            }
+            if (!boundWatchedTintApplied) {
+                watchedBadge.imageTintList = cachedAccentTint
+                boundWatchedTintApplied = true
+            }
+            when {
+                watchedStatus.isWatched() -> {
+                    watchedBadge.isVisible = true
+                    progressBar.isVisible = false
+                }
+                watchedStatus.isInProgress() -> {
+                    watchedBadge.isVisible = false
+                    progressBar.progress = watchedStatus.progressPercent()
+                    progressBar.isVisible = true
+                }
+                else -> {
+                    watchedBadge.isVisible = false
+                    progressBar.isVisible = false
+                }
+            }
         }
 
         private fun formatMeta(ctx: Context, entry: NetworkEntry): String {

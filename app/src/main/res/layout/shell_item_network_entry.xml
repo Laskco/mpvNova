@@ -53,5 +53,25 @@
             android:visibility="gone"
             tools:text="2.4 GB  •  Dec 14, 2026"
             tools:visibility="visible" />
+
+        <ProgressBar
+            android:id="@+id/networkEntryProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_marginTop="5dp"
+            android:max="100"
+            android:progressDrawable="@drawable/bg_shell_recent_progress"
+            android:visibility="gone" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/networkEntryWatchedBadge"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="10dp"
+        android:contentDescription="@string/shell_watched_indicator"
+        android:scaleType="fitCenter"
+        android:visibility="gone"
+        android:src="@drawable/ic_tv_check" />
 </LinearLayout>

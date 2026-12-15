@@ -3,6 +3,7 @@ package app.mpvnova.player;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -140,6 +141,41 @@ public class MPVFilePickerFragment extends FilePickerFragment {
             }
             return naturalCompare(lhs.getName(), rhs.getName());
         });
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull DirViewHolder vh, int position, @NonNull File data) {
+        super.onBindViewHolder(vh, position, data);
+        ProgressBar progressBar = vh.itemView.findViewById(R.id.item_watch_progress);
+        View watchedBadge = vh.itemView.findViewById(R.id.item_watched_badge);
+        if (progressBar == null && watchedBadge == null) {
+            return;
+        }
+        if (isDir(data)) {
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            return;
+        }
+        WatchedStatus status = WatchedStatusStore.lookupLocalFile(data);
+        if (status != null && status.isWatched()) {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.VISIBLE);
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+        } else if (status != null && status.isInProgress()) {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            if (progressBar != null) {
+                progressBar.setProgress(status.progressPercent());
+                progressBar.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (watchedBadge != null) watchedBadge.setVisibility(View.GONE);
+            if (progressBar != null) progressBar.setVisibility(View.GONE);
+        }
+    }
+
+    public void notifyWatchIndicatorsChanged() {
+        if (mAdapter != null) {
+            mAdapter.notifyDataSetChanged();
+        }
     }
 
     @Override

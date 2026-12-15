@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +23,7 @@ import app.mpvnova.player.network.NetworkServerDialog
 import app.mpvnova.player.network.NetworkServerStore
 import app.mpvnova.player.network.NetworkStreamProxy
 import app.mpvnova.player.preferences.showSettingsConfirmationDialog
+import app.mpvnova.player.preferences.showSettingsInputDialog
 
 @Suppress("TooManyFunctions")
 internal class ShellPaneNetworkFragment :
@@ -51,6 +53,7 @@ internal class ShellPaneNetworkFragment :
     private val scrollPositionByDir = HashMap<String, Int>()
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
+    private var searchQuery: String = ""
     private var loadGeneration: Int = 0
     private var isLoading: Boolean = false
     private var showLoadingSpinner: Boolean = false
@@ -99,6 +102,11 @@ internal class ShellPaneNetworkFragment :
         applyShellTextTreatment(binding.root)
         applyCompactMode((activity as? MainActivity)?.isCompactLayout() == true)
         syncBrowserStateToHost()
+        WatchedStatusStore.ensureLoadedAsync(requireContext()) {
+            if (isAdded && _binding != null && activeServer != null) {
+                renderCurrentView()
+            }
+        }
         reloadServers()
     }
 
@@ -109,6 +117,11 @@ internal class ShellPaneNetworkFragment :
         } else if (_binding != null) {
             isLaunching = false
             syncBrowserStateToHost()
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+                if (isAdded && _binding != null && activeServer != null) {
+                    renderCurrentView()
+                }
+            }
             if (activeServer == null) reloadServers()
         }
     }
@@ -117,6 +130,13 @@ internal class ShellPaneNetworkFragment :
         super.onResume()
         isLaunching = false
         val b = _binding ?: return
+        if (!isHidden) {
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+                if (isAdded && _binding != null && activeServer != null) {
+                    renderCurrentView()
+                }
+            }
+        }
         if (!canFocusPane()) return
         val act = activity as? MainActivity ?: return
         if (act.currentFocus == null) {
@@ -222,6 +242,10 @@ internal class ShellPaneNetworkFragment :
 
     fun handleBackAction(): Boolean {
         val server = activeServer ?: return false
+        if (searchQuery.isNotEmpty()) {
+            setSearchQuery("")
+            return true
+        }
         if (currentPath.isNotEmpty()) {
             val parent = NetworkModels.parentRelativePath(currentPath)
             loadDirectory(server, parent)
@@ -352,6 +376,7 @@ internal class ShellPaneNetworkFragment :
             },
             onSort = ::cycleSortMode,
             onFilter = ::cycleFilterMode,
+            onSearch = ::openSearchDialog,
             onRefresh = { activeServer?.let { loadDirectory(it, currentPath, forceRefresh = true) } },
         )
         bindHeaderNavigationListeners(
@@ -458,6 +483,10 @@ internal class ShellPaneNetworkFragment :
         val gen = ++loadGeneration
         val normalized = NetworkModels.normalizeRelativePath(path)
         currentPath = normalized
+        if (searchQuery.isNotEmpty()) {
+            searchQuery = ""
+            updateSortAndFilterChipLabels()
+        }
         binding.root.removeCallbacks(showLoadingRunnable)
         val cached = if (!forceRefresh) dirCache[normalized] else null
         if (cached != null) {
@@ -532,10 +561,12 @@ internal class ShellPaneNetworkFragment :
         scrollPositionByDir.clear()
         activeServer = null
         currentPath = ""
+        searchQuery = ""
         rawEntries = emptyList()
         isLoading = false
         showLoadingSpinner = false
         lastError = null
+        updateSortAndFilterChipLabels()
         syncBrowserStateToHost()
         renderCurrentView()
         binding.shellNetworkList.scrollToPosition(0)
@@ -566,8 +597,27 @@ internal class ShellPaneNetworkFragment :
         renderCurrentView()
     }
 
+    private fun openSearchDialog() {
+        showSettingsInputDialog(
+            title = getString(R.string.shell_search_dialog_title),
+            message = getString(R.string.shell_search_dialog_message),
+            initialValue = searchQuery,
+            inputType = InputType.TYPE_CLASS_TEXT,
+            validate = { null },
+        ) { value ->
+            setSearchQuery(value.trim())
+        }
+    }
+
+    private fun setSearchQuery(query: String) {
+        if (searchQuery == query) return
+        searchQuery = query
+        updateSortAndFilterChipLabels()
+        renderCurrentView()
+    }
+
     private fun updateSortAndFilterChipLabels() {
-        applyNetworkSortAndFilterChips(requireContext(), binding, sortMode, filterMode)
+        applyNetworkSortAndFilterChips(requireContext(), binding, sortMode, filterMode, searchQuery)
     }
 
     private fun renderCurrentView() {
@@ -583,6 +633,7 @@ internal class ShellPaneNetworkFragment :
                 rawEntries = rawEntries,
                 filterMode = filterMode,
                 sortMode = sortMode,
+                searchQuery = searchQuery,
                 isLoading = isLoading,
                 showLoadingSpinner = showLoadingSpinner,
                 lastError = lastError,
@@ -595,6 +646,7 @@ internal class ShellPaneNetworkFragment :
                 onReload = { srv -> loadDirectory(srv, currentPath, forceRefresh = true) },
                 onEditServer = ::onEditSavedServer,
                 onNavigateUp = { handleBackAction() },
+                onClearSearch = { setSearchQuery("") },
             ),
         )
     }
@@ -620,6 +672,7 @@ private data class NetworkPaneRenderState(
     val rawEntries: List<NetworkEntry>,
     val filterMode: StorageFilterMode,
     val sortMode: StorageSortMode,
+    val searchQuery: String,
     val isLoading: Boolean,
     val showLoadingSpinner: Boolean,
     val lastError: String?,
@@ -633,6 +686,7 @@ private class NetworkPaneRenderActions(
     val onReload: (NetworkServer) -> Unit,
     val onEditServer: (NetworkServer) -> Unit,
     val onNavigateUp: () -> Unit,
+    val onClearSearch: () -> Unit,
 )
 
 private fun renderNetworkPane(
@@ -650,6 +704,7 @@ private fun renderNetworkPane(
     binding.shellNetworkUpBtn.isVisible = browsing && state.currentPath.isNotEmpty()
     binding.shellNetworkSortBtn.isVisible = browsing
     binding.shellNetworkFilterBtn.isVisible = browsing
+    binding.shellNetworkSearchBtn.isVisible = browsing
     binding.shellNetworkRefreshBtn.isVisible = browsing
     if (server == null) {
         renderNetworkServerList(ctx, binding, adapter, state, actions)
@@ -728,10 +783,51 @@ private fun renderNetworkBrowser(
         )
         return
     }
-    val visible = NetworkRepository.filterAndSort(state.rawEntries, state.filterMode, state.sortMode)
+    val sorted = NetworkRepository.filterAndSort(state.rawEntries, state.filterMode, state.sortMode)
+    val visible = if (state.searchQuery.isEmpty()) {
+        sorted
+    } else {
+        sorted.filter { it.name.contains(state.searchQuery, ignoreCase = true) }
+    }
     if (visible.isEmpty()) {
-        adapter.submit(emptyList())
-        actions.onResetScrollbar()
+        renderNetworkBrowserEmpty(ctx, binding, adapter, server, state, actions)
+    } else {
+        binding.shellNetworkStatusCard.isVisible = false
+        binding.shellNetworkList.isVisible = true
+        adapter.submit(
+            visible.map { entry ->
+                val status = if (entry.isDirectory) {
+                    null
+                } else {
+                    WatchedStatusStore.lookupNetworkFile(server.id, entry.path)
+                }
+                NetworkListRow.RemoteEntry(entry, status)
+            },
+        )
+    }
+}
+
+private fun renderNetworkBrowserEmpty(
+    ctx: android.content.Context,
+    binding: ShellPaneNetworkBinding,
+    adapter: ShellNetworkListAdapter,
+    server: NetworkServer,
+    state: NetworkPaneRenderState,
+    actions: NetworkPaneRenderActions,
+) {
+    adapter.submit(emptyList())
+    actions.onResetScrollbar()
+    if (state.searchQuery.isNotEmpty()) {
+        bindNetworkStatusCard(
+            binding,
+            R.string.shell_search_empty_title,
+            ctx.getString(R.string.shell_search_empty_body, state.searchQuery),
+            R.string.shell_search_clear,
+            actions.onClearSearch,
+            null,
+            {},
+        )
+    } else {
         bindNetworkStatusCard(
             binding,
             R.string.network_folder_empty_title,
@@ -741,10 +837,6 @@ private fun renderNetworkBrowser(
             if (state.currentPath.isNotEmpty()) R.string.network_folder_up else null,
             actions.onNavigateUp,
         )
-    } else {
-        binding.shellNetworkStatusCard.isVisible = false
-        binding.shellNetworkList.isVisible = true
-        adapter.submit(visible.map { NetworkListRow.RemoteEntry(it) })
     }
 }
 
@@ -782,6 +874,7 @@ private fun bindNetworkControlClicks(
     onUp: () -> Unit,
     onSort: () -> Unit,
     onFilter: () -> Unit,
+    onSearch: () -> Unit,
     onRefresh: () -> Unit,
 ) {
     binding.shellNetworkAddBtn.setOnClickListener { onAdd() }
@@ -790,6 +883,7 @@ private fun bindNetworkControlClicks(
     binding.shellNetworkUpBtn.setOnClickListener { onUp() }
     binding.shellNetworkSortBtn.setOnClickListener { onSort() }
     binding.shellNetworkFilterBtn.setOnClickListener { onFilter() }
+    binding.shellNetworkSearchBtn.setOnClickListener { onSearch() }
     binding.shellNetworkRefreshBtn.setOnClickListener { onRefresh() }
 }
 
@@ -960,6 +1054,7 @@ private fun applyNetworkSortAndFilterChips(
     binding: ShellPaneNetworkBinding,
     sortMode: StorageSortMode,
     filterMode: StorageFilterMode,
+    searchQuery: String,
 ) {
     val sortLabelRes = when (sortMode) {
         StorageSortMode.NAME_ASC -> R.string.shell_sort_name
@@ -972,6 +1067,20 @@ private fun applyNetworkSortAndFilterChips(
     binding.shellNetworkFilterBtn.isActivated = filterActive
     binding.shellNetworkFilterBtn.setTextColor(
         if (filterActive) {
+            resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        } else {
+            resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
+        },
+    )
+    val searchActive = searchQuery.isNotEmpty()
+    binding.shellNetworkSearchBtn.text = if (searchActive) {
+        ctx.getString(R.string.shell_search_chip_active, searchQuery)
+    } else {
+        ctx.getString(R.string.shell_search_chip)
+    }
+    binding.shellNetworkSearchBtn.isActivated = searchActive
+    binding.shellNetworkSearchBtn.setTextColor(
+        if (searchActive) {
             resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot)
         } else {
             resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
@@ -1027,6 +1136,7 @@ private fun bindHeaderNavigationListeners(
         binding.shellNetworkUpBtn,
         binding.shellNetworkSortBtn,
         binding.shellNetworkFilterBtn,
+        binding.shellNetworkSearchBtn,
         binding.shellNetworkRefreshBtn,
     )
     headerChips.forEach { chip ->

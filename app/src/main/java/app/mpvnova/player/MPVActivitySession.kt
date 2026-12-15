@@ -249,6 +249,9 @@ internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs:
             item,
             preserveExistingPositionIfZero = preserveExisting,
         )
+        if (positionMs >= RecentHistoryStore.MIN_RESUME_POSITION_MS) {
+            WatchedStatusStore.recordProgressAsync(applicationContext, item, completed = false)
+        }
     }
 
 internal fun MPVActivity.recordRecentHistoryProgress(
@@ -289,6 +292,7 @@ internal fun MPVActivity.recordRecentHistoryProgress(
             preserveExistingPositionIfZero = false,
         )
     }
+    WatchedStatusStore.recordProgressAsync(applicationContext, item, completed = completed)
 }
 
 private fun PlaybackSessionState.shouldSkipRecentHistorySave(
