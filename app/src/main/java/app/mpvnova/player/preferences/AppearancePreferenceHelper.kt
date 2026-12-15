@@ -394,17 +394,19 @@ internal fun Fragment.populateColorThemes(
     preferences: SharedPreferences,
 ) {
     row.removeAllViews()
-    val style = AppearanceTheme.currentCustomization(requireContext())
+    val context = requireContext()
+    val style = AppearanceTheme.currentCustomization(context)
     val hasCustomAccent = style.customAccentHex != null
+    val tileBgState = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)?.constantState
     appearanceColorChoices.forEachIndexed { index, choice ->
         val isSelected = !hasCustomAccent && style.accentId == choice.value
-        row.addView(createThemeTile(choice, isSelected, preferences).apply {
+        row.addView(createThemeTile(choice, isSelected, preferences, tileBgState).apply {
             if (index == 0) {
                 bindAppearanceEdgeClamp(clampLeft = true, clampRight = false, clampDown = false)
             }
         })
     }
-    row.addView(createCustomAccentTile(style, hasCustomAccent, preferences).apply {
+    row.addView(createCustomAccentTile(style, hasCustomAccent, preferences, tileBgState).apply {
         bindAppearanceEdgeClamp(
             clampLeft = appearanceColorChoices.isEmpty(),
             clampRight = true,
@@ -417,6 +419,7 @@ private fun Fragment.createCustomAccentTile(
     style: ColorThemeCustomization,
     selected: Boolean,
     preferences: SharedPreferences,
+    tileBgState: android.graphics.drawable.Drawable.ConstantState?,
 ): View {
     val context = requireContext()
     val displayColor = parseCustomHexColor(style.customAccentHex)
@@ -430,7 +433,8 @@ private fun Fragment.createCustomAccentTile(
         isSelected = selected
         nextFocusUpId = R.id.settings_back_focus_target
         tag = FOCUS_TAG_CUSTOM_ACCENT
-        background = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
+        background = tileBgState?.newDrawable(context.resources)?.mutate()
+            ?: AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
         contentDescription = getString(R.string.custom_color_button)
         setPadding(
             dp(THEME_TILE_PADDING_DP),
@@ -517,6 +521,7 @@ private fun Fragment.createThemeTile(
     choice: AppearanceColorChoice,
     selected: Boolean,
     preferences: SharedPreferences,
+    tileBgState: android.graphics.drawable.Drawable.ConstantState?,
 ): View {
     val context = requireContext()
     val focusTag = "appearance-swatch:${choice.value}"
@@ -528,7 +533,8 @@ private fun Fragment.createThemeTile(
         isSelected = selected
         nextFocusUpId = R.id.settings_back_focus_target
         tag = focusTag
-        background = AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
+        background = tileBgState?.newDrawable(context.resources)?.mutate()
+            ?: AppCompatResources.getDrawable(context, R.drawable.bg_appearance_tile)
         contentDescription = getString(choice.labelRes)
         setPadding(
             dp(THEME_TILE_PADDING_DP),

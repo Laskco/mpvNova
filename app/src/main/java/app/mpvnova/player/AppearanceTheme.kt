@@ -129,12 +129,33 @@ object AppearanceTheme {
     }
 
     fun applyTextPaletteToViewTree(root: View) {
-        if (root is TextView) {
-            applyTextPalette(root)
+        val ctx = root.context
+        val primary = resolveColorRes(ctx, R.attr.mpvTextPrimary, R.color.tv_text)
+        val dim = resolveColorRes(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
+        val mute = resolveColorRes(ctx, R.attr.mpvTextMute, R.color.tv_text_mute)
+        applyResolvedTextPaletteToTree(root, primary, dim, mute)
+    }
+
+    private fun applyResolvedTextPaletteToTree(
+        node: View,
+        @ColorInt primary: Int,
+        @ColorInt dim: Int,
+        @ColorInt mute: Int,
+    ) {
+        if (node is TextView) {
+            val resolved = when (resolveTextRole(node)) {
+                TEXT_ROLE_PRIMARY -> primary
+                TEXT_ROLE_DIM -> dim
+                TEXT_ROLE_MUTE -> mute
+                else -> null
+            }
+            if (resolved != null && node.currentTextColor != resolved) {
+                node.setTextColor(resolved)
+            }
         }
-        if (root is ViewGroup) {
-            for (index in 0 until root.childCount) {
-                applyTextPaletteToViewTree(root.getChildAt(index))
+        if (node is ViewGroup) {
+            for (index in 0 until node.childCount) {
+                applyResolvedTextPaletteToTree(node.getChildAt(index), primary, dim, mute)
             }
         }
     }

@@ -27,6 +27,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.io.File;
@@ -691,6 +692,10 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
 
         public final ImageView icon;
         public final TextView text;
+        @Nullable
+        public final ProgressBar watchProgress;
+        @Nullable
+        public final View watchedBadge;
         public T file;
 
         public DirViewHolder(View v) {
@@ -699,6 +704,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
             v.setOnLongClickListener(this);
             icon = (ImageView) v.findViewById(R.id.item_icon);
             text = (TextView) v.findViewById(android.R.id.text1);
+            watchProgress = v.findViewById(R.id.item_watch_progress);
+            watchedBadge = v.findViewById(R.id.item_watched_badge);
         }
 
         /**

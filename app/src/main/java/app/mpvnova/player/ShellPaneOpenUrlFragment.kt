@@ -386,30 +386,61 @@ internal class ShellPaneOpenUrlFragment :
             private val badge: TextView = view.findViewById(R.id.shellActionRowBadge)
             private val starBtn: ImageButton = view.findViewById(R.id.shellActionRowStarBtn)
             private val removeBtn: ImageButton = view.findViewById(R.id.shellActionRowRemoveBtn)
+            private var boundRow: OpenUrlRow? = null
+
+            init {
+                val onFocus = View.OnFocusChangeListener { _, hasFocus -> if (hasFocus) callbacks.onRowFocused() }
+                primary.onFocusChangeListener = onFocus
+                starBtn.onFocusChangeListener = onFocus
+                removeBtn.onFocusChangeListener = onFocus
+                primary.setOnClickListener {
+                    when (val row = boundRow) {
+                        OpenUrlRow.InputRow -> callbacks.onOpenInput()
+                        OpenUrlRow.QrShareRow -> callbacks.onOpenQrShare()
+                        is OpenUrlRow.SavedRow -> callbacks.onPlaySaved(row.saved)
+                        is OpenUrlRow.RecentRow -> callbacks.onReplayRecent(row.item)
+                        null -> Unit
+                    }
+                }
+                primary.setOnLongClickListener {
+                    val savedRow = boundRow as? OpenUrlRow.SavedRow ?: return@setOnLongClickListener false
+                    callbacks.onRenameSaved(savedRow.saved)
+                    true
+                }
+                starBtn.setOnClickListener {
+                    when (val row = boundRow) {
+                        is OpenUrlRow.SavedRow -> callbacks.onUnstarSaved(row.saved, bindingAdapterPosition)
+                        is OpenUrlRow.RecentRow -> callbacks.onStarRecent(row.item, bindingAdapterPosition)
+                        else -> Unit
+                    }
+                }
+                removeBtn.setOnClickListener {
+                    val recentRow = boundRow as? OpenUrlRow.RecentRow ?: return@setOnClickListener
+                    callbacks.onRemoveRecent(recentRow.item, bindingAdapterPosition)
+                }
+                bindStaticKeyListeners()
+            }
 
             fun bindInputRow() {
+                boundRow = OpenUrlRow.InputRow
                 title.setText(R.string.shell_open_url_entry_title)
                 subtitle.setText(R.string.shell_open_url_entry_subtitle)
                 badge.setText(R.string.shell_open_url_badge_input)
                 starBtn.isVisible = false
                 removeBtn.isVisible = false
-                primary.setOnClickListener { callbacks.onOpenInput() }
-                primary.setOnLongClickListener(null)
-                bindRowFocusAndKeys(hasStar = false, hasRemove = false)
             }
 
             fun bindQrShareRow() {
+                boundRow = OpenUrlRow.QrShareRow
                 title.setText(R.string.shell_open_url_qr_row_title)
                 subtitle.setText(R.string.shell_open_url_qr_row_subtitle)
                 badge.setText(R.string.shell_open_url_badge_qr)
                 starBtn.isVisible = false
                 removeBtn.isVisible = false
-                primary.setOnClickListener { callbacks.onOpenQrShare() }
-                primary.setOnLongClickListener(null)
-                bindRowFocusAndKeys(hasStar = false, hasRemove = false)
             }
 
             fun bindSavedRow(saved: SavedStreamUrl) {
+                boundRow = OpenUrlRow.SavedRow(saved)
                 ensureTints(itemView)
                 title.text = saved.displayTitle()
                 subtitle.text = saved.label.ifBlank { null }
@@ -421,16 +452,10 @@ internal class ShellPaneOpenUrlFragment :
                 starBtn.imageTintList = accentTint
                 starBtn.contentDescription = itemView.context.getString(R.string.shell_open_url_unstar_action)
                 removeBtn.isVisible = false
-                primary.setOnClickListener { callbacks.onPlaySaved(saved) }
-                primary.setOnLongClickListener {
-                    callbacks.onRenameSaved(saved)
-                    true
-                }
-                starBtn.setOnClickListener { callbacks.onUnstarSaved(saved, bindingAdapterPosition) }
-                bindRowFocusAndKeys(hasStar = true, hasRemove = false)
             }
 
             fun bindRecentRow(item: RecentHistoryItem) {
+                boundRow = OpenUrlRow.RecentRow(item)
                 ensureTints(itemView)
                 title.text = item.launchTarget
                 subtitle.text = item.sourceLabel
@@ -440,35 +465,9 @@ internal class ShellPaneOpenUrlFragment :
                 starBtn.imageTintList = dimTint
                 starBtn.contentDescription = itemView.context.getString(R.string.shell_open_url_star_action)
                 removeBtn.isVisible = true
-                primary.setOnClickListener { callbacks.onReplayRecent(item) }
-                primary.setOnLongClickListener(null)
-                starBtn.setOnClickListener { callbacks.onStarRecent(item, bindingAdapterPosition) }
-                removeBtn.setOnClickListener { callbacks.onRemoveRecent(item, bindingAdapterPosition) }
-                bindRowFocusAndKeys(hasStar = true, hasRemove = true)
             }
 
-            private fun bindRowFocusAndKeys(hasStar: Boolean, hasRemove: Boolean) {
-                val isLast = { bindingAdapterPosition == rows.lastIndex }
-                val onFocus = View.OnFocusChangeListener { _, hasFocus -> if (hasFocus) callbacks.onRowFocused() }
-                primary.onFocusChangeListener = onFocus
-                starBtn.onFocusChangeListener = onFocus
-                removeBtn.onFocusChangeListener = onFocus
-                bindPrimaryKeyListener(hasStar, hasRemove, isLast)
-                bindTrailingKeyListener(
-                    starBtn,
-                    leftTarget = primary,
-                    rightTarget = if (hasRemove) removeBtn else null,
-                    isLast = isLast,
-                )
-                bindTrailingKeyListener(
-                    removeBtn,
-                    leftTarget = if (hasStar) starBtn else primary,
-                    rightTarget = null,
-                    isLast = isLast,
-                )
-            }
-
-            private fun bindPrimaryKeyListener(hasStar: Boolean, hasRemove: Boolean, isLast: () -> Boolean) {
+            private fun bindStaticKeyListeners() {
                 primary.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
@@ -478,35 +477,39 @@ internal class ShellPaneOpenUrlFragment :
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
                             when {
-                                hasStar -> starBtn.requestFocus()
-                                hasRemove -> removeBtn.requestFocus()
+                                starBtn.isVisible -> starBtn.requestFocus()
+                                removeBtn.isVisible -> removeBtn.requestFocus()
                             }
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast()
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == rows.lastIndex
                         else -> false
                     }
                 }
-            }
-
-            private fun bindTrailingKeyListener(
-                button: View,
-                leftTarget: View,
-                rightTarget: View?,
-                isLast: () -> Boolean,
-            ) {
-                button.setOnKeyListener { _, keyCode, event ->
+                starBtn.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            leftTarget.requestFocus()
+                            primary.requestFocus()
                             true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            rightTarget?.requestFocus()
+                            if (removeBtn.isVisible) removeBtn.requestFocus()
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast()
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == rows.lastIndex
+                        else -> false
+                    }
+                }
+                removeBtn.setOnKeyListener { _, keyCode, event ->
+                    if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            (if (starBtn.isVisible) starBtn else primary).requestFocus()
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> true
+                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == rows.lastIndex
                         else -> false
                     }
                 }

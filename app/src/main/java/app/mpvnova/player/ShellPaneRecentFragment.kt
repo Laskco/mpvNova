@@ -371,27 +371,21 @@ internal class ShellPaneRecentFragment :
             private val time: TextView = view.findViewById(R.id.recentRowTime)
             private val progress: ProgressBar = view.findViewById(R.id.recentRowProgress)
             private val removeBtn: ImageButton = view.findViewById(R.id.recentRowRemoveBtn)
+            private var boundItem: RecentHistoryItem? = null
 
-            fun bind(item: RecentHistoryItem) {
-                title.text = item.title
-                subtitle.text = itemView.context.getString(
-                    R.string.shell_recent_meta_format,
-                    item.sourceLabel,
-                    item.containerTag,
-                )
-                time.text = RecentHistoryStore.formatTimeRange(item.positionMs, item.durationMs)
-                val pct = RecentHistoryStore.progressPercent(item.positionMs, item.durationMs)
-                progress.isVisible = pct > 0
-                if (pct > 0) progress.progress = pct
-
-                primary.setOnClickListener { onPlay(item, false) }
+            init {
+                val focusListener = View.OnFocusChangeListener { _, hasFocus ->
+                    if (hasFocus) onRowFocused()
+                }
+                primary.onFocusChangeListener = focusListener
+                removeBtn.onFocusChangeListener = focusListener
+                primary.setOnClickListener { boundItem?.let { onPlay(it, false) } }
                 primary.setOnLongClickListener {
+                    val item = boundItem ?: return@setOnLongClickListener false
                     onLongClick(item)
                     true
                 }
-                primary.setOnFocusChangeListener { _, hasFocus ->
-                    if (hasFocus) onRowFocused()
-                }
+                removeBtn.setOnClickListener { boundItem?.let(onRemove) }
                 primary.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
@@ -408,10 +402,6 @@ internal class ShellPaneRecentFragment :
                         else -> false
                     }
                 }
-                removeBtn.setOnClickListener { onRemove(item) }
-                removeBtn.setOnFocusChangeListener { _, hasFocus ->
-                    if (hasFocus) onRowFocused()
-                }
                 removeBtn.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
@@ -425,6 +415,20 @@ internal class ShellPaneRecentFragment :
                         else -> false
                     }
                 }
+            }
+
+            fun bind(item: RecentHistoryItem) {
+                boundItem = item
+                title.text = item.title
+                subtitle.text = itemView.context.getString(
+                    R.string.shell_recent_meta_format,
+                    item.sourceLabel,
+                    item.containerTag,
+                )
+                time.text = RecentHistoryStore.formatTimeRange(item.positionMs, item.durationMs)
+                val pct = RecentHistoryStore.progressPercent(item.positionMs, item.durationMs)
+                progress.isVisible = pct > 0
+                if (pct > 0) progress.progress = pct
             }
         }
     }

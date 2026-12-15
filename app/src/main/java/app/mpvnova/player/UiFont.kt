@@ -232,8 +232,14 @@ internal object UiFont {
         }
     }
 
+    @Volatile
+    private var hasAppliedCustomFont: Boolean = false
+
     fun applyToViewTree(root: View) {
         val choice = choicesByValue[currentValue(root.context)] ?: defaultChoice
+        if (choice.regularFontRes == null && choice.boldFontRes == null && !hasAppliedCustomFont) {
+            return
+        }
         applyToViewTree(root, choice)
     }
 
@@ -248,6 +254,9 @@ internal object UiFont {
 
     fun applyToTextView(view: TextView) {
         val choice = choicesByValue[currentValue(view.context)] ?: defaultChoice
+        if (choice.regularFontRes == null && choice.boldFontRes == null && !hasAppliedCustomFont) {
+            return
+        }
         applyToTextView(view, choice)
     }
 
@@ -255,6 +264,7 @@ internal object UiFont {
         val target = if (choice.regularFontRes == null && choice.boldFontRes == null) {
             view.getTag(R.id.ui_font_original_typeface) as? Typeface
         } else {
+            hasAppliedCustomFont = true
             val original = originalTypeface(view)
             resolveStyledChoiceTypeface(view.context, choice, original.isBold, original.isItalic)
         }

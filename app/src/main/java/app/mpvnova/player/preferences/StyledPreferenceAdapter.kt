@@ -307,16 +307,8 @@ internal fun PreferenceFragmentCompat.showStyledEditTextPreferenceDialog(prefere
 }
 
 private fun View.applyPreferenceTextTreatment() {
-    when (this) {
-        is OutlinedTextView, is OutlinedButton -> AppearanceTheme.applyTextPalette(this)
-        is TextView -> {
-            UiFont.applyToTextView(this)
-            AppearanceTheme.applyTextPalette(this)
-        }
-        is ViewGroup -> for (index in 0 until childCount) {
-            getChildAt(index).applyPreferenceTextTreatment()
-        }
-    }
+    UiFont.applyToViewTree(this)
+    AppearanceTheme.applyTextPaletteToViewTree(this)
 }
 
 private fun PreferenceFragmentCompat.dp(value: Int): Int = TypedValue.applyDimension(

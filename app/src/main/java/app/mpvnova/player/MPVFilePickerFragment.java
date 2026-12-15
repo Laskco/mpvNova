@@ -151,8 +151,8 @@ public class MPVFilePickerFragment extends FilePickerFragment {
     @Override
     public void onBindViewHolder(@NonNull DirViewHolder vh, int position, @NonNull File data) {
         super.onBindViewHolder(vh, position, data);
-        ProgressBar progressBar = vh.itemView.findViewById(R.id.item_watch_progress);
-        View watchedBadge = vh.itemView.findViewById(R.id.item_watched_badge);
+        ProgressBar progressBar = vh.watchProgress;
+        View watchedBadge = vh.watchedBadge;
         if (progressBar == null && watchedBadge == null) {
             return;
         }
