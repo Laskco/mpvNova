@@ -44,7 +44,7 @@ internal data class LanUrlShareInfo(
 }
 
 internal class LanUrlShareServer(
-    private val accentColor: Int,
+    private val theme: LanUrlShareTheme,
     private val onSubmission: (LanUrlSubmission) -> Unit,
     private val onCodeRotated: (LanUrlShareInfo) -> Unit,
 ) {
@@ -146,7 +146,7 @@ internal class LanUrlShareServer(
             }
             when {
                 request.method == "GET" && request.path == "/" -> {
-                    val html = LanUrlSharePage.renderHtml(accentColor, request.queryCode)
+                    val html = LanUrlSharePage.renderHtml(theme, request.queryCode)
                     writeHtml(output, html)
                 }
                 request.method == "POST" && request.path == "/api/send" -> {

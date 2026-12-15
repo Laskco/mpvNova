@@ -20,12 +20,12 @@ internal class OpenUrlQrDialog(
     private var qrBitmap: Bitmap? = null
 
     fun show() {
-        val accent = resolveAttrOrColor(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        val theme = LanUrlShareTheme.fromContext(context)
         val b = DialogOpenUrlQrBinding.inflate(LayoutInflater.from(context))
         binding = b
 
         val lanServer = LanUrlShareServer(
-            accentColor = accent,
+            theme = theme,
             onSubmission = { submission -> handleSubmission(submission) },
             onCodeRotated = { updated -> renderInfo(updated) },
         )

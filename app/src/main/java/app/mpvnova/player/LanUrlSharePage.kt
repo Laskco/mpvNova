@@ -1,7 +1,76 @@
 package app.mpvnova.player
 
+import android.content.Context
 import android.graphics.Color
 import java.util.Locale
+
+internal data class LanUrlShareTheme(
+    val accent: Int,
+    val windowStart: Int,
+    val windowCenter: Int,
+    val windowEnd: Int,
+    val windowGlow: Int,
+    val cardStart: Int,
+    val cardEnd: Int,
+    val inputBg: Int,
+    val secondaryBg: Int,
+    val border: Int,
+    val borderStrong: Int,
+    val textPrimary: Int,
+    val textDim: Int,
+    val textMute: Int,
+    val cardRadiusPx: Int,
+    val controlRadiusPx: Int,
+    val showAmbientGlow: Boolean,
+) {
+    companion object {
+        fun fromContext(context: Context): LanUrlShareTheme {
+            val style = AppearanceTheme.currentCustomization(context)
+            val accent = AppearanceTheme.resolveColorRes(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+            val windowStart = AppearanceTheme.resolveColorRes(context, R.attr.mpvWindowStart, R.color.tv_charcoal)
+            val windowCenter = AppearanceTheme.resolveColorRes(context, R.attr.mpvWindowCenter, R.color.tv_charcoal)
+            val windowEnd = AppearanceTheme.resolveColorRes(context, R.attr.mpvWindowEnd, R.color.tv_charcoal)
+            val windowGlow = AppearanceTheme.resolveColorRes(
+                context,
+                R.attr.mpvWindowGlowStart,
+                android.R.color.transparent,
+            )
+            val cardStart = AppearanceTheme.resolveColorRes(context, R.attr.mpvOverlayStart, R.color.tv_surface)
+            val cardEnd = AppearanceTheme.resolveColorRes(context, R.attr.mpvOverlayEnd, R.color.tv_surface)
+            val inputBg = AppearanceTheme.resolveColorRes(context, R.attr.mpvSurfaceStart, R.color.tv_charcoal)
+            val secondaryBg = AppearanceTheme.resolveColorRes(context, R.attr.mpvChipStart, R.color.tv_surface_soft)
+            val border = AppearanceTheme.resolveColorRes(context, R.attr.mpvStroke, R.color.tv_stroke)
+            val borderStrong = AppearanceTheme.resolveColorRes(
+                context,
+                R.attr.mpvStrokeStrong,
+                R.color.tv_stroke_strong,
+            )
+            val textPrimary = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextPrimary, R.color.tv_text)
+            val textDim = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+            val textMute = AppearanceTheme.resolveColorRes(context, R.attr.mpvTextMute, R.color.tv_text_mute)
+            val showAmbientGlow = style.windowBackdrop == ColorWindowBackdrop.AMBIENT && Color.alpha(windowGlow) > 0
+            return LanUrlShareTheme(
+                accent = accent,
+                windowStart = windowStart,
+                windowCenter = windowCenter,
+                windowEnd = windowEnd,
+                windowGlow = windowGlow,
+                cardStart = cardStart,
+                cardEnd = cardEnd,
+                inputBg = inputBg,
+                secondaryBg = secondaryBg,
+                border = border,
+                borderStrong = borderStrong,
+                textPrimary = textPrimary,
+                textDim = textDim,
+                textMute = textMute,
+                cardRadiusPx = style.cornerStyle.dialogRadiusDp.toInt(),
+                controlRadiusPx = style.cornerStyle.controlRadiusDp.toInt(),
+                showAmbientGlow = showAmbientGlow,
+            )
+        }
+    }
+}
 
 internal object LanUrlSharePage {
     private const val COLOR_MASK = 0xFFFFFF
@@ -10,21 +79,71 @@ internal object LanUrlSharePage {
     private const val LUMA_G = 0.587
     private const val LUMA_B = 0.114
     private const val BYTE_MAX = 255.0
+    private const val MAX_ALPHA = 255
+    private const val PIN_LENGTH = 4
+    private const val CARD_MIN_ALPHA = 0.92
+    private const val INPUT_ALPHA = 0.84
+    private const val GLOW_ALPHA = 0.26
 
-    fun renderHtml(accentColor: Int, prefilledCode: String?): String {
-        val accentHex = String.format(Locale.US, "#%06X", accentColor and COLOR_MASK)
-        val accentText = if (isLightColor(accentColor)) "#090A0E" else "#F7F8FB"
+    fun renderHtml(theme: LanUrlShareTheme, prefilledCode: String?): String {
+        val accentHex = toHexRgb(theme.accent)
+        val accentText = if (isLightColor(theme.accent)) "#090A0E" else "#F7F8FB"
         val safeCode = prefilledCode?.filter { it.isDigit() }?.take(PIN_LENGTH).orEmpty()
         val hasPrefilledCode = safeCode.length == PIN_LENGTH
+        val glowCss = if (theme.showAmbientGlow) {
+            toRgba(theme.windowGlow, forcedAlpha = GLOW_ALPHA)
+        } else {
+            "transparent"
+        }
         return HTML_TEMPLATE
+            .replace("__WINDOW_START__", toHexRgb(theme.windowStart))
+            .replace("__WINDOW_CENTER__", toHexRgb(theme.windowCenter))
+            .replace("__WINDOW_END__", toHexRgb(theme.windowEnd))
+            .replace("__WINDOW_GLOW__", glowCss)
+            .replace("__CARD_START__", toRgba(theme.cardStart, minAlpha = CARD_MIN_ALPHA))
+            .replace("__CARD_END__", toRgba(theme.cardEnd, minAlpha = CARD_MIN_ALPHA))
+            .replace("__INPUT_BG__", toRgba(theme.inputBg, forcedAlpha = INPUT_ALPHA))
+            .replace("__SECONDARY_BG__", toRgba(theme.secondaryBg))
+            .replace("__BORDER__", toRgba(theme.border))
+            .replace("__BORDER_STRONG__", toRgba(theme.borderStrong))
+            .replace("__TEXT__", toHexRgb(theme.textPrimary))
+            .replace("__TEXT_DIM__", toHexRgb(theme.textDim))
+            .replace("__TEXT_MUTE__", toHexRgb(theme.textMute))
             .replace("__ACCENT__", accentHex)
             .replace("__ACCENT_TEXT__", accentText)
+            .replace("__CARD_RADIUS__", "${theme.cardRadiusPx}px")
+            .replace("__CONTROL_RADIUS__", "${theme.controlRadiusPx}px")
             .replace("__CODE_CLASS__", if (hasPrefilledCode) "field code-paired" else "field")
             .replace("__BADGE_DISPLAY__", if (hasPrefilledCode) "inline-flex" else "none")
             .replace("__CODE__", safeCode)
     }
 
-    private const val PIN_LENGTH = 4
+    private fun toHexRgb(color: Int): String =
+        String.format(Locale.US, "#%06X", color and COLOR_MASK)
+
+    private fun toRgba(
+        color: Int,
+        minAlpha: Double? = null,
+        forcedAlpha: Double? = null,
+    ): String {
+        val rawAlpha = Color.alpha(color) / BYTE_MAX
+        val effectiveAlpha = when {
+            forcedAlpha != null -> forcedAlpha
+            minAlpha != null && Color.alpha(color) > 0 -> maxOf(rawAlpha, minAlpha)
+            else -> rawAlpha
+        }.coerceIn(0.0, 1.0)
+        if (Color.alpha(color) == MAX_ALPHA && forcedAlpha == null) {
+            return toHexRgb(color)
+        }
+        return String.format(
+            Locale.US,
+            "rgba(%d, %d, %d, %.3f)",
+            Color.red(color),
+            Color.green(color),
+            Color.blue(color),
+            effectiveAlpha,
+        )
+    }
 
     private val HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -35,16 +154,23 @@ internal object LanUrlSharePage {
   <title>mpvNova - Send Stream URL</title>
   <style>
     :root {
-      --bg: #090A0E;
-      --surface: #13161E;
-      --surface-2: #1A1E29;
-      --border: rgba(255, 255, 255, 0.11);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --text: #F7F8FB;
-      --text-dim: #9CA3B2;
-      --text-mute: #6E7687;
+      --bg-start: __WINDOW_START__;
+      --bg-center: __WINDOW_CENTER__;
+      --bg-end: __WINDOW_END__;
+      --bg-glow: __WINDOW_GLOW__;
+      --card-start: __CARD_START__;
+      --card-end: __CARD_END__;
+      --input-bg: __INPUT_BG__;
+      --secondary-bg: __SECONDARY_BG__;
+      --border: __BORDER__;
+      --border-strong: __BORDER_STRONG__;
+      --text: __TEXT__;
+      --text-dim: __TEXT_DIM__;
+      --text-mute: __TEXT_MUTE__;
       --accent: __ACCENT__;
       --accent-text: __ACCENT_TEXT__;
+      --card-radius: __CARD_RADIUS__;
+      --control-radius: __CONTROL_RADIUS__;
       --danger: #F87171;
       --success: #4ADE80;
     }
@@ -53,8 +179,8 @@ internal object LanUrlSharePage {
       margin: 0;
       min-height: 100%;
       background:
-        radial-gradient(900px 420px at 50% -120px, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%),
-        var(--bg);
+        radial-gradient(900px 420px at 50% -120px, var(--bg-glow), transparent 72%),
+        linear-gradient(180deg, var(--bg-start), var(--bg-center) 52%, var(--bg-end));
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -69,16 +195,15 @@ internal object LanUrlSharePage {
     .card {
       width: 100%;
       max-width: 520px;
-      background: linear-gradient(180deg, rgba(25, 29, 39, 0.94), rgba(16, 19, 26, 0.97));
+      background: linear-gradient(180deg, var(--card-start), var(--card-end));
       border: 1px solid var(--border);
-      border-radius: 24px;
+      border-radius: var(--card-radius);
       padding: 28px 26px 24px;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
     }
     .brand-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -89,27 +214,6 @@ internal object LanUrlSharePage {
       line-height: 1;
     }
     .brand .nova { color: var(--accent); }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .pill-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-    }
     h1 {
       margin: 0 0 6px;
       font-size: 20px;
@@ -140,7 +244,7 @@ internal object LanUrlSharePage {
     .paste-btn {
       appearance: none;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--secondary-bg);
       color: var(--text);
       font-size: 12px;
       font-weight: 600;
@@ -148,12 +252,12 @@ internal object LanUrlSharePage {
       border-radius: 999px;
       cursor: pointer;
     }
-    .paste-btn:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.11); }
+    .paste-btn:hover { border-color: var(--border-strong); filter: brightness(1.15); }
     textarea, input {
       width: 100%;
-      background: rgba(9, 10, 14, 0.72);
+      background: var(--input-bg);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--control-radius);
       color: var(--text);
       font: inherit;
       font-size: 15px;
@@ -161,6 +265,7 @@ internal object LanUrlSharePage {
       outline: none;
       transition: border-color 140ms ease, box-shadow 140ms ease;
     }
+    textarea::placeholder, input::placeholder { color: var(--text-mute); }
     textarea {
       min-height: 88px;
       resize: vertical;
@@ -185,7 +290,7 @@ internal object LanUrlSharePage {
       align-items: center;
       gap: 8px;
       padding: 9px 13px;
-      border-radius: 12px;
+      border-radius: var(--control-radius);
       background: rgba(74, 222, 128, 0.10);
       border: 1px solid rgba(74, 222, 128, 0.28);
       color: #BBF7D0;
@@ -208,12 +313,12 @@ internal object LanUrlSharePage {
       justify-content: center;
       gap: 8px;
       height: 48px;
-      border-radius: 14px;
+      border-radius: var(--control-radius);
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: transform 100ms ease, opacity 140ms ease, background 140ms ease;
+      transition: transform 100ms ease, opacity 140ms ease, filter 140ms ease;
     }
     .btn:active { transform: scale(0.985); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -222,15 +327,15 @@ internal object LanUrlSharePage {
       color: var(--accent-text);
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.07);
+      background: var(--secondary-bg);
       border-color: var(--border);
       color: var(--text);
     }
-    .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--border-strong); }
+    .btn-secondary:hover { filter: brightness(1.15); border-color: var(--border-strong); }
     .status {
       margin-top: 16px;
       padding: 12px 14px;
-      border-radius: 12px;
+      border-radius: var(--control-radius);
       font-size: 13.5px;
       font-weight: 600;
       display: none;
@@ -262,7 +367,6 @@ internal object LanUrlSharePage {
     <section class="card">
       <div class="brand-row">
         <div class="brand">mpv<span class="nova">Nova</span></div>
-        <div class="pill"><span class="pill-dot"></span>Open URL</div>
       </div>
       <h1>Send stream link to TV</h1>
       <p class="subtitle">Paste a stream URL below to start playing immediately or save it to your Open URL list.</p>
