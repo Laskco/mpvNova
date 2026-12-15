@@ -36,7 +36,7 @@ internal fun MPVActivity.currentSecondaryPosState(): MediaPickerDialog.ValueStat
     // Secondary subs only render when a secondary track is on, so the
     // position controls are useless otherwise — dim and disable them
     // until the user actually enables a secondary track.
-    val secondaryOn = player.secondarySid != -1
+    val secondaryOn = psc.secondarySid != -1
     return MediaPickerDialog.ValueState(
         label = getSecondaryPosLabel(),
         active = isSecondaryPosOn() && secondaryOn,
@@ -67,7 +67,7 @@ internal fun MPVActivity.currentSecondarySubState(): MediaPickerDialog.ValueStat
             canIncrease = false,
         )
     }
-    val currentSid = player.secondarySid
+    val currentSid = psc.secondarySid
     val on = currentSid != -1 && available.any { it.mpvId == currentSid }
     return MediaPickerDialog.ValueState(
         label = if (on) "#$currentSid" else getString(R.string.status_off),

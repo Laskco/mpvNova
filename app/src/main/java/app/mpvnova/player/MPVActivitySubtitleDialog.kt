@@ -54,7 +54,7 @@ private fun MPVActivity.handleSecondarySubAdjust(
 private fun MPVActivity.togglePersistSubFilters() {
     subtitleState.persistSubFilters = !subtitleState.persistSubFilters
     if (subtitleState.persistSubFilters) {
-        saveUserTrackPick("sub", player.sid)
+        saveUserTrackPick("sub", psc.sid)
     }
     writeSettings()
     showToast(
@@ -107,7 +107,7 @@ private fun MPVActivity.subPickerOptions(
 }
 
 internal fun MPVActivity.currentSubtitleDelayText(): String {
-    val delayMs = ((player.subDelay ?: 0.0) * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong()
+    val delayMs = (psc.subDelay * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong()
     return formatAudioDelayMs(delayMs)
 }
 
@@ -118,7 +118,7 @@ internal fun MPVActivity.refreshSubPickerAfterTrackChange(tracksChanged: Boolean
     picker.updateItems(buildSubItems())
     val downloaded = openSubtitles.pendingFocus ?: return
     if (mpvGetPropertyString("current-tracks/sub/external-filename") == downloaded.absolutePath &&
-        picker.items.any { it.tag == player.sid && it.selected }) {
+        picker.items.any { it.tag == psc.sid && it.selected }) {
         openSubtitles.pendingFocus = null
         picker.focusInitialSelection()
     }

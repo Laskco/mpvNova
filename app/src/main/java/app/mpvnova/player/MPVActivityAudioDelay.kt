@@ -120,11 +120,13 @@ internal fun MPVActivity.clearBluetoothAudioDelay() {
 }
 
 internal fun MPVActivity.currentAudioDelayMs(): Long {
-    return secondsToMillis(player.audioDelay ?: 0.0)
+    return secondsToMillis(psc.audioDelay)
 }
 
 private fun MPVActivity.setAudioDelayMs(delayMs: Long) {
-    player.audioDelay = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+    val seconds = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+    psc.setAudioDelayOptimistic(seconds)
+    player.audioDelay = seconds
 }
 
 private fun secondsToMillis(seconds: Double): Long {

@@ -243,11 +243,11 @@ internal fun MPVActivity.updateSubDelayHudPauseState(paused: Boolean) {
 }
 
 internal fun MPVActivity.currentPrimarySubDelayMs(): Long {
-    return secondsToDelayMillis(player.subDelay ?: 0.0)
+    return secondsToDelayMillis(psc.subDelay)
 }
 
 internal fun MPVActivity.currentSecondarySubDelayMs(): Long? {
-    return if (player.secondarySid != -1) {
+    return if (psc.secondarySid != -1) {
         secondsToDelayMillis(player.secondarySubDelay ?: 0.0)
     } else {
         null
@@ -255,7 +255,9 @@ internal fun MPVActivity.currentSecondarySubDelayMs(): Long? {
 }
 
 internal fun MPVActivity.setPrimarySubDelayMs(delayMs: Long) {
-    mpvSetPropertyDouble("file-local-options/sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
+    val seconds = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+    psc.setSubDelayOptimistic(seconds)
+    mpvSetPropertyDouble("file-local-options/sub-delay", seconds)
 }
 
 internal fun MPVActivity.setSecondarySubDelayMs(delayMs: Long) {

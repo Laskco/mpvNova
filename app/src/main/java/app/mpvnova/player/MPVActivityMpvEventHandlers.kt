@@ -82,6 +82,7 @@ private fun MPVActivity.handleMpvStartFile() {
     resetChapterCache()
     skipSegments.playbackReady = false
     psc.update("demuxer-cache-time")
+    psc.update("eof-reached", false)
     eventUiHandler.post {
         updatePlaybackBuffer()
         closeOpenSubtitlesSearch(restorePlayback = false)
@@ -243,6 +244,8 @@ private fun MPVActivity.handleMpvFileLoaded() {
         applySubPosProperty()
     }
     playbackSession.initialFileLoadApplied = true
+    // Warm Hi10P detection off the UI thread so controls-overlay autopause never blocks UI.
+    player.isHi10pH264Video()
     recordRecentHistoryOnFileLoaded(resumedStartPositionMs)
     eventUiHandler.post {
         updateSubtitleControlsPosition()

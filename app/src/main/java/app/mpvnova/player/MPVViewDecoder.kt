@@ -42,6 +42,9 @@ internal val MPVView.currentDecoderMode: String
         }
     }
 
+internal fun MPVView.isHi10pH264VideoCached(): Boolean =
+    decoderState.cachedHi10pH264Video == true
+
 internal fun MPVView.isHi10pH264Video(): Boolean {
     decoderState.cachedHi10pH264Video?.let { return it }
     val codec = selectedVideoTrackString("codec").ifBlank {

@@ -98,7 +98,7 @@ internal fun MPVActivity.pickAudio(
 ) {
     val restore = keepPlaybackForDialog()
     val tracks = player.tracks.getValue("audio")
-    val selectedId = player.aid
+    val selectedId = psc.aid
     val items = tracks.map {
         MediaPickerDialog.Item(it.name, it.mpvId, it.mpvId == selectedId)
     }
@@ -148,8 +148,8 @@ internal fun MPVActivity.pickAudio(
 
 internal fun MPVActivity.buildSubItems(): List<MediaPickerDialog.Item> {
     val rawTracks = player.tracks.getValue("sub")
-    val primaryId = player.sid
-    val secondaryId = player.secondarySid
+    val primaryId = psc.sid
+    val secondaryId = psc.secondarySid
 
     val (orderedTracks, hasSecondary) = orderSubtitlePickerTracks(rawTracks, primaryId, secondaryId)
     return orderedTracks.map { t ->

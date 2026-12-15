@@ -44,6 +44,9 @@ private const val SYSTEM_BRIGHTNESS_MAX = 255f
 private const val MILLIS_PER_SECOND = 1_000L
 private const val MILLIS_PER_SECOND_FLOAT = 1_000f
 private const val MILLIS_PER_SECOND_DOUBLE = 1_000.0
+private const val DEFAULT_PSC_SUB_MARGIN_Y = 34
+private const val DEFAULT_PSC_SUB_FONT_SIZE = 55.0
+private const val DEFAULT_PSC_SUB_BORDER_SIZE = 3.0
 private val IGNORED_MOUNT_PREFIXES = listOf("/proc", "/sys", "/dev", "/apex")
 
 private object AssetCopier {
@@ -584,16 +587,72 @@ internal object Utils {
         @Volatile
         var speed = 1f
             private set
+        @Volatile
+        var sid = -1
+            private set
+        @Volatile
+        var secondarySid = -1
+            private set
+        @Volatile
+        var aid = -1
+            private set
+        @Volatile
+        var subDelay = 0.0
+            private set
+        @Volatile
+        var audioDelay = 0.0
+            private set
+        @Volatile
+        var subMarginY = DEFAULT_PSC_SUB_MARGIN_Y
+            private set
+        @Volatile
+        var subFontSize = DEFAULT_PSC_SUB_FONT_SIZE
+            private set
+        @Volatile
+        var subBorderSize = DEFAULT_PSC_SUB_BORDER_SIZE
+            private set
+        @Volatile
+        var keepOpen = "no"
+            private set
+        @Volatile
+        var eofReached = false
+            private set
 
         /** playback position in seconds */
         val positionSec get() = (position / MILLIS_PER_SECOND).toInt()
         /** duration in seconds */
         val durationSec get() = (duration / MILLIS_PER_SECOND_FLOAT).roundToInt()
 
+        fun setSidOptimistic(id: Int) {
+            sid = id
+        }
+
+        fun setSecondarySidOptimistic(id: Int) {
+            secondarySid = id
+        }
+
+        fun setAidOptimistic(id: Int) {
+            aid = id
+        }
+
+        fun setAudioDelayOptimistic(seconds: Double) {
+            if (seconds.isFinite()) audioDelay = seconds
+        }
+
+        fun setSubDelayOptimistic(seconds: Double) {
+            if (seconds.isFinite()) subDelay = seconds
+        }
+
         /** callback for properties of type <code>MPV_FORMAT_NONE</code> */
         @Synchronized
         fun update(property: String): Boolean {
-            if (property == "demuxer-cache-time") bufferedPosition = 0L
+            when (property) {
+                "demuxer-cache-time" -> bufferedPosition = 0L
+                "sid" -> sid = -1
+                "secondary-sid" -> secondarySid = -1
+                "aid" -> aid = -1
+                "eof-reached" -> eofReached = false
+            }
             return meta.update(property)
         }
 
@@ -613,6 +672,22 @@ internal object Utils {
                             false
                         }
                     }
+                    "sid" -> {
+                        sid = value.toIntOrNull() ?: -1
+                        false
+                    }
+                    "secondary-sid" -> {
+                        secondarySid = value.toIntOrNull() ?: -1
+                        false
+                    }
+                    "aid" -> {
+                        aid = value.toIntOrNull() ?: -1
+                        false
+                    }
+                    "keep-open" -> {
+                        keepOpen = value
+                        false
+                    }
                     else -> false
                 }
             }
@@ -631,6 +706,10 @@ internal object Utils {
                     if (cachePause == value) return false
                     cachePause = value
                     true
+                }
+                "eof-reached" -> {
+                    eofReached = value
+                    false
                 }
                 else -> false
             }
@@ -667,6 +746,10 @@ internal object Utils {
                         true
                     }
                 }
+                "sub-margin-y" -> {
+                    subMarginY = value.toInt()
+                    false
+                }
                 else -> false
             }
         }
@@ -692,6 +775,22 @@ internal object Utils {
                         (value * MILLIS_PER_SECOND_DOUBLE).coerceAtLeast(0.0).toLong() else 0L
                     false
                 }
+                "sub-delay" -> {
+                    subDelay = if (value.isFinite()) value else 0.0
+                    false
+                }
+                "audio-delay" -> {
+                    audioDelay = if (value.isFinite()) value else 0.0
+                    false
+                }
+                "sub-font-size" -> {
+                    if (value.isFinite()) subFontSize = value
+                    false
+                }
+                "sub-border-size" -> {
+                    if (value.isFinite()) subBorderSize = value
+                    false
+                }
                 else -> false
             }
         }
@@ -702,6 +801,7 @@ internal object Utils {
             position = -1L
             duration = 0L
             bufferedPosition = 0L
+            eofReached = false
         }
 
         private val publishLock = Any()

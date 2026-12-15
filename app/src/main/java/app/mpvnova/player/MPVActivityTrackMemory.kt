@@ -7,7 +7,7 @@ import java.lang.IllegalArgumentException
 
 internal fun MPVActivity.availableSecondarySubTracks(): List<MPVView.Track> {
     val subs = player.tracks["sub"] ?: return emptyList()
-    val primarySid = player.sid
+    val primarySid = psc.sid
     return subs.filter { it.mpvId >= 1 && it.mpvId != primarySid }
 }
 

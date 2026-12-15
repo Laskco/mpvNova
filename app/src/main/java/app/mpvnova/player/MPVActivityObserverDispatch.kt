@@ -114,19 +114,22 @@ internal fun MPVActivity.cancelTrackListUiRefresh() {
     eventUiHandler.removeCallbacks(coalescer.runnable)
 }
 
+private fun MPVActivity.handleSidPropertyUi() {
+    if (playbackSession.initialFileLoadApplied) {
+        refreshCompanionSubtitleStyle()
+        refreshSubWidthAssOverrides()
+    }
+    refreshSubPickerAfterTrackChange()
+}
+
 private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     "demuxer-cache-time" to { updatePlaybackBuffer() },
     "current-tracks/audio/selected" to {
         updateAudioUI()
         maybeApplyHi10pFallback()
     },
-    "sid" to {
-        if (playbackSession.initialFileLoadApplied) {
-            refreshCompanionSubtitleStyle()
-            refreshSubWidthAssOverrides()
-        }
-        refreshSubPickerAfterTrackChange()
-    },
+    "sid" to { handleSidPropertyUi() },
+    "secondary-sid" to { refreshSubPickerAfterTrackChange() },
     "current-tracks/video/image" to {
         updateAudioUI()
         maybeApplyHi10pFallback()
@@ -157,6 +160,8 @@ private val DOUBLE_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
 
 private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     "speed" to { updateSpeedButton() },
+    "sid" to { handleSidPropertyUi() },
+    "secondary-sid" to { refreshSubPickerAfterTrackChange() },
     "video-params/gamma" to { applyFireTvVideoEdgeCropIfNeeded() },
     "current-vo" to {
         player.invalidateHi10pH264Cache()

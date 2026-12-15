@@ -31,9 +31,9 @@ internal fun MPVActivity.updateSubtitleControlsPosition() {
     }
 
     val clearancePx = Utils.convertDp(activityContext, SUBTITLE_CONTROLS_CLEARANCE_DP)
-    val baseMargin = mpvGetPropertyInt("sub-margin-y") ?: DEFAULT_SUBTITLE_MARGIN_SCALED_PX
-    val fontSize = mpvGetPropertyDouble("sub-font-size") ?: DEFAULT_SUBTITLE_FONT_SIZE_SCALED_PX
-    val borderSize = mpvGetPropertyDouble("sub-border-size") ?: DEFAULT_SUBTITLE_BORDER_SCALED_PX
+    val baseMargin = psc.subMarginY
+    val fontSize = psc.subFontSize
+    val borderSize = psc.subBorderSize
     val textClearance = (
         fontSize * SUBTITLE_GLYPH_DESCENT_FACTOR + borderSize * SUBTITLE_BORDER_CLEARANCE_FACTOR
     ).roundToInt()
@@ -50,7 +50,7 @@ internal fun MPVActivity.updateSubtitleControlsPosition() {
 private fun MPVActivity.applySubtitleControlsOffset(offsetPercent: Int) {
     if (subtitleState.subtitleControlsOffsetPercent == offsetPercent) return
     subtitleState.subtitleControlsOffsetPercent = offsetPercent
-    applySubPosProperty()
+    applySubPosProperty(async = true)
 }
 
 internal fun calculateSubtitleControlsOffsetPercent(
@@ -73,9 +73,6 @@ internal fun calculateSubtitleControlsOffsetPercent(
 private const val SUBTITLE_CONTROLS_CLEARANCE_DP = 8f
 private const val SUBTITLE_POSITION_LAYOUT_DELAY_MS = 32L
 private const val SUBTITLE_REFERENCE_HEIGHT = 720f
-private const val DEFAULT_SUBTITLE_MARGIN_SCALED_PX = 34
-private const val DEFAULT_SUBTITLE_FONT_SIZE_SCALED_PX = 55.0
-private const val DEFAULT_SUBTITLE_BORDER_SCALED_PX = 3.0
 private const val SUBTITLE_GLYPH_DESCENT_FACTOR = 0.35
 private const val SUBTITLE_BORDER_CLEARANCE_FACTOR = 2.0
 private const val PERCENT_SCALE = 100f

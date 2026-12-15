@@ -57,19 +57,20 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
 // If a dialog held the file open past its end, mpv parks on the last frame and
 // won't budge when keep-open flips back, so end it ourselves and hand back to the caller.
 internal fun MPVActivity.endPlaybackIfParkedAtEof() {
-    if (mpvGetPropertyBoolean("eof-reached") == true) {
+    if (psc.eofReached) {
         recordPlaybackDiagnostic("dialog-close quit-request reason=eof-reached")
         capturePlaybackResultSnapshot(updateCompletion = true)
-        mpvCommand(arrayOf("quit"))
+        mpvCommandFireAndForget("quit")
     }
 }
 
 internal fun MPVActivity.keepPlaybackForDialog(restorePlayback: () -> Boolean = { true }): StateRestoreCallback {
-    // Only the outermost dialog records the real baseline; nested ones would capture the forced "yes".
-    if (overlayChrome.keepOpenDialogDepth == 0)
-        overlayChrome.keepOpenSavedValue = mpvGetPropertyString("keep-open")
+    // Capture the real baseline once from the observed property so rapid dialog
+    // transitions cannot mistake an in-flight async "yes" echo for the baseline.
+    if (overlayChrome.keepOpenDialogDepth == 0 && overlayChrome.keepOpenSavedValue == null)
+        overlayChrome.keepOpenSavedValue = psc.keepOpen
     overlayChrome.keepOpenDialogDepth++
-    mpvSetPropertyBoolean("keep-open", true)
+    mpvCommandFireAndForget("set", "keep-open", "yes")
     var restored = false
     return {
         if (!restored) {
@@ -77,13 +78,13 @@ internal fun MPVActivity.keepPlaybackForDialog(restorePlayback: () -> Boolean = 
             overlayChrome.keepOpenDialogDepth = (overlayChrome.keepOpenDialogDepth - 1).coerceAtLeast(0)
             if (overlayChrome.keepOpenDialogDepth == 0 && !isFinishing && !isDestroyed) {
                 if (restorePlayback()) {
-                    overlayChrome.keepOpenSavedValue?.also { mpvSetPropertyString("keep-open", it) }
+                    overlayChrome.keepOpenSavedValue?.also { mpvCommandFireAndForget("set", "keep-open", it) }
                     endPlaybackIfParkedAtEof()
                     // Start the screensaver idle countdown fresh from when the UI closed.
                     noteScreensaverActivity()
                 } else {
                     // A replacement file still needs its baseline, without probing the old file's EOF.
-                    overlayChrome.keepOpenSavedValue?.also { mpvCommand(arrayOf("async", "set", "keep-open", it)) }
+                    overlayChrome.keepOpenSavedValue?.also { mpvCommandFireAndForget("set", "keep-open", it) }
                 }
             }
         }
@@ -101,11 +102,11 @@ internal fun MPVActivity.pauseForDialog(): StateRestoreCallback {
         return keepPlaybackForDialog()
     }
 
-    val wasPlayerPaused = player.paused ?: true
-    player.paused = true
+    val wasPlayerPaused = psc.pause
+    mpvCommandFireAndForget("set", "pause", "yes")
     return {
         if (!wasPlayerPaused)
-            player.paused = false
+            mpvCommandFireAndForget("set", "pause", "no")
     }
 }
 
@@ -115,7 +116,7 @@ internal fun MPVActivity.pauseForDialog(): StateRestoreCallback {
 //     decode is too close to real-time to share with UI work.
 internal fun MPVActivity.shouldAutoPauseForControlsOverlay(): Boolean {
     val hi10pCase = autoPauseHi10pEnabled &&
-        player.isHi10pH264Video()
+        player.isHi10pH264VideoCached()
     return autoPauseControlsOverlayEnabled || hi10pCase
 }
 
@@ -124,9 +125,8 @@ internal fun MPVActivity.maybeAutoPauseForControlsOverlay() {
     if (controlsOverlayAutoPaused ||
         (!autoPauseControlsOverlayEnabled && !autoPauseHi10pEnabled)) return
     if (!shouldAutoPauseForControlsOverlay()) return
-    val alreadyPausedOrUnknown = player.paused != false
-    if (!alreadyPausedOrUnknown) {
+    if (!psc.pause) {
         controlsOverlayAutoPaused = true
-        mpvSetPropertyBoolean("pause", true)
+        mpvCommandFireAndForget("set", "pause", "yes")
     }
 }

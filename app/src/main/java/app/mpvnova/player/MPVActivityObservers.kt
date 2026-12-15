@@ -47,6 +47,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (activityIsDestroying) return
         if (property.startsWith("command-result/")) {
             val requestId = property.substringAfter('/').toLongOrNull() ?: return
+            if (requestId == MPV_FIRE_AND_FORGET_COMMAND_ID) return
             // Cache cleanup must survive the foreground UI queue being cleared on pause.
             runOnUiThread {
                 if (!activityIsDestroying) completeOpenSubtitlesAdd(requestId, value)
@@ -99,6 +100,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (activityIsDestroying) return
         val metaUpdated = psc.update(property, value)
         if (metaUpdated) updateMediaSession()
+        if (property == "aid") updateDiagnosticAudioTrack()
         if (!activityIsForeground) return
         postStringPropertyUi(property, metaUpdated)
     }

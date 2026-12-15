@@ -4,10 +4,14 @@ internal fun MPVActivity.applySubScaleProperty() {
     mpvSetPropertyDouble("sub-scale", SUB_SCALE_STEPS[subtitleState.subScaleLevel])
 }
 
-internal fun MPVActivity.applySubPosProperty() {
+internal fun MPVActivity.applySubPosProperty(async: Boolean = false) {
     val position = (SUB_POSITION_STEPS[subtitleState.subPosLevel] - subtitleState.subtitleControlsOffsetPercent)
         .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
-    mpvSetPropertyInt("sub-pos", position)
+    if (async) {
+        mpvCommandFireAndForget("set", "sub-pos", position.toString())
+    } else {
+        mpvSetPropertyInt("sub-pos", position)
+    }
 }
 
 internal fun MPVActivity.applySecondaryPosProperty() {
@@ -37,7 +41,7 @@ internal fun MPVActivity.adjustSubPos(delta: Int): MediaPickerDialog.ValueState 
 
 internal fun MPVActivity.adjustSecondaryPos(delta: Int): MediaPickerDialog.ValueState {
     // Defensive — canDecrease/canIncrease should grey this out already.
-    if (player.secondarySid == -1) return currentSecondaryPosState()
+    if (psc.secondarySid == -1) return currentSecondaryPosState()
     val maxLevel = SUB_POSITION_STEPS.lastIndex
     subtitleState.secondaryPosLevel = (subtitleState.secondaryPosLevel + delta).coerceIn(0, maxLevel)
     applySecondaryPosProperty()
@@ -54,11 +58,12 @@ internal fun MPVActivity.adjustSecondarySub(delta: Int): MediaPickerDialog.Value
     // Off (-1) → track1 → … → trackN → Off. Lets the user step through
     // every non-primary track instead of being stuck on mpv's auto-pick.
     val cycle = listOf(-1) + available.map { it.mpvId }
-    val current = player.secondarySid
+    val current = psc.secondarySid
     val currentIdx = cycle.indexOf(current).let { if (it < 0) 0 else it }
     val step = if (delta == 0) 0 else delta
     val nextIdx = ((currentIdx + step) % cycle.size + cycle.size) % cycle.size
     val nextSid = cycle[nextIdx]
+    psc.setSecondarySidOptimistic(nextSid)
     player.secondarySid = nextSid
 
     val toastValue = if (nextSid == -1) {
@@ -72,14 +77,16 @@ internal fun MPVActivity.adjustSecondarySub(delta: Int): MediaPickerDialog.Value
 }
 
 internal fun MPVActivity.swapPrimaryAndSecondarySub() {
-    val primary = player.sid
-    val secondary = player.secondarySid
+    val primary = psc.sid
+    val secondary = psc.secondarySid
     if (secondary == -1) return
     // Clear secondary first — mpv auto-rejects the same track in both slots.
+    psc.setSecondarySidOptimistic(-1)
     player.secondarySid = -1
     selectTrackForFile("sub", secondary)
     saveSeriesTrackPick("sub", secondary)
     if (primary != -1) {
+        psc.setSecondarySidOptimistic(primary)
         player.secondarySid = primary
     }
     showToast(

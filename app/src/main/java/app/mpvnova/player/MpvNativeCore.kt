@@ -38,9 +38,15 @@ fun mpvCommand(cmd: Array<out String>) {
     MPVLib.command(cmd)
 }
 
+internal const val MPV_FIRE_AND_FORGET_COMMAND_ID = Long.MAX_VALUE
+
 internal fun mpvCommandAsync(requestId: Long, cmd: Array<out String>): Int {
     ensureNativeLibrariesLoaded()
     return MPVLib.commandAsync(requestId, cmd)
+}
+
+internal fun mpvCommandFireAndForget(vararg cmd: String) {
+    mpvCommandAsync(MPV_FIRE_AND_FORGET_COMMAND_ID, cmd)
 }
 
 internal fun mpvLoadReplacementFile(filepath: String): Long {
