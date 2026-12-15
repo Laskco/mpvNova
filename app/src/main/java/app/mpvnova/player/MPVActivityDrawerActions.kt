@@ -30,6 +30,7 @@ private fun MPVActivity.handleProcessingDrawerAction(
         PlayerDrawerAction.UPSCALING_FILTER -> pickVideoScaler(VideoScalerSetting.UPSCALING)
         PlayerDrawerAction.DOWNSCALING_FILTER -> pickVideoScaler(VideoScalerSetting.DOWNSCALING)
         PlayerDrawerAction.DEBANDING -> pickVideoDebanding()
+        PlayerDrawerAction.DEINTERLACING -> pickVideoDeinterlacing()
         PlayerDrawerAction.INTERPOLATION -> pickVideoInterpolation()
         PlayerDrawerAction.TEMPORAL_FILTER -> pickVideoScaler(VideoScalerSetting.TEMPORAL)
         PlayerDrawerAction.SHADERS -> openShaderManagerPanel()

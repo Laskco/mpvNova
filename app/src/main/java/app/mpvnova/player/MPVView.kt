@@ -116,9 +116,30 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
     private fun applyVideoPreferenceOptions(sharedPreferences: android.content.SharedPreferences) {
         val debandMode = sharedPreferences.getString("video_debanding", "")
         mpvSetOptionString("deband", if (debandMode == "gpu") "yes" else "no")
+        val startupFilters = mutableListOf<String>()
         if (debandMode == "gradfun") {
             // lower the default radius (16) to improve performance
-            mpvSetOptionString("vf", "@mpvnova-deband:gradfun=radius=12")
+            startupFilters += "@mpvnova-deband:gradfun=radius=12"
+        }
+
+        val hasExplicitDeinterlace = sharedPreferences.contains(PREF_VIDEO_DEINTERLACE)
+        if (hasExplicitDeinterlace || context.mpvConfOption("deinterlace") == null) {
+            when (sharedPreferences.videoDeinterlaceMode()) {
+                VideoDeinterlaceMode.AUTO -> mpvSetOptionString("deinterlace", "auto")
+                VideoDeinterlaceMode.BWDIF -> mpvSetOptionString("deinterlace", "yes")
+                VideoDeinterlaceMode.YADIF_BOB -> {
+                    mpvSetOptionString("deinterlace", "no")
+                    startupFilters += MPVNOVA_DEINT_YADIF_BOB_FILTER
+                }
+                VideoDeinterlaceMode.YADIF -> {
+                    mpvSetOptionString("deinterlace", "no")
+                    startupFilters += MPVNOVA_DEINT_YADIF_FRAME_FILTER
+                }
+                VideoDeinterlaceMode.OFF -> mpvSetOptionString("deinterlace", "no")
+            }
+        }
+        if (startupFilters.isNotEmpty()) {
+            mpvSetOptionString("vf", startupFilters.joinToString(","))
         }
 
         mpvSetOptionString("video-sync", defaultVideoSync(sharedPreferences))

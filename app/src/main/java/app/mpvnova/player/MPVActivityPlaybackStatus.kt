@@ -295,9 +295,6 @@ internal fun MPVActivity.maybeApplyInterlacedFallback() {
         return
     }
     if (player.isHi10pFallbackModeActive()) {
-        if (!decoderFallback.automaticDeinterlaceApplied && player.applyAutoDeinterlaceIfUnconfigured()) {
-            decoderFallback.automaticDeinterlaceApplied = true
-        }
         return
     }
     val currentMode = player.currentDecoderMode
@@ -305,9 +302,6 @@ internal fun MPVActivity.maybeApplyInterlacedFallback() {
 
     val activeHwdec = mpvGetPropertyString("hwdec-current")?.trim()?.lowercase()
     if (activeHwdec == MPV_VIEW_HWDEC_NONE) {
-        if (!decoderFallback.automaticDeinterlaceApplied && player.applyAutoDeinterlaceIfUnconfigured()) {
-            decoderFallback.automaticDeinterlaceApplied = true
-        }
         return
     }
 
@@ -337,9 +331,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
     }
     val restartsBefore = decoderFallback.playbackRestartCount
     if (interlaced) {
-        if (player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)) {
-            decoderFallback.automaticDeinterlaceApplied = true
-        }
+        player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
     } else {
         player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
     }

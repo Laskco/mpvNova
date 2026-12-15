@@ -130,6 +130,25 @@ internal fun MPVActivity.pickVideoDebanding() {
     ) { value -> setVideoDebanding(value) }
 }
 
+internal fun MPVActivity.pickVideoDeinterlacing() {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    val selected = prefs.videoDeinterlaceMode()
+    val choices = VideoDeinterlaceMode.entries.map { mode ->
+        PlayerPanelChoice(
+            value = mode.prefValue,
+            title = getString(mode.titleRes),
+            detail = getString(mode.detailRes),
+        )
+    }
+    openPlayerChoicePanel(
+        eyebrowRes = R.string.drawer_section_processing,
+        titleRes = R.string.pref_video_deinterlace_title,
+        summaryRes = R.string.pref_video_deinterlace_summary,
+        choices = choices,
+        selectedValue = selected.prefValue,
+    ) { value -> setVideoDeinterlace(VideoDeinterlaceMode.fromPref(value)) }
+}
+
 internal fun MPVActivity.pickVideoInterpolation() {
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val enabled = prefs.getBoolean("video_interpolation", false)

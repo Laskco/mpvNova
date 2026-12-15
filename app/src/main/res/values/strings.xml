@@ -586,6 +586,8 @@
 
     <string name="pref_video_debanding_title">Debanding</string>
     <string name="pref_video_debanding_summary">Select video debanding mode.</string>
+    <string name="pref_video_deinterlace_title">Deinterlacing</string>
+    <string name="pref_video_deinterlace_summary">Choose how interlaced video (1080i, 576i, 480i) is deinterlaced.</string>
 
     <string name="pref_video_interpolation_title">Interpolation</string>
     <string name="pref_video_interpolation_message">Reduce judder caused by mismatched video FPS and display refresh rate.</string>
@@ -761,6 +763,19 @@
     <string name="video_processing_deband_cpu_detail">Use the gradfun video filter. This may be expensive during software decoding.</string>
     <string name="video_processing_deband_gpu">GPU</string>
     <string name="video_processing_deband_gpu_detail">Use mpv\'s renderer debanding. Recommended when the active video output supports it.</string>
+    <string name="video_deinterlace_auto_title">Auto (BWDIF)</string>
+    <string name="video_deinterlace_auto_compact">Auto</string>
+    <string name="video_deinterlace_auto_detail">Automatically deinterlaces flagged interlaced video using BWDIF. Leaves progressive video untouched.</string>
+    <string name="video_deinterlace_bwdif_title">Always On (BWDIF)</string>
+    <string name="video_deinterlace_bwdif_compact">BWDIF</string>
+    <string name="video_deinterlace_bwdif_detail">Forces high-quality motion-adaptive BWDIF deinterlacing, even if the file is missing its interlaced flag.</string>
+    <string name="video_deinterlace_yadif_bob_title">YADIF (Bob / 2x)</string>
+    <string name="video_deinterlace_yadif_bob_compact">YADIF 2x</string>
+    <string name="video_deinterlace_yadif_bob_detail">Lighter motion-adaptive deinterlacer outputting one frame per field for smooth motion at lower CPU load.</string>
+    <string name="video_deinterlace_yadif_title">YADIF (Single Rate)</string>
+    <string name="video_deinterlace_yadif_compact">YADIF</string>
+    <string name="video_deinterlace_yadif_detail">Lightest motion-adaptive deinterlacer keeping original frame rate for minimal CPU usage.</string>
+    <string name="video_deinterlace_off_detail">Show the decoded image without deinterlacing.</string>
     <string name="video_filter_presets_title">Color filter presets</string>
     <string name="video_filter_presets_summary">Apply a complete set of video color adjustments.</string>
     <string name="video_filter_preset_custom">Custom</string>

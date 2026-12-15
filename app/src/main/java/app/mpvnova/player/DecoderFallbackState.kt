@@ -27,8 +27,6 @@ internal class DecoderFallbackState(
     val gpuNextFallbackState = GpuNextFallbackState()
     @Volatile
     var automaticHi10pFallbackPath: String? = null
-    @Volatile
-    var automaticDeinterlaceApplied: Boolean = false
 
     fun clearPendingResync(
         handler: Handler,

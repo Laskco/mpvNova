@@ -20,6 +20,7 @@ internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String =
     PlayerDrawerOption.UPSCALING_FILTER -> videoScalerDrawerValue(VideoScalerSetting.UPSCALING)
     PlayerDrawerOption.DOWNSCALING_FILTER -> videoScalerDrawerValue(VideoScalerSetting.DOWNSCALING)
     PlayerDrawerOption.DEBANDING -> videoDebandingDrawerValue()
+    PlayerDrawerOption.DEINTERLACING -> videoDeinterlaceDrawerValue()
     PlayerDrawerOption.INTERPOLATION -> videoInterpolationDrawerValue()
     PlayerDrawerOption.TEMPORAL_FILTER -> videoScalerDrawerValue(VideoScalerSetting.TEMPORAL)
     PlayerDrawerOption.SHADERS -> {

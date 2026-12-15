@@ -7,9 +7,59 @@ import androidx.preference.PreferenceManager
 
 internal const val VIDEO_PROCESSING_DEFAULT_VALUE = ""
 internal const val VIDEO_PROCESSING_OFF_VALUE = "off"
+internal const val PREF_VIDEO_DEINTERLACE = "video_deinterlace"
 private const val MPVNOVA_DEBAND_FILTER_LABEL = "@mpvnova-deband"
 private const val MPVNOVA_DEBAND_FILTER = "$MPVNOVA_DEBAND_FILTER_LABEL:gradfun=radius=12"
+internal const val MPVNOVA_DEINT_FILTER_LABEL = "@mpvnova-deint"
+internal const val MPVNOVA_DEINT_YADIF_BOB_FILTER = "$MPVNOVA_DEINT_FILTER_LABEL:yadif=mode=send_field"
+internal const val MPVNOVA_DEINT_YADIF_FRAME_FILTER = "$MPVNOVA_DEINT_FILTER_LABEL:yadif=mode=send_frame"
 private const val SCALER_PARAMETER_COUNT = 2
+
+internal enum class VideoDeinterlaceMode(
+    val prefValue: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val compactLabelRes: Int,
+    @param:StringRes val detailRes: Int,
+) {
+    AUTO(
+        prefValue = "auto",
+        titleRes = R.string.video_deinterlace_auto_title,
+        compactLabelRes = R.string.video_deinterlace_auto_compact,
+        detailRes = R.string.video_deinterlace_auto_detail,
+    ),
+    BWDIF(
+        prefValue = "bwdif",
+        titleRes = R.string.video_deinterlace_bwdif_title,
+        compactLabelRes = R.string.video_deinterlace_bwdif_compact,
+        detailRes = R.string.video_deinterlace_bwdif_detail,
+    ),
+    YADIF_BOB(
+        prefValue = "yadif_bob",
+        titleRes = R.string.video_deinterlace_yadif_bob_title,
+        compactLabelRes = R.string.video_deinterlace_yadif_bob_compact,
+        detailRes = R.string.video_deinterlace_yadif_bob_detail,
+    ),
+    YADIF(
+        prefValue = "yadif",
+        titleRes = R.string.video_deinterlace_yadif_title,
+        compactLabelRes = R.string.video_deinterlace_yadif_compact,
+        detailRes = R.string.video_deinterlace_yadif_detail,
+    ),
+    OFF(
+        prefValue = "no",
+        titleRes = R.string.video_processing_disabled,
+        compactLabelRes = R.string.video_processing_disabled,
+        detailRes = R.string.video_deinterlace_off_detail,
+    );
+
+    companion object {
+        fun fromPref(value: String?): VideoDeinterlaceMode =
+            entries.firstOrNull { it.prefValue == value } ?: AUTO
+    }
+}
+
+internal fun SharedPreferences.videoDeinterlaceMode(): VideoDeinterlaceMode =
+    VideoDeinterlaceMode.fromPref(getString(PREF_VIDEO_DEINTERLACE, VideoDeinterlaceMode.AUTO.prefValue))
 
 internal enum class VideoScalerSetting(
     val preferenceKey: String,
@@ -59,6 +109,11 @@ internal fun MPVActivity.videoDebandingDrawerValue(): String {
         "gpu" -> getString(R.string.video_processing_deband_gpu)
         else -> getString(R.string.video_processing_disabled)
     }
+}
+
+internal fun MPVActivity.videoDeinterlaceDrawerValue(): String {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    return getString(prefs.videoDeinterlaceMode().compactLabelRes)
 }
 
 internal fun MPVActivity.videoInterpolationDrawerValue(): String {
@@ -115,6 +170,26 @@ internal fun MPVActivity.setVideoDebanding(value: String) {
     setRuntimeOption("deband", if (value == "gpu") "yes" else "no")
     if (value == "gradfun")
         mpvCommand(arrayOf("vf", "add", MPVNOVA_DEBAND_FILTER))
+    refreshDrawerRowsIfVisible(DrawerTab.PROCESSING)
+}
+
+internal fun MPVActivity.setVideoDeinterlace(mode: VideoDeinterlaceMode) {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    prefs.edit().putString(PREF_VIDEO_DEINTERLACE, mode.prefValue).apply()
+    mpvCommand(arrayOf("vf", "remove", MPVNOVA_DEINT_FILTER_LABEL))
+    when (mode) {
+        VideoDeinterlaceMode.AUTO -> setRuntimeOption("deinterlace", "auto")
+        VideoDeinterlaceMode.BWDIF -> setRuntimeOption("deinterlace", "yes")
+        VideoDeinterlaceMode.YADIF_BOB -> {
+            setRuntimeOption("deinterlace", "no")
+            mpvCommand(arrayOf("vf", "add", MPVNOVA_DEINT_YADIF_BOB_FILTER))
+        }
+        VideoDeinterlaceMode.YADIF -> {
+            setRuntimeOption("deinterlace", "no")
+            mpvCommand(arrayOf("vf", "add", MPVNOVA_DEINT_YADIF_FRAME_FILTER))
+        }
+        VideoDeinterlaceMode.OFF -> setRuntimeOption("deinterlace", "no")
+    }
     refreshDrawerRowsIfVisible(DrawerTab.PROCESSING)
 }
 

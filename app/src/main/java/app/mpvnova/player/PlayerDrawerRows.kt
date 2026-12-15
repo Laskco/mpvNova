@@ -22,6 +22,7 @@ internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     UPSCALING_FILTER(PlayerDrawerActionGroup.PROCESSING),
     DOWNSCALING_FILTER(PlayerDrawerActionGroup.PROCESSING),
     DEBANDING(PlayerDrawerActionGroup.PROCESSING),
+    DEINTERLACING(PlayerDrawerActionGroup.PROCESSING),
     INTERPOLATION(PlayerDrawerActionGroup.PROCESSING),
     TEMPORAL_FILTER(PlayerDrawerActionGroup.PROCESSING),
     SHADERS(PlayerDrawerActionGroup.PROCESSING),
@@ -322,6 +323,11 @@ internal enum class PlayerDrawerOption(
         R.string.pref_video_debanding_title,
         R.string.pref_video_debanding_summary,
     ),
+    DEINTERLACING(
+        PlayerDrawerAction.DEINTERLACING,
+        R.string.pref_video_deinterlace_title,
+        R.string.pref_video_deinterlace_summary,
+    ),
     INTERPOLATION(
         PlayerDrawerAction.INTERPOLATION,
         R.string.pref_video_interpolation_title,
@@ -401,6 +407,7 @@ private fun addProcessingRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addOption(PlayerDrawerOption.UPSCALING_FILTER)
     rows.addOption(PlayerDrawerOption.DOWNSCALING_FILTER)
     rows.addOption(PlayerDrawerOption.DEBANDING)
+    rows.addOption(PlayerDrawerOption.DEINTERLACING)
     rows.addOption(PlayerDrawerOption.INTERPOLATION)
     rows.addOption(PlayerDrawerOption.TEMPORAL_FILTER)
     rows.addOption(PlayerDrawerOption.SHADERS)

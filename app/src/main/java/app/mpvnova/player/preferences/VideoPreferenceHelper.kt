@@ -12,14 +12,17 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.AppearanceTheme
 import app.mpvnova.player.FilePickerDialogFragment
+import app.mpvnova.player.PREF_VIDEO_DEINTERLACE
 import app.mpvnova.player.PREF_VIDEO_FILTER_PRESET
 import app.mpvnova.player.R
 import app.mpvnova.player.ShaderManagerDialog
 import app.mpvnova.player.UiFont
 import app.mpvnova.player.UserShaderManager
 import app.mpvnova.player.Utils
+import app.mpvnova.player.VideoDeinterlaceMode
 import app.mpvnova.player.VideoFilterPreset
 import app.mpvnova.player.shaderImportUrisFromResult
+import app.mpvnova.player.videoDeinterlaceMode
 import app.mpvnova.player.writeVideoFilterPreset
 import java.io.File
 
@@ -36,6 +39,7 @@ internal class VideoPreferenceHelper(
     fun bindPreferences() {
         registerPickerResultListeners()
         bindVideoFilterPresetPreference()
+        bindDeinterlacePreference()
         bindShaderManagerPreference()
     }
 
@@ -90,6 +94,33 @@ internal class VideoPreferenceHelper(
                         updateSummary()
                     }
                 },
+            )
+            true
+        }
+    }
+
+    private fun bindDeinterlacePreference() {
+        val preference = fragment.findPreference<Preference>(PREF_VIDEO_DEINTERLACE) ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(fragment.requireContext())
+        fun updateSummary() {
+            preference.summary = fragment.getString(prefs.videoDeinterlaceMode().titleRes)
+        }
+        updateSummary()
+        preference.setOnPreferenceClickListener {
+            val selected = prefs.videoDeinterlaceMode()
+            fragment.requireActivity().showSettingsChoiceDialog(
+                title = fragment.getString(R.string.pref_video_deinterlace_title),
+                items = VideoDeinterlaceMode.entries.map { mode ->
+                    SettingsChoiceItem(
+                        title = fragment.getString(mode.titleRes),
+                        detail = fragment.getString(mode.detailRes),
+                        checked = mode == selected,
+                    ) {
+                        prefs.edit().putString(PREF_VIDEO_DEINTERLACE, mode.prefValue).apply()
+                        updateSummary()
+                    }
+                },
+                message = fragment.getString(R.string.pref_video_deinterlace_summary),
             )
             true
         }

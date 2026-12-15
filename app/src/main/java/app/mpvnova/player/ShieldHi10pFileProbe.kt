@@ -26,17 +26,12 @@ internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
     if (match.isInterlaced) {
         Log.v(
             MPV_ACTIVITY_TAG,
-            "shield fallback: preloading G-Next SW + deinterlace for ${match.source} interlaced video",
+            "shield fallback: preloading G-Next SW for ${match.source} interlaced video",
         )
-        decoderFallback.automaticDeinterlaceApplied =
-            player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+        player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
     } else {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for ${match.source} H.264 Hi10P")
         player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
-        if (decoderFallback.automaticDeinterlaceApplied) {
-            player.clearAutoDeinterlaceIfUnconfigured()
-            decoderFallback.automaticDeinterlaceApplied = false
-        }
     }
     decoderFallback.automaticHi10pFallbackPath = filepath
     updateDecoderButton()
@@ -110,16 +105,10 @@ internal fun MPVActivity.isHi10pFallbackDeviceEnabled(): Boolean =
     decoderFallback.hi10pFallbackEnabled
 
 internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
-    if (decoderFallback.automaticHi10pFallbackPath == null && !decoderFallback.automaticDeinterlaceApplied)
+    if (decoderFallback.automaticHi10pFallbackPath == null)
         return
-    val hadDecoderFallback = decoderFallback.automaticHi10pFallbackPath != null
     decoderFallback.automaticHi10pFallbackPath = null
     player.decoderState.interlacedSoftwareFallbackActive = false
-    if (decoderFallback.automaticDeinterlaceApplied) {
-        decoderFallback.automaticDeinterlaceApplied = false
-        player.clearAutoDeinterlaceIfUnconfigured()
-    }
-    if (!hadDecoderFallback) return
 
     val mode = decoderFallback.sessionDecoderMode
         ?: decoderFallback.preferredDecoderMode.takeIf { !decoderFallback.autoDecoderFallback && it.isNotBlank() }
