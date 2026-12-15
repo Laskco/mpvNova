@@ -94,13 +94,17 @@ internal object NetworkServerDialog {
             binding.networkProtoFtp to NetworkProtocol.FTP,
             binding.networkProtoSftp to NetworkProtocol.SFTP,
             binding.networkProtoNfs to NetworkProtocol.NFS,
+            binding.networkProtoDlna to NetworkProtocol.DLNA,
+            binding.networkProtoJellyfin to NetworkProtocol.JELLYFIN,
         )
         entries.forEach { (chip, proto) ->
             chip.setOnClickListener {
                 onProtocolChanged(proto)
                 if (!isEditing) {
                     binding.networkSwitchHttps.isChecked = proto == NetworkProtocol.WEBDAV
-                    if (proto == NetworkProtocol.SFTP) binding.networkSwitchGuest.isChecked = false
+                    if (proto == NetworkProtocol.SFTP || proto == NetworkProtocol.JELLYFIN) {
+                        binding.networkSwitchGuest.isChecked = false
+                    }
                 }
                 applyProtocolVisibility(context, binding, proto)
             }
@@ -136,6 +140,8 @@ internal object NetworkServerDialog {
             NetworkProtocol.FTP -> binding.networkProtoFtp
             NetworkProtocol.SFTP -> binding.networkProtoSftp
             NetworkProtocol.NFS -> binding.networkProtoNfs
+            NetworkProtocol.DLNA -> binding.networkProtoDlna
+            NetworkProtocol.JELLYFIN -> binding.networkProtoJellyfin
         }
         initialFocusView.post { initialFocusView.requestFocus() }
     }
@@ -152,9 +158,11 @@ internal object NetworkServerDialog {
         binding.networkInputPath.setText(initial?.basePath.orEmpty())
         val useHttps = initial?.useHttps ?: (protocol == NetworkProtocol.WEBDAV)
         binding.networkSwitchHttps.isChecked = useHttps
-        val guest = initial?.guest ?: (protocol != NetworkProtocol.SFTP)
+        val guest = initial?.guest ?: (protocol != NetworkProtocol.SFTP && protocol != NetworkProtocol.JELLYFIN)
         binding.networkSwitchGuest.isChecked = guest
-        binding.networkCredentialsBox.isVisible = !guest && protocol != NetworkProtocol.NFS
+        binding.networkCredentialsBox.isVisible = !guest &&
+            protocol != NetworkProtocol.NFS &&
+            protocol != NetworkProtocol.DLNA
         binding.networkInputUsername.setText(initial?.username.orEmpty())
         binding.networkInputPassword.setText(initial?.password.orEmpty())
         binding.networkInputDomain.setText(initial?.domain.orEmpty())
@@ -174,6 +182,8 @@ internal object NetworkServerDialog {
             binding.networkProtoFtp to NetworkProtocol.FTP,
             binding.networkProtoSftp to NetworkProtocol.SFTP,
             binding.networkProtoNfs to NetworkProtocol.NFS,
+            binding.networkProtoDlna to NetworkProtocol.DLNA,
+            binding.networkProtoJellyfin to NetworkProtocol.JELLYFIN,
         )
         chipMap.forEach { (chip, chipProto) ->
             val selected = chipProto == protocol
@@ -182,33 +192,51 @@ internal object NetworkServerDialog {
         }
         val isSmb = protocol == NetworkProtocol.SMB
         val isNfs = protocol == NetworkProtocol.NFS
-        val isSftp = protocol == NetworkProtocol.SFTP
-        val isFtp = protocol == NetworkProtocol.FTP
+        val isDlna = protocol == NetworkProtocol.DLNA
+        val isJellyfin = protocol == NetworkProtocol.JELLYFIN
+        val requiresAuth = protocol == NetworkProtocol.SFTP || isJellyfin
+        val noAuth = isNfs || isDlna
         binding.networkInputShare.isVisible = isSmb || isNfs
         binding.networkInputShare.setHint(
             if (isNfs) R.string.network_hint_nfs_export else R.string.network_hint_share,
         )
-        binding.networkInputDomain.isVisible = isSmb
-        binding.networkHttpsRow.isVisible = protocol == NetworkProtocol.WEBDAV ||
-            protocol == NetworkProtocol.HTTP ||
-            isFtp
-        binding.networkSwitchHttps.setText(
-            if (isFtp) R.string.network_use_ftps else R.string.network_use_https,
+        binding.networkInputPath.setHint(
+            if (isDlna) R.string.network_hint_dlna_path else R.string.network_hint_path,
         )
-        binding.networkSwitchGuest.isVisible = !isNfs && !isSftp
+        binding.networkInputDomain.isVisible = isSmb
+        binding.networkHttpsRow.isVisible = supportsTlsToggle(protocol)
+        binding.networkSwitchHttps.setText(
+            if (protocol == NetworkProtocol.FTP) R.string.network_use_ftps else R.string.network_use_https,
+        )
+        binding.networkSwitchGuest.isVisible = !noAuth && !requiresAuth
         binding.networkCredentialsBox.isVisible = when {
-            isNfs -> false
-            isSftp -> true
+            noAuth -> false
+            requiresAuth -> true
             else -> !binding.networkSwitchGuest.isChecked
         }
-        binding.networkInputHost.setHint(
-            when (protocol) {
-                NetworkProtocol.SMB -> R.string.network_hint_host_smb
-                NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> R.string.network_hint_host_http
-                NetworkProtocol.FTP, NetworkProtocol.SFTP, NetworkProtocol.NFS -> R.string.network_hint_host_ip
-            },
+        binding.networkInputPassword.setHint(
+            if (isJellyfin) R.string.network_hint_jellyfin_password else R.string.network_hint_password,
         )
+        binding.networkInputHost.setHint(hostHintFor(protocol))
         updateDynamicImeOptions(binding, protocol)
+    }
+
+    private fun supportsTlsToggle(protocol: NetworkProtocol): Boolean = when (protocol) {
+        NetworkProtocol.WEBDAV,
+        NetworkProtocol.HTTP,
+        NetworkProtocol.FTP,
+        NetworkProtocol.DLNA,
+        NetworkProtocol.JELLYFIN,
+        -> true
+        NetworkProtocol.SMB, NetworkProtocol.SFTP, NetworkProtocol.NFS -> false
+    }
+
+    private fun hostHintFor(protocol: NetworkProtocol): Int = when (protocol) {
+        NetworkProtocol.SMB -> R.string.network_hint_host_smb
+        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> R.string.network_hint_host_http
+        NetworkProtocol.DLNA -> R.string.network_hint_host_dlna
+        NetworkProtocol.JELLYFIN -> R.string.network_hint_host_jellyfin
+        NetworkProtocol.FTP, NetworkProtocol.SFTP, NetworkProtocol.NFS -> R.string.network_hint_host_ip
     }
 
     private fun updateDynamicImeOptions(
@@ -296,15 +324,13 @@ internal object NetworkServerDialog {
     ): NetworkServer {
         val isSmb = protocol == NetworkProtocol.SMB
         val isNfs = protocol == NetworkProtocol.NFS
-        val isSftp = protocol == NetworkProtocol.SFTP
+        val noAuth = isNfs || protocol == NetworkProtocol.DLNA
+        val requiresAuth = protocol == NetworkProtocol.SFTP || protocol == NetworkProtocol.JELLYFIN
         val guest = when {
-            isNfs -> true
-            isSftp -> false
+            noAuth -> true
+            requiresAuth -> false
             else -> binding.networkSwitchGuest.isChecked
         }
-        val supportsTls = protocol == NetworkProtocol.WEBDAV ||
-            protocol == NetworkProtocol.HTTP ||
-            protocol == NetworkProtocol.FTP
         val now = System.currentTimeMillis()
         return NetworkServer(
             id = initial?.id ?: java.util.UUID.randomUUID().toString(),
@@ -318,7 +344,7 @@ internal object NetworkServerDialog {
             password = if (guest) "" else binding.networkInputPassword.text?.toString().orEmpty(),
             domain = if (guest || !isSmb) "" else binding.networkInputDomain.text?.toString().orEmpty().trim(),
             guest = guest,
-            useHttps = supportsTls && endpoint.useHttps,
+            useHttps = supportsTlsToggle(protocol) && endpoint.useHttps,
             createdAtMs = initial?.createdAtMs?.takeIf { it > 0L } ?: now,
             lastUsedAtMs = now,
         )

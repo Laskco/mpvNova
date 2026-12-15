@@ -12,6 +12,9 @@ private const val HTTPS_DEFAULT_PORT = 443
 private const val FTP_DEFAULT_PORT = 21
 private const val SFTP_DEFAULT_PORT = 22
 private const val NFS_DEFAULT_PORT = 2049
+private const val DLNA_DEFAULT_PORT = 8200
+private const val JELLYFIN_DEFAULT_PORT = 8096
+private const val JELLYFIN_HTTPS_PORT = 8920
 private const val MAX_VALID_PORT = 65_535
 private const val NETWORK_REF_SCHEME = "mpvnova-net"
 private const val HEX_CHARS = "0123456789abcdef"
@@ -29,7 +32,9 @@ enum class NetworkProtocol(
     HTTP("http", "HTTP", HTTP_DEFAULT_PORT),
     FTP("ftp", "FTP", FTP_DEFAULT_PORT),
     SFTP("sftp", "SFTP", SFTP_DEFAULT_PORT),
-    NFS("nfs", "NFS", NFS_DEFAULT_PORT);
+    NFS("nfs", "NFS", NFS_DEFAULT_PORT),
+    DLNA("dlna", "DLNA", DLNA_DEFAULT_PORT),
+    JELLYFIN("jellyfin", "Jellyfin", JELLYFIN_DEFAULT_PORT);
 
     companion object {
         fun fromWireValue(value: String?): NetworkProtocol =
@@ -59,6 +64,8 @@ data class NetworkServer(
         NetworkProtocol.FTP -> FTP_DEFAULT_PORT
         NetworkProtocol.SFTP -> SFTP_DEFAULT_PORT
         NetworkProtocol.NFS -> NFS_DEFAULT_PORT
+        NetworkProtocol.DLNA -> DLNA_DEFAULT_PORT
+        NetworkProtocol.JELLYFIN -> if (useHttps) JELLYFIN_HTTPS_PORT else JELLYFIN_DEFAULT_PORT
     }
 
     fun hasSameConnection(other: NetworkServer): Boolean =
@@ -85,6 +92,8 @@ data class NetworkServer(
             NetworkProtocol.HTTP,
             NetworkProtocol.FTP,
             NetworkProtocol.SFTP,
+            NetworkProtocol.DLNA,
+            NetworkProtocol.JELLYFIN,
             -> host
         }
     }
@@ -94,7 +103,11 @@ data class NetworkServer(
         NetworkProtocol.FTP -> buildPrefixedSummary(if (useHttps) "ftps" else "ftp", FTP_DEFAULT_PORT, false)
         NetworkProtocol.SFTP -> buildPrefixedSummary("sftp", SFTP_DEFAULT_PORT, false)
         NetworkProtocol.NFS -> buildPrefixedSummary("nfs", NFS_DEFAULT_PORT, includeShare = true)
-        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> buildHttpBaseUrl()
+        NetworkProtocol.WEBDAV,
+        NetworkProtocol.HTTP,
+        NetworkProtocol.DLNA,
+        NetworkProtocol.JELLYFIN,
+        -> buildHttpBaseUrl()
     }
 
     private fun buildPrefixedSummary(scheme: String, defaultPort: Int, includeShare: Boolean): String = buildString {
@@ -141,6 +154,10 @@ data class NetworkEntry(
     val sizeBytes: Long = -1L,
     val modifiedAtMs: Long = 0L,
     val isShareRoot: Boolean = false,
+    val directStreamUrl: String? = null,
+    val played: Boolean = false,
+    val resumePositionMs: Long = 0L,
+    val durationMs: Long = 0L,
 ) {
     fun extensionLower(): String = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
 }
@@ -151,6 +168,7 @@ data class DiscoveredLanServer(
     val host: String,
     val port: Int,
     val useHttps: Boolean = false,
+    val basePath: String = "",
 ) {
     val stableKey: String
         get() = "${protocol.wireValue}|$host|$port"

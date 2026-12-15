@@ -17,6 +17,9 @@ private const val DEFAULT_SMB_PORT = 445
 private const val DEFAULT_FTP_PORT = 21
 private const val DEFAULT_SFTP_PORT = 22
 private const val DEFAULT_NFS_PORT = 2049
+private const val DEFAULT_DLNA_PORT = 8200
+private const val DEFAULT_JELLYFIN_PORT = 8096
+private const val DEFAULT_JELLYFIN_HTTPS_PORT = 8920
 private const val MAX_VALID_PORT = 65_535
 
 internal object NetworkRepository {
@@ -67,6 +70,8 @@ internal object NetworkRepository {
                     NetworkProtocol.FTP -> FtpClientManager.testConnection(server)
                     NetworkProtocol.SFTP -> SftpClientManager.testConnection(server)
                     NetworkProtocol.NFS -> NfsClientManager.testConnection(server)
+                    NetworkProtocol.DLNA -> DlnaClient.testConnection(server)
+                    NetworkProtocol.JELLYFIN -> JellyfinClient.testConnection(server)
                 }
             } catch (e: IOException) {
                 NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Connection failed")
@@ -87,6 +92,8 @@ internal object NetworkRepository {
             NetworkProtocol.FTP -> FtpClientManager.listDirectory(server, relativePath)
             NetworkProtocol.SFTP -> SftpClientManager.listDirectory(server, relativePath)
             NetworkProtocol.NFS -> NfsClientManager.listDirectory(server, relativePath)
+            NetworkProtocol.DLNA -> DlnaClient.listDirectory(server, relativePath)
+            NetworkProtocol.JELLYFIN -> JellyfinClient.listDirectory(server, relativePath)
         }
 
     fun filterAndSort(
@@ -212,6 +219,8 @@ internal object NetworkRepository {
             NetworkProtocol.FTP -> DEFAULT_FTP_PORT
             NetworkProtocol.SFTP -> DEFAULT_SFTP_PORT
             NetworkProtocol.NFS -> DEFAULT_NFS_PORT
+            NetworkProtocol.DLNA -> DEFAULT_DLNA_PORT
+            NetworkProtocol.JELLYFIN -> if (useHttps) DEFAULT_JELLYFIN_HTTPS_PORT else DEFAULT_JELLYFIN_PORT
             NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
         }
         return port?.takeIf { it != defaultPort }
@@ -303,16 +312,7 @@ internal object NetworkRepository {
             }
         }
         val finalPort = explicitPort ?: inlinePort
-        val cleanPort = when (protocol) {
-            NetworkProtocol.SMB -> finalPort?.takeIf { it != DEFAULT_SMB_PORT }
-            NetworkProtocol.FTP -> finalPort?.takeIf { it != DEFAULT_FTP_PORT }
-            NetworkProtocol.SFTP -> finalPort?.takeIf { it != DEFAULT_SFTP_PORT }
-            NetworkProtocol.NFS -> finalPort?.takeIf { it != DEFAULT_NFS_PORT }
-            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> {
-                val defaultP = if (useHttpsToggle) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
-                finalPort?.takeIf { it != defaultP }
-            }
-        }
+        val cleanPort = normalizePortForProtocol(protocol, finalPort, useHttpsToggle)
         return ParsedServerEndpoint(
             host = parsedHost,
             port = cleanPort,

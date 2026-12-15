@@ -156,6 +156,8 @@ internal object NetworkStreamProxy {
     }
 
     fun invalidateServerHandles(serverId: String) {
+        DlnaClient.invalidateServer(serverId)
+        JellyfinClient.invalidateServer(serverId)
         val toClose = ArrayList<RegisteredStream>()
         synchronized(registryLock) {
             val iter = streams.entries.iterator()
@@ -262,6 +264,8 @@ internal object NetworkStreamProxy {
             NetworkProtocol.NFS,
             -> serveRandomAccessStream(stream, req, output)
             NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> serveHttpBackedStream(stream, req, output)
+            NetworkProtocol.DLNA -> serveDlnaStream(stream, req, output)
+            NetworkProtocol.JELLYFIN -> serveJellyfinStream(stream, req, output)
         }
     }
 
@@ -271,7 +275,11 @@ internal object NetworkStreamProxy {
         NetworkProtocol.SFTP,
         NetworkProtocol.NFS,
         -> true
-        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> false
+        NetworkProtocol.WEBDAV,
+        NetworkProtocol.HTTP,
+        NetworkProtocol.DLNA,
+        NetworkProtocol.JELLYFIN,
+        -> false
     }
 
     private fun serveRandomAccessStream(
@@ -372,6 +380,74 @@ internal object NetworkStreamProxy {
             if (req.method != "HEAD") {
                 streamHttpResponseBody(conn, statusCode, isGzip, output)
             }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun serveDlnaStream(
+        stream: RegisteredStream,
+        req: ProxyHttpRequest,
+        output: OutputStream,
+    ) {
+        val targetUrl = try {
+            DlnaClient.resolveStreamUrl(stream.server, stream.relativePath)
+        } catch (e: IOException) {
+            Log.w(PROXY_TAG, "Failed resolving DLNA stream URL: ${e.javaClass.simpleName}")
+            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            return
+        }
+        serveDirectHttpUrl(targetUrl, emptyMap(), stream.fileName, req, output)
+    }
+
+    private fun serveJellyfinStream(
+        stream: RegisteredStream,
+        req: ProxyHttpRequest,
+        output: OutputStream,
+    ) {
+        val jfReq = try {
+            JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
+        } catch (e: IOException) {
+            Log.w(PROXY_TAG, "Failed building Jellyfin stream request: ${e.javaClass.simpleName}")
+            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            return
+        }
+        serveDirectHttpUrl(jfReq.url, jfReq.headers, stream.fileName, req, output)
+    }
+
+    private fun serveDirectHttpUrl(
+        remoteUrl: String,
+        extraHeaders: Map<String, String>,
+        fileName: String,
+        req: ProxyHttpRequest,
+        output: OutputStream,
+    ) {
+        val conn = try {
+            (java.net.URL(remoteUrl).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = req.method
+                connectTimeout = SOCKET_READ_TIMEOUT_MS
+                readTimeout = SOCKET_READ_TIMEOUT_MS
+                instanceFollowRedirects = true
+                setRequestProperty("Accept-Encoding", "identity")
+                extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
+                req.headers["range"]?.let { setRequestProperty("Range", it) }
+            }
+        } catch (e: IOException) {
+            Log.w(PROXY_TAG, "Failed opening direct HTTP stream: ${e.javaClass.simpleName}")
+            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            return
+        }
+        try {
+            val statusCode = conn.responseCode
+            val contentEncoding = conn.getHeaderField("Content-Encoding")?.trim()?.lowercase(Locale.US).orEmpty()
+            val isGzip = contentEncoding == "gzip" || contentEncoding == "x-gzip"
+            writeHttpBackedHeaders(conn, fileName, statusCode, isGzip, output)
+            if (req.method != "HEAD") {
+                streamHttpResponseBody(conn, statusCode, isGzip, output)
+            }
+        } catch (e: IOException) {
+            Log.w(PROXY_TAG, "Direct HTTP stream error: ${e.javaClass.simpleName}")
+            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
         } finally {
             conn.disconnect()
         }
@@ -608,8 +684,11 @@ internal object NetworkStreamProxy {
             NetworkProtocol.FTP -> FtpClientManager.openStreamHandle(server, relativePath)
             NetworkProtocol.SFTP -> SftpClientManager.openStreamHandle(server, relativePath)
             NetworkProtocol.NFS -> NfsClientManager.openStreamHandle(server, relativePath)
-            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP ->
-                throw IOException("Unsupported random-access protocol ${server.protocol}")
+            NetworkProtocol.WEBDAV,
+            NetworkProtocol.HTTP,
+            NetworkProtocol.DLNA,
+            NetworkProtocol.JELLYFIN,
+            -> throw IOException("Unsupported random-access protocol ${server.protocol}")
         }
 
         fun closeHandleIfIdle(nowMs: Long, minIdleMs: Long) = synchronized(handleLock) {

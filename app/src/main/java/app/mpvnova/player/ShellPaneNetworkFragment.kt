@@ -896,14 +896,26 @@ private fun renderNetworkBrowser(
         binding.shellNetworkList.isVisible = true
         adapter.submit(
             visible.map { entry ->
-                val status = if (entry.isDirectory) {
-                    null
-                } else {
-                    WatchedStatusStore.lookupNetworkFile(server.id, entry.path)
-                }
+                val status = resolveNetworkEntryWatchStatus(server, entry)
                 NetworkListRow.RemoteEntry(entry, status)
             },
         )
+    }
+}
+
+private fun resolveNetworkEntryWatchStatus(server: NetworkServer, entry: NetworkEntry): WatchedStatus? {
+    if (entry.isDirectory) return null
+    val local = WatchedStatusStore.lookupNetworkFile(server.id, entry.path)
+    if (local != null) return local
+    return if (entry.played || entry.resumePositionMs > 0L) {
+        WatchedStatus(
+            positionMs = entry.resumePositionMs,
+            durationMs = entry.durationMs,
+            completed = entry.played,
+            updatedAtMs = 0L,
+        )
+    } else {
+        null
     }
 }
 
@@ -1014,6 +1026,7 @@ private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServe
     protocol = discovered.protocol,
     host = discovered.host,
     port = discovered.port.takeIf { it != discovered.protocol.defaultPort },
+    basePath = discovered.basePath,
     useHttps = discovered.useHttps,
     createdAtMs = 0L,
 )

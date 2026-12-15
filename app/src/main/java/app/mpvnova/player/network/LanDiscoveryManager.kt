@@ -70,6 +70,7 @@ internal class LanDiscoveryManager(
         }
         acquireMulticastLock()
         startNsdDiscovery()
+        startBroadcastDiscovery(gen)
         startSubnetSmbProbe(gen)
         scheduleAutoStop(gen)
         publishSnapshot()
@@ -149,6 +150,33 @@ internal class LanDiscoveryManager(
                 Log.w(DISCOVERY_TAG, "Permission denied starting NSD discovery for $serviceType", e)
             }
         }
+    }
+
+    private fun startBroadcastDiscovery(gen: Int) {
+        val isActive = { scanning && scanGeneration.get() == gen }
+        callbackExecutor.execute {
+            if (!isActive()) return@execute
+            LanBroadcastDiscovery.discoverDlnaServers(isActive) { entry ->
+                recordDiscoveredEntry(entry, gen)
+            }
+        }
+        callbackExecutor.execute {
+            if (!isActive()) return@execute
+            LanBroadcastDiscovery.discoverJellyfinServers(isActive) { entry ->
+                recordDiscoveredEntry(entry, gen)
+            }
+        }
+    }
+
+    private fun recordDiscoveredEntry(entry: DiscoveredLanServer, gen: Int) {
+        synchronized(lock) {
+            if (!scanning || scanGeneration.get() != gen) return
+            val existing = discovered[entry.stableKey]
+            if (existing == null || existing.serviceName == existing.host) {
+                discovered[entry.stableKey] = entry
+            }
+        }
+        publishSnapshot()
     }
 
     private fun startSubnetSmbProbe(gen: Int) {
