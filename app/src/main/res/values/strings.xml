@@ -1256,4 +1256,6 @@
     <string name="network_share_badge">Share</string>
     <string name="network_recent_unavailable">Saved network server is no longer available</string>
     <string name="network_unsupported_file">Not a playable media file</string>
+    <string name="playlist_dialog_title">Up Next</string>
+    <string name="playlist_now_playing">Playing</string>
 </resources>

@@ -1,21 +1,26 @@
 package app.mpvnova.player
 
-import app.mpvnova.player.databinding.DialogPlaylistBinding
+import android.net.Uri
 import android.util.Log
 import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import app.mpvnova.player.databinding.DialogPlaylistBinding
+import app.mpvnova.player.network.NetworkStreamProxy
 
 internal class PlaylistDialog(private val player: MPVView) {
     private lateinit var binding: DialogPlaylistBinding
 
     private var playlist = listOf<MPVView.PlaylistItem>()
-    private val basenames = SparseArray<String>()
+    private val resolvedNames = SparseArray<String>()
     private var selectedIndex = -1
+    private var refreshGeneration = 0
 
     interface Listeners {
         fun pickFile()
@@ -24,6 +29,7 @@ internal class PlaylistDialog(private val player: MPVView) {
     }
 
     var listeners: Listeners? = null
+    var onCancelClick: (() -> Unit)? = null
 
     fun preinflate(layoutInflater: LayoutInflater, prewarmRowCount: Int = 0) {
         ensureBinding(layoutInflater)
@@ -45,9 +51,11 @@ internal class PlaylistDialog(private val player: MPVView) {
             binding.list.setItemViewCacheSize(PLAYLIST_LIST_VIEW_CACHE_SIZE)
             binding.list.adapter = CustomAdapter(this)
             binding.list.setHasFixedSize(true)
+            TvScrollbars.bind(binding.list, binding.playlistScrollbarThumb)
 
             binding.fileBtn.setOnClickListener { listeners?.pickFile() }
             binding.urlBtn.setOnClickListener { listeners?.openUrl() }
+            binding.cancelBtn.setOnClickListener { onCancelClick?.invoke() }
 
             binding.shuffleBtn.setOnClickListener {
                 if (playlist.size > 1) {
@@ -96,23 +104,27 @@ internal class PlaylistDialog(private val player: MPVView) {
         selectedIndex = mpvGetPropertyInt("playlist-pos") ?: -1
         val oldCount = playlist.size
         playlist = player.loadPlaylist()
-        basenames.clear()
+        resolvedNames.clear()
+        val generation = ++refreshGeneration
         Log.v(TAG, "PlaylistDialog: loaded ${playlist.size} items")
+        binding.playlistCountText.setTextIfChanged(currentPlaylistCountText())
         binding.list.adapter?.notifyRangeRefresh(oldCount, playlist.size)
         playlist.indexOfFirst { it.index == selectedIndex }
             .takeIf { it >= 0 }
             ?.let(binding.list::scrollToPosition)
+        TvScrollbars.revealAfterLayout(binding.list, binding.playlistScrollbarThumb)
 
-        /*
-         * At least on api 33 there is in some cases a (reproducible) bug, where the space below the
-         * recycler view for the two buttons is not taken into account and they go out-of-bounds of the
-         * alert dialog. This fixes it.
-         */
         binding.list.post {
             binding.root.requestLayout()
         }
 
         val context = binding.root.context
+        WatchedStatusStore.ensureLoadedAsync(context, forceReload = true) {
+            if (refreshGeneration == generation && playlist.isNotEmpty()) {
+                binding.list.adapter?.notifyItemRangeChanged(0, playlist.size)
+            }
+        }
+
         val accent = AppearanceTheme.resolveColor(
             context,
             R.attr.mpvAccentHot,
@@ -136,6 +148,15 @@ internal class PlaylistDialog(private val player: MPVView) {
         refreshRepeatButton(accent, normal)
     }
 
+    private fun currentPlaylistCountText(): String {
+        val selectedPos = playlist.indexOfFirst { it.index == selectedIndex }
+        return if (selectedPos >= 0) {
+            "#${selectedPos + 1} / ${playlist.size}"
+        } else {
+            playlist.size.toString()
+        }
+    }
+
     private fun refreshRepeatButton(
         accent: Int = AppearanceTheme.resolveColor(
             binding.root.context,
@@ -157,40 +178,74 @@ internal class PlaylistDialog(private val player: MPVView) {
         listeners?.onItemPicked(item)
     }
 
-    private fun basename(item: MPVView.PlaylistItem): String =
-        basenames[item.index] ?: Utils.fileBasename(item.filename).also {
-            basenames.put(item.index, it)
+    private fun resolvedFilename(item: MPVView.PlaylistItem): String =
+        resolvedNames[item.index] ?: resolveDisplayName(item.filename).also {
+            resolvedNames.put(item.index, it)
         }
+
+    private fun resolveDisplayName(filename: String): String {
+        val proxyName = NetworkStreamProxy.lookupMetadataForProxyUrl(filename)?.fileName
+            ?.takeIf { it.isNotBlank() }
+        val contentName = if (proxyName == null && filename.startsWith("content://", ignoreCase = true)) {
+            runCatching { Uri.parse(filename).lastPathSegment }.getOrNull()
+                ?.substringAfterLast(':')
+                ?.substringAfterLast('/')
+                ?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        return proxyName ?: contentName ?: Utils.fileBasename(filename)
+    }
 
     class CustomAdapter(private val parent: PlaylistDialog) :
         RecyclerView.Adapter<CustomAdapter.ViewHolder>() {
 
         class ViewHolder(private val parent: PlaylistDialog, view: View) :
             RecyclerView.ViewHolder(view) {
-            private val textView: TextView
-            private val subtitleView: TextView
+            private val numberView: TextView = view.findViewById(R.id.playlistNumberText)
+            private val textView: TextView = view.findViewById(android.R.id.text1)
+            private val subtitleView: TextView = view.findViewById(R.id.subtitleText)
+            private val progressBar: ProgressBar = view.findViewById(R.id.playlistWatchProgress)
+            private val playingBadge: TextView = view.findViewById(R.id.playlistPlayingBadge)
+            private val watchedBadge: ImageView = view.findViewById(R.id.playlistWatchedBadge)
 
             init {
-                textView = view.findViewById(android.R.id.text1)
-                subtitleView = view.findViewById(R.id.subtitleText)
                 view.setOnClickListener {
                     val position = bindingAdapterPosition
-                    if (position != RecyclerView.NO_POSITION)
+                    if (position != RecyclerView.NO_POSITION) {
                         parent.clickItem(position)
+                    }
                 }
             }
 
             fun bind(item: MPVView.PlaylistItem, selected: Boolean) {
-                textView.setTextIfChanged(item.title ?: parent.basename(item))
+                val filename = parent.resolvedFilename(item)
+                val title = item.title?.takeIf { it.isNotBlank() } ?: filename
+                numberView.setTextIfChanged(
+                    itemView.context.getString(R.string.chapter_number_format, item.index + 1),
+                )
+                textView.setTextIfChanged(title)
                 if (itemView.isActivated != selected) itemView.isActivated = selected
                 UiFont.applyWeight(textView, bold = selected)
-                val subtitle = if (item.title.isNullOrBlank()) {
-                    "#${item.index + 1}"
-                } else {
-                    parent.basename(item)
-                }
+
+                val subtitle = if (!item.title.isNullOrBlank() && item.title != filename) filename else ""
                 subtitleView.setTextIfChanged(subtitle)
-                subtitleView.setVisibilityIfChanged(if (subtitle.isBlank()) View.GONE else View.VISIBLE)
+                subtitleView.setVisibilityIfChanged(if (subtitle.isEmpty()) View.GONE else View.VISIBLE)
+
+                playingBadge.setVisibilityIfChanged(if (selected) View.VISIBLE else View.GONE)
+
+                val watchedStatus = if (selected) null else WatchedStatusStore.lookupPlaybackTarget(item.filename)
+                if (watchedStatus != null && watchedStatus.isWatched()) {
+                    watchedBadge.setVisibilityIfChanged(View.VISIBLE)
+                    progressBar.setVisibilityIfChanged(View.GONE)
+                } else if (watchedStatus != null && watchedStatus.isInProgress()) {
+                    watchedBadge.setVisibilityIfChanged(View.GONE)
+                    progressBar.progress = watchedStatus.progressPercent()
+                    progressBar.setVisibilityIfChanged(View.VISIBLE)
+                } else {
+                    watchedBadge.setVisibilityIfChanged(View.GONE)
+                    progressBar.setVisibilityIfChanged(View.GONE)
+                }
             }
         }
 

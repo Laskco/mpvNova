@@ -269,6 +269,7 @@ internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
             dialog.dismiss()
         }
     }
+    impl.onCancelClick = { dialog.cancel() }
 
     dialog = with (AlertDialog.Builder(this)) {
         val inflater = LayoutInflater.from(context)
@@ -279,10 +280,10 @@ internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
     showWidePlayerDialog(
         dialog,
         PlayerDialogLayout(
-            widthFraction = 0.62f,
-            maxWidthDp = 720f,
-            heightFraction = 0.82f,
-            maxHeightDp = 760f,
+            widthFraction = 0.54f,
+            maxWidthDp = 600f,
+            heightFraction = 0.78f,
+            maxHeightDp = 600f,
         )
     )
 }
