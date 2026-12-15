@@ -391,7 +391,7 @@
     <string name="software_fallback_mpeg2_short">MPEG-2</string>
     <string name="software_fallback_mpeg2_desc">DVD and broadcast MPEG-2 video (mpeg2video) to avoid hardware freezes and seek glitches.</string>
     <string name="software_fallback_mpeg4_title">MPEG-4 / Xvid / DivX</string>
-    <string name="software_fallback_mpeg4_short">Xvid</string>
+    <string name="software_fallback_mpeg4_short">Xvid / DivX</string>
     <string name="software_fallback_mpeg4_desc">Legacy MPEG-4 Part 2 encodes such as Xvid and DivX (mpeg4).</string>
     <string name="software_fallback_interlaced_title">1080i / Interlaced</string>
     <string name="software_fallback_interlaced_short">1080i</string>
