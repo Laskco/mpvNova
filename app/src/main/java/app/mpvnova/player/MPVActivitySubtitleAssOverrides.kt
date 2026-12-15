@@ -3,6 +3,7 @@ package app.mpvnova.player
 import java.util.Locale
 
 private val NATIVE_ASS_CODECS = setOf("ass", "ssa")
+private const val SUB_RELOAD_DEBOUNCE_MS = 120L
 
 internal fun MPVActivity.applyAssStyleOverrides(
     styleEnabled: Boolean,
@@ -21,7 +22,7 @@ internal fun MPVActivity.applyAssStyleOverrides(
     val wasCustom = previous?.startsWith("custom:") == true
     val wasOriginal = previous?.startsWith("original:") == true
 
-    writeAssStyleOverrides(overrides, baseline, wasCustom || wasOriginal)
+    writeAssStyleOverrides(overrides, baseline, wasCustom || wasOriginal, async = !preLoad)
     if (preLoad) return
     refreshSubtitlesAfterAssOverrideChange(
         preservingCompanion = state.subStylePreservingCompanionTrack,
@@ -35,11 +36,22 @@ private fun MPVActivity.writeAssStyleOverrides(
     overrides: List<String>?,
     baseline: String,
     restoreBaseline: Boolean,
+    async: Boolean,
 ) {
     if (overrides != null) {
         if (overrides.none { ',' in it }) {
             // Apply atomically in one property write so mpv does not reinit libass per item.
-            mpvSetPropertyString("sub-ass-style-overrides", overrides.joinToString(","))
+            val joined = overrides.joinToString(",")
+            if (async) {
+                mpvSetPropertyAsync("sub-ass-style-overrides", joined)
+            } else {
+                mpvSetPropertyString("sub-ass-style-overrides", joined)
+            }
+        } else if (async) {
+            mpvCommandFireAndForget("change-list", "sub-ass-style-overrides", "clr", "")
+            overrides.forEach { value ->
+                mpvCommandFireAndForget("change-list", "sub-ass-style-overrides", "append", value)
+            }
         } else {
             mpvCommand(arrayOf("change-list", "sub-ass-style-overrides", "clr", ""))
             overrides.forEach { value ->
@@ -47,7 +59,11 @@ private fun MPVActivity.writeAssStyleOverrides(
             }
         }
     } else if (restoreBaseline) {
-        mpvSetPropertyString("sub-ass-style-overrides", baseline)
+        if (async) {
+            mpvSetPropertyAsync("sub-ass-style-overrides", baseline)
+        } else {
+            mpvSetPropertyString("sub-ass-style-overrides", baseline)
+        }
     }
 }
 
@@ -63,7 +79,8 @@ private fun MPVActivity.refreshSubtitlesAfterAssOverrideChange(
     } else if (shouldReloadExternal &&
         mpvGetPropertyBoolean("current-tracks/sub/external") == true
     ) {
-        mpvCommand(arrayOf("sub-reload"))
+        eventUiHandler.removeCallbacks(subtitleState.pendingSubReloadRunnable)
+        eventUiHandler.postDelayed(subtitleState.pendingSubReloadRunnable, SUB_RELOAD_DEBOUNCE_MS)
     }
 }
 

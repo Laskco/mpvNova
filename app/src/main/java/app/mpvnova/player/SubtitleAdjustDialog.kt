@@ -12,15 +12,19 @@ private const val SUBTITLE_ADJUST_DIALOG_MAX_WIDTH_DP = 450f
 private const val STEPPER_ENABLED_ALPHA = 1f
 private const val STEPPER_DISABLED_ALPHA = 0.38f
 
-internal fun MPVActivity.applySubMarginX(styleEnabled: Boolean) {
+internal fun MPVActivity.applySubMarginX(styleEnabled: Boolean, async: Boolean = true) {
     val state = subtitleState
     if (!state.subStylePreservingCompanionTrack && isSubWidthOn()) {
-        mpvSetPropertyInt("sub-margin-x", subWidthMarginX(SUB_WIDTH_STEPS[state.subWidthLevel]))
+        writeSubStyleProp(
+            "sub-margin-x",
+            subWidthMarginX(SUB_WIDTH_STEPS[state.subWidthLevel]).toString(),
+            async = async,
+        )
         return
     }
     val restored = (if (styleEnabled) state.subStyleExtras.sideMargin?.toString() else null)
         ?: state.subStyleSavedDefaults?.get("sub-margin-x")
-    restored?.let { mpvSetPropertyString("sub-margin-x", it) }
+    restored?.let { writeSubStyleProp("sub-margin-x", it, async = async) }
 }
 
 internal fun MPVActivity.applySubWidthProperty() {

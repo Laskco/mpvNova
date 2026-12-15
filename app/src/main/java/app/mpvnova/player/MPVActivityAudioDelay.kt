@@ -126,7 +126,7 @@ internal fun MPVActivity.currentAudioDelayMs(): Long {
 private fun MPVActivity.setAudioDelayMs(delayMs: Long) {
     val seconds = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
     psc.setAudioDelayOptimistic(seconds)
-    player.audioDelay = seconds
+    mpvSetPropertyAsync("audio-delay", seconds)
 }
 
 private fun secondsToMillis(seconds: Double): Long {

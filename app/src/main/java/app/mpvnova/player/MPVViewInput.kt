@@ -12,14 +12,14 @@ internal fun MPVView.onKey(event: KeyEvent): Boolean {
         KeyEvent.ACTION_DOWN -> {
             val key = mpvKeyWithModifiers(event, mapped)
             if (heldMpvKeys.press(event.keyCode, key)) {
-                mpvCommand(arrayOf("keydown", key))
+                mpvCommandFireAndForget("keydown", key)
             }
             // Android repeats are consumed here because mpv repeats a held key itself.
             true
         }
         KeyEvent.ACTION_UP -> {
             val key = heldMpvKeys.release(event.keyCode) ?: mpvKeyWithModifiers(event, mapped)
-            mpvCommand(arrayOf("keyup", key))
+            mpvCommandFireAndForget("keyup", key)
             true
         }
         else -> false
@@ -35,7 +35,7 @@ internal fun MPVView.releaseMpvKey(event: KeyEvent): Boolean =
         false
     } else {
         heldMpvKeys.release(event.keyCode)?.let { key ->
-            mpvCommand(arrayOf("keyup", key))
+            mpvCommandFireAndForget("keyup", key)
             true
         } ?: false
     }
@@ -43,7 +43,7 @@ internal fun MPVView.releaseMpvKey(event: KeyEvent): Boolean =
 internal fun MPVView.releaseAllMpvKeys() {
     if (!heldMpvKeys.clear()) return
     // mpv documents keyup without a key name as releasing every held key.
-    mpvCommand(arrayOf("keyup"))
+    mpvCommandFireAndForget("keyup")
 }
 
 @Suppress("DEPRECATION")

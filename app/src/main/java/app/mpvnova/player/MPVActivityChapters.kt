@@ -58,7 +58,7 @@ private fun MPVActivity.readChapters(refresh: Boolean = false): List<MPVView.Cha
 internal fun MPVActivity.seekChapterRelative(direction: Int, showFeedback: Boolean = true) {
     val chapters = readChapters()
     if (chapters.isEmpty()) {
-        mpvCommand(arrayOf("add", "chapter", direction.toString()))
+        mpvCommandFireAndForget("no-osd", "add", "chapter", direction.toString())
         if (showFeedback) showChapterUnavailableToast()
         return
     }
@@ -75,7 +75,7 @@ internal fun MPVActivity.seekChapterRelative(direction: Int, showFeedback: Boole
 
     if (target == null) {
         playbackSession.pendingChapterSeekTime = null
-        mpvCommand(arrayOf("add", "chapter", direction.toString()))
+        mpvCommandFireAndForget("no-osd", "add", "chapter", direction.toString())
         if (showFeedback) showChapterBoundaryToast(direction)
         return
     }
@@ -84,7 +84,7 @@ internal fun MPVActivity.seekChapterRelative(direction: Int, showFeedback: Boole
     eventUiHandler.removeCallbacks(playbackSession.clearPendingChapterSeek)
     eventUiHandler.postDelayed(playbackSession.clearPendingChapterSeek, CHAPTER_SEEK_MEMORY_MS)
 
-    mpvCommand(arrayOf("seek", target.time.toString(), "absolute+exact"))
+    mpvCommandFireAndForget("no-osd", "seek", target.time.toString(), "absolute+exact")
     val targetMs = (target.time * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong().coerceAtLeast(0L)
     setPlaybackSeekbarProgress(seekbarProgressFromMillis(targetMs))
     updatePlaybackTimeline(targetMs, forceTextUpdate = true)
@@ -161,7 +161,7 @@ internal fun MPVActivity.showChapterPickerDialog() {
     val impl = ChapterPickerDialog(items, selected)
     lateinit var dialog: AlertDialog
     impl.onItemPicked = { item ->
-        mpvSetPropertyInt("chapter", item.index)
+        mpvSetPropertyAsync("chapter", item.index)
         dialog.dismiss()
     }
     impl.onCancelClick = { dialog.cancel() }

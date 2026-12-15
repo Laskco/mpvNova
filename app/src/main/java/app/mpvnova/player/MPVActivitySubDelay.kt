@@ -15,6 +15,7 @@ internal fun MPVActivity.showSubDelayPicker(
         dialogCache.subDelayDialog = it
     }
     val syncState = SubDelaySyncState()
+    var autoSyncAvailable = canAutoSyncCurrentSubtitle()
     lateinit var dialog: AlertDialog
 
     fun refresh() {
@@ -29,8 +30,8 @@ internal fun MPVActivity.showSubDelayPicker(
                 savedSeriesDelay = savedSeriesSubDelayForCurrentFile(),
                 voiceHeardMarked = syncState.voiceHeardAtMs != null,
                 textSeenMarked = syncState.textSeenAtMs != null,
-                autoSyncAvailable = canAutoSyncCurrentSubtitle(),
-                isPaused = player.paused ?: psc.pause,
+                autoSyncAvailable = autoSyncAvailable,
+                isPaused = psc.pause,
             ),
         )
     }
@@ -39,11 +40,16 @@ internal fun MPVActivity.showSubDelayPicker(
     bindSubDelayPersistenceActions(impl, syncState, ::refresh)
     bindSubDelaySyncActions(impl, syncState, ::refresh)
     impl.onPlayPause = {
-        val nextPaused = !(player.paused ?: psc.pause)
-        player.paused = nextPaused
+        val nextPaused = !psc.pause
+        mpvSetPropertyAsync("pause", nextPaused)
         impl.updatePlaybackPaused(nextPaused)
     }
-    impl.onAutoSync = { triggerExternalSubtitleAutoSync(manual = true) { refresh() } }
+    impl.onAutoSync = {
+        triggerExternalSubtitleAutoSync(manual = true) {
+            autoSyncAvailable = canAutoSyncCurrentSubtitle()
+            refresh()
+        }
+    }
     impl.onClose = { dialog.dismiss() }
 
     @Suppress("DEPRECATION")
@@ -82,23 +88,23 @@ private fun MPVActivity.handleSubDelayHudKey(keyCode: Int, event: KeyEvent): Boo
     return when (keyCode) {
         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
         KeyEvent.KEYCODE_SPACE -> {
-            if (event.repeatCount == 0) player.cyclePause()
+            if (event.repeatCount == 0) mpvCommandFireAndForget("cycle", "pause")
             true
         }
         KeyEvent.KEYCODE_MEDIA_PLAY -> {
-            if (event.repeatCount == 0) player.paused = false
+            if (event.repeatCount == 0) mpvSetPropertyAsync("pause", false)
             true
         }
         KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-            if (event.repeatCount == 0) player.paused = true
+            if (event.repeatCount == 0) mpvSetPropertyAsync("pause", true)
             true
         }
         KeyEvent.KEYCODE_MEDIA_REWIND -> {
-            mpvCommand(arrayOf("seek", (-SUB_DELAY_RECHECK_SEEK_SEC).toString(), "relative"))
+            mpvCommandFireAndForget("no-osd", "seek", (-SUB_DELAY_RECHECK_SEEK_SEC).toString(), "relative")
             true
         }
         KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-            mpvCommand(arrayOf("seek", SUB_DELAY_RECHECK_SEEK_SEC.toString(), "relative"))
+            mpvCommandFireAndForget("no-osd", "seek", SUB_DELAY_RECHECK_SEEK_SEC.toString(), "relative")
             true
         }
         else -> false
@@ -137,7 +143,7 @@ private fun MPVActivity.bindSubDelayPersistenceActions(
 ) {
     impl.onReset = {
         setPrimarySubDelayMs(0L)
-        if (player.secondarySid != -1) setSecondarySubDelayMs(0L)
+        if (psc.secondarySid != -1) setSecondarySubDelayMs(0L)
         syncState.voiceHeardAtMs = null
         syncState.textSeenAtMs = null
         refresh()
@@ -257,11 +263,11 @@ internal fun MPVActivity.currentSecondarySubDelayMs(): Long? {
 internal fun MPVActivity.setPrimarySubDelayMs(delayMs: Long) {
     val seconds = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
     psc.setSubDelayOptimistic(seconds)
-    mpvSetPropertyDouble("file-local-options/sub-delay", seconds)
+    mpvSetPropertyAsync("file-local-options/sub-delay", seconds)
 }
 
 internal fun MPVActivity.setSecondarySubDelayMs(delayMs: Long) {
-    mpvSetPropertyDouble("file-local-options/secondary-sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
+    mpvSetPropertyAsync("file-local-options/secondary-sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
 }
 
 private fun secondsToDelayMillis(seconds: Double): Long {

@@ -26,7 +26,7 @@ internal fun MPVActivity.openVideoAdjustmentPicker(
             ),
             initialValue = previousValue,
             initialRemember = initialRemember,
-            onPreview = { value -> mpvSetPropertyInt(spec.property, value) }
+            onPreview = { value -> mpvSetPropertyAsync(spec.property, value) }
         ).also { dialogCache.videoAdjustmentDialogs[spec.property] = it }
     var accepted = false
     lateinit var dialog: AlertDialog
@@ -35,7 +35,7 @@ internal fun MPVActivity.openVideoAdjustmentPicker(
             layoutInflater,
             onOk = {
                 accepted = true
-                mpvSetPropertyInt(spec.property, picker.value)
+                mpvSetPropertyAsync(spec.property, picker.value)
                 saveVideoAdjustmentChoice(spec, picker.value, picker.rememberValue)
                 dialog.dismiss()
             },
@@ -44,7 +44,7 @@ internal fun MPVActivity.openVideoAdjustmentPicker(
         setOnDismissListener {
             // Cancel path: restore the property to its pre-dialog value
             // so the live preview gets reverted.
-            if (!accepted) mpvSetPropertyInt(spec.property, previousValue)
+            if (!accepted) mpvSetPropertyAsync(spec.property, previousValue)
             restoreState()
             reopenDrawerIfPending()
         }

@@ -18,7 +18,7 @@ internal fun MPVActivity.toggleStatsFromButton() {
 internal fun MPVActivity.toggleStatsPage(page: Int) {
     val statsPage = page.coerceIn(STATS_PAGE_FIRST, STATS_PAGE_LAST)
     if (activeStatsPage == statsPage) {
-        mpvCommand(arrayOf("script-binding", "stats/display-page-$statsPage-toggle"))
+        mpvCommandFireAndForget("script-binding", "stats/display-page-$statsPage-toggle")
         activeStatsPage = 0
         refreshTimeInfoPanelVisibility()
         updatePlayerTitleOverlay()
@@ -27,8 +27,8 @@ internal fun MPVActivity.toggleStatsPage(page: Int) {
     }
     val previousPage = activeStatsPage.takeIf { it in STATS_PAGE_FIRST..STATS_PAGE_LAST }
     if (previousPage != null)
-        mpvCommand(arrayOf("script-binding", "stats/display-page-$previousPage-toggle"))
-    mpvCommand(arrayOf("script-binding", "stats/display-page-$statsPage-toggle"))
+        mpvCommandFireAndForget("script-binding", "stats/display-page-$previousPage-toggle")
+    mpvCommandFireAndForget("script-binding", "stats/display-page-$statsPage-toggle")
     activeStatsPage = statsPage
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()

@@ -27,18 +27,18 @@ private fun MPVActivity.createMediaSessionCallback(): MediaSession.Callback = ob
         // Android's default handler waits for a double tap. A remote's play/pause
         // button should act immediately, once per press, without waiting for release.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            player.cyclePause()
+            mpvCommandFireAndForget("cycle", "pause")
         }
         return true
     }
     override fun onPause() {
-        player.paused = true
+        mpvSetPropertyAsync("pause", true)
     }
     override fun onPlay() {
-        player.paused = false
+        mpvSetPropertyAsync("pause", false)
     }
     override fun onSeekTo(pos: Long) {
-        player.timePos = (pos / MPV_MILLIS_PER_SECOND_DOUBLE)
+        mpvSetPropertyAsync("time-pos", pos / MPV_MILLIS_PER_SECOND_DOUBLE)
     }
     override fun onSkipToNext() = playlistNext()
     override fun onSkipToPrevious() = playlistPrev()

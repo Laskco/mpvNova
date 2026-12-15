@@ -9,9 +9,9 @@ import androidx.core.content.ContextCompat
  * button-enable/-tint updater that follows playlist position/count changes.
  */
 
-internal fun MPVActivity.playlistPrev() = mpvCommand(arrayOf("playlist-prev"))
+internal fun MPVActivity.playlistPrev() = mpvCommandFireAndForget("playlist-prev")
 
-internal fun MPVActivity.playlistNext() = mpvCommand(arrayOf("playlist-next"))
+internal fun MPVActivity.playlistNext() = mpvCommandFireAndForget("playlist-next")
 
 internal fun MPVActivity.updatePlaylistButtons() {
     val plCount = psc.playlistCount

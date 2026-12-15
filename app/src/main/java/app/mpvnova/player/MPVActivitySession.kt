@@ -399,8 +399,8 @@ private fun Long.boundedBy(durationMs: Long): Long =
 
 internal fun MPVActivity.savePosition(sync: Boolean = true) {
     if (!playbackSession.shouldSavePosition || cachedResumeIdentity() != null) return
-    val eofReached = mpvGetPropertyBoolean("eof-reached")
-    if (eofReached != true) {
+    val eofReached = if (sync) mpvGetPropertyBoolean("eof-reached") == true else psc.eofReached
+    if (!eofReached) {
         // Never persist the temporary player-bar subtitle lift into mpv's watch-later config.
         val liftedForControls = subtitleState.subtitleControlsOffsetPercent != 0
         if (liftedForControls) {
@@ -409,12 +409,11 @@ internal fun MPVActivity.savePosition(sync: Boolean = true) {
                 .coerceIn(SUB_POSITION_MIN_PERCENT, SUB_POSITION_MAX_PERCENT)
             mpvSetPropertyInt("sub-pos", basePosition)
         }
-        val writeCmd = if (sync) {
-            arrayOf("write-watch-later-config")
+        if (sync) {
+            mpvCommand(arrayOf("write-watch-later-config"))
         } else {
-            arrayOf("async", "write-watch-later-config")
+            mpvCommandFireAndForget("write-watch-later-config")
         }
-        mpvCommand(writeCmd)
         if (liftedForControls && !isFinishing) {
             applySubPosProperty()
         }

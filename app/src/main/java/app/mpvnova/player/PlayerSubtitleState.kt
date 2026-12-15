@@ -54,6 +54,9 @@ internal class PlayerSubtitleState(
     var editingSubtitleStylePreset: SubtitleStylePreset? = null
     // The sub-* values from before we touched them, so disabling restores the real baseline.
     var subStyleSavedDefaults: Map<String, String?>? = null
+    // Last values pushed for each custom subtitle property so single-slider tweaks only write diffs.
+    val subStyleLastWrittenProps: MutableMap<String, String> = HashMap()
+    val pendingSubReloadRunnable = Runnable { mpvCommandFireAndForget("sub-reload") }
 
     // Subtitle controls-lift overlay.
     var subtitleControlsOffsetPercent = 0

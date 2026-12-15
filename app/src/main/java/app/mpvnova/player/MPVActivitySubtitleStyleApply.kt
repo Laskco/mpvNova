@@ -33,25 +33,48 @@ internal fun MPVActivity.applyCustomSubtitleStyle(
     preserveCompanionTrack: Boolean = shouldPreserveSelectedSubtitleStyle(),
     preLoad: Boolean = false,
 ) {
+    val async = !preLoad
     subtitleState.subStylePreservingCompanionTrack = preserveCompanionTrack
     val styleEnabled = subtitleState.isCustomStyleActive
     if (styleEnabled || subtitleState.subStylePreservingCompanionTrack || isSubWidthOn())
         snapshotSubStyleBaselineIfNeeded()
     if (styleEnabled) {
-        writeCustomSubtitleStyle()
+        writeCustomSubtitleStyle(async = async)
     } else {
-        restoreSubStyleBaseline()
+        restoreSubStyleBaseline(async = async)
     }
     if (subtitleState.subStylePreservingCompanionTrack)
-        mpvSetPropertyString("sub-ass-override", "no")
-    applySubMarginX(styleEnabled)
+        writeSubStyleProp("sub-ass-override", "no", async = async)
+    applySubMarginX(styleEnabled, async = async)
     val graySubs = subtitleState.subStyleGrayImageSubs && !subtitleState.subStylePreservingCompanionTrack
-    mpvSetPropertyString("sub-gray", if (graySubs) "yes" else "no")
+    writeSubStyleProp("sub-gray", if (graySubs) "yes" else "no", async = async)
     applyAssStyleOverrides(styleEnabled, preLoad = preLoad)
+}
+
+internal fun MPVActivity.writeSubStyleProp(key: String, value: String, async: Boolean = true) {
+    if (subtitleState.subStyleLastWrittenProps[key] == value) return
+    subtitleState.subStyleLastWrittenProps[key] = value
+    if (async) {
+        mpvSetPropertyAsync(key, value)
+    } else {
+        mpvSetPropertyString(key, value)
+    }
+}
+
+private fun MPVActivity.writeSubStyleDoubleProp(key: String, value: Double, async: Boolean) {
+    val serialized = value.toString()
+    if (subtitleState.subStyleLastWrittenProps[key] == serialized) return
+    subtitleState.subStyleLastWrittenProps[key] = serialized
+    if (async) {
+        mpvSetPropertyAsync(key, value)
+    } else {
+        mpvSetPropertyDouble(key, value)
+    }
 }
 
 // Only carries to the next file when persist is on; the saved design sticks around either way.
 internal fun MPVActivity.applyCustomSubtitleStyleOnFileLoad(preLoad: Boolean = false) {
+    subtitleState.subStyleLastWrittenProps.clear()
     subtitleState.resetNonPersistedOnFileLoad()
     applyCustomSubtitleStyle(preLoad = preLoad)
 }
@@ -61,48 +84,64 @@ internal fun MPVActivity.snapshotSubStyleBaselineIfNeeded() {
     subtitleState.subStyleSavedDefaults = SUB_STYLE_PROPS.associateWith { mpvGetPropertyString(it) }
 }
 
-private fun MPVActivity.restoreSubStyleBaseline() {
+private fun MPVActivity.restoreSubStyleBaseline(async: Boolean) {
     val saved = subtitleState.subStyleSavedDefaults ?: return
     for ((key, value) in saved) {
         if (value != null && !(subtitleState.subStylePreservingCompanionTrack && key == "sub-ass-style-overrides"))
-            mpvSetPropertyString(key, value)
+            writeSubStyleProp(key, value, async = async)
     }
 }
 
-private fun MPVActivity.writeCustomSubtitleStyle() {
+private fun MPVActivity.writeCustomSubtitleStyle(async: Boolean) {
     val state = subtitleState
     val textColor = SUBTITLE_COLOR_OPTIONS[state.subStyleTextColorIndex]
     val textOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[state.subStyleTextOpacityIndex]
-    mpvSetPropertyString("sub-color", mpvSubtitleColor(textColor.rgb, textOpacity))
+    writeSubStyleProp("sub-color", mpvSubtitleColor(textColor.rgb, textOpacity), async = async)
 
     val borderColor = SUBTITLE_COLOR_OPTIONS[state.subStyleBorderColorIndex]
-    mpvSetPropertyString("sub-border-color", mpvSubtitleColor(borderColor.rgb, state.subStyleExtras.outlineOpacity))
-    mpvSetPropertyDouble("sub-border-size", SUBTITLE_BORDER_SIZE_STEPS[state.subStyleBorderSizeIndex])
-    mpvSetPropertyDouble("sub-blur", SUBTITLE_BLUR_STEPS[state.subStyleBlurIndex])
+    writeSubStyleProp(
+        "sub-border-color",
+        mpvSubtitleColor(borderColor.rgb, state.subStyleExtras.outlineOpacity),
+        async = async,
+    )
+    val borderSize = if (
+        SUBTITLE_OPACITY_PERCENT_STEPS[state.subStyleBgOpacityIndex] == 0 &&
+        state.subStyleEdge == SubtitleEdgeStyle.NONE
+    ) {
+        0.0
+    } else {
+        SUBTITLE_BORDER_SIZE_STEPS[state.subStyleBorderSizeIndex]
+    }
+    writeSubStyleDoubleProp("sub-border-size", borderSize, async = async)
+    writeSubStyleDoubleProp("sub-blur", SUBTITLE_BLUR_STEPS[state.subStyleBlurIndex], async = async)
 
     val bgOpacity = SUBTITLE_OPACITY_PERCENT_STEPS[state.subStyleBgOpacityIndex]
     if (bgOpacity > 0) {
         // Background box and outline/edge are mutually exclusive modes.
         val bgColor = SUBTITLE_COLOR_OPTIONS[state.subStyleBgColorIndex]
-        mpvSetPropertyString("sub-border-style", "background-box")
-        mpvSetPropertyString("sub-back-color", mpvSubtitleColor(bgColor.rgb, bgOpacity))
-        mpvSetPropertyDouble("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF)
+        writeSubStyleProp("sub-border-style", "background-box", async = async)
+        writeSubStyleProp("sub-back-color", mpvSubtitleColor(bgColor.rgb, bgOpacity), async = async)
+        writeSubStyleDoubleProp("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF, async = async)
     } else {
-        mpvSetPropertyString("sub-border-style", "outline-and-shadow")
-        mpvSetPropertyString("sub-back-color", mpvSubtitleColor(SUB_TRANSPARENT, 0))
-        applySubEdge()
+        writeSubStyleProp("sub-border-style", "outline-and-shadow", async = async)
+        writeSubStyleProp("sub-back-color", mpvSubtitleColor(SUB_TRANSPARENT, 0), async = async)
+        applySubEdge(async = async)
     }
 
-    mpvSetPropertyDouble("sub-spacing", SUBTITLE_SPACING_STEPS[state.subStyleSpacingIndex])
-    mpvSetPropertyString("sub-justify", state.subStyleJustify.mpvValue)
-    mpvSetPropertyString("sub-ass-justify", if (state.subStyleJustify == SubtitleJustify.AUTO) "no" else "yes")
+    writeSubStyleDoubleProp("sub-spacing", SUBTITLE_SPACING_STEPS[state.subStyleSpacingIndex], async = async)
+    writeSubStyleProp("sub-justify", state.subStyleJustify.mpvValue, async = async)
+    writeSubStyleProp(
+        "sub-ass-justify",
+        if (state.subStyleJustify == SubtitleJustify.AUTO) "no" else "yes",
+        async = async,
+    )
 
-    applySubFont()
+    applySubFont(async = async)
     state.subStyleExtras.mpvOptions().forEach { (property, custom) ->
-        (custom ?: state.subStyleSavedDefaults?.get(property))?.let { mpvSetPropertyString(property, it) }
+        (custom ?: state.subStyleSavedDefaults?.get(property))?.let { writeSubStyleProp(property, it, async = async) }
     }
-    mpvSetPropertyString("sub-bold", if (state.subStyleBold) "yes" else "no")
-    mpvSetPropertyString("sub-italic", if (state.subStyleItalic) "yes" else "no")
+    writeSubStyleProp("sub-bold", if (state.subStyleBold) "yes" else "no", async = async)
+    writeSubStyleProp("sub-italic", if (state.subStyleItalic) "yes" else "no", async = async)
     // Mutually-exclusive ASS override levels (at most one is on):
     //  "force" = restyle every ASS style, signs included (positioning kept).
     //  "scale" = preserve inline ASS tags/positioning while our style-definition overrides
@@ -115,30 +154,38 @@ private fun MPVActivity.writeCustomSubtitleStyle() {
         state.subStyleSelectiveAss -> "scale"
         else -> "scale"
     }
-    mpvSetPropertyString("sub-ass-override", assOverride)
+    writeSubStyleProp("sub-ass-override", assOverride, async = async)
 }
 
-private fun MPVActivity.applySubEdge() {
+private fun MPVActivity.applySubEdge(async: Boolean) {
     val state = subtitleState
     when (state.subStyleEdge) {
         SubtitleEdgeStyle.NONE -> {
-            mpvSetPropertyDouble("sub-border-size", 0.0)
-            mpvSetPropertyDouble("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF)
+            writeSubStyleDoubleProp("sub-border-size", 0.0, async = async)
+            writeSubStyleDoubleProp("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF, async = async)
         }
         SubtitleEdgeStyle.OUTLINE -> {
-            mpvSetPropertyDouble("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF)
+            writeSubStyleDoubleProp("sub-shadow-offset", SUB_SHADOW_OFFSET_OFF, async = async)
         }
         SubtitleEdgeStyle.DROP_SHADOW -> {
             val shadowColor = SUBTITLE_COLOR_OPTIONS[state.subStyleShadowColorIndex]
             val shadowOpacity = state.subStyleExtras.shadowOpacity
-            mpvSetPropertyString("sub-shadow-color", mpvSubtitleColor(shadowColor.rgb, shadowOpacity))
-            mpvSetPropertyDouble("sub-shadow-offset", SUBTITLE_SHADOW_SIZE_STEPS[state.subStyleShadowSizeIndex])
+            writeSubStyleProp("sub-shadow-color", mpvSubtitleColor(shadowColor.rgb, shadowOpacity), async = async)
+            writeSubStyleDoubleProp(
+                "sub-shadow-offset",
+                SUBTITLE_SHADOW_SIZE_STEPS[state.subStyleShadowSizeIndex],
+                async = async,
+            )
         }
     }
 }
 
-private fun MPVActivity.applySubFont() {
-    mpvSetPropertyString("sub-font", subtitleState.subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY })
+private fun MPVActivity.applySubFont(async: Boolean) {
+    writeSubStyleProp(
+        "sub-font",
+        subtitleState.subStyleFontFamily.ifEmpty { SUBTITLE_FONT_DEFAULT_FAMILY },
+        async = async,
+    )
 }
 
 internal fun MPVActivity.readSubtitleStyleSettings(values: Map<String, *>) = with(subtitleState) {

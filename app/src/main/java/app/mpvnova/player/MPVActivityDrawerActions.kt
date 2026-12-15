@@ -111,8 +111,8 @@ private fun MPVActivity.handleAudioSubtitleDrawerAction(
             dismissDrawerExpectingReopen(dismiss)
             showSubDelayPicker(keepPlaybackForDialog())
         }
-        PlayerDrawerAction.SUB_SEEK_PREV -> mpvCommand(arrayOf("sub-seek", "-1"))
-        PlayerDrawerAction.SUB_SEEK_NEXT -> mpvCommand(arrayOf("sub-seek", "1"))
+        PlayerDrawerAction.SUB_SEEK_PREV -> mpvCommandFireAndForget("sub-seek", "-1")
+        PlayerDrawerAction.SUB_SEEK_NEXT -> mpvCommandFireAndForget("sub-seek", "1")
         else -> Unit
     }
 }
@@ -124,7 +124,7 @@ private fun MPVActivity.handlePlaybackDrawerAction(
     when (action) {
         PlayerDrawerAction.BACKGROUND_PLAY -> {
             backgroundPlayMode = "always"
-            player.paused = false
+            mpvSetPropertyAsync("pause", false)
             moveTaskToBack(true)
             dismiss()
         }
