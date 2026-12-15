@@ -16,10 +16,10 @@ import app.mpvnova.player.databinding.DialogNetworkServerBinding
 import app.mpvnova.player.resolveAttrOrColor
 
 private const val MAX_PORT = 65_535
-private const val DIALOG_WIDTH_FRACTION = 0.72f
-private const val DIALOG_COMPACT_WIDTH_FRACTION = 0.92f
+private const val DIALOG_WIDTH_FRACTION = 0.78f
+private const val DIALOG_COMPACT_WIDTH_FRACTION = 0.94f
 private const val COMPACT_WIDTH_THRESHOLD_DP = 600f
-private const val DIALOG_MAX_WIDTH_DP = 580
+private const val DIALOG_MAX_WIDTH_DP = 640
 private const val TESTING_BUTTON_ALPHA = 0.55f
 
 internal object NetworkServerDialog {

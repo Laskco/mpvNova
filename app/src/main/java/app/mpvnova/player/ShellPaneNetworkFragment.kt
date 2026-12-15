@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
@@ -1207,7 +1208,7 @@ private fun populateNetworkPinnedChips(
                     } else {
                         false
                     }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> index == validPins.lastIndex
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> if (index == validPins.lastIndex) onUpToHeader() else false
                     KeyEvent.KEYCODE_DPAD_UP -> onUpToHeader()
                     KeyEvent.KEYCODE_DPAD_DOWN -> onDownToBody()
                     else -> false
@@ -1406,6 +1407,8 @@ private fun bindHeaderNavigationListeners(
         }
 }
 
+private const val NETWORK_TITLE_MIN_WIDTH_DP = 180
+
 private fun applyCompactNetworkLayout(
     ctx: android.content.Context,
     b: ShellPaneNetworkBinding,
@@ -1415,19 +1418,43 @@ private fun applyCompactNetworkLayout(
     val topPad = (if (compact) COMPACT_V_PAD_DP else FULL_TOP_PAD_DP).dpToPx(ctx)
     val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(ctx)
     b.shellNetworkRoot.setPadding(hPad, topPad, hPad, botPad)
-    b.shellNetworkHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-    val titleLp = b.shellNetworkTitleGroup.layoutParams as LinearLayout.LayoutParams
-    val scrollLp = b.shellNetworkControlsScroll.layoutParams as LinearLayout.LayoutParams
+    val titleLp = b.shellNetworkTitleGroup.layoutParams as ConstraintLayout.LayoutParams
+    val scrollLp = b.shellNetworkControlsScroll.layoutParams as ConstraintLayout.LayoutParams
     if (compact) {
-        titleLp.width = LinearLayout.LayoutParams.MATCH_PARENT
-        titleLp.weight = 0f
-        scrollLp.width = LinearLayout.LayoutParams.MATCH_PARENT
+        titleLp.width = 0
+        titleLp.matchConstraintMinWidth = 0
+        titleLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        titleLp.endToStart = ConstraintLayout.LayoutParams.UNSET
+        titleLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        titleLp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+        titleLp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+
+        scrollLp.width = 0
+        scrollLp.constrainedWidth = true
+        scrollLp.startToEnd = ConstraintLayout.LayoutParams.UNSET
+        scrollLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        scrollLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        scrollLp.topToBottom = R.id.shellNetworkTitleGroup
+        scrollLp.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
         scrollLp.marginStart = 0
         scrollLp.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(ctx)
     } else {
         titleLp.width = 0
-        titleLp.weight = 1f
-        scrollLp.width = LinearLayout.LayoutParams.WRAP_CONTENT
+        titleLp.matchConstraintMinWidth = NETWORK_TITLE_MIN_WIDTH_DP.dpToPx(ctx)
+        titleLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        titleLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
+        titleLp.endToStart = R.id.shellNetworkControlsScroll
+        titleLp.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+        titleLp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+
+        scrollLp.width = ViewGroup.LayoutParams.WRAP_CONTENT
+        scrollLp.constrainedWidth = true
+        scrollLp.startToStart = ConstraintLayout.LayoutParams.UNSET
+        scrollLp.startToEnd = R.id.shellNetworkTitleGroup
+        scrollLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        scrollLp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+        scrollLp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        scrollLp.horizontalBias = 1.0f
         scrollLp.marginStart = FULL_CONTROLS_START_DP.dpToPx(ctx)
         scrollLp.topMargin = 0
     }

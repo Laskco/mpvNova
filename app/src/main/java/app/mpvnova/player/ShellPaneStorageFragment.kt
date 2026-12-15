@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -461,15 +462,28 @@ internal class ShellPaneStorageFragment :
             handleStripChipKey(
                 keyCode,
                 event,
-                isFirstChip = binding.shellStoragePlacesRow.childCount == 0,
+                isFirstChip = true,
                 isLastChip = false,
+                isTopControlRow = true,
             )
         }
         binding.shellStorageFilterBtn.setOnKeyListener { _, keyCode, event ->
-            handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = false)
+            handleStripChipKey(
+                keyCode,
+                event,
+                isFirstChip = false,
+                isLastChip = false,
+                isTopControlRow = true,
+            )
         }
         binding.shellStorageSearchBtn.setOnKeyListener { _, keyCode, event ->
-            handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = true)
+            handleStripChipKey(
+                keyCode,
+                event,
+                isFirstChip = false,
+                isLastChip = true,
+                isTopControlRow = true,
+            )
         }
         updateControlChipLabels()
     }
@@ -488,14 +502,18 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun populateQuickPlaceChips() {
+        val combined = allPlaceChips()
+        binding.shellStoragePlacesScroll.isVisible = combined.isNotEmpty()
         populateStorageQuickPlaceChips(
             context = requireContext(),
             container = binding.shellStoragePlacesRow,
-            combined = allPlaceChips(),
+            combined = combined,
             onSelect = ::selectPlace,
             onUnpin = ::promptUnpinLocalFolder,
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
-            onStripKey = ::handleStripChipKey,
+            onStripKey = { keyCode, event, isFirst, isLast ->
+                handleStripChipKey(keyCode, event, isFirst, isLast, isTopControlRow = false)
+            },
         )
         updateActivePlaceChip()
     }
@@ -544,6 +562,7 @@ internal class ShellPaneStorageFragment :
         event: KeyEvent,
         isFirstChip: Boolean,
         isLastChip: Boolean,
+        isTopControlRow: Boolean,
     ): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return false
         return when {
@@ -551,11 +570,27 @@ internal class ShellPaneStorageFragment :
                 (activity as? MainActivity)?.returnFocusToRail()
                 true
             }
-            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isLastChip -> true
-            keyCode == KeyEvent.KEYCODE_DPAD_UP -> (activity as? MainActivity)?.isCompactLayout() != true
+            keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && isLastChip -> {
+                if (!isTopControlRow) {
+                    _binding?.shellStorageSortBtn?.requestFocus() == true
+                } else {
+                    true
+                }
+            }
+            keyCode == KeyEvent.KEYCODE_DPAD_UP -> {
+                if (!isTopControlRow) {
+                    _binding?.shellStorageSortBtn?.requestFocus() == true
+                } else {
+                    (activity as? MainActivity)?.isCompactLayout() != true
+                }
+            }
             keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> {
-                focusListOrGrantButton()
-                true
+                val moved = if (isTopControlRow) {
+                    findActiveOrFirstPlaceChip()?.requestFocus() == true || focusListOrGrantButton()
+                } else {
+                    focusListOrGrantButton()
+                }
+                moved || true
             }
             else -> false
         }
@@ -926,7 +961,7 @@ private fun populateStorageQuickPlaceChips(
             }
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
             setOnKeyListener { _, keyCode, event ->
-                onStripKey(keyCode, event, index == 0, false)
+                onStripKey(keyCode, event, index == 0, index == combined.lastIndex)
             }
         }
         container.addView(chip)
@@ -937,7 +972,8 @@ private const val FULL_TOP_PAD_DP = 22
 private const val FULL_BOT_PAD_DP = 18
 private const val COMPACT_H_PAD_DP = 16
 private const val COMPACT_V_PAD_DP = 16
-private const val FULL_CONTROLS_GAP_DP = 16
+private const val FULL_CONTROLS_GAP_DP = 12
+private const val TITLE_MIN_WIDTH_DP = 180
 private const val COMPACT_CONTROLS_TOP_DP = 12
 
 private fun applyStorageControlChipLabels(
@@ -1004,19 +1040,43 @@ private fun applyStorageCompactLayout(
     val botPad = (if (compact) COMPACT_V_PAD_DP else FULL_BOT_PAD_DP).dpToPx(context)
     binding.shellStorageRoot.setPadding(hPad, topPad, hPad, botPad)
 
-    binding.shellStorageHeaderRow.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-    val titleParams = binding.shellStorageTitleGroup.layoutParams as LinearLayout.LayoutParams
-    val controlsParams = binding.shellStorageControlsScroll.layoutParams as LinearLayout.LayoutParams
+    val titleParams = binding.shellStorageTitleGroup.layoutParams as ConstraintLayout.LayoutParams
+    val controlsParams = binding.shellStorageControlsScroll.layoutParams as ConstraintLayout.LayoutParams
     if (compact) {
-        titleParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-        titleParams.weight = 0f
-        controlsParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        titleParams.width = 0
+        titleParams.matchConstraintMinWidth = 0
+        titleParams.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        titleParams.endToStart = ConstraintLayout.LayoutParams.UNSET
+        titleParams.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        titleParams.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+        titleParams.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+
+        controlsParams.width = 0
+        controlsParams.constrainedWidth = true
+        controlsParams.startToEnd = ConstraintLayout.LayoutParams.UNSET
+        controlsParams.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        controlsParams.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        controlsParams.topToBottom = R.id.shellStorageTitleGroup
+        controlsParams.bottomToBottom = ConstraintLayout.LayoutParams.UNSET
         controlsParams.marginStart = 0
         controlsParams.topMargin = COMPACT_CONTROLS_TOP_DP.dpToPx(context)
     } else {
         titleParams.width = 0
-        titleParams.weight = 1f
+        titleParams.matchConstraintMinWidth = TITLE_MIN_WIDTH_DP.dpToPx(context)
+        titleParams.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+        titleParams.endToEnd = ConstraintLayout.LayoutParams.UNSET
+        titleParams.endToStart = R.id.shellStorageControlsScroll
+        titleParams.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+        titleParams.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+
         controlsParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
+        controlsParams.constrainedWidth = true
+        controlsParams.startToStart = ConstraintLayout.LayoutParams.UNSET
+        controlsParams.startToEnd = R.id.shellStorageTitleGroup
+        controlsParams.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+        controlsParams.topToBottom = ConstraintLayout.LayoutParams.UNSET
+        controlsParams.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        controlsParams.horizontalBias = 1.0f
         controlsParams.marginStart = FULL_CONTROLS_GAP_DP.dpToPx(context)
         controlsParams.topMargin = 0
     }

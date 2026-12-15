@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/shellStorageRoot"
     android:layout_width="match_parent"
@@ -10,20 +11,22 @@
     android:paddingEnd="24dp"
     android:paddingBottom="18dp">
 
-    <!-- Header: Active Place + Path on left, Quick Places + Sort + Filter on right -->
-    <LinearLayout
+    <!-- Header: Active Place + Path on left, Quick Places + Sort + Filter + Search on right -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/shellStorageHeaderRow"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="bottom"
-        android:orientation="horizontal">
+        android:layout_height="wrap_content">
 
         <LinearLayout
             android:id="@+id/shellStorageTitleGroup"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/shellStorageControlsScroll"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_min="180dp">
 
             <TextView
                 android:id="@+id/shellStorageTitle"
@@ -52,10 +55,15 @@
             android:id="@+id/shellStorageControlsScroll"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="12dp"
             android:focusable="false"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="1.0"
+            app:layout_constraintStart_toEndOf="@id/shellStorageTitleGroup">
 
             <LinearLayout
                 android:id="@+id/shellStorageControlsContainer"
@@ -64,18 +72,10 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <LinearLayout
-                    android:id="@+id/shellStoragePlacesRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-
                 <app.mpvnova.player.ShellChipButton
                     android:id="@+id/shellStorageSortBtn"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
                     android:background="@drawable/bg_shell_chip"
                     android:clickable="true"
                     android:focusable="true"
@@ -110,7 +110,10 @@
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_shell_chip"
                     android:clickable="true"
+                    android:ellipsize="end"
                     android:focusable="true"
+                    android:maxLines="1"
+                    android:maxWidth="140dp"
                     android:minWidth="0dp"
                     android:minHeight="44dp"
                     android:stateListAnimator="@null"
@@ -120,12 +123,29 @@
                     android:textStyle="bold" />
             </LinearLayout>
         </HorizontalScrollView>
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/shellStoragePlacesScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:focusable="false"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/shellStoragePlacesRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1">
 
         <androidx.fragment.app.FragmentContainerView
