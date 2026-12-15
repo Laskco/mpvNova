@@ -114,5 +114,7 @@ internal fun inflateSoftwareFallbacksPanel(
         }
         binding.fallbackOptions.addView(row.root)
     }
+    UiFont.applyToViewTree(binding.root)
+    AppearanceTheme.applyTextPaletteToViewTree(binding.root)
     return binding
 }

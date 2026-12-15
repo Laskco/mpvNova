@@ -18,15 +18,18 @@ internal val legacyDeviceCompatibilityKeys = setOf(
     OLD_SHIELD_HI10P, OLD_OTHER_HI10P, OLD_SHIELD_MPEG2, OLD_OTHER_MPEG2, OLD_SHIELD_AUTOPAUSE,
 )
 
+private val deviceCompatibilityPrefKeys = listOf(
+    PREF_HI10P_FALLBACK,
+    PREF_MPEG2_SOFTWARE_FALLBACK,
+    PREF_MPEG4_SOFTWARE_FALLBACK,
+    PREF_INTERLACED_SOFTWARE_FALLBACK,
+    PREF_AUTOPAUSE_HI10P,
+)
+
 internal fun SharedPreferences.migrateDeviceCompatibilityPreferences(
     isShield: Boolean = isNvidiaShieldDevice(),
 ) = synchronized(this) {
-    if (contains(PREF_HI10P_FALLBACK) &&
-        contains(PREF_MPEG2_SOFTWARE_FALLBACK) &&
-        contains(PREF_MPEG4_SOFTWARE_FALLBACK) &&
-        contains(PREF_INTERLACED_SOFTWARE_FALLBACK) &&
-        contains(PREF_AUTOPAUSE_HI10P)
-    ) {
+    if (deviceCompatibilityPrefKeys.all(::contains)) {
         return@synchronized
     }
 
