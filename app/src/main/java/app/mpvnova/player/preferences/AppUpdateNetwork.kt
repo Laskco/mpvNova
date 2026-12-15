@@ -14,7 +14,44 @@ import java.net.URL
 private const val MAX_RELEASE_METADATA_BYTES = 4 * 1024 * 1024
 private const val MAX_UPDATE_APK_BYTES = 512L * 1024 * 1024
 private const val APK_SIZE_LIMIT_ERROR = "The APK exceeds the maximum download size"
+internal const val RELEASE_HISTORY_FILE_NAME = "release_history.json"
 private val releaseHistoryLock = Any()
+
+internal fun readReleaseHistoryJson(context: Context): String? {
+    val appContext = context.applicationContext
+    synchronized(releaseHistoryLock) {
+        val file = File(appContext.filesDir, RELEASE_HISTORY_FILE_NAME)
+        if (file.isFile) {
+            return runCatching { file.readText(Charsets.UTF_8) }.getOrNull()?.takeIf { it.isNotBlank() }
+        }
+        val prefs = PreferenceManager.getDefaultSharedPreferences(appContext)
+        val legacy = prefs.getString(RELEASE_HISTORY_KEY, null)?.takeIf { it.isNotBlank() } ?: return null
+        writeReleaseHistoryFileLocked(file, legacy)
+        prefs.edit().remove(RELEASE_HISTORY_KEY).apply()
+        return legacy
+    }
+}
+
+private fun writeReleaseHistoryJsonLocked(context: Context, payload: String) {
+    val appContext = context.applicationContext
+    val file = File(appContext.filesDir, RELEASE_HISTORY_FILE_NAME)
+    writeReleaseHistoryFileLocked(file, payload)
+    val prefs = PreferenceManager.getDefaultSharedPreferences(appContext)
+    if (prefs.contains(RELEASE_HISTORY_KEY)) {
+        prefs.edit().remove(RELEASE_HISTORY_KEY).apply()
+    }
+}
+
+private fun writeReleaseHistoryFileLocked(target: File, payload: String) {
+    val tmp = File(target.parentFile, "$RELEASE_HISTORY_FILE_NAME.tmp")
+    runCatching {
+        tmp.writeText(payload, Charsets.UTF_8)
+        if (!tmp.renameTo(target)) {
+            target.writeText(payload, Charsets.UTF_8)
+            tmp.delete()
+        }
+    }
+}
 
 internal fun fetchLatestReleaseForContext(context: Context): ReleaseInfo {
     val appContext = context.applicationContext
@@ -53,8 +90,7 @@ internal fun AppUpdateManager.fetchLatestRelease(): ReleaseInfo {
 
 internal fun recordReleaseHistoryForContext(context: Context, release: ReleaseInfo) {
     synchronized(releaseHistoryLock) {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        val raw = preferences.getString(RELEASE_HISTORY_KEY, null)
+        val raw = readReleaseHistoryJson(context)
         val existing = if (raw == null) JSONArray() else runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
         val newest = existing.optJSONObject(0)
         if (newest != null &&
@@ -83,9 +119,7 @@ internal fun recordReleaseHistoryForContext(context: Context, release: ReleaseIn
             result.put(item)
         }
 
-        preferences.edit()
-            .putString(RELEASE_HISTORY_KEY, result.toString())
-            .apply()
+        writeReleaseHistoryJsonLocked(context, result.toString())
     }
 }
 
@@ -110,10 +144,7 @@ internal fun fetchRecentReleasesForContext(context: Context): Boolean {
         }
     if (parsed.length() == 0) return false
     synchronized(releaseHistoryLock) {
-        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-            .edit()
-            .putString(RELEASE_HISTORY_KEY, parsed.toString())
-            .apply()
+        writeReleaseHistoryJsonLocked(context, parsed.toString())
     }
     return true
 }

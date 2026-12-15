@@ -31,6 +31,7 @@ private const val HIGH_NIBBLE_SHIFT = 4
 private const val LOW_NIBBLE_MASK = 0x0F
 private const val HEX_CHARS = "0123456789abcdef"
 private const val MAX_WATCH_LATER_BYTES = 1024L * 1024L
+private const val WATCH_LATER_CACHE_CAP = 128
 private const val SCHEME_DELIMITER = "://"
 private val WATCH_LATER_KEY_REGEX = Regex("[0-9a-f]{32}")
 private val NETWORK_SCHEMES = setOf(
@@ -47,10 +48,25 @@ object RecentHistoryStore {
     const val UNKNOWN_TIME_TEXT = "--:--"
 
     private val lock = Any()
+    private var cachedDir: File? = null
+    private var cachedFileMtime: Long = -1L
+    private var cachedFileLength: Long = -1L
+    private var cachedEntries: List<RecentHistoryItem>? = null
+    private val watchLaterStartCache = LinkedHashMap<String, CachedWatchLaterStart>(
+        WATCH_LATER_CACHE_CAP,
+        0.75f,
+        true,
+    )
     internal val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-recent-history").apply { isDaemon = true }
     }
     internal val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    private data class CachedWatchLaterStart(
+        val lastModified: Long,
+        val length: Long,
+        val startSeconds: Double?,
+    )
 
     fun loadAll(context: Context, reconcileWatchLater: Boolean = true): List<RecentHistoryItem> {
         val savePositionEnabled = reconcileWatchLater &&
@@ -250,14 +266,25 @@ object RecentHistoryStore {
 
     private fun readEntriesLocked(filesDir: File): List<RecentHistoryItem> {
         val file = File(filesDir, RECENT_HISTORY_FILE)
-        if (!file.isFile) return emptyList()
-        return runCatching {
+        if (!file.isFile) {
+            updateEntriesCacheLocked(filesDir, exists = false, mtime = 0L, length = 0L, entries = emptyList())
+            return emptyList()
+        }
+        val mtime = file.lastModified()
+        val length = file.length()
+        val cached = cachedEntries
+        if (cached != null && cachedDir == filesDir && cachedFileMtime == mtime && cachedFileLength == length) {
+            return cached
+        }
+        val loaded = runCatching {
             val content = file.readText(Charsets.UTF_8)
             RecentHistoryJsonCodec.decode(content)
                 .distinctBy { it.id }
                 .sortedByDescending { it.lastPlayedAtMs }
                 .take(MAX_RECENT_ENTRIES)
         }.getOrDefault(emptyList())
+        updateEntriesCacheLocked(filesDir, exists = true, mtime = mtime, length = length, entries = loaded)
+        return loaded
     }
 
     private fun writeEntriesLocked(filesDir: File, items: List<RecentHistoryItem>) {
@@ -269,9 +296,29 @@ object RecentHistoryStore {
         try {
             temporary.writeText(RecentHistoryJsonCodec.encode(items), Charsets.UTF_8)
             replaceFileAtomically(temporary, target)
+            updateEntriesCacheLocked(
+                filesDir = filesDir,
+                exists = target.isFile,
+                mtime = target.lastModified(),
+                length = target.length(),
+                entries = items,
+            )
         } finally {
             temporary.delete()
         }
+    }
+
+    private fun updateEntriesCacheLocked(
+        filesDir: File,
+        exists: Boolean,
+        mtime: Long,
+        length: Long,
+        entries: List<RecentHistoryItem>,
+    ) {
+        cachedDir = filesDir
+        cachedFileMtime = if (exists) mtime else -1L
+        cachedFileLength = if (exists) length else -1L
+        cachedEntries = entries
     }
 
     private fun replaceFileAtomically(temporary: File, target: File) {
@@ -291,8 +338,24 @@ object RecentHistoryStore {
     ): RecentHistoryItem {
         if (!savePositionEnabled || item.positionMs <= 0L) return item
         val watchLaterFile = watchLaterFile(filesDir, item.watchLaterKey) ?: return item
-        if (!watchLaterFile.isFile || watchLaterFile.length() > MAX_WATCH_LATER_BYTES) return item
-        val startSec = runCatching { parseWatchLaterStartSeconds(watchLaterFile) }.getOrNull() ?: return item
+        if (!watchLaterFile.isFile) {
+            watchLaterStartCache.remove(watchLaterFile.path)
+            return item
+        }
+        val fileLength = watchLaterFile.length()
+        if (fileLength > MAX_WATCH_LATER_BYTES) return item
+        val mtime = watchLaterFile.lastModified()
+        val cached = watchLaterStartCache[watchLaterFile.path]
+        val startSec = if (cached != null && cached.lastModified == mtime && cached.length == fileLength) {
+            cached.startSeconds
+        } else {
+            val parsed = runCatching { parseWatchLaterStartSeconds(watchLaterFile) }.getOrNull()
+            if (watchLaterStartCache.size >= WATCH_LATER_CACHE_CAP) {
+                watchLaterStartCache.keys.firstOrNull()?.let(watchLaterStartCache::remove)
+            }
+            watchLaterStartCache[watchLaterFile.path] = CachedWatchLaterStart(mtime, fileLength, parsed)
+            parsed
+        } ?: return item
         val startMs = (startSec * MILLIS_PER_SEC_DOUBLE).toLong().coerceAtLeast(0L)
         if (startMs <= 0L) return item
         val boundedMs = if (item.durationMs > 0L) startMs.coerceAtMost(item.durationMs) else startMs
@@ -317,7 +380,10 @@ object RecentHistoryStore {
     }
 
     private fun deleteWatchLaterFile(filesDir: File, watchLaterKey: String?) {
-        watchLaterFile(filesDir, watchLaterKey)?.takeIf { it.isFile }?.delete()
+        watchLaterFile(filesDir, watchLaterKey)?.let { file ->
+            watchLaterStartCache.remove(file.path)
+            if (file.isFile) file.delete()
+        }
     }
 
     private fun watchLaterFile(filesDir: File, watchLaterKey: String?): File? {

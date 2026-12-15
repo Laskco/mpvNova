@@ -65,6 +65,7 @@ internal class ShellPaneNetworkFragment :
     private var serversLoadedOnce: Boolean = false
     private var pendingInitialFocus: Boolean = false
     private var lastError: String? = null
+    private var lastRenderedWatchedVersion: Long = -1L
     private val showLoadingRunnable = Runnable {
         if (!isAdded || _binding == null || !isLoading) return@Runnable
         parkFocusInBody()
@@ -108,7 +109,7 @@ internal class ShellPaneNetworkFragment :
         syncBrowserStateToHost()
         WatchedStatusStore.ensureLoadedAsync(requireContext()) {
             if (isAdded && _binding != null && activeServer != null) {
-                renderCurrentView()
+                renderIfWatchedVersionChanged()
             }
         }
         PinnedFoldersStore.loadNetworkAsync(requireContext()) { loadedPins ->
@@ -126,9 +127,9 @@ internal class ShellPaneNetworkFragment :
         } else if (_binding != null) {
             isLaunching = false
             syncBrowserStateToHost()
-            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = false) {
                 if (isAdded && _binding != null && activeServer != null) {
-                    renderCurrentView()
+                    renderIfWatchedVersionChanged()
                 }
             }
             if (activeServer == null) reloadServers()
@@ -140,9 +141,9 @@ internal class ShellPaneNetworkFragment :
         isLaunching = false
         val b = _binding ?: return
         if (!isHidden) {
-            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = false) {
                 if (isAdded && _binding != null && activeServer != null) {
-                    renderCurrentView()
+                    renderIfWatchedVersionChanged()
                 }
             }
         }
@@ -160,6 +161,13 @@ internal class ShellPaneNetworkFragment :
     override fun onStop() {
         stopLanScan()
         super.onStop()
+    }
+
+    private fun renderIfWatchedVersionChanged() {
+        val version = WatchedStatusStore.version()
+        if (version == lastRenderedWatchedVersion) return
+        lastRenderedWatchedVersion = version
+        renderCurrentView()
     }
 
     private fun handleDiscoveredServersChanged(found: List<DiscoveredLanServer>) {

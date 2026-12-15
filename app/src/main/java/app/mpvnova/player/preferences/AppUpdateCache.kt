@@ -146,9 +146,7 @@ internal data class ReleaseHistoryEntry(
 )
 
 internal fun Context.readReleaseHistoryEntries(): List<ReleaseHistoryEntry> {
-    val raw = PreferenceManager.getDefaultSharedPreferences(this)
-        .getString(RELEASE_HISTORY_KEY, null)
-        ?: return emptyList()
+    val raw = readReleaseHistoryJson(this) ?: return emptyList()
     val array = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
     return buildList {
         for (index in 0 until array.length()) {

@@ -1,6 +1,8 @@
 package app.mpvnova.player
 
 import android.app.Application
+import android.os.Looper
+import android.os.Process
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
 /**
@@ -28,8 +30,8 @@ internal class MpvNovaApplication : Application() {
         val appContext = applicationContext
         Thread(
             {
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
                 Utils.copyAssets(appContext)
-                ensureNativeLibrariesLoaded()
                 createBackgroundPlaybackNotificationChannel(appContext)
                 runCatching {
                     if (prefs.getBoolean(TmdbSettings.ENABLED, false)) {
@@ -44,6 +46,21 @@ internal class MpvNovaApplication : Application() {
         ).apply {
             isDaemon = true
             start()
+        }
+        // Defer loading libmpv.so / libplayer.so until the first frame is idle so cold start
+        // doesn't contend with MainActivity layout inflation on 4-core TV CPUs.
+        Looper.getMainLooper().queue.addIdleHandler {
+            Thread(
+                {
+                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                    ensureNativeLibrariesLoaded()
+                },
+                "mpvNova-native-warm",
+            ).apply {
+                isDaemon = true
+                start()
+            }
+            false
         }
     }
 }

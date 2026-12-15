@@ -15,6 +15,8 @@ internal data class StoragePlace(
     val rootDir: File,
     val initialDir: File,
     val isShortcut: Boolean = false,
+    val canonicalRootPath: String = rootDir.absolutePath.trimEnd('/'),
+    val canonicalInitialPath: String = initialDir.absolutePath.trimEnd('/'),
 )
 
 internal object StorageVolumesHelper {
@@ -83,20 +85,51 @@ internal object StorageVolumesHelper {
         )
 
         val internalLabel = context.getString(R.string.shell_place_internal)
-        if (volumes.isEmpty()) {
-            if (primaryRaw.isDirectory && primaryRaw.canRead()) {
-                places.add(StoragePlace("internal", internalLabel, primaryRaw, primaryRaw))
-            }
-        } else {
-            volumes.forEachIndexed { index, volume ->
-                val isPrimary = canonicalOrSelf(volume.path) == primaryCanonical
-                val label = if (isPrimary) internalLabel else volume.description
-                val id = if (isPrimary) "internal" else "vol_$index:${volume.path.absolutePath}"
-                places.add(StoragePlace(id, label, volume.path, volume.path))
-            }
-        }
+        addVolumePlaces(places, volumes, primaryRaw, primaryCanonical, internalLabel)
         cachedPlaces = places
         return places
+    }
+
+    private fun addVolumePlaces(
+        places: MutableList<StoragePlace>,
+        volumes: List<Utils.StoragePath>,
+        primaryRaw: File,
+        primaryCanonical: File,
+        internalLabel: String,
+    ) {
+        if (volumes.isEmpty()) {
+            if (primaryRaw.isDirectory && primaryRaw.canRead()) {
+                val canonicalPath = primaryCanonical.absolutePath.trimEnd('/')
+                places.add(
+                    StoragePlace(
+                        id = "internal",
+                        label = internalLabel,
+                        rootDir = primaryRaw,
+                        initialDir = primaryRaw,
+                        canonicalRootPath = canonicalPath,
+                        canonicalInitialPath = canonicalPath,
+                    ),
+                )
+            }
+            return
+        }
+        volumes.forEachIndexed { index, volume ->
+            val canonicalVol = canonicalOrSelf(volume.path)
+            val isPrimary = canonicalVol == primaryCanonical
+            val label = if (isPrimary) internalLabel else volume.description
+            val id = if (isPrimary) "internal" else "vol_$index:${volume.path.absolutePath}"
+            val canonicalPath = canonicalVol.absolutePath.trimEnd('/')
+            places.add(
+                StoragePlace(
+                    id = id,
+                    label = label,
+                    rootDir = volume.path,
+                    initialDir = volume.path,
+                    canonicalRootPath = canonicalPath,
+                    canonicalInitialPath = canonicalPath,
+                ),
+            )
+        }
     }
 
     fun loadAvailableVolumes(context: Context): List<Utils.StoragePath> {
@@ -129,6 +162,7 @@ internal object StorageVolumesHelper {
     ) {
         val target = canonicalOrSelf(dir)
         if (target.isDirectory && target.canRead()) {
+            val canonicalPath = target.absolutePath.trimEnd('/')
             places.add(
                 StoragePlace(
                     id = id,
@@ -136,6 +170,8 @@ internal object StorageVolumesHelper {
                     rootDir = target,
                     initialDir = target,
                     isShortcut = true,
+                    canonicalRootPath = canonicalPath,
+                    canonicalInitialPath = canonicalPath,
                 ),
             )
         }
@@ -149,6 +185,7 @@ internal object StorageVolumesHelper {
     ) {
         val target = canonicalOrSelf(dir)
         if (target.isDirectory && target.canRead() && !target.list().isNullOrEmpty()) {
+            val canonicalPath = target.absolutePath.trimEnd('/')
             places.add(
                 StoragePlace(
                     id = id,
@@ -156,6 +193,8 @@ internal object StorageVolumesHelper {
                     rootDir = target,
                     initialDir = target,
                     isShortcut = true,
+                    canonicalRootPath = canonicalPath,
+                    canonicalInitialPath = canonicalPath,
                 ),
             )
         }

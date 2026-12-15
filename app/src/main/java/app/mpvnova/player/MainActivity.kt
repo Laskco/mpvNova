@@ -289,11 +289,6 @@ class MainActivity :
         if (shellState.mainSection == section) return
         val transition = ShellNavigationState.selectMainSection(shellState, section, enter = false)
         shellState = transition.state
-        if (transition.effect is ShellEffect.PersistLastUsedMainTab &&
-            StartupTabPreference.isRememberTabEnabled(preferences)
-        ) {
-            StartupTabPreference.saveLastUsedMainTab(preferences, transition.effect.section.prefValue)
-        }
         updateRailSelection()
         if (isCompact) updateCompactRail()
         scheduleDebouncedPaneMount()
@@ -577,6 +572,9 @@ class MainActivity :
         val runnable = Runnable {
             pendingPaneMountRunnable = null
             if (!isFinishing && !isDestroyed) {
+                if (StartupTabPreference.isRememberTabEnabled(preferences)) {
+                    StartupTabPreference.saveLastUsedMainTab(preferences, shellState.mainSection.prefValue)
+                }
                 mountCurrentPane(focusFirstInPane = false)
             }
         }

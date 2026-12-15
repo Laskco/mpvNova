@@ -93,12 +93,22 @@ private class ArchiveExportFlow(
     private val labels: ArchiveExportLabels,
 ) {
     fun show() {
+        ARCHIVE_EXPORT_IO_EXECUTOR.execute {
+            val shareTargets = queryShareTargets()
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                showChooserWithTargets(shareTargets)
+            }
+        }
+    }
+
+    private fun showChooserWithTargets(shareTargets: List<ArchiveShareTarget>) {
         val options = mutableListOf(
             ArchiveExportOption(activity.getString(R.string.support_export_save_downloads)) {
                 saveToDownloads()
             }
         )
-        queryShareTargets()
+        shareTargets
             .firstOrNull { it.packageName == LOCALSEND_PACKAGE }
             ?.let { target ->
                 options += ArchiveExportOption(
@@ -106,7 +116,7 @@ private class ArchiveExportFlow(
                 ) { launchShareTarget(target) }
             }
         options += ArchiveExportOption(activity.getString(R.string.support_export_share_other)) {
-            showShareTargetDialog()
+            showShareTargetDialog(shareTargets)
         }
         activity.showSettingsChoiceDialog(
             activity.getString(labels.chooser),
@@ -212,8 +222,8 @@ private class ArchiveExportFlow(
         return target.name
     }
 
-    private fun showShareTargetDialog() {
-        val targets = queryShareTargets().filter { it.packageName != LOCALSEND_PACKAGE }
+    private fun showShareTargetDialog(allTargets: List<ArchiveShareTarget>) {
+        val targets = allTargets.filter { it.packageName != LOCALSEND_PACKAGE }
         if (targets.isEmpty()) {
             Toast.makeText(activity, labels.noTarget, Toast.LENGTH_SHORT).show()
             return

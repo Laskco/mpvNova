@@ -10,6 +10,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 private const val WATCHED_STORE_VERSION = 1
 private const val WATCHED_STORE_FILE = "watched_status.json"
@@ -44,11 +45,15 @@ internal object WatchedStatusStore {
     @Volatile
     private var snapshot: Map<String, WatchedStatus> = emptyMap()
 
+    private val snapshotVersion = AtomicLong(0L)
+
     @Volatile
     private var loadedOnce: Boolean = false
 
     @Volatile
     private var seededFromRecent: Boolean = false
+
+    fun version(): Long = snapshotVersion.get()
 
     fun keyForLocalPath(rawPath: String?): String? {
         val raw = rawPath?.trim().orEmpty()
@@ -84,17 +89,23 @@ internal object WatchedStatusStore {
 
     @JvmStatic
     fun lookupLocalFile(file: File?): WatchedStatus? {
-        if (file == null) return null
+        val current = snapshot
+        if (file == null || current.isEmpty()) return null
         val key = keyForLocalPath(file.path) ?: return null
-        return snapshot[key]
+        return current[key]
     }
 
-    fun lookupNetworkFile(serverId: String, relativePath: String): WatchedStatus? =
-        snapshot[keyForNetworkFile(serverId, relativePath)]
+    fun lookupNetworkFile(serverId: String, relativePath: String): WatchedStatus? {
+        val current = snapshot
+        if (current.isEmpty()) return null
+        return current[keyForNetworkFile(serverId, relativePath)]
+    }
 
     fun lookupNetworkRef(networkRef: String?): WatchedStatus? {
+        val current = snapshot
+        if (current.isEmpty()) return null
         val key = keyForNetworkRef(networkRef) ?: return null
-        return snapshot[key]
+        return current[key]
     }
 
     fun lookupPlaybackTarget(filename: String?): WatchedStatus? {
@@ -150,6 +161,7 @@ internal object WatchedStatusStore {
     internal fun loadFromDirForTest(filesDir: File): Map<String, WatchedStatus> = synchronized(lock) {
         val map = readEntriesLocked(filesDir)
         snapshot = map
+        snapshotVersion.incrementAndGet()
         loadedOnce = true
         map
     }
@@ -180,7 +192,11 @@ internal object WatchedStatusStore {
             if (seeded) {
                 writeEntriesLocked(filesDir, trimMap(map))
             }
-            snapshot = HashMap(map)
+            val nextSnapshot = HashMap(map)
+            if (nextSnapshot != snapshot || !loadedOnce) {
+                snapshot = nextSnapshot
+                snapshotVersion.incrementAndGet()
+            }
             loadedOnce = true
             seededFromRecent = true
         }
@@ -218,6 +234,9 @@ internal object WatchedStatusStore {
             current
         }
         snapshot = HashMap(finalMap)
+        if (changed || !loadedOnce) {
+            snapshotVersion.incrementAndGet()
+        }
         loadedOnce = true
     }
 

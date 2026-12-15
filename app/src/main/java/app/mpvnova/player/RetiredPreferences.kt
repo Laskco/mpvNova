@@ -1,6 +1,8 @@
 package app.mpvnova.player
 
 import android.content.SharedPreferences
+import java.util.Collections
+import java.util.WeakHashMap
 
 private const val OLD_MEDIA_TITLE = "display_media_title"
 private const val OLD_BOTTOM_CONTROLS = "bottom_controls"
@@ -35,9 +37,18 @@ internal object RetiredPreferences {
     }
 }
 
+private val migratedPreferenceInstances: MutableSet<SharedPreferences> =
+    Collections.newSetFromMap(WeakHashMap())
+
 internal fun SharedPreferences.migrateRetiredPreferences() = synchronized(this) {
+    synchronized(migratedPreferenceInstances) {
+        if (this in migratedPreferenceInstances) return@synchronized
+    }
     val removals = retiredKeys.filter(::contains)
-    if (removals.isEmpty()) return@synchronized
+    if (removals.isEmpty()) {
+        synchronized(migratedPreferenceInstances) { migratedPreferenceInstances.add(this) }
+        return@synchronized
+    }
     val values = all
     val replacements = retiredPreferenceReplacements(values, resolveShieldFlag(values, null))
     edit().apply {
@@ -50,6 +61,7 @@ internal fun SharedPreferences.migrateRetiredPreferences() = synchronized(this) 
             }
         }
     }.apply()
+    synchronized(migratedPreferenceInstances) { migratedPreferenceInstances.add(this) }
 }
 
 internal fun MutableMap<String, Any>.migrateRetiredPreferences(isShield: Boolean? = null) {

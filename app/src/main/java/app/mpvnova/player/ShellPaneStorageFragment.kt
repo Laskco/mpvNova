@@ -62,6 +62,7 @@ internal class ShellPaneStorageFragment :
         }
     }
 
+    private var lastRenderedWatchedVersion: Long = -1L
     private val pickerLifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
         override fun onFragmentViewCreated(
             fm: FragmentManager,
@@ -94,7 +95,7 @@ internal class ShellPaneStorageFragment :
         skipNextResumeRefresh = true
         WatchedStatusStore.ensureLoadedAsync(requireContext()) {
             if (isAdded && _binding != null) {
-                pickerFragment?.notifyWatchIndicatorsChanged()
+                refreshWatchIndicatorsIfVersionChanged()
             }
         }
         PinnedFoldersStore.loadLocalAsync(requireContext()) { loadedPins ->
@@ -162,9 +163,9 @@ internal class ShellPaneStorageFragment :
         }
         syncFilterFromPrefs()
         refreshVolumesAndPermission()
-        WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+        WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = false) {
             if (isAdded && _binding != null) {
-                pickerFragment?.notifyWatchIndicatorsChanged()
+                refreshWatchIndicatorsIfVersionChanged()
             }
         }
     }
@@ -175,13 +176,23 @@ internal class ShellPaneStorageFragment :
             skipNextResumeRefresh = false
             syncFilterFromPrefs()
             syncStorageDepthToHost()
-            refreshVolumesAndPermission()
-            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = true) {
+            val hasPerm = FilePickerFragment.hasPermission(requireContext(), File("/"))
+            if (places.isEmpty() || hasPerm != (_binding?.shellStoragePermissionCard?.isVisible == false)) {
+                refreshVolumesAndPermission()
+            }
+            WatchedStatusStore.ensureLoadedAsync(requireContext(), forceReload = false) {
                 if (isAdded && _binding != null) {
-                    pickerFragment?.notifyWatchIndicatorsChanged()
+                    refreshWatchIndicatorsIfVersionChanged()
                 }
             }
         }
+    }
+
+    private fun refreshWatchIndicatorsIfVersionChanged() {
+        val version = WatchedStatusStore.version()
+        if (version == lastRenderedWatchedVersion) return
+        lastRenderedWatchedVersion = version
+        pickerFragment?.notifyWatchIndicatorsChanged()
     }
 
     private fun syncFilterFromPrefs() {
@@ -1134,16 +1145,12 @@ private fun findBestMatchingPlace(places: List<StoragePlace>, dir: File): Storag
     val targetPath = dir.absolutePath.trimEnd('/')
     return places
         .filter { place ->
-            val rootPath = runCatching { place.rootDir.canonicalPath }.getOrDefault(place.rootDir.absolutePath)
-                .trimEnd('/')
+            val rootPath = place.canonicalRootPath
             targetPath == rootPath || targetPath.startsWith("$rootPath/")
         }
         .maxByOrNull { place ->
-            val initialPath = runCatching { place.initialDir.canonicalPath }
-                .getOrDefault(place.initialDir.absolutePath)
-                .trimEnd('/')
-            val rootPath = runCatching { place.rootDir.canonicalPath }.getOrDefault(place.rootDir.absolutePath)
-                .trimEnd('/')
+            val initialPath = place.canonicalInitialPath
+            val rootPath = place.canonicalRootPath
             val exactInitialBonus = if (targetPath == initialPath || targetPath.startsWith("$initialPath/")) {
                 initialPath.length + INITIAL_DIR_MATCH_BONUS
             } else {
