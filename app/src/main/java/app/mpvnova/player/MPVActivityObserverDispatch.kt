@@ -38,7 +38,7 @@ private fun MPVActivity.createMediaSessionCallback(): MediaSession.Callback = ob
         mpvSetPropertyAsync("pause", false)
     }
     override fun onSeekTo(pos: Long) {
-        mpvSetPropertyAsync("time-pos", pos / MPV_MILLIS_PER_SECOND_DOUBLE)
+        player.timePos = (pos / MPV_MILLIS_PER_SECOND_DOUBLE)
     }
     override fun onSkipToNext() = playlistNext()
     override fun onSkipToPrevious() = playlistPrev()

@@ -98,11 +98,11 @@ private fun MPVActivity.handleSubDelayHudKey(keyCode: Int, event: KeyEvent): Boo
             true
         }
         KeyEvent.KEYCODE_MEDIA_REWIND -> {
-            mpvCommandFireAndForget("no-osd", "seek", (-SUB_DELAY_RECHECK_SEEK_SEC).toString(), "relative")
+            mpvCommand(arrayOf("seek", (-SUB_DELAY_RECHECK_SEEK_SEC).toString(), "relative"))
             true
         }
         KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-            mpvCommandFireAndForget("no-osd", "seek", SUB_DELAY_RECHECK_SEEK_SEC.toString(), "relative")
+            mpvCommand(arrayOf("seek", SUB_DELAY_RECHECK_SEEK_SEC.toString(), "relative"))
             true
         }
         else -> false

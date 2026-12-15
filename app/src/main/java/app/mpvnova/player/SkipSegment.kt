@@ -1,6 +1,6 @@
 package app.mpvnova.player
 
-private const val MOVIE_SEEK_END_GUARD_SEC = 0.5
+private const val MOVIE_SEEK_END_GUARD_SEC = 0.001
 private const val OUTRO_EOF_GUARD_SEC = 1.0
 
 /** A supplied skippable segment. Times are in seconds. */

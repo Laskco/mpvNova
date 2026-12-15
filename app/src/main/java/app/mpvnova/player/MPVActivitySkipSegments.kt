@@ -130,7 +130,7 @@ internal fun MPVActivity.performSegmentSkip(seg: SkipSegment) {
     // Exact seek: lands precisely at the segment end (a keyframe seek overshoots into the
     // episode). The latency here is the network re-buffer of the jump, not the decode.
     val target = seg.seekTarget(durationSec)
-    mpvCommandFireAndForget("no-osd", "seek", target.toString(), "absolute+exact")
+    mpvCommand(arrayOf("seek", target.toString(), "absolute+exact"))
     synchronizeSegmentSeek((target * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong())
     val detail = getString(R.string.toast_skip_segment_detail, Utils.prettyTime(target.toInt()))
     eventUiHandler.post { showToast(skipSegmentLabel(seg.type), detail, cancel = false) }
@@ -150,7 +150,7 @@ private fun MPVActivity.tryFinishItemForOutroEof(seg: SkipSegment, durationSec: 
     eventUiHandler.post { showToast(skipSegmentLabel(seg.type), detail, cancel = false) }
     Log.d(MPV_ACTIVITY_TAG, "Skipped ${seg.key()} -> EOF ($durationSec)")
 
-    skipSegments.scheduleOutroEofFinish(eventUiHandler, OUTRO_EOF_FINISH_DELAY_MS) {
+    skipSegments.scheduleOutroEofFinish(eventUiHandler, seg.key(), OUTRO_EOF_FINISH_DELAY_MS) {
         if (isFinishing || isDestroyed || activityIsDestroying) return@scheduleOutroEofFinish
         if (playbackSession.fileReplacementGeneration != generation) return@scheduleOutroEofFinish
         if (shouldDeferOutroEofFinish()) {

@@ -1,6 +1,6 @@
 package app.mpvnova.player
 
-private const val MANUAL_SEEK_EOF_GUARD_MS = 500L
+private const val OUTRO_EOF_SCRUB_CANCEL_GUARD_MS = 1_000L
 
 internal fun MPVActivity.synchronizeSegmentSeek(positionMs: Long) {
     // Replace any queued scrub with the skip destination; the native exact seek is already issued.
@@ -24,25 +24,24 @@ internal fun MPVActivity.previewSegmentSkipToEnd(durationMs: Long) {
 }
 
 internal fun MPVActivity.applyPlaybackSeek(positionMs: Long) {
-    skipSegments.cancelOutroEofFinish(eventUiHandler)
     val durationMs = psc.duration.coerceAtLeast(0L)
-    when {
-        positionMs <= 0L -> {
-            // Exact zero can leave some files parked before their first decodable frame.
-            // Let mpv resolve the playable start boundary through its normal keyframe seek path.
-            mpvCommandFireAndForget("no-osd", "seek", "0", "absolute+keyframes")
+    if (skipSegments.hasPendingOutroEofFinish()) {
+        val nearEnd = durationMs > 0L && positionMs >= durationMs - OUTRO_EOF_SCRUB_CANCEL_GUARD_MS
+        if (nearEnd) {
+            // Keep an armed outro-EOF finish running when scrubbing forward to the end.
+            previewSegmentSkipToEnd(durationMs)
+            return
         }
-        durationMs > MANUAL_SEEK_EOF_GUARD_MS && positionMs >= durationMs - MANUAL_SEEK_EOF_GUARD_MS -> {
-            // Clamp slightly inside duration so scrubbing to the end never seeks past EOF,
-            // and never jump backwards if playback is already inside the final 500ms.
-            val safePositionMs = durationMs - MANUAL_SEEK_EOF_GUARD_MS
-            if (psc.position < safePositionMs) {
-                mpvSetPropertyAsync("time-pos", safePositionMs / MPV_MILLIS_PER_SECOND_DOUBLE)
-            }
+        skipSegments.cancelOutroEofFinish(eventUiHandler)?.let { canceledKey ->
+            skipSegments.autoSkippedKeys.remove(canceledKey)
         }
-        else -> {
-            mpvSetPropertyAsync("time-pos", positionMs / MPV_MILLIS_PER_SECOND_DOUBLE)
-        }
+    }
+    if (positionMs == 0L) {
+        // Exact zero can leave some files parked before their first decodable frame.
+        // Let mpv resolve the playable start boundary through its normal keyframe seek path.
+        mpvCommand(arrayOf("seek", "0", "absolute+keyframes"))
+    } else {
+        player.timePos = positionMs / MPV_MILLIS_PER_SECOND_DOUBLE
     }
 }
 
