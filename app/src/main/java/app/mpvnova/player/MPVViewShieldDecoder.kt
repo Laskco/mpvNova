@@ -54,8 +54,8 @@ internal fun MPVView.isAlreadyRunningHi10pDefaultSoftwareFallback(fallback: Stri
     return mpvGetPropertyString("hwdec-current")?.trim()?.lowercase() == MPV_VIEW_HWDEC_NONE
 }
 
-internal fun MPVView.applyInterlacedFallback(fallback: String) {
-    applyHi10pFallback(fallback)
+internal fun MPVView.applyInterlacedFallback() {
+    applyHi10pFallback(MPVView.SHIELD_DECODER_FALLBACK_DEFAULT)
     decoderState.interlacedSoftwareFallbackActive = true
 }
 

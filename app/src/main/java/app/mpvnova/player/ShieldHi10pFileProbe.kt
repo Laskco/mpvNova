@@ -28,7 +28,7 @@ internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
             MPV_ACTIVITY_TAG,
             "shield fallback: preloading G-Next SW for ${match.source} interlaced video",
         )
-        player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+        player.applyInterlacedFallback()
     } else {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for ${match.source} H.264 Hi10P")
         player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)

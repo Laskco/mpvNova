@@ -241,12 +241,14 @@ internal fun MPVActivity.handleHi10pFallbackResync() {
     }
 }
 
-private fun MPVActivity.hi10pFallbackWillReinitVideo(): Boolean {
+private fun MPVActivity.shieldSoftwareFallbackWillReinitVideo(interlaced: Boolean): Boolean {
     val requestedHwdec = normalizedHwdecOption()
     val requestedVo = player.requestedVideoOutput.trim().lowercase()
+    val applyCopyTuning = !interlaced &&
+        decoderFallback.hi10pFallbackTuning.toHi10pFallbackTuning() == MPVView.SHIELD_DECODER_FALLBACK_COPY
     return requestedHwdec != MPV_VIEW_HWDEC_NONE ||
         requestedVo != MPV_VIEW_VO_GPU_NEXT ||
-        decoderFallback.hi10pFallbackTuning.toHi10pFallbackTuning() == MPVView.SHIELD_DECODER_FALLBACK_COPY
+        applyCopyTuning
 }
 
 internal fun MPVActivity.maybeApplyHi10pFallback() {
@@ -311,7 +313,7 @@ internal fun MPVActivity.maybeApplyInterlacedFallback() {
 private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolean) {
     if (!playbackSession.initialFileLoadApplied) {
         if (interlaced) {
-            player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+            player.applyInterlacedFallback()
         } else {
             player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
         }
@@ -320,7 +322,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
         updateDecoderButton()
         return
     }
-    val willReinitVideo = hi10pFallbackWillReinitVideo()
+    val willReinitVideo = shieldSoftwareFallbackWillReinitVideo(interlaced)
     val canSeek = willReinitVideo && mpvGetPropertyBoolean("seekable") != false
     // seeking == false iff playback_initialized && restart_complete (real frame rendered).
     val hasRenderedFrame = canSeek && mpvGetPropertyBoolean("seeking") == false
@@ -341,7 +343,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
     }
     val restartsBefore = decoderFallback.playbackRestartCount
     if (interlaced) {
-        player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+        player.applyInterlacedFallback()
     } else {
         player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
     }
