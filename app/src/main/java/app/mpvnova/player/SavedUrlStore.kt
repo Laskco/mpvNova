@@ -72,7 +72,17 @@ internal object SavedUrlStore {
     ): List<SavedStreamUrl> = synchronized(lock) {
         if (cleanUrl.isEmpty()) return@synchronized readLocked(filesDir)
         val current = readLocked(filesDir)
-        if (current.any { it.url == cleanUrl }) return@synchronized current
+        val existing = current.firstOrNull { it.url == cleanUrl }
+        if (existing != null) {
+            if (defaultLabel.isNotEmpty() && existing.label != defaultLabel) {
+                val updated = current.map { item ->
+                    if (item.url == cleanUrl) item.copy(label = defaultLabel) else item
+                }
+                writeLocked(filesDir, updated)
+                return@synchronized updated
+            }
+            return@synchronized current
+        }
         val entry = SavedStreamUrl(
             url = cleanUrl,
             label = defaultLabel,

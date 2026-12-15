@@ -23,6 +23,10 @@ private sealed interface OpenUrlRow {
         override val stableId: Long = 0L
     }
 
+    data object QrShareRow : OpenUrlRow {
+        override val stableId: Long = 1L
+    }
+
     data class SavedRow(val saved: SavedStreamUrl) : OpenUrlRow {
         override val stableId: Long = ("S:" + saved.url).hashCode().toLong()
     }
@@ -45,12 +49,14 @@ internal class ShellPaneOpenUrlFragment :
     private var reloadGeneration: Int = 0
     private var savedLoaded: Boolean = false
     private var recentLoaded: Boolean = false
+    private var qrDialog: OpenUrlQrDialog? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneOpenUrlBinding.bind(view)
         adapter = OpenUrlAdapter(
             callbacks = OpenUrlCallbacks(
                 onOpenInput = ::showUrlDialog,
+                onOpenQrShare = ::showQrShareDialog,
                 onPlaySaved = ::playSavedUrl,
                 onRenameSaved = ::renameSavedUrl,
                 onUnstarSaved = ::unstarSavedUrl,
@@ -82,7 +88,15 @@ internal class ShellPaneOpenUrlFragment :
         }
     }
 
+    override fun onStop() {
+        qrDialog?.dismiss()
+        qrDialog = null
+        super.onStop()
+    }
+
     override fun onDestroyView() {
+        qrDialog?.dismiss()
+        qrDialog = null
         resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
@@ -140,6 +154,7 @@ internal class ShellPaneOpenUrlFragment :
         val savedSet = savedUrls.mapTo(HashSet(savedUrls.size)) { it.url }
         val rows = buildList {
             add(OpenUrlRow.InputRow)
+            add(OpenUrlRow.QrShareRow)
             savedUrls.forEach { add(OpenUrlRow.SavedRow(it)) }
             recentUrls.filterNot { it.launchTarget.trim() in savedSet }
                 .forEach { add(OpenUrlRow.RecentRow(it)) }
@@ -165,6 +180,40 @@ internal class ShellPaneOpenUrlFragment :
         ) { value ->
             ShellPlaybackLauncher.launchUrl(host, value.trim()) { intent ->
                 host.launchPlayerIntent(intent)
+            }
+        }
+    }
+
+    private fun showQrShareDialog() {
+        val host = activity as? MainActivity ?: return
+        qrDialog?.dismiss()
+        val created = OpenUrlQrDialog(
+            context = host,
+            onSubmission = { submission -> handleLanUrlSubmission(host, submission) },
+            onDismissed = { qrDialog = null },
+        )
+        qrDialog = created
+        created.show()
+    }
+
+    private fun handleLanUrlSubmission(host: MainActivity, submission: LanUrlSubmission) {
+        if (!isAdded) return
+        when (submission.action) {
+            LanUrlAction.PLAY -> {
+                val label = submission.label.takeIf { it.isNotBlank() }
+                ShellPlaybackLauncher.launchUrl(host, submission.url, sourceLabel = label) { intent ->
+                    host.launchPlayerIntent(intent)
+                }
+            }
+            LanUrlAction.SAVE -> {
+                SavedUrlStore.saveAsync(host, submission.url, defaultLabel = submission.label) { updated ->
+                    if (!isAdded || _binding == null) return@saveAsync
+                    savedUrls = updated
+                    submitMergedRows()
+                    val display = submission.label.ifBlank { submission.url }
+                    qrDialog?.updateStatus(getString(R.string.shell_open_url_qr_saved_status, display))
+                    Toast.makeText(host, R.string.shell_open_url_saved_toast, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -213,7 +262,7 @@ internal class ShellPaneOpenUrlFragment :
                 if (!isAdded || _binding == null) return@saveAsync
                 savedUrls = updated
                 submitMergedRows()
-                restoreFocusAt(1)
+                restoreFocusAt(FIRST_SAVED_ROW_POS)
                 Toast.makeText(ctx, R.string.shell_open_url_saved_toast, Toast.LENGTH_SHORT).show()
             }
         }
@@ -276,6 +325,7 @@ internal class ShellPaneOpenUrlFragment :
 
     private class OpenUrlCallbacks(
         val onOpenInput: () -> Unit,
+        val onOpenQrShare: () -> Unit,
         val onPlaySaved: (SavedStreamUrl) -> Unit,
         val onRenameSaved: (SavedStreamUrl) -> Unit,
         val onUnstarSaved: (SavedStreamUrl, Int) -> Unit,
@@ -289,7 +339,7 @@ internal class ShellPaneOpenUrlFragment :
     private class OpenUrlAdapter(
         private val callbacks: OpenUrlCallbacks,
     ) : RecyclerView.Adapter<OpenUrlAdapter.ViewHolder>() {
-        private var rows: List<OpenUrlRow> = listOf(OpenUrlRow.InputRow)
+        private var rows: List<OpenUrlRow> = listOf(OpenUrlRow.InputRow, OpenUrlRow.QrShareRow)
         private var accentTint: ColorStateList? = null
         private var dimTint: ColorStateList? = null
 
@@ -316,6 +366,7 @@ internal class ShellPaneOpenUrlFragment :
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             when (val row = rows[position]) {
                 OpenUrlRow.InputRow -> holder.bindInputRow()
+                OpenUrlRow.QrShareRow -> holder.bindQrShareRow()
                 is OpenUrlRow.SavedRow -> holder.bindSavedRow(row.saved)
                 is OpenUrlRow.RecentRow -> holder.bindRecentRow(row.item)
             }
@@ -343,6 +394,17 @@ internal class ShellPaneOpenUrlFragment :
                 starBtn.isVisible = false
                 removeBtn.isVisible = false
                 primary.setOnClickListener { callbacks.onOpenInput() }
+                primary.setOnLongClickListener(null)
+                bindRowFocusAndKeys(hasStar = false, hasRemove = false)
+            }
+
+            fun bindQrShareRow() {
+                title.setText(R.string.shell_open_url_qr_row_title)
+                subtitle.setText(R.string.shell_open_url_qr_row_subtitle)
+                badge.setText(R.string.shell_open_url_badge_qr)
+                starBtn.isVisible = false
+                removeBtn.isVisible = false
+                primary.setOnClickListener { callbacks.onOpenQrShare() }
                 primary.setOnLongClickListener(null)
                 bindRowFocusAndKeys(hasStar = false, hasRemove = false)
             }
@@ -453,6 +515,7 @@ internal class ShellPaneOpenUrlFragment :
     }
 
     private companion object {
+        const val FIRST_SAVED_ROW_POS = 2
         const val FULL_H_PAD_DP = 24
         const val FULL_TOP_PAD_DP = 22
         const val FULL_BOT_PAD_DP = 18

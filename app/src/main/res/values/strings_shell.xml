@@ -43,11 +43,29 @@
     <string name="shell_storage_permission_subtitle">Allow mpvNova to browse local folders and video files on this device.</string>
 
     <!-- Open URL pane -->
-    <string name="shell_open_url_subtitle">Paste a stream or media link</string>
+    <string name="shell_open_url_subtitle">Paste a stream link or send one from your phone or PC</string>
     <string name="shell_open_url_entry_title">Enter or paste stream URL</string>
     <string name="shell_open_url_entry_subtitle">HTTP, HTTPS, HLS, RTSP, or other link</string>
     <string name="shell_open_url_badge_input">Input</string>
+    <string name="shell_open_url_badge_qr">QR</string>
     <string name="shell_open_url_badge_recent">Recent</string>
+    <string name="shell_open_url_qr_row_title">Send from phone or PC</string>
+    <string name="shell_open_url_qr_row_subtitle">Scan a QR code or open a short local URL in any browser</string>
+    <string name="shell_open_url_qr_eyebrow">Send from phone or PC</string>
+    <string name="shell_open_url_qr_dialog_title">Open in any browser</string>
+    <string name="shell_open_url_qr_content_desc">QR code to send a stream URL to mpvNova</string>
+    <string name="shell_open_url_qr_scan_hint">Scan QR or enter this link on PC</string>
+    <string name="shell_open_url_qr_browser_label">How to connect</string>
+    <string name="shell_open_url_qr_browser_hint">Scan the QR code on your phone, or type the link under the QR code into any browser on the same Wi-Fi or LAN.</string>
+    <string name="shell_open_url_qr_code_label">Pairing code</string>
+    <string name="shell_open_url_qr_code_hint">Auto-filled when scanning QR code</string>
+    <string name="shell_open_url_qr_waiting">Waiting for a link on your local network...</string>
+    <string name="shell_open_url_qr_saved_status">Saved \"%1$s\" to Open URL</string>
+    <string name="shell_open_url_qr_code_refreshed">Generated a new pairing code</string>
+    <string name="shell_open_url_qr_new_code">New code</string>
+    <string name="shell_open_url_qr_close">Close</string>
+    <string name="shell_open_url_qr_offline_title">No local network</string>
+    <string name="shell_open_url_qr_offline_body">Connect this device to Wi-Fi or Ethernet to receive links from another device.</string>
 
     <!-- Settings overview pane -->
     <string name="shell_settings_overview_subtitle">Choose a category to configure mpvNova</string>
