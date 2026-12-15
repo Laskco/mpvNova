@@ -136,7 +136,7 @@ private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     },
     "hwdec-current" to {
         player.invalidateHi10pH264Cache()
-        if (!mpvGetPropertyString("hwdec-current").isNullOrBlank())
+        if (psc.hwdecCurrent.isNotBlank())
             decoderFallback.gpuNextFallbackState.clearHardwareDecoderRejected()
         maybeApplyHi10pFallback()
         updateDecoderButton()
@@ -163,6 +163,17 @@ private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
     "sid" to { handleSidPropertyUi() },
     "secondary-sid" to { refreshSubPickerAfterTrackChange() },
     "video-params/gamma" to { applyFireTvVideoEdgeCropIfNeeded() },
+    "current-tracks/video/image" to {
+        updateAudioUI()
+        maybeApplyHi10pFallback()
+    },
+    "hwdec-current" to {
+        player.invalidateHi10pH264Cache()
+        if (psc.hwdecCurrent.isNotBlank())
+            decoderFallback.gpuNextFallbackState.clearHardwareDecoderRejected()
+        maybeApplyHi10pFallback()
+        updateDecoderButton()
+    },
     "current-vo" to {
         player.invalidateHi10pH264Cache()
         updateDecoderButton()

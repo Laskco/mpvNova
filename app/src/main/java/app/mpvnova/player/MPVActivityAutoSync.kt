@@ -47,9 +47,11 @@ private val BITMAP_SUB_CODECS = setOf(
 private val BITMAP_SUB_EXTENSIONS = setOf("sup", "idx", "sub", "pgs")
 
 internal fun MPVActivity.canAutoSyncCurrentSubtitle(): Boolean {
-    if (player.sid == -1) return false
-    if (mpvGetPropertyBoolean("current-tracks/sub/external") != true) return false
-    val extPath = mpvGetPropertyString("current-tracks/sub/external-filename")
+    if (psc.sid == -1) return false
+    val selectedSub = player.trackSnapshot.firstOrNull { it.type == "sub" && it.id == psc.sid }
+    val isExternal = selectedSub?.external ?: (mpvGetPropertyBoolean("current-tracks/sub/external") == true)
+    if (!isExternal) return false
+    val extPath = (selectedSub?.externalFilename ?: mpvGetPropertyString("current-tracks/sub/external-filename"))
         ?.takeIf { it.isNotBlank() } ?: return false
     if (!isSupportedAutoSyncPath(extPath) || hasBitmapSubExtension(extPath)) return false
     val mediaPath = currentMpvPath()?.takeIf { it.isNotBlank() } ?: return false
@@ -216,7 +218,13 @@ private fun autoSyncFailureMessageRes(reason: AutoSyncFailureReason): Int = when
     AutoSyncFailureReason.CANCELLED -> R.string.sub_auto_sync_unavailable
 }
 
-private fun hasEmbeddedTextSubtitleTrack(): Boolean {
+private fun MPVActivity.hasEmbeddedTextSubtitleTrack(): Boolean {
+    val snapshot = player.trackSnapshot
+    if (snapshot.isNotEmpty()) {
+        return snapshot.any { entry ->
+            entry.type == "sub" && !entry.external && entry.codec.lowercase(Locale.ROOT) !in BITMAP_SUB_CODECS
+        }
+    }
     val count = mpvGetPropertyInt("track-list/count") ?: return false
     for (index in 0 until count) {
         val prefix = "track-list/$index"

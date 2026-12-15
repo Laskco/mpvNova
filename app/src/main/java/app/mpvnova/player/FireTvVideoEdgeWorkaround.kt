@@ -39,7 +39,8 @@ internal fun fireTvVideoEdgeCrop(
 
 internal fun MPVActivity.applyFireTvVideoEdgeCropIfNeeded() {
     val mode = videoEdgeCleanupValue()
-    val track = if (mode == "off") null else selectedVideoTrackEdgeInfo()
+    val skipAuto = mode == "auto" && !Build.MODEL.equals(FIRE_TV_STICK_4K_2019_MODEL, ignoreCase = true)
+    val track = if (mode == "off" || skipAuto) null else selectedVideoTrackEdgeInfo()
     val crop = track?.let { videoEdgeCleanupCrop(mode, Build.MODEL, it) }
     videoEdgeCropSession.update(crop, { mpvGetPropertyString("video-crop") }) { value ->
         val details = track ?: selectedVideoTrackEdgeInfo()

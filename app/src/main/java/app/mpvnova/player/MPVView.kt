@@ -240,6 +240,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("sid", MPV_FORMAT_STRING),
             Property("secondary-sid", MPV_FORMAT_STRING),
             Property("aid", MPV_FORMAT_STRING),
+            Property("vid", MPV_FORMAT_STRING),
             Property("sub-delay", MPV_FORMAT_DOUBLE),
             Property("audio-delay", MPV_FORMAT_DOUBLE),
             Property("sub-margin-y", MPV_FORMAT_INT64),
@@ -255,10 +256,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("video-dec-params/h", MPV_FORMAT_INT64),
             Property("playlist-pos", MPV_FORMAT_INT64),
             Property("playlist-count", MPV_FORMAT_INT64),
-            Property("current-tracks/video/image"),
+            Property("current-tracks/video/image", MPV_FORMAT_STRING),
             Property("media-title", MPV_FORMAT_STRING),
             Property("metadata"),
-            Property("hwdec-current"),
+            Property("hwdec-current", MPV_FORMAT_STRING),
             Property("current-vo", MPV_FORMAT_STRING),
             Property("mute", MPV_FORMAT_FLAG),
             Property("current-tracks/audio/selected")
@@ -269,10 +270,23 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
     }
 
     data class Track(val mpvId: Int, val name: String)
+    data class TrackSnapshotEntry(
+        val type: String,
+        val id: Int,
+        val title: String,
+        val lang: String,
+        val forced: Boolean,
+        val codec: String,
+        val external: Boolean,
+        val externalFilename: String?,
+        val selected: Boolean,
+    )
     var tracks = mapOf<String, MutableList<Track>>(
             "audio" to arrayListOf(),
             "video" to arrayListOf(),
             "sub" to arrayListOf())
+    @Volatile
+    var trackSnapshot: List<TrackSnapshotEntry> = emptyList()
 
     data class PlaylistItem(val index: Int, val filename: String, val title: String?)
 

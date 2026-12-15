@@ -416,7 +416,7 @@ private fun addProcessingRows(rows: MutableList<PlayerDrawerRow>) {
 
 private fun MPVActivity.addVideoRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addButton(PlayerDrawerAction.DECODER, R.string.btn_decoder)
-    if (player.vid != -1) {
+    if (psc.vid != -1) {
         rows.addButton(PlayerDrawerAction.ASPECT, R.string.aspect_ratio)
         rows.addPair(
             PlayerDrawerAction.CONTRAST to R.string.contrast,
@@ -443,7 +443,7 @@ private fun MPVActivity.addVideoRows(rows: MutableList<PlayerDrawerRow>) {
 private fun MPVActivity.addAudioRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addButton(PlayerDrawerAction.AUDIO_TRACK, R.string.btn_audio_filters)
     rows.addButton(PlayerDrawerAction.OPEN_AUDIO, R.string.open_external_audio)
-    if (player.aid != -1 && player.vid != -1) {
+    if (psc.aid != -1 && psc.vid != -1) {
         rows.addButton(PlayerDrawerAction.AUDIO_DELAY, R.string.audio_delay)
     }
 }
@@ -453,7 +453,7 @@ private fun MPVActivity.addSubtitleRows(rows: MutableList<PlayerDrawerRow>) {
     if (OpenSubtitlesSettings.isAvailable(this))
         rows.addButton(PlayerDrawerAction.SEARCH_SUBTITLES, R.string.opensubtitles_search_title)
     rows.addButton(PlayerDrawerAction.SUB_TRACK, R.string.btn_sub_track)
-    if (player.sid != -1) {
+    if (psc.sid != -1) {
         rows.addButton(PlayerDrawerAction.SUB_DELAY, R.string.sub_delay)
         rows.addPair(
             PlayerDrawerAction.SUB_SEEK_PREV to R.string.btn_sub_seek_prev,

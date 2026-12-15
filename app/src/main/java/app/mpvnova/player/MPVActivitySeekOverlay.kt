@@ -47,7 +47,10 @@ internal fun MPVActivity.updateMinimalSeekOverlay(positionMs: Long) {
         return
     val displayPositionMs = positionMs.coerceIn(0L, durationMs)
     binding.seekOverlayBar.setChapterGapMode(true)
-    binding.seekOverlayBar.progress = (displayPositionMs * SEEK_OVERLAY_BAR_MAX / durationMs).toInt()
+    val nextProgress = (displayPositionMs * SEEK_OVERLAY_BAR_MAX / durationMs).toInt()
+    if (seekbarPixelChanged(binding.seekOverlayBar, binding.seekOverlayBar.progress, nextProgress)) {
+        binding.seekOverlayBar.progress = nextProgress
+    }
     updatePlaybackBuffer()
     updateSeekOverlayReservedWidth(psc.durationSec)
     binding.seekOverlayTime.setTextIfChanged(

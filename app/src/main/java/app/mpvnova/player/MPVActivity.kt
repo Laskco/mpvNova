@@ -393,15 +393,22 @@ open class MPVActivity : AppCompatActivity() {
             recordRecentHistoryProgress(fromEndFile = false)
         }
         if (isFinishing) {
+            val exitPositionMs = currentRecentPositionMs()
+            val exitDurationMs = currentRecentDurationMs()
             val finishedAtExit = playbackSession.initialFileLoadApplied &&
-                isPlaybackCompleteForResult(currentRecentPositionMs(), currentRecentDurationMs())
+                isPlaybackCompleteForResult(exitPositionMs, exitDurationMs)
             if (finishedAtExit) {
                 clearFinishedPositions()
             } else {
                 savePosition()
                 saveResumePosition()
             }
-            recordRecentHistoryProgress(fromEndFile = false, allowDuringFinish = true)
+            recordRecentHistoryProgress(
+                fromEndFile = false,
+                allowDuringFinish = true,
+                positionMsOverride = exitPositionMs,
+                durationMsOverride = exitDurationMs,
+            )
             // Shut mpv down so further property changes are ignored.
             mpvCommand(arrayOf("stop"))
         } else if (!shouldBackground) {

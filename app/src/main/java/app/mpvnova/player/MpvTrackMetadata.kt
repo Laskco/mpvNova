@@ -1,7 +1,18 @@
 package app.mpvnova.player
 
-internal fun MPVActivity.listTrackMeta(type: String): List<TrackMeta> = buildList {
-    forEachTrackMeta({ it == type }) { _, track -> add(track) }
+import org.json.JSONArray
+import org.json.JSONException
+
+internal fun MPVActivity.listTrackMeta(type: String): List<TrackMeta> {
+    val snapshot = player.trackSnapshot
+    if (snapshot.isNotEmpty()) {
+        return snapshot.mapNotNull { entry ->
+            if (entry.type == type) TrackMeta(entry.id, entry.title, entry.lang, entry.forced) else null
+        }
+    }
+    return buildList {
+        forEachTrackMeta({ it == type }) { _, track -> add(track) }
+    }
 }
 
 internal fun listAudioAndSubtitleMeta(): Pair<List<TrackMeta>, List<TrackMeta>> {
@@ -14,25 +25,52 @@ internal fun listAudioAndSubtitleMeta(): Pair<List<TrackMeta>, List<TrackMeta>> 
 }
 
 internal fun findTrackMeta(type: String, id: Int): TrackMeta? {
-    val count = if (id == -1) 0 else mpvGetPropertyInt("track-list/count") ?: 0
-    return (0 until count).firstNotNullOfOrNull { index ->
-        val prefix = "track-list/$index"
-        if (mpvGetPropertyString("$prefix/type") == type && mpvGetPropertyInt("$prefix/id") == id) {
-            readTrackMeta(prefix, id)
-        } else null
+    if (id == -1) return null
+    var found: TrackMeta? = null
+    forEachTrackMeta({ it == type }) { _, track ->
+        if (found == null && track.mpvId == id) found = track
     }
+    return found
 }
 
 private inline fun forEachTrackMeta(
     accepts: (String) -> Boolean,
     onTrack: (String, TrackMeta) -> Unit,
 ) {
+    val rawJson = mpvGetPropertyString("track-list")
+    if (rawJson != null && forEachTrackMetaFromJson(rawJson, accepts, onTrack)) {
+        return
+    }
     val count = mpvGetPropertyInt("track-list/count") ?: return
     for (index in 0 until count) {
         val prefix = "track-list/$index"
         val type = mpvGetPropertyString("$prefix/type")?.takeIf(accepts) ?: continue
         mpvGetPropertyInt("$prefix/id")?.let { id -> onTrack(type, readTrackMeta(prefix, id)) }
     }
+}
+
+private inline fun forEachTrackMetaFromJson(
+    rawJson: String,
+    accepts: (String) -> Boolean,
+    onTrack: (String, TrackMeta) -> Unit,
+): Boolean {
+    val array = try {
+        JSONArray(rawJson)
+    } catch (_: JSONException) {
+        return false
+    }
+    for (index in 0 until array.length()) {
+        val entry = array.optJSONObject(index)
+        val type = (entry?.opt("type") as? String)?.takeIf(accepts)
+        val id = entry?.strictInt("id")
+        if (type != null && id != null) {
+            val title = (entry.opt("title") as? String).orEmpty()
+            val lang = (entry.opt("lang") as? String).orEmpty()
+            val forced = entry.optBoolean("forced", false)
+            onTrack(type, TrackMeta(id, title, lang, forced))
+        }
+    }
+    return true
 }
 
 private fun readTrackMeta(prefix: String, id: Int): TrackMeta {

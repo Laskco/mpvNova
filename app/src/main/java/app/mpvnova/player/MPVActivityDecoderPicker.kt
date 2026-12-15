@@ -116,9 +116,6 @@ internal fun MPVActivity.currentDecoderUiMode(): String {
         ?: decoderFallback.preferredDecoderMode.takeIf {
             !decoderFallback.autoDecoderFallback && it == MPVView.DECODER_MODE_MPV_CONF
         }
-        ?: MPVView.DECODER_MODE_SHIELD_H10P.takeIf {
-            player.isHi10pFallbackModeActive()
-        }
         ?: player.currentDecoderMode
 }
 

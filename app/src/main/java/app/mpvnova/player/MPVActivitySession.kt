@@ -14,7 +14,7 @@ import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 internal fun MPVActivity.isPlayingAudioOnly(): Boolean {
     if (!isPlayingAudio)
         return false
-    val image = mpvGetPropertyString("current-tracks/video/image")
+    val image = psc.videoIsImage
     return image.isNullOrEmpty() || image == "yes"
 }
 
@@ -273,15 +273,19 @@ internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs:
 internal fun MPVActivity.recordRecentHistoryProgress(
     fromEndFile: Boolean,
     allowDuringFinish: Boolean = false,
+    positionMsOverride: Long? = null,
+    durationMsOverride: Long? = null,
 ) = synchronized(playbackSession.fileReplacementLock) {
     val origin = playbackSession.recentOrigin ?: return@synchronized
     if (playbackSession.shouldSkipRecentHistorySave(fromEndFile, allowDuringFinish)) return@synchronized
     val rawDurationMs = when {
+        durationMsOverride != null -> durationMsOverride.coerceAtLeast(0L)
         fromEndFile -> playbackSession.resultDurationMs.coerceAtLeast(0L)
         allowDuringFinish -> currentRecentDurationMs().coerceAtLeast(0L)
         else -> psc.duration.coerceAtLeast(0L)
     }
     val rawPositionMs = when {
+        positionMsOverride != null -> positionMsOverride.coerceAtLeast(0L)
         fromEndFile -> playbackSession.resultPositionMs.coerceAtLeast(0L)
         allowDuringFinish -> currentRecentPositionMs().coerceAtLeast(0L)
         else -> psc.position.coerceAtLeast(0L)

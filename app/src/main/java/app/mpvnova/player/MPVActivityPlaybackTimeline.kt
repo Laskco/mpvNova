@@ -151,7 +151,7 @@ internal fun MPVActivity.updatePlaybackBuffer() {
     }
 }
 
-private fun seekbarPixelChanged(bar: SeekBar, current: Int, next: Int): Boolean {
+internal fun seekbarPixelChanged(bar: SeekBar, current: Int, next: Int): Boolean {
     if (current == next) return false
     val max = bar.max
     if (max <= 0 || next == 0 || next == max) return true

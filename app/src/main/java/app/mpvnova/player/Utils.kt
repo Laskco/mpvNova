@@ -597,6 +597,18 @@ internal object Utils {
         var aid = -1
             private set
         @Volatile
+        var vid = -1
+            private set
+        @Volatile
+        var hwdecCurrent = ""
+            private set
+        @Volatile
+        var currentVo = ""
+            private set
+        @Volatile
+        var videoIsImage: String? = null
+            private set
+        @Volatile
         var subDelay = 0.0
             private set
         @Volatile
@@ -651,6 +663,10 @@ internal object Utils {
                 "sid" -> sid = -1
                 "secondary-sid" -> secondarySid = -1
                 "aid" -> aid = -1
+                "vid" -> vid = -1
+                "hwdec-current" -> hwdecCurrent = ""
+                "current-vo" -> currentVo = ""
+                "current-tracks/video/image" -> videoIsImage = null
                 "eof-reached" -> eofReached = false
             }
             return meta.update(property)
@@ -659,37 +675,27 @@ internal object Utils {
         /** callback for properties of type <code>MPV_FORMAT_STRING</code> */
         @Synchronized
         fun update(property: String, value: String): Boolean {
-            return if (meta.update(property, value)) {
-                true
-            } else {
-                when (property) {
-                    "speed" -> {
-                        val next = value.toFloatOrNull()
-                        if (next != null && next != speed) {
-                            speed = next
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    "sid" -> {
-                        sid = value.toIntOrNull() ?: -1
-                        false
-                    }
-                    "secondary-sid" -> {
-                        secondarySid = value.toIntOrNull() ?: -1
-                        false
-                    }
-                    "aid" -> {
-                        aid = value.toIntOrNull() ?: -1
-                        false
-                    }
-                    "keep-open" -> {
-                        keepOpen = value
-                        false
-                    }
-                    else -> false
-                }
+            if (meta.update(property, value)) return true
+            if (property == "speed") {
+                val next = value.toFloatOrNull()
+                val changed = next != null && next != speed
+                if (changed) speed = next
+                return changed
+            }
+            updateCachedStringProperty(property, value)
+            return false
+        }
+
+        private fun updateCachedStringProperty(property: String, value: String) {
+            when (property) {
+                "sid" -> sid = value.toIntOrNull() ?: -1
+                "secondary-sid" -> secondarySid = value.toIntOrNull() ?: -1
+                "aid" -> aid = value.toIntOrNull() ?: -1
+                "vid" -> vid = value.toIntOrNull() ?: -1
+                "hwdec-current" -> hwdecCurrent = value
+                "current-vo" -> currentVo = value
+                "current-tracks/video/image" -> videoIsImage = value
+                "keep-open" -> keepOpen = value
             }
         }
 

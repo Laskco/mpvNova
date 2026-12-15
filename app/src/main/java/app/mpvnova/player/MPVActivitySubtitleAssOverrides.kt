@@ -76,16 +76,27 @@ private fun MPVActivity.refreshSubtitlesAfterAssOverrideChange(
     if ((preservingCompanion && hadPrevious) || wasOriginal) {
         // Unlike sub-reload, reselecting also rebuilds embedded ASS/bitmap subtitle decoders.
         rebuildSelectedSubtitleTracks()
-    } else if (shouldReloadExternal &&
-        mpvGetPropertyBoolean("current-tracks/sub/external") == true
-    ) {
+    } else if (shouldReloadExternal && isSelectedSubtitleExternal()) {
         eventUiHandler.removeCallbacks(subtitleState.pendingSubReloadRunnable)
         eventUiHandler.postDelayed(subtitleState.pendingSubReloadRunnable, SUB_RELOAD_DEBOUNCE_MS)
     }
 }
 
+private fun MPVActivity.isSelectedSubtitleExternal(): Boolean {
+    val sid = psc.sid
+    if (sid != -1) {
+        player.trackSnapshot.firstOrNull { it.type == "sub" && it.id == sid }?.let { return it.external }
+    }
+    return mpvGetPropertyBoolean("current-tracks/sub/external") == true
+}
+
 private fun MPVActivity.isSelectedSubtitleAssTrack(): Boolean {
-    val codec = mpvGetPropertyString("current-tracks/sub/codec")?.lowercase(Locale.US)
+    val sid = psc.sid
+    val codec = (if (sid != -1) {
+        player.trackSnapshot.firstOrNull { it.type == "sub" && it.id == sid }?.codec?.takeIf { it.isNotBlank() }
+    } else {
+        null
+    } ?: mpvGetPropertyString("current-tracks/sub/codec"))?.lowercase(Locale.US)
     return codec in NATIVE_ASS_CODECS
 }
 

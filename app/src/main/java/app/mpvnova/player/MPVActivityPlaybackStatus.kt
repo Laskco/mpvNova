@@ -82,7 +82,7 @@ private fun MPVActivity.reportJellyfinPauseState(paused: Boolean) {
     JellyfinPlaybackReporter.reportProgressAsync(
         context = applicationContext,
         networkRef = ref,
-        positionMs = currentRecentPositionMs().coerceAtLeast(0L),
+        positionMs = psc.position.coerceAtLeast(0L),
         isPaused = paused,
         playSessionId = playSessionId,
     )
@@ -138,7 +138,7 @@ internal fun MPVActivity.updateDecoderButton() {
     val mode = currentDecoderUiMode()
     val activeHwdec = when (mode) {
         MPVView.DECODER_MODE_SW, MPVView.DECODER_MODE_MPV_CONF -> null
-        else -> mpvGetPropertyString("hwdec-current")
+        else -> psc.hwdecCurrent.ifBlank { null }
     }
     val requestedHwdec = when {
         mode == MPVView.DECODER_MODE_SW || mode == MPVView.DECODER_MODE_MPV_CONF -> null
