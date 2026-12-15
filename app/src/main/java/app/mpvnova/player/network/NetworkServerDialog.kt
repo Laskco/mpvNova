@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
+import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
@@ -44,6 +45,7 @@ internal object NetworkServerDialog {
         binding.networkSwitchGuest.setOnCheckedChangeListener { _, isChecked ->
             binding.networkCredentialsBox.isVisible = !isChecked
             updateDynamicImeOptions(binding, selectedProtocol)
+            updateFocusOrder(binding, selectedProtocol)
         }
 
         val dialog = AlertDialog.Builder(context).setView(binding.root).create()
@@ -133,16 +135,7 @@ internal object NetworkServerDialog {
             val widthPx = (dm.widthPixels * fraction).toInt().coerceAtMost(maxPx)
             window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
         }
-        val initialFocusView = when (selectedProtocol) {
-            NetworkProtocol.SMB -> binding.networkProtoSmb
-            NetworkProtocol.WEBDAV -> binding.networkProtoWebDav
-            NetworkProtocol.HTTP -> binding.networkProtoHttp
-            NetworkProtocol.FTP -> binding.networkProtoFtp
-            NetworkProtocol.SFTP -> binding.networkProtoSftp
-            NetworkProtocol.NFS -> binding.networkProtoNfs
-            NetworkProtocol.DLNA -> binding.networkProtoDlna
-            NetworkProtocol.JELLYFIN -> binding.networkProtoJellyfin
-        }
+        val initialFocusView = protocolChipFor(binding, selectedProtocol)
         initialFocusView.post { initialFocusView.requestFocus() }
     }
 
@@ -219,6 +212,103 @@ internal object NetworkServerDialog {
         )
         binding.networkInputHost.setHint(hostHintFor(protocol))
         updateDynamicImeOptions(binding, protocol)
+        updateFocusOrder(binding, protocol)
+    }
+
+    private fun protocolChipFor(
+        binding: DialogNetworkServerBinding,
+        protocol: NetworkProtocol,
+    ): View = when (protocol) {
+        NetworkProtocol.SMB -> binding.networkProtoSmb
+        NetworkProtocol.WEBDAV -> binding.networkProtoWebDav
+        NetworkProtocol.HTTP -> binding.networkProtoHttp
+        NetworkProtocol.FTP -> binding.networkProtoFtp
+        NetworkProtocol.SFTP -> binding.networkProtoSftp
+        NetworkProtocol.NFS -> binding.networkProtoNfs
+        NetworkProtocol.DLNA -> binding.networkProtoDlna
+        NetworkProtocol.JELLYFIN -> binding.networkProtoJellyfin
+    }
+
+    private fun updateFocusOrder(
+        binding: DialogNetworkServerBinding,
+        protocol: NetworkProtocol,
+    ) {
+        val chips = listOf(
+            binding.networkProtoSmb,
+            binding.networkProtoWebDav,
+            binding.networkProtoHttp,
+            binding.networkProtoFtp,
+            binding.networkProtoSftp,
+            binding.networkProtoNfs,
+            binding.networkProtoDlna,
+            binding.networkProtoJellyfin,
+        )
+        chips.forEachIndexed { index, chip ->
+            chip.nextFocusUpId = chip.id
+            chip.nextFocusDownId = binding.networkInputName.id
+            chip.nextFocusLeftId = chips.getOrNull(index - 1)?.id ?: chip.id
+            chip.nextFocusRightId = chips.getOrNull(index + 1)?.id ?: chip.id
+        }
+
+        val rows = buildVisibleFocusRows(binding)
+        val activeChipId = protocolChipFor(binding, protocol).id
+        rows.forEachIndexed { rowIndex, row ->
+            val prevRow = rows.getOrNull(rowIndex - 1)
+            val nextRow = rows.getOrNull(rowIndex + 1)
+            row.forEachIndexed { colIndex, view ->
+                view.nextFocusLeftId = row.getOrNull(colIndex - 1)?.id ?: view.id
+                view.nextFocusRightId = row.getOrNull(colIndex + 1)?.id ?: view.id
+                view.nextFocusUpId = if (prevRow == null) {
+                    activeChipId
+                } else {
+                    targetInAdjacentRow(prevRow, colIndex, row.size)
+                }
+                view.nextFocusDownId = if (nextRow == null) {
+                    view.id
+                } else {
+                    targetInAdjacentRow(nextRow, colIndex, row.size)
+                }
+            }
+        }
+    }
+
+    private fun buildVisibleFocusRows(binding: DialogNetworkServerBinding): List<List<View>> = buildList {
+        add(listOf(binding.networkInputName))
+        add(listOf(binding.networkInputHost, binding.networkInputPort))
+        if (binding.networkInputShare.isVisible) {
+            add(listOf(binding.networkInputShare))
+        }
+        add(listOf(binding.networkInputPath))
+        if (binding.networkHttpsRow.isVisible) {
+            add(listOf(binding.networkSwitchHttps))
+        }
+        if (binding.networkSwitchGuest.isVisible) {
+            add(listOf(binding.networkSwitchGuest))
+        }
+        if (binding.networkCredentialsBox.isVisible) {
+            add(listOf(binding.networkInputUsername, binding.networkInputPassword))
+            if (binding.networkInputDomain.isVisible) {
+                add(listOf(binding.networkInputDomain))
+            }
+        }
+        add(
+            listOf(
+                binding.networkDialogTestBtn,
+                binding.networkDialogCancelBtn,
+                binding.networkDialogSaveBtn,
+            ),
+        )
+    }
+
+    private fun targetInAdjacentRow(
+        targetRow: List<View>,
+        fromColIndex: Int,
+        fromRowSize: Int,
+    ): Int {
+        if (targetRow.size == 1 || fromRowSize == 1 || fromColIndex == 0) {
+            return targetRow.first().id
+        }
+        return targetRow.last().id
     }
 
     private fun supportsTlsToggle(protocol: NetworkProtocol): Boolean = when (protocol) {
