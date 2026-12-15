@@ -14,6 +14,9 @@ import java.util.concurrent.Executors
 private const val DEFAULT_HTTP_PORT = 80
 private const val DEFAULT_HTTPS_PORT = 443
 private const val DEFAULT_SMB_PORT = 445
+private const val DEFAULT_FTP_PORT = 21
+private const val DEFAULT_SFTP_PORT = 22
+private const val DEFAULT_NFS_PORT = 2049
 private const val MAX_VALID_PORT = 65_535
 
 internal object NetworkRepository {
@@ -61,6 +64,9 @@ internal object NetworkRepository {
                     NetworkProtocol.SMB -> SmbClientManager.testConnection(server)
                     NetworkProtocol.WEBDAV -> WebDavClient.testConnection(server)
                     NetworkProtocol.HTTP -> HttpDirectoryClient.testConnection(server)
+                    NetworkProtocol.FTP -> FtpClientManager.testConnection(server)
+                    NetworkProtocol.SFTP -> SftpClientManager.testConnection(server)
+                    NetworkProtocol.NFS -> NfsClientManager.testConnection(server)
                 }
             } catch (e: IOException) {
                 NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Connection failed")
@@ -78,6 +84,9 @@ internal object NetworkRepository {
             NetworkProtocol.SMB -> SmbClientManager.listDirectory(server, relativePath)
             NetworkProtocol.WEBDAV -> WebDavClient.listDirectory(server, relativePath)
             NetworkProtocol.HTTP -> HttpDirectoryClient.listDirectory(server, relativePath)
+            NetworkProtocol.FTP -> FtpClientManager.listDirectory(server, relativePath)
+            NetworkProtocol.SFTP -> SftpClientManager.listDirectory(server, relativePath)
+            NetworkProtocol.NFS -> NfsClientManager.listDirectory(server, relativePath)
         }
 
     fun filterAndSort(
@@ -178,35 +187,75 @@ internal object NetworkRepository {
         val parsedHost = uri?.host?.trim().orEmpty().ifEmpty { trimmed }
         val parsedPort = explicitPort ?: uri?.port?.takeIf { it > 0 }
         val parsedPath = NetworkModels.normalizeRelativePath(uri?.path.orEmpty())
-        val resolvedHttps = when (scheme) {
-            "https", "davs", "webdavs" -> true
-            "http", "dav", "webdav" -> false
-            else -> useHttpsToggle
+        val resolvedHttps = resolveSchemeTls(scheme, useHttpsToggle)
+        val cleanPort = normalizePortForProtocol(protocol, parsedPort, resolvedHttps)
+        return assembleParsedUriEndpoint(
+            protocol = protocol,
+            parsedHost = parsedHost,
+            cleanPort = cleanPort,
+            parsedPath = parsedPath,
+            explicitShare = explicitShare,
+            explicitBasePath = explicitBasePath,
+            resolvedHttps = resolvedHttps,
+        )
+    }
+
+    private fun resolveSchemeTls(scheme: String, fallback: Boolean): Boolean = when (scheme) {
+        "https", "davs", "webdavs", "ftps" -> true
+        "http", "dav", "webdav", "ftp" -> false
+        else -> fallback
+    }
+
+    private fun normalizePortForProtocol(protocol: NetworkProtocol, port: Int?, useHttps: Boolean): Int? {
+        val defaultPort = when (protocol) {
+            NetworkProtocol.SMB -> DEFAULT_SMB_PORT
+            NetworkProtocol.FTP -> DEFAULT_FTP_PORT
+            NetworkProtocol.SFTP -> DEFAULT_SFTP_PORT
+            NetworkProtocol.NFS -> DEFAULT_NFS_PORT
+            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
         }
-        val cleanPort = when (protocol) {
-            NetworkProtocol.SMB -> parsedPort?.takeIf { it != DEFAULT_SMB_PORT }
-            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> {
-                val defaultP = if (resolvedHttps) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
-                parsedPort?.takeIf { it != defaultP }
-            }
-        }
-        return if (protocol == NetworkProtocol.SMB && explicitShare.isBlank() && parsedPath.isNotEmpty()) {
+        return port?.takeIf { it != defaultPort }
+    }
+
+    @Suppress("LongParameterList")
+    private fun assembleParsedUriEndpoint(
+        protocol: NetworkProtocol,
+        parsedHost: String,
+        cleanPort: Int?,
+        parsedPath: String,
+        explicitShare: String,
+        explicitBasePath: String,
+        resolvedHttps: Boolean,
+    ): ParsedServerEndpoint = when {
+        protocol == NetworkProtocol.SMB && explicitShare.isBlank() && parsedPath.isNotEmpty() -> {
             val slash = parsedPath.indexOf('/')
             val sharePart = if (slash < 0) parsedPath else parsedPath.substring(0, slash)
             val restPath = if (slash < 0) "" else parsedPath.substring(slash + 1)
-            val combinedPath = NetworkModels.joinRelativePath(restPath, explicitBasePath)
-            ParsedServerEndpoint(parsedHost, cleanPort, sharePart, combinedPath, false)
-        } else {
-            val combinedPath = NetworkModels.joinRelativePath(parsedPath, explicitBasePath)
-            ParsedServerEndpoint(
-                host = parsedHost,
-                port = cleanPort,
-                share = explicitShare.trim().trim('/', '\\'),
-                basePath = combinedPath,
-                useHttps = resolvedHttps,
-            )
+            val combined = NetworkModels.joinRelativePath(restPath, explicitBasePath)
+            ParsedServerEndpoint(parsedHost, cleanPort, sharePart, combined, false)
         }
+        protocol == NetworkProtocol.NFS && explicitShare.isBlank() && parsedPath.isNotEmpty() -> ParsedServerEndpoint(
+            host = parsedHost,
+            port = cleanPort,
+            share = "/$parsedPath",
+            basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
+            useHttps = false,
+        )
+        else -> ParsedServerEndpoint(
+            host = parsedHost,
+            port = cleanPort,
+            share = sanitizeShareInput(protocol, explicitShare),
+            basePath = NetworkModels.joinRelativePath(parsedPath, explicitBasePath),
+            useHttps = resolvedHttps,
+        )
     }
+
+    private fun sanitizeShareInput(protocol: NetworkProtocol, rawShare: String): String =
+        if (protocol == NetworkProtocol.NFS) {
+            rawShare.trim().replace('\\', '/')
+        } else {
+            rawShare.trim().trim('/', '\\')
+        }
 
     private fun parseUncSmbInput(
         trimmed: String,
@@ -256,6 +305,9 @@ internal object NetworkRepository {
         val finalPort = explicitPort ?: inlinePort
         val cleanPort = when (protocol) {
             NetworkProtocol.SMB -> finalPort?.takeIf { it != DEFAULT_SMB_PORT }
+            NetworkProtocol.FTP -> finalPort?.takeIf { it != DEFAULT_FTP_PORT }
+            NetworkProtocol.SFTP -> finalPort?.takeIf { it != DEFAULT_SFTP_PORT }
+            NetworkProtocol.NFS -> finalPort?.takeIf { it != DEFAULT_NFS_PORT }
             NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> {
                 val defaultP = if (useHttpsToggle) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
                 finalPort?.takeIf { it != defaultP }
@@ -264,7 +316,11 @@ internal object NetworkRepository {
         return ParsedServerEndpoint(
             host = parsedHost,
             port = cleanPort,
-            share = explicitShare.trim().trim('/', '\\'),
+            share = if (protocol == NetworkProtocol.NFS) {
+                explicitShare.trim().replace('\\', '/')
+            } else {
+                explicitShare.trim().trim('/', '\\')
+            },
             basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
             useHttps = useHttpsToggle,
         )

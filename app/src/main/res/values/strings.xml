@@ -1225,6 +1225,12 @@
     <string name="network_protocol_smb">SMB</string>
     <string name="network_protocol_webdav">WebDAV</string>
     <string name="network_protocol_http">HTTP</string>
+    <string name="network_protocol_ftp">FTP</string>
+    <string name="network_protocol_sftp">SFTP</string>
+    <string name="network_protocol_nfs">NFS</string>
+    <string name="network_hint_nfs_export">Export path (optional, e.g. /mnt/media)</string>
+    <string name="network_hint_host_ip">Host or IP (e.g. 192.168.1.10)</string>
+    <string name="network_use_ftps">Use TLS (FTPS)</string>
     <string name="network_hint_name">Display name (optional)</string>
     <string name="network_hint_host_smb">Host or IP (e.g. 192.168.1.10)</string>
     <string name="network_hint_host_http">Host or URL (e.g. https://dav.example.com)</string>

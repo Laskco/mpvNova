@@ -87,19 +87,23 @@ internal object NetworkServerDialog {
         isEditing: Boolean,
         onProtocolChanged: (NetworkProtocol) -> Unit,
     ) {
-        binding.networkProtoSmb.setOnClickListener {
-            onProtocolChanged(NetworkProtocol.SMB)
-            applyProtocolVisibility(context, binding, NetworkProtocol.SMB)
-        }
-        binding.networkProtoWebDav.setOnClickListener {
-            onProtocolChanged(NetworkProtocol.WEBDAV)
-            if (!isEditing) binding.networkSwitchHttps.isChecked = true
-            applyProtocolVisibility(context, binding, NetworkProtocol.WEBDAV)
-        }
-        binding.networkProtoHttp.setOnClickListener {
-            onProtocolChanged(NetworkProtocol.HTTP)
-            if (!isEditing) binding.networkSwitchHttps.isChecked = false
-            applyProtocolVisibility(context, binding, NetworkProtocol.HTTP)
+        val entries = listOf(
+            binding.networkProtoSmb to NetworkProtocol.SMB,
+            binding.networkProtoWebDav to NetworkProtocol.WEBDAV,
+            binding.networkProtoHttp to NetworkProtocol.HTTP,
+            binding.networkProtoFtp to NetworkProtocol.FTP,
+            binding.networkProtoSftp to NetworkProtocol.SFTP,
+            binding.networkProtoNfs to NetworkProtocol.NFS,
+        )
+        entries.forEach { (chip, proto) ->
+            chip.setOnClickListener {
+                onProtocolChanged(proto)
+                if (!isEditing) {
+                    binding.networkSwitchHttps.isChecked = proto == NetworkProtocol.WEBDAV
+                    if (proto == NetworkProtocol.SFTP) binding.networkSwitchGuest.isChecked = false
+                }
+                applyProtocolVisibility(context, binding, proto)
+            }
         }
     }
 
@@ -129,6 +133,9 @@ internal object NetworkServerDialog {
             NetworkProtocol.SMB -> binding.networkProtoSmb
             NetworkProtocol.WEBDAV -> binding.networkProtoWebDav
             NetworkProtocol.HTTP -> binding.networkProtoHttp
+            NetworkProtocol.FTP -> binding.networkProtoFtp
+            NetworkProtocol.SFTP -> binding.networkProtoSftp
+            NetworkProtocol.NFS -> binding.networkProtoNfs
         }
         initialFocusView.post { initialFocusView.requestFocus() }
     }
@@ -145,9 +152,9 @@ internal object NetworkServerDialog {
         binding.networkInputPath.setText(initial?.basePath.orEmpty())
         val useHttps = initial?.useHttps ?: (protocol == NetworkProtocol.WEBDAV)
         binding.networkSwitchHttps.isChecked = useHttps
-        val guest = initial?.guest ?: true
+        val guest = initial?.guest ?: (protocol != NetworkProtocol.SFTP)
         binding.networkSwitchGuest.isChecked = guest
-        binding.networkCredentialsBox.isVisible = !guest
+        binding.networkCredentialsBox.isVisible = !guest && protocol != NetworkProtocol.NFS
         binding.networkInputUsername.setText(initial?.username.orEmpty())
         binding.networkInputPassword.setText(initial?.password.orEmpty())
         binding.networkInputDomain.setText(initial?.domain.orEmpty())
@@ -164,6 +171,9 @@ internal object NetworkServerDialog {
             binding.networkProtoSmb to NetworkProtocol.SMB,
             binding.networkProtoWebDav to NetworkProtocol.WEBDAV,
             binding.networkProtoHttp to NetworkProtocol.HTTP,
+            binding.networkProtoFtp to NetworkProtocol.FTP,
+            binding.networkProtoSftp to NetworkProtocol.SFTP,
+            binding.networkProtoNfs to NetworkProtocol.NFS,
         )
         chipMap.forEach { (chip, chipProto) ->
             val selected = chipProto == protocol
@@ -171,11 +181,32 @@ internal object NetworkServerDialog {
             chip.setTextColor(if (selected) activeColor else dimColor)
         }
         val isSmb = protocol == NetworkProtocol.SMB
-        binding.networkInputShare.isVisible = isSmb
+        val isNfs = protocol == NetworkProtocol.NFS
+        val isSftp = protocol == NetworkProtocol.SFTP
+        val isFtp = protocol == NetworkProtocol.FTP
+        binding.networkInputShare.isVisible = isSmb || isNfs
+        binding.networkInputShare.setHint(
+            if (isNfs) R.string.network_hint_nfs_export else R.string.network_hint_share,
+        )
         binding.networkInputDomain.isVisible = isSmb
-        binding.networkHttpsRow.isVisible = !isSmb
+        binding.networkHttpsRow.isVisible = protocol == NetworkProtocol.WEBDAV ||
+            protocol == NetworkProtocol.HTTP ||
+            isFtp
+        binding.networkSwitchHttps.setText(
+            if (isFtp) R.string.network_use_ftps else R.string.network_use_https,
+        )
+        binding.networkSwitchGuest.isVisible = !isNfs && !isSftp
+        binding.networkCredentialsBox.isVisible = when {
+            isNfs -> false
+            isSftp -> true
+            else -> !binding.networkSwitchGuest.isChecked
+        }
         binding.networkInputHost.setHint(
-            if (isSmb) R.string.network_hint_host_smb else R.string.network_hint_host_http,
+            when (protocol) {
+                NetworkProtocol.SMB -> R.string.network_hint_host_smb
+                NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> R.string.network_hint_host_http
+                NetworkProtocol.FTP, NetworkProtocol.SFTP, NetworkProtocol.NFS -> R.string.network_hint_host_ip
+            },
         )
         updateDynamicImeOptions(binding, protocol)
     }
@@ -263,22 +294,31 @@ internal object NetworkServerDialog {
         initial: NetworkServer?,
         endpoint: NetworkRepository.ParsedServerEndpoint,
     ): NetworkServer {
-        val guest = binding.networkSwitchGuest.isChecked
-        val now = System.currentTimeMillis()
         val isSmb = protocol == NetworkProtocol.SMB
+        val isNfs = protocol == NetworkProtocol.NFS
+        val isSftp = protocol == NetworkProtocol.SFTP
+        val guest = when {
+            isNfs -> true
+            isSftp -> false
+            else -> binding.networkSwitchGuest.isChecked
+        }
+        val supportsTls = protocol == NetworkProtocol.WEBDAV ||
+            protocol == NetworkProtocol.HTTP ||
+            protocol == NetworkProtocol.FTP
+        val now = System.currentTimeMillis()
         return NetworkServer(
             id = initial?.id ?: java.util.UUID.randomUUID().toString(),
             name = binding.networkInputName.text?.toString().orEmpty().trim(),
             protocol = protocol,
             host = endpoint.host,
             port = endpoint.port,
-            share = if (isSmb) endpoint.share else "",
+            share = if (isSmb || isNfs) endpoint.share else "",
             basePath = endpoint.basePath,
             username = if (guest) "" else binding.networkInputUsername.text?.toString().orEmpty().trim(),
             password = if (guest) "" else binding.networkInputPassword.text?.toString().orEmpty(),
             domain = if (guest || !isSmb) "" else binding.networkInputDomain.text?.toString().orEmpty().trim(),
             guest = guest,
-            useHttps = !isSmb && endpoint.useHttps,
+            useHttps = supportsTls && endpoint.useHttps,
             createdAtMs = initial?.createdAtMs?.takeIf { it > 0L } ?: now,
             lastUsedAtMs = now,
         )

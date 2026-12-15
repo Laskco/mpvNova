@@ -25,6 +25,7 @@ object NetworkServerStore {
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     fun loadAll(context: Context): List<NetworkServer> = synchronized(lock) {
+        SshHostKeyStore.init(context)
         migrateLegacyLocked(context)
         readLocked(context.noBackupFilesDir)
     }
@@ -34,6 +35,7 @@ object NetworkServerStore {
     }
 
     fun findById(context: Context, id: String): NetworkServer? = synchronized(lock) {
+        SshHostKeyStore.init(context)
         migrateLegacyLocked(context)
         readLocked(context.noBackupFilesDir).firstOrNull { it.id == id }
     }

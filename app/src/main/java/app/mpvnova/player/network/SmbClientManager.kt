@@ -221,7 +221,7 @@ internal object SmbClientManager {
         private val server: NetworkServer,
         private val shareName: String,
         private val smbFilePath: String,
-    ) : Closeable {
+    ) : RandomAccessStreamHandle {
         private val ioLock = Any()
         private var closed = false
         private var connection: Connection? = null
@@ -230,20 +230,20 @@ internal object SmbClientManager {
         private var smbFile: SmbFile? = null
         private var cachedLength: Long = -1L
 
-        fun fileLength(): Long = synchronized(ioLock) {
+        override fun fileLength(): Long = synchronized(ioLock) {
             ensureOpenLocked()
             cachedLength
         }
 
-        fun readAt(fileOffset: Long, dest: ByteArray, length: Int): Int = synchronized(ioLock) {
+        override fun readAt(offset: Long, buffer: ByteArray, maxBytes: Int): Int = synchronized(ioLock) {
             if (closed) throw IOException("SMB stream handle is closed")
             try {
-                readInternalLocked(fileOffset, dest, length)
+                readInternalLocked(offset, buffer, maxBytes)
             } catch (e: IOException) {
                 if (closed) throw e
                 Log.w(SMB_TAG, "SMB read error; reconnecting (${e.javaClass.simpleName})")
                 resetLocked()
-                readInternalLocked(fileOffset, dest, length)
+                readInternalLocked(offset, buffer, maxBytes)
             }
         }
 

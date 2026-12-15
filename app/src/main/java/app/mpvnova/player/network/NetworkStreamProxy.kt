@@ -92,7 +92,7 @@ internal object NetworkStreamProxy {
         val normalizedPath = NetworkModels.normalizeRelativePath(relativePath)
         val hash = NetworkModels.stableStreamHash(server.id, normalizedPath)
         val safeName = fileName.trim().ifEmpty { normalizedPath.substringAfterLast('/').ifEmpty { "stream" } }
-        if (server.protocol == NetworkProtocol.SMB) {
+        if (isRandomAccessProtocol(server.protocol)) {
             hasRegisteredSmbStreams = true
         }
         var staleToClose: RegisteredStream? = null
@@ -146,7 +146,7 @@ internal object NetworkStreamProxy {
     private fun closeIdleSmbHandles(minIdleMs: Long) {
         val now = System.currentTimeMillis()
         val candidates = synchronized(registryLock) {
-            streams.values.filter { it.server.protocol == NetworkProtocol.SMB }
+            streams.values.filter { isRandomAccessProtocol(it.server.protocol) }
         }
         candidates.forEach { stream ->
             if (stream.isIdleFor(now, minIdleMs)) {
@@ -256,40 +256,53 @@ internal object NetworkStreamProxy {
             return
         }
         when (stream.server.protocol) {
-            NetworkProtocol.SMB -> serveSmbStream(stream, req, output)
+            NetworkProtocol.SMB,
+            NetworkProtocol.FTP,
+            NetworkProtocol.SFTP,
+            NetworkProtocol.NFS,
+            -> serveRandomAccessStream(stream, req, output)
             NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> serveHttpBackedStream(stream, req, output)
         }
     }
 
-    private fun serveSmbStream(
+    private fun isRandomAccessProtocol(protocol: NetworkProtocol): Boolean = when (protocol) {
+        NetworkProtocol.SMB,
+        NetworkProtocol.FTP,
+        NetworkProtocol.SFTP,
+        NetworkProtocol.NFS,
+        -> true
+        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> false
+    }
+
+    private fun serveRandomAccessStream(
         stream: RegisteredStream,
         req: ProxyHttpRequest,
         output: OutputStream,
     ) {
         stream.beginRead()
         try {
-            serveSmbStreamActive(stream, req, output)
+            serveRandomAccessStreamActive(stream, req, output)
         } finally {
             stream.endRead()
         }
     }
 
-    private fun serveSmbStreamActive(
+    private fun serveRandomAccessStreamActive(
         stream: RegisteredStream,
         req: ProxyHttpRequest,
         output: OutputStream,
     ) {
         val handle = try {
-            stream.getOrCreateSmbHandle()
+            stream.getOrCreateStreamHandle()
         } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed opening SMB stream handle: ${e.javaClass.simpleName}")
+            Log.w(PROXY_TAG, "Failed opening ${stream.server.protocol} stream handle: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
         val totalLength = try {
             handle.fileLength()
         } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed reading SMB file length: ${e.javaClass.simpleName}")
+            Log.w(PROXY_TAG, "Failed reading ${stream.server.protocol} file length: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
@@ -564,7 +577,7 @@ internal object NetworkStreamProxy {
         @Volatile var sidecarSubUrls: List<String> = emptyList(),
     ) {
         private val handleLock = Any()
-        private var smbHandle: SmbClientManager.SmbStreamHandle? = null
+        private var streamHandle: RandomAccessStreamHandle? = null
         private val activeReaders = AtomicInteger(0)
         private val lastAccessAtMs = AtomicLong(System.currentTimeMillis())
 
@@ -585,21 +598,30 @@ internal object NetworkStreamProxy {
         fun isIdleFor(nowMs: Long, minIdleMs: Long): Boolean =
             activeReaders.get() <= 0 && (nowMs - lastAccessAtMs.get()) >= minIdleMs
 
-        fun getOrCreateSmbHandle(): SmbClientManager.SmbStreamHandle = synchronized(handleLock) {
+        fun getOrCreateStreamHandle(): RandomAccessStreamHandle = synchronized(handleLock) {
             touch()
-            smbHandle ?: SmbClientManager.openStreamHandle(server, relativePath).also { smbHandle = it }
+            streamHandle ?: openHandleForServer().also { streamHandle = it }
+        }
+
+        private fun openHandleForServer(): RandomAccessStreamHandle = when (server.protocol) {
+            NetworkProtocol.SMB -> SmbClientManager.openStreamHandle(server, relativePath)
+            NetworkProtocol.FTP -> FtpClientManager.openStreamHandle(server, relativePath)
+            NetworkProtocol.SFTP -> SftpClientManager.openStreamHandle(server, relativePath)
+            NetworkProtocol.NFS -> NfsClientManager.openStreamHandle(server, relativePath)
+            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP ->
+                throw IOException("Unsupported random-access protocol ${server.protocol}")
         }
 
         fun closeHandleIfIdle(nowMs: Long, minIdleMs: Long) = synchronized(handleLock) {
-            if (smbHandle != null && isIdleFor(nowMs, minIdleMs)) {
-                smbHandle?.close()
-                smbHandle = null
+            if (streamHandle != null && isIdleFor(nowMs, minIdleMs)) {
+                streamHandle?.close()
+                streamHandle = null
             }
         }
 
         fun closeHandle() = synchronized(handleLock) {
-            smbHandle?.close()
-            smbHandle = null
+            streamHandle?.close()
+            streamHandle = null
         }
     }
 }

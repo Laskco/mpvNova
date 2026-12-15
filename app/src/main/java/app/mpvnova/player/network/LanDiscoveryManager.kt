@@ -23,6 +23,9 @@ private const val DISCOVERY_TAG = "LanDiscoveryManager"
 private const val SERVICE_SMB = "_smb._tcp."
 private const val SERVICE_WEBDAV = "_webdav._tcp."
 private const val SERVICE_WEBDAVS = "_webdavs._tcp."
+private const val SERVICE_FTP = "_ftp._tcp."
+private const val SERVICE_SFTP = "_sftp-ssh._tcp."
+private const val SERVICE_NFS = "_nfs._tcp."
 private const val SMB_PORT = 445
 private const val SCAN_TIMEOUT_MS = 8_000L
 private const val PROBE_TIMEOUT_MS = 220
@@ -134,7 +137,8 @@ internal class LanDiscoveryManager(
 
     private fun startNsdDiscovery() {
         val manager = nsdManager ?: return
-        listOf(SERVICE_SMB, SERVICE_WEBDAV, SERVICE_WEBDAVS).forEach { serviceType ->
+        listOf(SERVICE_SMB, SERVICE_WEBDAV, SERVICE_WEBDAVS, SERVICE_FTP, SERVICE_SFTP, SERVICE_NFS)
+            .forEach { serviceType ->
             val listener = createDiscoveryListener(serviceType)
             try {
                 manager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
@@ -389,6 +393,9 @@ internal class LanDiscoveryManager(
         if (host.isBlank() || port <= 0) return
         val protocol = when (serviceType) {
             SERVICE_WEBDAV, SERVICE_WEBDAVS -> NetworkProtocol.WEBDAV
+            SERVICE_FTP -> NetworkProtocol.FTP
+            SERVICE_SFTP -> NetworkProtocol.SFTP
+            SERVICE_NFS -> NetworkProtocol.NFS
             else -> NetworkProtocol.SMB
         }
         val entry = DiscoveredLanServer(

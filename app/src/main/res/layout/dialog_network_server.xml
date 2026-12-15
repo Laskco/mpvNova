@@ -39,56 +39,109 @@
                 android:textColor="@color/tv_text_dim"
                 android:textSize="12sp" />
 
-            <LinearLayout
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:orientation="horizontal">
+                android:focusable="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/networkProtoSmb"
+                <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minHeight="40dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_protocol_smb"
-                    android:textColor="@color/tv_text"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/networkProtoWebDav"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minHeight="40dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_protocol_webdav"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoSmb"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_smb"
+                        android:textColor="@color/tv_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/networkProtoHttp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minHeight="40dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_protocol_http"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoWebDav"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_webdav"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoHttp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_http"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoFtp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_ftp"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoSftp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_sftp"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoNfs"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="40dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_nfs"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <EditText
                 android:id="@+id/networkInputName"

@@ -9,6 +9,9 @@ import java.util.UUID
 private const val SMB_DEFAULT_PORT = 445
 private const val HTTP_DEFAULT_PORT = 80
 private const val HTTPS_DEFAULT_PORT = 443
+private const val FTP_DEFAULT_PORT = 21
+private const val SFTP_DEFAULT_PORT = 22
+private const val NFS_DEFAULT_PORT = 2049
 private const val MAX_VALID_PORT = 65_535
 private const val NETWORK_REF_SCHEME = "mpvnova-net"
 private const val HEX_CHARS = "0123456789abcdef"
@@ -23,7 +26,10 @@ enum class NetworkProtocol(
 ) {
     SMB("smb", "SMB", SMB_DEFAULT_PORT),
     WEBDAV("webdav", "WebDAV", HTTPS_DEFAULT_PORT),
-    HTTP("http", "HTTP", HTTP_DEFAULT_PORT);
+    HTTP("http", "HTTP", HTTP_DEFAULT_PORT),
+    FTP("ftp", "FTP", FTP_DEFAULT_PORT),
+    SFTP("sftp", "SFTP", SFTP_DEFAULT_PORT),
+    NFS("nfs", "NFS", NFS_DEFAULT_PORT);
 
     companion object {
         fun fromWireValue(value: String?): NetworkProtocol =
@@ -50,6 +56,9 @@ data class NetworkServer(
     fun effectivePort(): Int = port?.takeIf { it in 1..MAX_VALID_PORT } ?: when (protocol) {
         NetworkProtocol.SMB -> SMB_DEFAULT_PORT
         NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
+        NetworkProtocol.FTP -> FTP_DEFAULT_PORT
+        NetworkProtocol.SFTP -> SFTP_DEFAULT_PORT
+        NetworkProtocol.NFS -> NFS_DEFAULT_PORT
     }
 
     fun hasSameConnection(other: NetworkServer): Boolean =
@@ -71,21 +80,34 @@ data class NetworkServer(
     fun displayTitle(): String = name.trim().ifEmpty {
         when (protocol) {
             NetworkProtocol.SMB -> if (share.isNotBlank()) "$host/$share" else host
-            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> host
+            NetworkProtocol.NFS -> if (share.isNotBlank()) "$host:$share" else host
+            NetworkProtocol.WEBDAV,
+            NetworkProtocol.HTTP,
+            NetworkProtocol.FTP,
+            NetworkProtocol.SFTP,
+            -> host
         }
     }
 
     fun subtitleSummary(): String = when (protocol) {
-        NetworkProtocol.SMB -> buildString {
-            append("smb://")
-            append(formatUriHost(host))
-            val resolvedPort = effectivePort()
-            if (resolvedPort != SMB_DEFAULT_PORT) append(":$resolvedPort")
-            if (share.isNotBlank()) append("/$share")
-            val normalizedPath = normalizeRelativePath(basePath)
-            if (normalizedPath.isNotEmpty()) append("/$normalizedPath")
-        }
+        NetworkProtocol.SMB -> buildPrefixedSummary("smb", SMB_DEFAULT_PORT, includeShare = true)
+        NetworkProtocol.FTP -> buildPrefixedSummary(if (useHttps) "ftps" else "ftp", FTP_DEFAULT_PORT, false)
+        NetworkProtocol.SFTP -> buildPrefixedSummary("sftp", SFTP_DEFAULT_PORT, false)
+        NetworkProtocol.NFS -> buildPrefixedSummary("nfs", NFS_DEFAULT_PORT, includeShare = true)
         NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> buildHttpBaseUrl()
+    }
+
+    private fun buildPrefixedSummary(scheme: String, defaultPort: Int, includeShare: Boolean): String = buildString {
+        append(scheme).append("://")
+        append(formatUriHost(host))
+        val resolvedPort = effectivePort()
+        if (resolvedPort != defaultPort) append(":$resolvedPort")
+        if (includeShare && share.isNotBlank()) {
+            val cleanShare = share.trim().trimStart('/')
+            if (cleanShare.isNotEmpty()) append("/$cleanShare")
+        }
+        val normalizedPath = normalizeRelativePath(basePath)
+        if (normalizedPath.isNotEmpty()) append("/$normalizedPath")
     }
 
     fun buildHttpBaseUrl(): String {

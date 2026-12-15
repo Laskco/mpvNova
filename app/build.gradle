@@ -204,6 +204,8 @@ dependencies {
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.google.android.material:material:1.14.0'
     implementation 'com.hierynomus:smbj:0.15.0'
+    implementation 'com.hierynomus:sshj:0.39.0'
+    implementation 'commons-net:commons-net:3.11.1'
 }
 
 detekt {
