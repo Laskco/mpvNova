@@ -69,7 +69,7 @@ jni_func(void, create, jobject appctx) {
     if (!g_mpv)
         die("context init failed");
 
-    // Keep cplayer verbose for AboutActivity feature discovery; everything else
+    // Keep cplayer verbose for About screen feature discovery; everything else
     // only needs info/warn/error (user mpv.conf can still override msg-level).
     mpv_request_log_messages(g_mpv, "terminal-default");
     mpv_set_option_string(g_mpv, "msg-level", "all=info,cplayer=v");
