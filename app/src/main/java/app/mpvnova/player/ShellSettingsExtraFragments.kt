@@ -63,9 +63,8 @@ internal class ShellSettingsAppUpdatesFragment :
         binding.shellUpdatesCheckBtn.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                -> true
+                KeyEvent.KEYCODE_DPAD_LEFT -> true
+                KeyEvent.KEYCODE_DPAD_DOWN -> scrollUpdatesDown()
                 KeyEvent.KEYCODE_DPAD_RIGHT -> !binding.shellUpdatesInstallBtn.isVisible
                 KeyEvent.KEYCODE_DPAD_UP -> scrollUpdatesUpOrFocusBack()
                 else -> false
@@ -82,9 +81,8 @@ internal class ShellSettingsAppUpdatesFragment :
                     binding.shellUpdatesCheckBtn.requestFocus()
                     true
                 }
-                KeyEvent.KEYCODE_DPAD_RIGHT,
-                KeyEvent.KEYCODE_DPAD_DOWN,
-                -> true
+                KeyEvent.KEYCODE_DPAD_RIGHT -> true
+                KeyEvent.KEYCODE_DPAD_DOWN -> scrollUpdatesDown()
                 KeyEvent.KEYCODE_DPAD_UP -> scrollUpdatesUpOrFocusBack()
                 else -> false
             }
@@ -125,6 +123,14 @@ internal class ShellSettingsAppUpdatesFragment :
             return true
         }
         return false
+    }
+
+    private fun scrollUpdatesDown(): Boolean {
+        val scroll = _binding?.shellUpdatesScroll ?: return true
+        if (scroll.canScrollVertically(1)) {
+            scroll.arrowScroll(View.FOCUS_DOWN)
+        }
+        return true
     }
 
     private fun renderUpdateState() {
@@ -192,6 +198,7 @@ internal class ShellSettingsReleaseNotesFragment :
         _binding = ShellSettingsReleaseNotesBinding.bind(view)
         adapter = ReleaseNotesAdapter(
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onScrollFocusedCard = ::scrollFocusedReleaseCard,
             onFocusBackTarget = {
                 val rv = _binding?.shellReleaseNotesList
                 if (rv != null && rv.canScrollVertically(-1)) {
@@ -298,6 +305,32 @@ internal class ShellSettingsReleaseNotesFragment :
         }
     }
 
+    private fun scrollFocusedReleaseCard(cardView: View, direction: Int): Boolean {
+        val rv = _binding?.shellReleaseNotesList ?: return false
+        val lm = rv.layoutManager as? TvWeightedLinearLayoutManager ?: return false
+        val viewportTop = rv.paddingTop
+        val viewportBottom = rv.height - rv.paddingBottom
+        val viewportHeight = (viewportBottom - viewportTop).coerceAtLeast(1)
+        val stepPx = (viewportHeight * CARD_SCROLL_STEP_FRACTION).toInt().coerceAtLeast(1)
+        return if (direction > 0) {
+            val remainingBelow = lm.getDecoratedBottom(cardView) - viewportBottom
+            if (remainingBelow > CARD_SCROLL_SLOP_PX && rv.canScrollVertically(1)) {
+                lm.smoothScrollBySpring(stepPx.coerceAtMost(remainingBelow), remainingBelow)
+                true
+            } else {
+                false
+            }
+        } else {
+            val remainingAbove = viewportTop - lm.getDecoratedTop(cardView)
+            if (remainingAbove > CARD_SCROLL_SLOP_PX && rv.canScrollVertically(-1)) {
+                lm.smoothScrollBySpring(-stepPx.coerceAtMost(remainingAbove), remainingAbove)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
     private data class RenderedReleaseNote(
         val entry: ReleaseHistoryEntry,
         val renderedBody: CharSequence,
@@ -305,6 +338,7 @@ internal class ShellSettingsReleaseNotesFragment :
 
     private class ReleaseNotesAdapter(
         private val onFocused: () -> Unit,
+        private val onScrollFocusedCard: (View, Int) -> Boolean,
         private val onFocusBackTarget: () -> Boolean,
     ) : RecyclerView.Adapter<ReleaseNotesAdapter.ViewHolder>() {
         private var items: List<RenderedReleaseNote> = emptyList()
@@ -356,14 +390,21 @@ internal class ShellSettingsReleaseNotesFragment :
                 body.text = item.renderedBody
                 itemView.nextFocusUpId = if (position == 0) R.id.settings_back_focus_target else View.NO_ID
                 itemView.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
-                itemView.setOnKeyListener { _, keyCode, event ->
+                itemView.setOnKeyListener { view, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT,
                         KeyEvent.KEYCODE_DPAD_RIGHT,
                         -> true
-                        KeyEvent.KEYCODE_DPAD_UP -> if (position == 0) onFocusBackTarget() else false
-                        KeyEvent.KEYCODE_DPAD_DOWN -> position == items.lastIndex
+                        KeyEvent.KEYCODE_DPAD_UP -> when {
+                            onScrollFocusedCard(view, -1) -> true
+                            position == 0 -> onFocusBackTarget()
+                            else -> false
+                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN -> when {
+                            onScrollFocusedCard(view, 1) -> true
+                            else -> position == items.lastIndex
+                        }
                         else -> false
                     }
                 }
@@ -372,6 +413,8 @@ internal class ShellSettingsReleaseNotesFragment :
     }
 
     companion object {
+        private const val CARD_SCROLL_STEP_FRACTION = 0.45f
+        private const val CARD_SCROLL_SLOP_PX = 4
         private val RELEASE_NOTES_EXECUTOR = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "mpvNova-release-notes").apply { isDaemon = true }
         }

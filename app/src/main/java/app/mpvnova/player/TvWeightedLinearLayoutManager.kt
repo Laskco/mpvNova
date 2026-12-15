@@ -96,6 +96,26 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         return false
     }
 
+    fun smoothScrollBySpring(dy: Int, maxDelta: Int): Boolean {
+        val rv = attachedRecyclerView ?: return false
+        if (!canScrollVertically() || dy == 0) return false
+        if (dy > 0 && !rv.canScrollVertically(1)) return false
+        if (dy < 0 && !rv.canScrollVertically(-1)) return false
+        rv.stopScroll()
+        val sameDirection = spring.isRunning && ((spring.remainingDistance > 0f) == (dy > 0))
+        val desired = if (sameDirection) spring.remainingDistance + dy else dy.toFloat()
+        val clamped = if (dy > 0) {
+            desired.coerceIn(0f, maxDelta.coerceAtLeast(0).toFloat())
+        } else {
+            desired.coerceIn((-maxDelta.coerceAtLeast(0)).toFloat(), 0f)
+        }
+        if (spring.retarget(clamped, System.nanoTime() / NANOS_PER_MS)) {
+            scheduleNextFrame()
+            return true
+        }
+        return false
+    }
+
     override fun scrollToPosition(position: Int) {
         stopSpring()
         super.scrollToPosition(position)
@@ -291,7 +311,7 @@ class TvWeightedLinearLayoutManager : LinearLayoutManager {
         val offScreenBottom = targetBottom - (height - paddingBottom)
         return when {
             offScreenTop < 0 -> offScreenTop
-            offScreenBottom > 0 -> offScreenBottom
+            offScreenBottom > 0 -> min(offScreenBottom, offScreenTop)
             else -> 0
         }
     }
