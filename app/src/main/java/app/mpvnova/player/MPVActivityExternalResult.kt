@@ -10,11 +10,20 @@ internal fun MPVActivity.capturePlaybackResultSnapshot(
     updateCompletion: Boolean = false,
     endFileReason: Long? = null,
 ) {
-    playbackSession.resultPositionMs = currentPlaybackPositionForResult().coerceAtLeast(0L)
-    playbackSession.resultDurationMs = currentPlaybackDurationForResult().coerceAtLeast(0L)
+    val outroCompleted = playbackSession.outroSkipCompletedFile
+    val durationMs = currentPlaybackDurationForResult().coerceAtLeast(0L)
+        .takeIf { it > 0L }
+        ?: playbackSession.outroSkipDurationMs
+    playbackSession.resultDurationMs = durationMs
+    playbackSession.resultPositionMs = if (outroCompleted && durationMs > 0L) {
+        durationMs
+    } else {
+        currentPlaybackPositionForResult().coerceAtLeast(0L)
+    }
     if (updateCompletion) {
         playbackSession.playbackCompletionReached = when {
             endFileReason == END_REASON_ERROR -> false
+            outroCompleted -> true
             endFileReason == END_REASON_EOF && playbackSession.initialFileLoadApplied -> true
             else -> isPlaybackCompleteForResult(
                 playbackSession.resultPositionMs,
@@ -95,7 +104,7 @@ internal fun MPVActivity.buildExternalPlaybackResultIntent(endBy: String): Inten
     }
 }
 
-private fun String?.isEnabledLoopMode(): Boolean {
+internal fun String?.isEnabledLoopMode(): Boolean {
     return this != null && this != "no" && this != "0" && this != "false"
 }
 

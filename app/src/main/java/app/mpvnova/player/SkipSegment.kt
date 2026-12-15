@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
-private const val MOVIE_SEEK_END_GUARD_SEC = 0.001
+private const val MOVIE_SEEK_END_GUARD_SEC = 0.5
+private const val OUTRO_EOF_GUARD_SEC = 1.0
 
 /** A supplied skippable segment. Times are in seconds. */
 internal data class SkipSegment(val type: String, val start: Double, val end: Double) {
@@ -39,3 +40,9 @@ internal fun SkipSegment.seekTarget(durationSec: Double): Double =
     if (type in setOf("end-credits", "post-credits") && durationSec.isFinite() && durationSec > 0) {
         minOf(end, (durationSec - MOVIE_SEEK_END_GUARD_SEC).coerceAtLeast(0.0))
     } else end
+
+internal fun SkipSegment.skipsToEof(durationSec: Double): Boolean =
+    kind == SkipSegmentKind.OUTRO &&
+        durationSec.isFinite() &&
+        durationSec > 0.0 &&
+        end >= durationSec - OUTRO_EOF_GUARD_SEC

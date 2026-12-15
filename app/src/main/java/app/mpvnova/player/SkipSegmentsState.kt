@@ -26,6 +26,7 @@ internal class SkipSegmentsState(
 
     val autoHideRunnable = Runnable { onAutoHideSkipButton() }
     var autoHideDelayMs: Long? = null
+    private var pendingOutroEofFinish: Runnable? = null
 
     fun resetForNewFile() {
         playbackReady = false
@@ -76,8 +77,35 @@ internal class SkipSegmentsState(
         autoHideDelayMs = null
     }
 
+    @Synchronized
+    fun scheduleOutroEofFinish(handler: Handler, delayMs: Long, action: () -> Unit) {
+        cancelOutroEofFinish(handler)
+        val runnable = object : Runnable {
+            override fun run() {
+                val active = synchronized(this@SkipSegmentsState) {
+                    if (pendingOutroEofFinish === this) {
+                        pendingOutroEofFinish = null
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (active) action()
+            }
+        }
+        pendingOutroEofFinish = runnable
+        handler.postDelayed(runnable, delayMs)
+    }
+
+    @Synchronized
+    fun cancelOutroEofFinish(handler: Handler) {
+        pendingOutroEofFinish?.let(handler::removeCallbacks)
+        pendingOutroEofFinish = null
+    }
+
     fun onDestroy(handler: Handler) {
         cancelAutoHide(handler)
+        cancelOutroEofFinish(handler)
         currentButtonSegment = null
         hasActiveSegments = false
         playbackReady = false

@@ -45,6 +45,10 @@ internal class PlaybackSessionState(
     // External-player result state. MPV_EVENT_END_FILE can also mean an early
     // stream failure, so completion is only true when position is near duration.
     var playbackCompletionReached = false
+    @Volatile
+    var outroSkipCompletedFile = false
+    @Volatile
+    var outroSkipDurationMs = 0L
     var resultPositionMs = -1L
     var resultDurationMs = 0L
 
@@ -133,6 +137,8 @@ internal class PlaybackSessionState(
     fun resetResultState() {
         playbackHasStarted = false
         playbackCompletionReached = false
+        outroSkipCompletedFile = false
+        outroSkipDurationMs = 0L
         resultPositionMs = -1L
         resultDurationMs = 0L
     }
