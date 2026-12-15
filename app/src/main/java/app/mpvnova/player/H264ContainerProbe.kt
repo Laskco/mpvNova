@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
 import android.util.Log
+import app.mpvnova.player.network.NetworkStreamProxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -57,31 +58,38 @@ internal fun MPVActivity.scheduleHttpH264InterlacedProbeIfNeeded(
 ) {
     if (path.isNullOrBlank() || !isHttpOrHttpsUrl(path) || !canRunHttpInterlacedProbe()) return
     if (decoderFallback.lastProbedHttpInterlacedPath == path) return
-    if (requireH264Codec) {
-        val codec = (mpvGetPropertyString("current-tracks/video/codec")
-            ?: mpvGetPropertyString("video-codec"))
-            .orEmpty()
-            .trim()
-            .lowercase(Locale.US)
-        if (codec != "h264") return
-    }
+    if (requireH264Codec && !isActiveVideoCodecH264()) return
     decoderFallback.lastProbedHttpInterlacedPath = path
 
-    val headers = collectCurrentMpvHttpHeaders()
+    val cachedPrefix = NetworkStreamProxy.cachedHeaderPrefixForUrl(path)
+    val headers = if (cachedPrefix == null) collectCurrentMpvHttpHeaders() else emptyMap()
     val activityRef = WeakReference(this)
     h264StreamProbeExecutor.execute {
-        val headerBytes = fetchStreamPrefixBytes(path, headers) ?: return@execute
+        val headerBytes = cachedPrefix ?: fetchStreamPrefixBytes(path, headers) ?: return@execute
         val characteristics = probeContainerBytesForH264Characteristics(headerBytes)
         if (!characteristics.isInterlaced) return@execute
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: HTTP stream H.264 SPS indicates interlaced video")
-        val target = activityRef.get() ?: return@execute
-        target.eventUiHandler.post {
-            val active = activityRef.get() ?: return@post
-            if (active.activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(active.player)) return@post
-            if (active.currentMpvPath() != path) return@post
-            active.player.decoderState.videoInterlaced = true
-            active.maybeApplyInterlacedFallback()
-        }
+        notifyInterlacedH264Detected(activityRef, path)
+    }
+}
+
+private fun isActiveVideoCodecH264(): Boolean {
+    val codec = (mpvGetPropertyString("current-tracks/video/codec")
+        ?: mpvGetPropertyString("video-codec"))
+        .orEmpty()
+        .trim()
+        .lowercase(Locale.US)
+    return codec == "h264"
+}
+
+private fun notifyInterlacedH264Detected(activityRef: WeakReference<MPVActivity>, path: String) {
+    val target = activityRef.get() ?: return
+    target.eventUiHandler.post {
+        val active = activityRef.get() ?: return@post
+        if (active.activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(active.player)) return@post
+        if (active.currentMpvPath() != path) return@post
+        active.player.decoderState.videoInterlaced = true
+        active.maybeApplyInterlacedFallback()
     }
 }
 

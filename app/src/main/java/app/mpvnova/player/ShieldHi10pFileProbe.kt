@@ -4,7 +4,11 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.util.Log
 import androidx.preference.PreferenceManager
+import app.mpvnova.player.network.NetworkStreamProxy
+import org.json.JSONArray
+import org.json.JSONException
 import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.Locale
@@ -42,35 +46,127 @@ private data class PreloadSoftwareFallbackMatch(
     val isInterlaced: Boolean,
 )
 
-// Returns a short source label when the file is H.264 Hi10P or interlaced H.264, else null.
-// Local files are sniffed authoritatively from their H.264 SPS headers in a single pass.
-// Streams can't be header-read without a second (often single-use) network open, so they
-// fall back to release-name hints ("Hi10"/"Hi10P" or "1080i"/"576i"/"480i") and runtime
-// observation (video-frame-info/interlaced) catches any unnamed interlaced stream.
+// Zero-I/O preload match from release-name hints ("Hi10"/"Hi10P" or "1080i"/"576i"/"480i").
+// Authoritative local-file and proxied-stream header probing runs off the UI thread in
+// handleMpvOnPreloadedHook() after demuxing confirms an H.264 track and before decoder init.
 private fun MPVActivity.preloadSoftwareFallbackMatch(
     filepath: String,
     checkHi10p: Boolean,
     checkInterlaced: Boolean,
 ): PreloadSoftwareFallbackMatch? {
-    val localFile = filepath.toCanonicalLocalFile()?.takeIf { it.isFile && it.canRead() }
-    if (localFile != null) {
-        val characteristics = localFile.probeH264Characteristics()
-        return when {
-            checkInterlaced && characteristics.isInterlaced ->
-                PreloadSoftwareFallbackMatch(source = "local", isInterlaced = true)
-            checkHi10p && characteristics.isTenBit ->
-                PreloadSoftwareFallbackMatch(source = "local", isInterlaced = false)
-            else -> null
-        }
-    }
     val nameHints = listOfNotNull(filepath, pendingFileName, pendingItemTitle)
     return when {
         checkInterlaced && nameHints.any { it.indicatesInterlacedVideoByName() } ->
-            PreloadSoftwareFallbackMatch(source = "stream-name", isInterlaced = true)
+            PreloadSoftwareFallbackMatch(source = "name", isInterlaced = true)
         checkHi10p && nameHints.any { it.indicatesH264TenBitByName() } ->
-            PreloadSoftwareFallbackMatch(source = "stream-name", isInterlaced = false)
+            PreloadSoftwareFallbackMatch(source = "name", isInterlaced = false)
         else -> null
     }
+}
+
+internal fun MPVActivity.probeH264CharacteristicsOnPreload() {
+    val canHi10p = canPreloadHi10pFallback()
+    val canInterlaced = canPreloadInterlacedFallback()
+    if (!canHi10p && !canInterlaced) return
+    if (player.decoderState.interlacedSoftwareFallbackActive || player.isHi10pFallbackModeActive()) return
+    val path = playbackSession.lastStartedMpvPath ?: currentMpvPath() ?: return
+    if (!isDemuxedVideoH264()) return
+
+    val localFile = path.toCanonicalLocalFile()?.takeIf { it.isFile && it.canRead() }
+    if (localFile != null) {
+        val info = probeLocalH264Characteristics(localFile)
+        applyPreloadedH264Characteristics(path, "local", info, canHi10p, canInterlaced)
+        return
+    }
+    if (probeProxiedH264Characteristics(path, canHi10p, canInterlaced)) return
+    if (canInterlaced) {
+        scheduleHttpH264InterlacedProbeIfNeeded(path, requireH264Codec = false)
+    }
+}
+
+private fun probeLocalH264Characteristics(localFile: File): H264SpsCharacteristics {
+    val prefix = readLocalPrefixBytes(localFile)
+    val info = prefix?.let(::probeContainerBytesForH264Characteristics) ?: H264SpsCharacteristics()
+    return if (info.isInterlaced || info.isTenBit) info else localFile.probeH264Characteristics()
+}
+
+private fun MPVActivity.probeProxiedH264Characteristics(
+    path: String,
+    canHi10p: Boolean,
+    canInterlaced: Boolean,
+): Boolean {
+    if (!NetworkStreamProxy.isProxyUrl(path)) return false
+    val prefix = NetworkStreamProxy.cachedHeaderPrefixForUrl(path) ?: return false
+    decoderFallback.lastProbedHttpInterlacedPath = path
+    val info = probeContainerBytesForH264Characteristics(prefix)
+    applyPreloadedH264Characteristics(path, "proxy", info, canHi10p, canInterlaced)
+    return true
+}
+
+private fun MPVActivity.applyPreloadedH264Characteristics(
+    path: String,
+    source: String,
+    info: H264SpsCharacteristics,
+    canHi10p: Boolean,
+    canInterlaced: Boolean,
+) {
+    when {
+        canInterlaced && info.isInterlaced -> {
+            Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading G-Next SW for $source interlaced H.264")
+            player.decoderState.videoInterlaced = true
+            player.applyInterlacedFallback()
+            decoderFallback.automaticHi10pFallbackPath = path
+            updateDecoderButton()
+        }
+        canHi10p && info.isTenBit -> {
+            Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for $source H.264 Hi10P")
+            player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+            decoderFallback.automaticHi10pFallbackPath = path
+            updateDecoderButton()
+        }
+    }
+}
+
+private fun isDemuxedVideoH264(): Boolean {
+    val directCodec = (mpvGetPropertyString("current-tracks/video/codec")
+        ?: mpvGetPropertyString("video-codec"))
+        .orEmpty()
+        .trim()
+        .lowercase(Locale.US)
+    if (directCodec.isNotEmpty()) return directCodec == "h264"
+    val rawTrackList = mpvGetPropertyString("track-list") ?: return false
+    val tracks = try {
+        JSONArray(rawTrackList)
+    } catch (_: JSONException) {
+        return false
+    }
+    for (index in 0 until tracks.length()) {
+        val entry = tracks.optJSONObject(index)
+        if (entry?.opt("type") == "video") {
+            val codec = (entry.opt("codec") as? String).orEmpty().trim().lowercase(Locale.US)
+            if (codec == "h264") return true
+        }
+    }
+    return false
+}
+
+private fun readLocalPrefixBytes(file: File): ByteArray? = try {
+    FileInputStream(file).use { input ->
+        val target = file.length().coerceIn(0L, LOCAL_HEADER_PROBE_BYTES.toLong()).toInt()
+        if (target <= 0) return null
+        val buffer = ByteArray(target)
+        var offset = 0
+        while (offset < target) {
+            val read = input.read(buffer, offset, target - offset)
+            if (read <= 0) break
+            offset += read
+        }
+        if (offset == target) buffer else buffer.copyOf(offset)
+    }
+} catch (_: IOException) {
+    null
+} catch (_: SecurityException) {
+    null
 }
 
 internal fun String.indicatesInterlacedVideoByName(): Boolean =
@@ -189,4 +285,5 @@ private fun ByteBuffer.toByteArrayFromStart(): ByteArray {
 
 private const val H264_MIME = "video/avc"
 private const val CSD_0_KEY = "csd-0"
+private const val LOCAL_HEADER_PROBE_BYTES = 262_144
 private val INTERLACED_RESOLUTION_REGEX = Regex("(?i)(?:^|[^a-z0-9])(1080i|576i|480i)(?:[^a-z0-9]|$)")

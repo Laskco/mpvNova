@@ -130,7 +130,6 @@ private fun MPVActivity.handleMpvStartFile() {
         player.applyDefaultDecoderForFileLoad()
     }
     applySessionDecoderModeIfNeeded()
-    scheduleHttpH264InterlacedProbeIfNeeded(startedMpvPath, requireH264Codec = false)
     addAutomaticSubtitleOptions(path)
     runOnloadCommands()
     applyRememberedVideoAdjustments()
@@ -177,6 +176,7 @@ internal fun MPVActivity.handleMpvOnPreloadedHook() = synchronized(playbackSessi
     // Add confined local subtitle files before mpv selects tracks so track selection runs once.
     localSubtitles.forEach { mpvCommand(it) }
     applyFileTrackSelections(preserveForwardedSubtitles, preSelect = true)
+    probeH264CharacteristicsOnPreload()
     playbackSession.preloadedTracksApplied = true
 }
 

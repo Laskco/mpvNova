@@ -334,11 +334,12 @@ internal object NfsClientManager {
             skipPostOpAttr(reply)
             reply.readInt() // count
             val eof = reply.readBool()
-            val data = reply.readOpaque()
-            if (data.isEmpty()) return if (eof) -1 else 0
-            val copyLen = data.size.coerceAtMost(maxBytes).coerceAtMost(buffer.size)
-            System.arraycopy(data, 0, buffer, 0, copyLen)
-            return copyLen
+            val copyLen = reply.readOpaqueInto(buffer, maxBytes)
+            return if (copyLen == 0) {
+                if (eof) -1 else 0
+            } else {
+                copyLen
+            }
         }
 
         private fun ensureOpenLocked() {

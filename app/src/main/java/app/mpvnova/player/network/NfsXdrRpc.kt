@@ -100,6 +100,21 @@ internal class XdrReader(private val buf: ByteBuffer) {
         return bytes
     }
 
+    fun readOpaqueInto(dest: ByteArray, maxBytes: Int): Int {
+        val len = readInt()
+        if (len < 0 || len > buf.remaining()) throw IOException("Invalid XDR opaque length $len")
+        val copyLen = len.coerceAtMost(maxBytes).coerceAtMost(dest.size)
+        if (copyLen > 0) {
+            buf.get(dest, 0, copyLen)
+        }
+        val skipped = len - copyLen
+        if (skipped > 0) {
+            buf.position(buf.position() + skipped)
+        }
+        skipPadding(len)
+        return copyLen
+    }
+
     fun readString(): String = String(readOpaque(), Charsets.UTF_8)
 
     fun skipBytes(count: Int) {
@@ -206,7 +221,7 @@ internal class OncRpcTcpClient(
     }
 
     private fun readRecordMarkedReply(): ByteArray {
-        val out = ByteArrayOutputStream()
+        var out: ByteArrayOutputStream? = null
         var total = 0
         while (true) {
             val header = try {
@@ -219,15 +234,22 @@ internal class OncRpcTcpClient(
             if (len < 0 || len > MAX_RPC_REPLY_BYTES - total) {
                 throw IOException("ONC-RPC reply too large ($len bytes)")
             }
+            if (isLast && out == null) {
+                if (len == 0) return ByteArray(0)
+                val single = ByteArray(len)
+                input.readFully(single)
+                return single
+            }
             if (len > 0) {
+                val target = out ?: ByteArrayOutputStream(len).also { out = it }
                 val chunk = ByteArray(len)
                 input.readFully(chunk)
-                out.write(chunk)
+                target.write(chunk)
                 total += len
             }
             if (isLast) break
         }
-        return out.toByteArray()
+        return out?.toByteArray() ?: ByteArray(0)
     }
 
     override fun close() {

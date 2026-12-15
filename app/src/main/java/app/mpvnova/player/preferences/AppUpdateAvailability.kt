@@ -12,11 +12,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object AppUpdateAvailability {
     const val DEFAULT_PEEK_MAX_AGE_MS = 30L * 60L * 1000L
+    private const val FAILED_PEEK_COOLDOWN_MS = 10L * 60L * 1000L
     private const val PEEK_THREAD_NAME = "mpvNova-update-peek"
     private const val HISTORY_THREAD_NAME = "mpvNova-release-history"
 
     @Volatile private var latestRelease: ReleaseInfo? = null
     @Volatile private var lastCheckedAtMs: Long = 0L
+    @Volatile private var lastAttemptAtMs: Long = 0L
     @Volatile private var lastHistoryFetchedAtMs: Long = 0L
     private val peekInFlight = AtomicBoolean(false)
     private val historyInFlight = AtomicBoolean(false)
@@ -73,6 +75,9 @@ object AppUpdateAvailability {
     fun checkSilentlyIfStale(context: Context, maxAgeMs: Long = DEFAULT_PEEK_MAX_AGE_MS) {
         val elapsedMs = currentElapsedRealtimeMs()
         if (latestRelease != null && elapsedMs - lastCheckedAtMs < maxAgeMs) return
+        if (latestRelease == null && lastAttemptAtMs > 0L && elapsedMs - lastAttemptAtMs < FAILED_PEEK_COOLDOWN_MS) {
+            return
+        }
         if (!peekInFlight.compareAndSet(false, true)) return
 
         val appContext = context.applicationContext
@@ -86,6 +91,7 @@ object AppUpdateAvailability {
                             fetchLatestReleaseForContext(appContext)
                         }.onSuccess(::recordRelease)
                     } finally {
+                        lastAttemptAtMs = currentElapsedRealtimeMs()
                         peekInFlight.set(false)
                     }
                 },

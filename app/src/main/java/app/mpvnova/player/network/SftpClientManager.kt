@@ -19,6 +19,7 @@ import java.util.EnumSet
 
 private const val SFTP_CONNECT_TIMEOUT_MS = 10_000
 private const val SFTP_SO_TIMEOUT_MS = 15_000
+private const val SFTP_READAHEAD_MAX_UNCONFIRMED = 16
 private const val MILLIS_PER_SECOND = 1_000L
 
 internal object SftpClientManager {
@@ -141,6 +142,8 @@ internal object SftpClientManager {
         private var ssh: SSHClient? = null
         private var sftp: SFTPClient? = null
         private var remoteFile: RemoteFile? = null
+        private var readAheadStream: RemoteFile.ReadAheadRemoteFileInputStream? = null
+        private var readAheadOffset: Long = -1L
         private var cachedLength: Long = -1L
 
         override fun fileLength(): Long = synchronized(lock) {
@@ -157,14 +160,38 @@ internal object SftpClientManager {
             if (closed) throw IOException("SFTP stream handle closed")
             if (maxBytes <= 0) return 0
             try {
-                val file = ensureOpenLocked()
-                file.read(offset, buffer, 0, maxBytes)
+                readSequentialLocked(offset, buffer, maxBytes)
             } catch (e: IOException) {
                 if (closed) throw e
                 closeInternalLocked()
-                val file = ensureOpenLocked()
-                file.read(offset, buffer, 0, maxBytes)
+                readSequentialLocked(offset, buffer, maxBytes)
             }
+        }
+
+        private fun readSequentialLocked(offset: Long, buffer: ByteArray, maxBytes: Int): Int {
+            val file = ensureOpenLocked()
+            val stream = if (readAheadStream != null && readAheadOffset == offset) {
+                readAheadStream!!
+            } else {
+                resetReadAheadLocked()
+                file.ReadAheadRemoteFileInputStream(SFTP_READAHEAD_MAX_UNCONFIRMED, offset).also {
+                    readAheadStream = it
+                    readAheadOffset = offset
+                }
+            }
+            val read = stream.read(buffer, 0, maxBytes)
+            if (read > 0) {
+                readAheadOffset += read
+            } else {
+                resetReadAheadLocked()
+            }
+            return read
+        }
+
+        private fun resetReadAheadLocked() {
+            runCatching { readAheadStream?.close() }
+            readAheadStream = null
+            readAheadOffset = -1L
         }
 
         private fun ensureOpenLocked(): RemoteFile {
@@ -189,6 +216,7 @@ internal object SftpClientManager {
         }
 
         private fun closeInternalLocked() {
+            resetReadAheadLocked()
             runCatching { remoteFile?.close() }
             runCatching { sftp?.close() }
             closeQuietly(ssh)

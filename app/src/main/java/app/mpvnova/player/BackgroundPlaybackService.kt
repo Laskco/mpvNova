@@ -25,6 +25,7 @@ import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.mpvnova.player.MpvEvent
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 private val notificationChannelCreated = AtomicBoolean(false)
@@ -173,12 +174,26 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
         if (!destroyed && notificationStarted)
             notifyBackgroundPlayback(cachedMetadata, paused, shouldShowPrevNext)
     }
+    private val thumbnailGrabInFlight = AtomicBoolean(false)
+    private val thumbnailExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "mpvNova-bg-thumb").apply { isDaemon = true }
+    }
     private val thumbnailRunnable = Runnable {
-        if (!destroyed && MpvRuntimeOwnership.hasOwner()) {
-            grabThumbnail()
-            // Let the activity refresh the media-session artwork to match the new thumbnail.
-            thumbnailChanged?.let { it() }
-            requestNotificationUpdate()
+        if (destroyed || !MpvRuntimeOwnership.hasOwner()) return@Runnable
+        if (!thumbnailGrabInFlight.compareAndSet(false, true)) return@Runnable
+        thumbnailExecutor.execute {
+            val captured = try {
+                if (!destroyed && MpvRuntimeOwnership.hasOwner()) grabThumbnailBitmap() else null
+            } finally {
+                thumbnailGrabInFlight.set(false)
+            }
+            thumbnailHandler.post {
+                if (destroyed || !MpvRuntimeOwnership.hasOwner()) return@post
+                thumbnail = captured
+                // Let the activity refresh the media-session artwork to match the new thumbnail.
+                thumbnailChanged?.let { it() }
+                requestNotificationUpdate()
+            }
         }
     }
 
@@ -217,6 +232,7 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
         removeMpvObserver(this)
 
         thumbnailHandler.removeCallbacksAndMessages(null)
+        thumbnailExecutor.shutdownNow()
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(NOTIFICATION_ID)
@@ -303,12 +319,13 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
         /* Set by MPVActivity; to notify on thumbnail changes */
         var thumbnailChanged: (() -> Unit)? = null
 
-        private fun grabThumbnail() {
+        private fun grabThumbnailBitmap(): Bitmap? {
             val fmt = mpvGetPropertyString("video-format")
-            thumbnail = if (fmt.isNullOrEmpty())
+            return if (fmt.isNullOrEmpty()) {
                 null
-            else
+            } else {
                 mpvGrabThumbnail(THUMB_SIZE)
+            }
         }
 
         private const val TAG = "mpv"

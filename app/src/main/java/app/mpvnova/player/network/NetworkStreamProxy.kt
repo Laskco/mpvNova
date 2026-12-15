@@ -26,6 +26,9 @@ private const val SMB_IDLE_TIMEOUT_MS = 90_000L
 private const val SMB_SWEEP_INTERVAL_SECONDS = 60L
 private const val SMB_CHUNK_BYTES = 512 * 1024
 private const val HTTP_CHUNK_BYTES = 256 * 1024
+private const val MIN_PROXY_BUFFER_BYTES = 4 * 1024
+private const val BUFFER_POOL_LIMIT = 4
+private const val HEADER_SNIFF_LIMIT_BYTES = 256 * 1024
 private const val MAX_REGISTERED_STREAMS = 1024
 private const val TOKEN_BYTE_COUNT = 16
 private const val HEX_CHARS = "0123456789abcdef"
@@ -51,6 +54,145 @@ private const val LOOPBACK_OCTET_1: Byte = 127
 private const val LOOPBACK_OCTET_2: Byte = 0
 private const val LOOPBACK_OCTET_3: Byte = 0
 private const val LOOPBACK_OCTET_4: Byte = 1
+
+private object ProxyTransferBuffers {
+    private val lock = Any()
+    private val smbPool = ArrayDeque<ByteArray>(BUFFER_POOL_LIMIT)
+    private val httpPool = ArrayDeque<ByteArray>(BUFFER_POOL_LIMIT)
+
+    fun borrowSmb(contentLength: Long): Pair<ByteArray, Boolean> =
+        borrow(SMB_CHUNK_BYTES, smbPool, contentLength)
+
+    fun returnSmb(buffer: ByteArray) = release(buffer, smbPool)
+
+    fun borrowHttp(contentLength: Long): Pair<ByteArray, Boolean> =
+        borrow(HTTP_CHUNK_BYTES, httpPool, contentLength)
+
+    fun returnHttp(buffer: ByteArray) = release(buffer, httpPool)
+
+    fun createPrefixCollector(hasExisting: Boolean, fromZero: Boolean, contentLength: Long): ByteArrayOutputStream? {
+        if (!fromZero || hasExisting) return null
+        val initialCap = if (contentLength > 0L) {
+            contentLength.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES.toLong()).toInt()
+        } else {
+            MIN_PROXY_BUFFER_BYTES
+        }
+        return ByteArrayOutputStream(initialCap)
+    }
+
+    fun appendPrefix(
+        prefixOut: ByteArrayOutputStream?,
+        buf: ByteArray,
+        read: Int,
+        onComplete: (ByteArray) -> Unit,
+    ) {
+        if (prefixOut == null || prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) return
+        val captureLen = read.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES - prefixOut.size())
+        prefixOut.write(buf, 0, captureLen)
+        if (prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) {
+            onComplete(prefixOut.toByteArray())
+        }
+    }
+
+    fun flushPrefix(prefixOut: ByteArrayOutputStream?, hasExisting: Boolean, onComplete: (ByteArray) -> Unit) {
+        if (prefixOut != null && prefixOut.size() > 0 && !hasExisting) {
+            onComplete(prefixOut.toByteArray())
+        }
+    }
+
+    fun isStartOfFileRange(rangeHeader: String?): Boolean {
+        val trimmed = rangeHeader?.trim()?.lowercase(Locale.US) ?: return true
+        return trimmed.startsWith("bytes=0-")
+    }
+
+    @Suppress("LongParameterList")
+    fun streamRandomAccessBody(
+        handle: RandomAccessStreamHandle,
+        startOffset: Long,
+        contentLength: Long,
+        hasExistingPrefix: Boolean,
+        output: OutputStream,
+        onPrefixComplete: (ByteArray) -> Unit,
+    ) {
+        val (buffer, pooled) = borrowSmb(contentLength)
+        val prefixOut = createPrefixCollector(hasExistingPrefix, startOffset == 0L, contentLength)
+        try {
+            var offset = startOffset
+            var remaining = contentLength
+            while (remaining > 0L) {
+                val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
+                val read = handle.readAt(offset, buffer, toRead)
+                if (read <= 0) break
+                appendPrefix(prefixOut, buffer, read, onPrefixComplete)
+                output.write(buffer, 0, read)
+                offset += read
+                remaining -= read
+            }
+            flushPrefix(prefixOut, hasExistingPrefix, onPrefixComplete)
+            output.flush()
+        } finally {
+            if (pooled) returnSmb(buffer)
+        }
+    }
+
+    @Suppress("LongParameterList")
+    fun streamHttpBody(
+        conn: java.net.HttpURLConnection,
+        statusCode: Int,
+        isGzip: Boolean,
+        contentLength: Long,
+        hasExistingPrefix: Boolean,
+        capturePrefix: Boolean,
+        output: OutputStream,
+        onPrefixComplete: (ByteArray) -> Unit,
+    ) {
+        val isSuccess = statusCode in HTTP_OK until HTTP_BAD_REQUEST
+        val rawStream = (if (isSuccess) conn.inputStream else conn.errorStream) ?: return
+        val remoteStream = if (isGzip && isSuccess) GZIPInputStream(rawStream) else rawStream
+        val (buf, pooled) = borrowHttp(contentLength)
+        val prefixOut = if (isSuccess && capturePrefix) {
+            createPrefixCollector(hasExistingPrefix, fromZero = true, contentLength = contentLength)
+        } else {
+            null
+        }
+        try {
+            remoteStream.use { input ->
+                while (true) {
+                    val read = input.read(buf)
+                    if (read < 0) break
+                    appendPrefix(prefixOut, buf, read, onPrefixComplete)
+                    output.write(buf, 0, read)
+                }
+                flushPrefix(prefixOut, hasExistingPrefix, onPrefixComplete)
+                output.flush()
+            }
+        } finally {
+            if (pooled) returnHttp(buf)
+        }
+    }
+
+    private fun borrow(
+        defaultSize: Int,
+        pool: ArrayDeque<ByteArray>,
+        contentLength: Long,
+    ): Pair<ByteArray, Boolean> {
+        if (contentLength in 1L until defaultSize.toLong()) {
+            return ByteArray(contentLength.toInt().coerceAtLeast(MIN_PROXY_BUFFER_BYTES)) to false
+        }
+        val reused = synchronized(lock) {
+            if (pool.isEmpty()) null else pool.removeLast()
+        }
+        return (reused ?: ByteArray(defaultSize)) to true
+    }
+
+    private fun release(buffer: ByteArray, pool: ArrayDeque<ByteArray>) {
+        synchronized(lock) {
+            if (pool.size < BUFFER_POOL_LIMIT) {
+                pool.addLast(buffer)
+            }
+        }
+    }
+}
 
 internal object NetworkStreamProxy {
     private val loopbackIpv4: InetAddress = InetAddress.getByAddress(
@@ -131,16 +273,25 @@ internal object NetworkStreamProxy {
     }
 
     fun lookupMetadataForProxyUrl(proxyUrl: String?): RegisteredStreamMetadata? {
-        val raw = proxyUrl?.takeIf { it.isNotBlank() } ?: return null
-        val pathPart = raw.substringAfter("://", "").substringAfter('/', "").substringBefore('?')
-        val parts = pathPart.trimStart('/').split('/')
-        if (parts.size < PATH_PARTS_MIN || parts[0] != "s" || parts[1] != sessionToken) return null
-        val stream = synchronized(registryLock) { streams[parts[2]] } ?: return null
+        val stream = lookupStreamForProxyUrl(proxyUrl) ?: return null
         return RegisteredStreamMetadata(
             networkRef = NetworkModels.encodeNetworkRef(stream.server.id, stream.relativePath),
             fileName = stream.fileName,
             sidecarSubUrls = stream.sidecarSubUrls,
         )
+    }
+
+    fun isProxyUrl(proxyUrl: String?): Boolean = lookupStreamForProxyUrl(proxyUrl) != null
+
+    fun cachedHeaderPrefixForUrl(proxyUrl: String?): ByteArray? =
+        lookupStreamForProxyUrl(proxyUrl)?.cachedHeaderPrefix
+
+    private fun lookupStreamForProxyUrl(proxyUrl: String?): RegisteredStream? {
+        val raw = proxyUrl?.takeIf { it.isNotBlank() } ?: return null
+        val pathPart = raw.substringAfter("://", "").substringAfter('/', "").substringBefore('?')
+        val parts = pathPart.trimStart('/').split('/')
+        if (parts.size < PATH_PARTS_MIN || parts[0] != "s" || parts[1] != sessionToken) return null
+        return synchronized(registryLock) { streams[parts[2]] }
     }
 
     fun isProtocolForRef(networkRef: String?, protocol: NetworkProtocol): Boolean {
@@ -352,18 +503,14 @@ internal object NetworkStreamProxy {
             output.flush()
             if (req.method == "HEAD" || contentLength <= 0L) return
 
-            val buffer = ByteArray(SMB_CHUNK_BYTES)
-            var offset = byteRange.start
-            var remaining = contentLength
-            while (remaining > 0L) {
-                val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
-                val read = handle.readAt(offset, buffer, toRead)
-                if (read <= 0) break
-                output.write(buffer, 0, read)
-                offset += read
-                remaining -= read
-            }
-            output.flush()
+            ProxyTransferBuffers.streamRandomAccessBody(
+                handle = handle,
+                startOffset = byteRange.start,
+                contentLength = contentLength,
+                hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                output = output,
+                onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+            )
         } finally {
             stream.releaseStreamHandle(acquired)
         }
@@ -394,9 +541,18 @@ internal object NetworkStreamProxy {
             val statusCode = conn.responseCode
             val contentEncoding = conn.getHeaderField("Content-Encoding")?.trim()?.lowercase(Locale.US).orEmpty()
             val isGzip = contentEncoding == "gzip" || contentEncoding == "x-gzip"
-            writeHttpBackedHeaders(conn, stream.fileName, statusCode, isGzip, output)
+            val contentLength = writeHttpBackedHeaders(conn, stream.fileName, statusCode, isGzip, output)
             if (req.method != "HEAD") {
-                streamHttpResponseBody(conn, statusCode, isGzip, output)
+                ProxyTransferBuffers.streamHttpBody(
+                    conn = conn,
+                    statusCode = statusCode,
+                    isGzip = isGzip,
+                    contentLength = contentLength,
+                    hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                    capturePrefix = ProxyTransferBuffers.isStartOfFileRange(req.headers["range"]),
+                    output = output,
+                    onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+                )
             }
         } finally {
             conn.disconnect()
@@ -415,7 +571,7 @@ internal object NetworkStreamProxy {
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
-        serveDirectHttpUrl(targetUrl, emptyMap(), stream.fileName, req, output)
+        serveDirectHttpUrl(targetUrl, emptyMap(), stream, req, output)
     }
 
     private fun serveJellyfinStream(
@@ -433,7 +589,7 @@ internal object NetworkStreamProxy {
         serveDirectHttpUrl(
             remoteUrl = jfReq.url,
             extraHeaders = jfReq.headers,
-            fileName = stream.fileName,
+            stream = stream,
             req = req,
             output = output,
             onUnauthorizedRetry = {
@@ -448,7 +604,7 @@ internal object NetworkStreamProxy {
     private fun serveDirectHttpUrl(
         remoteUrl: String,
         extraHeaders: Map<String, String>,
-        fileName: String,
+        stream: RegisteredStream,
         req: ProxyHttpRequest,
         output: OutputStream,
         onUnauthorizedRetry: (() -> Pair<String, Map<String, String>>)? = null,
@@ -466,10 +622,19 @@ internal object NetworkStreamProxy {
             }
             val contentEncoding = conn.getHeaderField("Content-Encoding")?.trim()?.lowercase(Locale.US).orEmpty()
             val isGzip = contentEncoding == "gzip" || contentEncoding == "x-gzip"
-            writeHttpBackedHeaders(conn, fileName, statusCode, isGzip, output)
+            val contentLength = writeHttpBackedHeaders(conn, stream.fileName, statusCode, isGzip, output)
             headersWritten = true
             if (req.method != "HEAD") {
-                streamHttpResponseBody(conn, statusCode, isGzip, output)
+                ProxyTransferBuffers.streamHttpBody(
+                    conn = conn,
+                    statusCode = statusCode,
+                    isGzip = isGzip,
+                    contentLength = contentLength,
+                    hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                    capturePrefix = ProxyTransferBuffers.isStartOfFileRange(req.headers["range"]),
+                    output = output,
+                    onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+                )
             }
         } catch (e: IOException) {
             Log.w(PROXY_TAG, "Direct HTTP stream error: ${e.javaClass.simpleName}")
@@ -487,7 +652,7 @@ internal object NetworkStreamProxy {
         statusCode: Int,
         isGzip: Boolean,
         output: OutputStream,
-    ) {
+    ): Long {
         val reason = conn.responseMessage?.takeIf { it.isNotBlank() } ?: "OK"
         val contentType = conn.contentType?.takeIf { it.isNotBlank() } ?: guessMimeType(fileName)
         val contentLength = if (isGzip) {
@@ -507,26 +672,7 @@ internal object NetworkStreamProxy {
         )
         output.write(headersText.toByteArray(Charsets.US_ASCII))
         output.flush()
-    }
-
-    private fun streamHttpResponseBody(
-        conn: java.net.HttpURLConnection,
-        statusCode: Int,
-        isGzip: Boolean,
-        output: OutputStream,
-    ) {
-        val isSuccess = statusCode in HTTP_OK until HTTP_BAD_REQUEST
-        val rawStream = (if (isSuccess) conn.inputStream else conn.errorStream) ?: return
-        val remoteStream = if (isGzip && isSuccess) GZIPInputStream(rawStream) else rawStream
-        remoteStream.use { input ->
-            val buf = ByteArray(HTTP_CHUNK_BYTES)
-            while (true) {
-                val read = input.read(buf)
-                if (read < 0) break
-                output.write(buf, 0, read)
-            }
-            output.flush()
-        }
+        return contentLength
     }
 
     private data class ProxyHttpRequest(
@@ -684,7 +830,13 @@ internal object NetworkStreamProxy {
         val relativePath: String,
         val fileName: String,
         @Volatile var sidecarSubUrls: List<String> = emptyList(),
+        @Volatile var cachedHeaderPrefix: ByteArray? = null,
     ) {
+        fun recordHeaderPrefixIfAbsent(bytes: ByteArray) {
+            if (cachedHeaderPrefix == null && bytes.isNotEmpty()) {
+                cachedHeaderPrefix = bytes
+            }
+        }
         private val handleLock = Any()
         private var streamHandle: RandomAccessStreamHandle? = null
         private var exclusiveBorrowed = false
