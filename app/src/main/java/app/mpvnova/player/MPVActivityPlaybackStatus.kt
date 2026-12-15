@@ -89,14 +89,12 @@ private fun MPVActivity.reportJellyfinPauseState(paused: Boolean) {
 
 internal fun MPVActivity.togglePauseFromUser() {
     controlsOverlayAutoPaused = false
-    val currentlyPaused = psc.pause
-    if (!currentlyPaused && keepControlsVisibleWhilePaused) {
-        // Queue pause asynchronously before composing the overlay so a busy
-        // libmpv core loop can never stall the UI thread while opening controls.
-        mpvCommandFireAndForget("set", "pause", "yes")
+    val shouldShowControlsImmediately = !psc.pause && keepControlsVisibleWhilePaused
+    // Queue cycle pause asynchronously so a busy libmpv core loop can never stall
+    // the UI thread, and rapid double-taps cancel out cleanly in FIFO order.
+    mpvCommandFireAndForget("cycle", "pause")
+    if (shouldShowControlsImmediately) {
         showControls()
-    } else {
-        mpvCommandFireAndForget("cycle", "pause")
     }
 }
 
