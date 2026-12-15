@@ -268,7 +268,11 @@ private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
         val targetWidth = ((if (isIcon) metrics.iconWidthDp else metrics.textWidthDp) * density).toInt()
         if (child.minimumWidth != targetWidth) child.minimumWidth = targetWidth
         if (child.minimumHeight != targetHeight) child.minimumHeight = targetHeight
-        if (child.paddingLeft != targetPadding || child.paddingTop != targetPadding) {
+        if (child.paddingLeft != targetPadding ||
+            child.paddingTop != targetPadding ||
+            child.paddingRight != targetPadding ||
+            child.paddingBottom != targetPadding
+        ) {
             child.setPadding(targetPadding, targetPadding, targetPadding, targetPadding)
         }
         child.background = playerBarButtonBackground(
@@ -360,9 +364,13 @@ internal fun MPVActivity.applyPlayerControlOrderAndVisibility(
     style: PlayerUiCustomization = playerUiCustomization,
     forceThemeRefresh: Boolean = false,
 ) {
-    updateTopActionPlacement(forceThemeRefresh)
+    val topActionsMoved = updateTopActionPlacement(forceThemeRefresh)
     val group = binding.controlsButtonGroup
     reorderPlayerBarGroupIfNeeded(group, style.controlOrder)
+    if (topActionsMoved && topActionsInPlayerBar) {
+        applyPlayerControlLayout(style)
+        applyPlayerControlDecoration(style.iconTextOutlineEnabled)
+    }
 
     PlayerBarControl.entries.forEach { control ->
         val view = playerBarControlView(control)
@@ -453,18 +461,19 @@ private fun MPVActivity.playerBarControlView(control: PlayerBarControl): View = 
     PlayerBarControl.PICTURE_IN_PICTURE -> binding.topPiPBtn
 }
 
-private fun MPVActivity.updateTopActionPlacement(forceThemeRefresh: Boolean) {
+private fun MPVActivity.updateTopActionPlacement(forceThemeRefresh: Boolean): Boolean {
     val target = if (topActionsInPlayerBar) binding.controlsButtonGroup else binding.topControls
     val firstAction = if (topActionsInPlayerBar) binding.topMenuBtn else binding.topPiPBtn
     val secondAction = if (topActionsInPlayerBar) binding.topPiPBtn else binding.topMenuBtn
-    placeTopAction(firstAction, target, forceThemeRefresh)
-    placeTopAction(secondAction, target, forceThemeRefresh)
+    val movedFirst = placeTopAction(firstAction, target, forceThemeRefresh)
+    val movedSecond = placeTopAction(secondAction, target, forceThemeRefresh)
     binding.topControls.setVisibilityIfChanged(
         if (!topActionsInPlayerBar && binding.controls.visibility == View.VISIBLE) View.VISIBLE else View.GONE,
     )
+    return movedFirst || movedSecond
 }
 
-private fun MPVActivity.placeTopAction(action: View, target: ViewGroup, forceThemeRefresh: Boolean) {
+private fun MPVActivity.placeTopAction(action: View, target: ViewGroup, forceThemeRefresh: Boolean): Boolean {
     val moved = action.parent !== target
     if (moved) {
         action.detachFromParent()
@@ -472,6 +481,11 @@ private fun MPVActivity.placeTopAction(action: View, target: ViewGroup, forceThe
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         )
+        if (topActionsInPlayerBar) {
+            if (action.isSelected) action.isSelected = false
+        } else {
+            if (action.isActivated) action.isActivated = false
+        }
         target.addView(action)
     }
     if (!topActionsInPlayerBar && (moved || forceThemeRefresh || action.background == null)) {
@@ -482,8 +496,12 @@ private fun MPVActivity.placeTopAction(action: View, target: ViewGroup, forceThe
         action.minimumHeight = sizePx
         action.setPadding(padding, padding, padding, padding)
         action.background = themedPlayerDrawable(R.drawable.bg_tv_player_icon_button)
-        (action as? android.widget.ImageView)?.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        (action as? android.widget.ImageView)?.apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            imageMatrix = null
+        }
     }
+    return moved
 }
 
 private fun MPVActivity.isControlAvailableForCurrentMedia(control: PlayerBarControl): Boolean {
