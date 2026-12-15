@@ -1,26 +1,42 @@
 package app.mpvnova.player
 
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
+
 /** Coordinates access to libmpv, which exposes one process-wide native handle. */
 internal object MpvRuntimeOwnership {
+    private val runtimeLock = ReentrantReadWriteLock()
+    @Volatile
     private var owner: Any? = null
 
-    @Synchronized
-    fun tryAcquire(candidate: Any): Boolean {
-        if (owner != null)
-            return false
+    fun tryAcquire(candidate: Any): Boolean = runtimeLock.write {
+        if (owner != null) return false
         owner = candidate
-        return true
+        true
     }
 
-    @Synchronized
-    fun release(candidate: Any) {
-        if (owner === candidate)
+    fun release(candidate: Any) = runtimeLock.write {
+        if (owner === candidate) {
             owner = null
+        }
     }
 
-    @Synchronized
+    fun destroyAndRelease(candidate: Any, destroyNative: () -> Unit) = runtimeLock.write {
+        try {
+            destroyNative()
+        } finally {
+            if (owner === candidate) {
+                owner = null
+            }
+        }
+    }
+
+    fun <T> withActiveRuntimeReadLock(block: () -> T): T? = runtimeLock.read {
+        if (owner == null) null else block()
+    }
+
     fun isOwnedBy(candidate: Any): Boolean = owner === candidate
 
-    @Synchronized
     fun hasOwner(): Boolean = owner != null
 }

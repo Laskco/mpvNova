@@ -97,8 +97,11 @@ private fun MPVActivity.probeProxiedH264Characteristics(
 ): Boolean {
     if (!NetworkStreamProxy.isProxyUrl(path)) return false
     val prefix = NetworkStreamProxy.cachedHeaderPrefixForUrl(path) ?: return false
-    decoderFallback.lastProbedHttpInterlacedPath = path
     val info = probeContainerBytesForH264Characteristics(prefix)
+    val authoritative = info.isInterlaced || info.isTenBit ||
+        prefix.size >= NetworkStreamProxy.HEADER_PREFIX_LIMIT_BYTES
+    if (!authoritative) return false
+    decoderFallback.lastProbedHttpInterlacedPath = path
     applyPreloadedH264Characteristics(path, "proxy", info, canHi10p, canInterlaced)
     return true
 }

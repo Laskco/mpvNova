@@ -612,6 +612,9 @@ internal object Utils {
         var subDelay = 0.0
             private set
         @Volatile
+        var secondarySubDelay = 0.0
+            private set
+        @Volatile
         var audioDelay = 0.0
             private set
         @Volatile
@@ -653,6 +656,10 @@ internal object Utils {
 
         fun setSubDelayOptimistic(seconds: Double) {
             if (seconds.isFinite()) subDelay = seconds
+        }
+
+        fun setSecondarySubDelayOptimistic(seconds: Double) {
+            if (seconds.isFinite()) secondarySubDelay = seconds
         }
 
         /** callback for properties of type <code>MPV_FORMAT_NONE</code> */
@@ -783,6 +790,10 @@ internal object Utils {
                 }
                 "sub-delay" -> {
                     subDelay = if (value.isFinite()) value else 0.0
+                    false
+                }
+                "secondary-sub-delay" -> {
+                    secondarySubDelay = if (value.isFinite()) value else 0.0
                     false
                 }
                 "audio-delay" -> {

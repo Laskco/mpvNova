@@ -572,9 +572,6 @@ class MainActivity :
         val runnable = Runnable {
             pendingPaneMountRunnable = null
             if (!isFinishing && !isDestroyed) {
-                if (StartupTabPreference.isRememberTabEnabled(preferences)) {
-                    StartupTabPreference.saveLastUsedMainTab(preferences, shellState.mainSection.prefValue)
-                }
                 mountCurrentPane(focusFirstInPane = false)
             }
         }
@@ -602,10 +599,22 @@ class MainActivity :
         )
     }
 
+    private var lastPersistedMainSection: MainSection? = null
+
+    private fun persistMountedMainTabIfNeeded() {
+        val section = shellState.mainSection
+        if (section == MainSection.SETTINGS || section == lastPersistedMainSection) return
+        if (StartupTabPreference.isRememberTabEnabled(preferences)) {
+            StartupTabPreference.saveLastUsedMainTab(preferences, section.prefValue)
+            lastPersistedMainSection = section
+        }
+    }
+
     private fun mountCurrentPane(
         focusFirstInPane: Boolean,
         focusSettingsCategory: SettingsCategory? = null,
     ) {
+        persistMountedMainTabIfNeeded()
         val targetKey = paneKeyFor(shellState)
         if (lastRenderedPaneKey == targetKey && currentPaneFragment() != null) {
             updatePaneHeaders()

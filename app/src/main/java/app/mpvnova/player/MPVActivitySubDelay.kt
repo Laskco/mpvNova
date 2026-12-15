@@ -40,9 +40,7 @@ internal fun MPVActivity.showSubDelayPicker(
     bindSubDelayPersistenceActions(impl, syncState, ::refresh)
     bindSubDelaySyncActions(impl, syncState, ::refresh)
     impl.onPlayPause = {
-        val nextPaused = !psc.pause
-        mpvSetPropertyAsync("pause", nextPaused)
-        impl.updatePlaybackPaused(nextPaused)
+        mpvCommandFireAndForget("cycle", "pause")
     }
     impl.onAutoSync = {
         triggerExternalSubtitleAutoSync(manual = true) {
@@ -254,7 +252,7 @@ internal fun MPVActivity.currentPrimarySubDelayMs(): Long {
 
 internal fun MPVActivity.currentSecondarySubDelayMs(): Long? {
     return if (psc.secondarySid != -1) {
-        secondsToDelayMillis(player.secondarySubDelay ?: 0.0)
+        secondsToDelayMillis(psc.secondarySubDelay)
     } else {
         null
     }
@@ -267,7 +265,9 @@ internal fun MPVActivity.setPrimarySubDelayMs(delayMs: Long) {
 }
 
 internal fun MPVActivity.setSecondarySubDelayMs(delayMs: Long) {
-    mpvSetPropertyAsync("file-local-options/secondary-sub-delay", delayMs / MPV_MILLIS_PER_SECOND_DOUBLE)
+    val seconds = delayMs / MPV_MILLIS_PER_SECOND_DOUBLE
+    psc.setSecondarySubDelayOptimistic(seconds)
+    mpvSetPropertyAsync("file-local-options/secondary-sub-delay", seconds)
 }
 
 private fun secondsToDelayMillis(seconds: Double): Long {

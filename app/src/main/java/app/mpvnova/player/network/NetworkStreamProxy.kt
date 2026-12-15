@@ -70,8 +70,8 @@ private object ProxyTransferBuffers {
 
     fun returnHttp(buffer: ByteArray) = release(buffer, httpPool)
 
-    fun createPrefixCollector(hasExisting: Boolean, fromZero: Boolean, contentLength: Long): ByteArrayOutputStream? {
-        if (!fromZero || hasExisting) return null
+    fun createPrefixCollector(existingBytes: Int, fromZero: Boolean, contentLength: Long): ByteArrayOutputStream? {
+        if (!fromZero || existingBytes >= HEADER_SNIFF_LIMIT_BYTES) return null
         val initialCap = if (contentLength > 0L) {
             contentLength.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES.toLong()).toInt()
         } else {
@@ -85,17 +85,19 @@ private object ProxyTransferBuffers {
         buf: ByteArray,
         read: Int,
         onComplete: (ByteArray) -> Unit,
-    ) {
-        if (prefixOut == null || prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) return
+    ): Boolean {
+        if (prefixOut == null || prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) return false
         val captureLen = read.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES - prefixOut.size())
         prefixOut.write(buf, 0, captureLen)
         if (prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) {
             onComplete(prefixOut.toByteArray())
+            return true
         }
+        return false
     }
 
-    fun flushPrefix(prefixOut: ByteArrayOutputStream?, hasExisting: Boolean, onComplete: (ByteArray) -> Unit) {
-        if (prefixOut != null && prefixOut.size() > 0 && !hasExisting) {
+    fun flushPrefix(prefixOut: ByteArrayOutputStream?, alreadyCompleted: Boolean, onComplete: (ByteArray) -> Unit) {
+        if (!alreadyCompleted && prefixOut != null && prefixOut.size() > 0) {
             onComplete(prefixOut.toByteArray())
         }
     }
@@ -110,12 +112,13 @@ private object ProxyTransferBuffers {
         handle: RandomAccessStreamHandle,
         startOffset: Long,
         contentLength: Long,
-        hasExistingPrefix: Boolean,
+        existingPrefixBytes: Int,
         output: OutputStream,
         onPrefixComplete: (ByteArray) -> Unit,
     ) {
         val (buffer, pooled) = borrowSmb(contentLength)
-        val prefixOut = createPrefixCollector(hasExistingPrefix, startOffset == 0L, contentLength)
+        val prefixOut = createPrefixCollector(existingPrefixBytes, startOffset == 0L, contentLength)
+        var prefixCompleted = false
         try {
             var offset = startOffset
             var remaining = contentLength
@@ -123,14 +126,16 @@ private object ProxyTransferBuffers {
                 val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
                 val read = handle.readAt(offset, buffer, toRead)
                 if (read <= 0) break
-                appendPrefix(prefixOut, buffer, read, onPrefixComplete)
+                if (appendPrefix(prefixOut, buffer, read, onPrefixComplete)) {
+                    prefixCompleted = true
+                }
                 output.write(buffer, 0, read)
                 offset += read
                 remaining -= read
             }
-            flushPrefix(prefixOut, hasExistingPrefix, onPrefixComplete)
             output.flush()
         } finally {
+            flushPrefix(prefixOut, prefixCompleted, onPrefixComplete)
             if (pooled) returnSmb(buffer)
         }
     }
@@ -141,7 +146,7 @@ private object ProxyTransferBuffers {
         statusCode: Int,
         isGzip: Boolean,
         contentLength: Long,
-        hasExistingPrefix: Boolean,
+        existingPrefixBytes: Int,
         capturePrefix: Boolean,
         output: OutputStream,
         onPrefixComplete: (ByteArray) -> Unit,
@@ -151,22 +156,25 @@ private object ProxyTransferBuffers {
         val remoteStream = if (isGzip && isSuccess) GZIPInputStream(rawStream) else rawStream
         val (buf, pooled) = borrowHttp(contentLength)
         val prefixOut = if (isSuccess && capturePrefix) {
-            createPrefixCollector(hasExistingPrefix, fromZero = true, contentLength = contentLength)
+            createPrefixCollector(existingPrefixBytes, fromZero = true, contentLength = contentLength)
         } else {
             null
         }
+        var prefixCompleted = false
         try {
             remoteStream.use { input ->
                 while (true) {
                     val read = input.read(buf)
                     if (read < 0) break
-                    appendPrefix(prefixOut, buf, read, onPrefixComplete)
+                    if (appendPrefix(prefixOut, buf, read, onPrefixComplete)) {
+                        prefixCompleted = true
+                    }
                     output.write(buf, 0, read)
                 }
-                flushPrefix(prefixOut, hasExistingPrefix, onPrefixComplete)
                 output.flush()
             }
         } finally {
+            flushPrefix(prefixOut, prefixCompleted, onPrefixComplete)
             if (pooled) returnHttp(buf)
         }
     }
@@ -280,6 +288,8 @@ internal object NetworkStreamProxy {
             sidecarSubUrls = stream.sidecarSubUrls,
         )
     }
+
+    const val HEADER_PREFIX_LIMIT_BYTES = HEADER_SNIFF_LIMIT_BYTES
 
     fun isProxyUrl(proxyUrl: String?): Boolean = lookupStreamForProxyUrl(proxyUrl) != null
 
@@ -507,9 +517,9 @@ internal object NetworkStreamProxy {
                 handle = handle,
                 startOffset = byteRange.start,
                 contentLength = contentLength,
-                hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                existingPrefixBytes = stream.cachedHeaderPrefix?.size ?: 0,
                 output = output,
-                onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+                onPrefixComplete = stream::recordHeaderPrefixIfLonger,
             )
         } finally {
             stream.releaseStreamHandle(acquired)
@@ -548,10 +558,10 @@ internal object NetworkStreamProxy {
                     statusCode = statusCode,
                     isGzip = isGzip,
                     contentLength = contentLength,
-                    hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                    existingPrefixBytes = stream.cachedHeaderPrefix?.size ?: 0,
                     capturePrefix = ProxyTransferBuffers.isStartOfFileRange(req.headers["range"]),
                     output = output,
-                    onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+                    onPrefixComplete = stream::recordHeaderPrefixIfLonger,
                 )
             }
         } finally {
@@ -630,10 +640,10 @@ internal object NetworkStreamProxy {
                     statusCode = statusCode,
                     isGzip = isGzip,
                     contentLength = contentLength,
-                    hasExistingPrefix = stream.cachedHeaderPrefix != null,
+                    existingPrefixBytes = stream.cachedHeaderPrefix?.size ?: 0,
                     capturePrefix = ProxyTransferBuffers.isStartOfFileRange(req.headers["range"]),
                     output = output,
-                    onPrefixComplete = stream::recordHeaderPrefixIfAbsent,
+                    onPrefixComplete = stream::recordHeaderPrefixIfLonger,
                 )
             }
         } catch (e: IOException) {
@@ -832,9 +842,13 @@ internal object NetworkStreamProxy {
         @Volatile var sidecarSubUrls: List<String> = emptyList(),
         @Volatile var cachedHeaderPrefix: ByteArray? = null,
     ) {
-        fun recordHeaderPrefixIfAbsent(bytes: ByteArray) {
-            if (cachedHeaderPrefix == null && bytes.isNotEmpty()) {
-                cachedHeaderPrefix = bytes
+        fun recordHeaderPrefixIfLonger(bytes: ByteArray) {
+            if (bytes.isEmpty()) return
+            synchronized(handleLock) {
+                val currentSize = cachedHeaderPrefix?.size ?: 0
+                if (bytes.size > currentSize) {
+                    cachedHeaderPrefix = bytes
+                }
             }
         }
         private val handleLock = Any()

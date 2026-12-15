@@ -56,9 +56,10 @@ abstract class BaseMPVView(
             observeProperties()
             return true
         } catch (error: Throwable) {
-            runCatching { mpvDestroy() }
             ownsRuntime = false
-            MpvRuntimeOwnership.release(this)
+            MpvRuntimeOwnership.destroyAndRelease(this) {
+                runCatching { mpvDestroy() }
+            }
             throw error
         }
     }
@@ -76,10 +77,11 @@ abstract class BaseMPVView(
         holder.removeCallback(this)
 
         try {
-            mpvDestroy()
+            MpvRuntimeOwnership.destroyAndRelease(this) {
+                mpvDestroy()
+            }
         } finally {
             ownsRuntime = false
-            MpvRuntimeOwnership.release(this)
         }
     }
 

@@ -242,6 +242,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("aid", MPV_FORMAT_STRING),
             Property("vid", MPV_FORMAT_STRING),
             Property("sub-delay", MPV_FORMAT_DOUBLE),
+            Property("secondary-sub-delay", MPV_FORMAT_DOUBLE),
             Property("audio-delay", MPV_FORMAT_DOUBLE),
             Property("sub-margin-y", MPV_FORMAT_INT64),
             Property("sub-font-size", MPV_FORMAT_DOUBLE),

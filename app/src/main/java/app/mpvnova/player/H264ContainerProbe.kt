@@ -62,10 +62,11 @@ internal fun MPVActivity.scheduleHttpH264InterlacedProbeIfNeeded(
     decoderFallback.lastProbedHttpInterlacedPath = path
 
     val cachedPrefix = NetworkStreamProxy.cachedHeaderPrefixForUrl(path)
-    val headers = if (cachedPrefix == null) collectCurrentMpvHttpHeaders() else emptyMap()
+    val authoritativeCache = cachedPrefix?.takeIf { it.size >= NetworkStreamProxy.HEADER_PREFIX_LIMIT_BYTES }
+    val headers = if (authoritativeCache == null) collectCurrentMpvHttpHeaders() else emptyMap()
     val activityRef = WeakReference(this)
     h264StreamProbeExecutor.execute {
-        val headerBytes = cachedPrefix ?: fetchStreamPrefixBytes(path, headers) ?: return@execute
+        val headerBytes = authoritativeCache ?: fetchStreamPrefixBytes(path, headers) ?: return@execute
         val characteristics = probeContainerBytesForH264Characteristics(headerBytes)
         if (!characteristics.isInterlaced) return@execute
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: HTTP stream H.264 SPS indicates interlaced video")

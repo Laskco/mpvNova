@@ -96,13 +96,16 @@ internal class LanDiscoveryManager(
         cancelAutoStop()
         val manager = nsdManager
         val count: Int
+        val finalSnapshot: List<DiscoveredLanServer>?
         val listenersToStop: List<NsdManager.DiscoveryListener>
         val callbacksToStop: List<NsdManager.ServiceInfoCallback>
         val probePoolToStop: ExecutorService?
         synchronized(lock) {
             val wasScanning = scanning
             scanning = false
+            snapshotPostPending = false
             count = if (wasScanning) discovered.size else -1
+            finalSnapshot = if (notifyFinished && wasScanning) discovered.values.toList() else null
             listenersToStop = activeListeners.toList()
             activeListeners.clear()
             callbacksToStop = activeServiceCallbacks.toList()
@@ -112,6 +115,7 @@ internal class LanDiscoveryManager(
             probePoolToStop = activeProbePool
             activeProbePool = null
         }
+        mainHandler.removeCallbacks(publishSnapshotRunnable)
         probePoolToStop?.shutdownNow()
         if (manager != null) {
             listenersToStop.forEach { listener ->
@@ -127,7 +131,10 @@ internal class LanDiscoveryManager(
         }
         releaseMulticastLock()
         if (notifyFinished && count >= 0) {
-            mainHandler.post { onScanFinished(count) }
+            mainHandler.post {
+                finalSnapshot?.let(onServersChanged)
+                onScanFinished(count)
+            }
         }
     }
 

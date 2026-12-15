@@ -10,6 +10,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 private const val WATCHED_STORE_VERSION = 1
@@ -46,6 +47,7 @@ internal object WatchedStatusStore {
     private var snapshot: Map<String, WatchedStatus> = emptyMap()
 
     private val snapshotVersion = AtomicLong(0L)
+    private val pendingWrites = AtomicInteger(0)
 
     @Volatile
     private var loadedOnce: Boolean = false
@@ -123,7 +125,11 @@ internal object WatchedStatusStore {
 
     fun ensureLoadedAsync(context: Context, forceReload: Boolean = false, onReady: (() -> Unit)? = null) {
         if (loadedOnce && seededFromRecent && !forceReload) {
-            onReady?.invoke()
+            if (pendingWrites.get() == 0) {
+                onReady?.invoke()
+            } else if (onReady != null) {
+                ioExecutor.execute { mainHandler.post { onReady() } }
+            }
             return
         }
         val appContext = context.applicationContext
@@ -149,8 +155,13 @@ internal object WatchedStatusStore {
             completed = completed,
             updatedAtMs = now,
         )
+        pendingWrites.incrementAndGet()
         ioExecutor.execute {
-            recordKeysLocked(appContext.filesDir, listOf(key), entry)
+            try {
+                recordKeysLocked(appContext.filesDir, listOf(key), entry)
+            } finally {
+                pendingWrites.decrementAndGet()
+            }
         }
     }
 

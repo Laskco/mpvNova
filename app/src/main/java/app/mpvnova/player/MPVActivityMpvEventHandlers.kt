@@ -41,6 +41,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
 }
 
 private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
+    player.trackSnapshot = emptyList()
     resetChapterCache()
     // A new external intent that replaced the file stops the outgoing one with an
     // END_FILE. Its progress was saved before switching to the incoming identity.
@@ -77,6 +78,7 @@ private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
 }
 
 private fun MPVActivity.handleMpvStartFile() {
+    player.trackSnapshot = emptyList()
     val path = currentMpvPath()
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
@@ -175,6 +177,7 @@ internal fun MPVActivity.handleMpvOnPreloadedHook() = synchronized(playbackSessi
     playbackSession.automaticSubtitleCommands.clear()
     // Add confined local subtitle files before mpv selects tracks so track selection runs once.
     localSubtitles.forEach { mpvCommand(it) }
+    player.trackSnapshot = emptyList()
     applyFileTrackSelections(preserveForwardedSubtitles, preSelect = true)
     probeH264CharacteristicsOnPreload()
     playbackSession.preloadedTracksApplied = true

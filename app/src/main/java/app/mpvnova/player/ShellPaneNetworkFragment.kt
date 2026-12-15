@@ -1297,35 +1297,40 @@ private fun launchNetworkRemoteFileAsync(
     val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(appContext)
         .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
     NetworkRepository.runBackground {
-        val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
-        val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries, subtitleIndex)
-        val queuedFollowing = if (autoNextEnabled) {
-            buildNetworkAutoNextUrls(
+        val prepared = runCatching {
+            val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
+            val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries, subtitleIndex)
+            val queuedFollowing = if (autoNextEnabled) {
+                buildNetworkAutoNextUrls(
+                    server = server,
+                    selected = entry,
+                    rawEntries = rawEntries,
+                    subtitleIndex = subtitleIndex,
+                    filterMode = filterMode,
+                    sortMode = sortMode,
+                    initialSidecarCount = sidecarSubs.size,
+                )
+            } else {
+                arrayListOf()
+            }
+            var builtIntent: android.content.Intent? = null
+            ShellPlaybackLauncher.launchNetworkFile(
+                context = appContext,
                 server = server,
-                selected = entry,
-                rawEntries = rawEntries,
-                subtitleIndex = subtitleIndex,
-                filterMode = filterMode,
-                sortMode = sortMode,
-                initialSidecarCount = sidecarSubs.size,
-            )
-        } else {
-            arrayListOf()
-        }
-        ShellPlaybackLauncher.launchNetworkFile(
-            context = appContext,
-            server = server,
-            entry = entry,
-            sidecarSubtitles = sidecarSubs,
-            extraSubtitleUrls = extraSubtitleUrls,
-            queuedFollowingUrls = queuedFollowing,
-        ) { intent ->
-            NetworkRepository.postMain {
-                if (isStillActive()) {
-                    host.launchPlayerIntent(intent)
-                } else {
-                    onFailed()
-                }
+                entry = entry,
+                sidecarSubtitles = sidecarSubs,
+                extraSubtitleUrls = extraSubtitleUrls,
+                queuedFollowingUrls = queuedFollowing,
+            ) { intent ->
+                builtIntent = intent
+            }
+            builtIntent
+        }.getOrNull()
+        NetworkRepository.postMain {
+            if (prepared != null && isStillActive()) {
+                host.launchPlayerIntent(prepared)
+            } else {
+                onFailed()
             }
         }
     }

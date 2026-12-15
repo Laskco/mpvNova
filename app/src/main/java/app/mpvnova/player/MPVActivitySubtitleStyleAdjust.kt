@@ -17,20 +17,20 @@ internal fun MPVActivity.adjustSubtitleStyle(
 // decoder rebuild by itself, and sub-reload only reloads external subtitle files. Re-selecting the
 // active tracks rebuilds embedded PGS/DVD subtitle decoders without changing the user's choices.
 internal fun MPVActivity.rebuildSelectedSubtitleTracks() {
-    val primarySid = player.sid
-    val secondarySid = player.secondarySid
+    val primarySid = psc.sid
+    val secondarySid = psc.secondarySid
     if (primarySid == -1 && secondarySid == -1)
         return
 
     if (secondarySid != -1)
-        player.secondarySid = -1
+        mpvSetPropertyAsync("secondary-sid", "no")
     if (primarySid != -1)
-        player.sid = -1
+        mpvSetPropertyAsync("sid", "no")
 
     if (primarySid != -1)
-        player.sid = primarySid
+        mpvSetPropertyAsync("sid", primarySid)
     if (secondarySid != -1)
-        player.secondarySid = secondarySid
+        mpvSetPropertyAsync("secondary-sid", secondarySid)
 }
 
 // Colors and the cycling enums (edge, justify). Returns false for anything else.

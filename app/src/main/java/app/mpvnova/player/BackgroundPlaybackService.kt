@@ -183,7 +183,9 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
         if (!thumbnailGrabInFlight.compareAndSet(false, true)) return@Runnable
         thumbnailExecutor.execute {
             val captured = try {
-                if (!destroyed && MpvRuntimeOwnership.hasOwner()) grabThumbnailBitmap() else null
+                MpvRuntimeOwnership.withActiveRuntimeReadLock {
+                    if (!destroyed) grabThumbnailBitmap() else null
+                }
             } finally {
                 thumbnailGrabInFlight.set(false)
             }

@@ -27,6 +27,9 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
 
     override fun eventProperty(property: String): Unit = with(activity) {
         if (activityIsDestroying) return
+        if (property == "track-list") {
+            player.trackSnapshot = emptyList()
+        }
         val metaUpdated = psc.update(property)
         if (metaUpdated) updateMediaSession()
         dispatchEventThreadMetadata(property)
