@@ -128,19 +128,9 @@ private fun MPVActivity.bindDrawerTabSwitching(binding: DialogPlayerDrawerBindin
         DrawerTab.INTERFACE to binding.tabBtnInterface,
     )
     for ((tab, button) in pairs) {
-        button.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && overlayChrome.lastDrawerTab != tab) {
-                overlayChrome.lastDrawerTab = tab
-                selectDrawerTab(binding, tab)
-            }
-        }
         button.setOnClickListener {
-            if (overlayChrome.lastDrawerTab != tab) {
-                overlayChrome.lastDrawerTab = tab
-                selectDrawerTab(binding, tab)
-            } else {
-                focusFirstDrawerContentRow(binding)
-            }
+            overlayChrome.lastDrawerTab = tab
+            selectDrawerTab(binding, tab)
         }
         button.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && event.action == KeyEvent.ACTION_DOWN) {
@@ -197,11 +187,9 @@ internal fun MPVActivity.selectDrawerTab(
     binding.drawerContentList.nextFocusRightId = active.id
     adapter.setActiveTabButtonId(active.id)
     binding.drawerContentList.stopScroll()
-    if (binding.drawerContentList.hasFocus()) {
-        binding.drawerContentList.clearFocus()
-    }
+    binding.drawerContentList.clearFocus()
     adapter.submitRows(buildPlayerDrawerRows(tab))
-    resetDrawerContentPosition(binding, tab, revealScrollbar)
+    resetDrawerContentPosition(binding, revealScrollbar)
 }
 
 private class DrawerRefreshState(
@@ -297,19 +285,16 @@ private fun drawerTabButton(binding: DialogPlayerDrawerBinding, tab: DrawerTab):
     DrawerTab.INTERFACE -> binding.tabBtnInterface
 }
 
-private fun MPVActivity.resetDrawerContentPosition(
+private fun resetDrawerContentPosition(
     binding: DialogPlayerDrawerBinding,
-    tab: DrawerTab,
     revealScrollbar: Boolean,
 ) {
     val list = binding.drawerContentList
     val layoutManager = list.layoutManager as? LinearLayoutManager
     layoutManager?.scrollToPositionWithOffset(0, 0)
     list.post {
-        if (overlayChrome.lastDrawerTab != tab) return@post
         (list.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
         list.post {
-            if (overlayChrome.lastDrawerTab != tab) return@post
             (list.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
             if (revealScrollbar) {
                 revealDrawerContentScrollbar(binding)
