@@ -123,18 +123,33 @@ internal object NetworkRepository {
         return filtered.sortedWith(comparator)
     }
 
+    fun runBackground(block: () -> Unit) {
+        ioExecutor.execute(block)
+    }
+
+    fun postMain(block: () -> Unit) {
+        mainHandler.post(block)
+    }
+
+    fun buildSidecarSubtitleIndex(directoryEntries: List<NetworkEntry>): List<Pair<String, NetworkEntry>> =
+        directoryEntries.mapNotNull { candidate ->
+            if (candidate.isDirectory || candidate.extensionLower() !in SIDECAR_SUBTITLE_EXTS) {
+                null
+            } else {
+                candidate.name.lowercase(Locale.ROOT) to candidate
+            }
+        }
+
     fun findMatchingSidecarSubtitles(
         videoEntry: NetworkEntry,
         directoryEntries: List<NetworkEntry>,
+        subtitleIndex: List<Pair<String, NetworkEntry>> = buildSidecarSubtitleIndex(directoryEntries),
     ): List<NetworkEntry> {
         val videoStem = videoEntry.name.substringBeforeLast('.', videoEntry.name).lowercase(Locale.ROOT)
-        if (videoStem.isEmpty()) return emptyList()
-        return directoryEntries.filter { candidate ->
-            if (candidate.isDirectory || candidate.path == videoEntry.path) return@filter false
-            val ext = candidate.extensionLower()
-            if (ext !in SIDECAR_SUBTITLE_EXTS) return@filter false
-            val candLower = candidate.name.lowercase(Locale.ROOT)
-            candLower == "$videoStem.$ext" || candLower.startsWith("$videoStem.")
+        if (videoStem.isEmpty() || subtitleIndex.isEmpty()) return emptyList()
+        val prefix = "$videoStem."
+        return subtitleIndex.mapNotNull { (candLower, candidate) ->
+            if (candidate.path != videoEntry.path && candLower.startsWith(prefix)) candidate else null
         }
     }
 

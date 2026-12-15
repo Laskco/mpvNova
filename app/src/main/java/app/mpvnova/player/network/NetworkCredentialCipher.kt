@@ -34,6 +34,8 @@ internal data class DecryptedCredential(
  */
 internal object NetworkCredentialCipher {
     private val keyLock = Any()
+    @Volatile
+    private var cachedKey: SecretKey? = null
 
     fun isEncrypted(stored: String): Boolean = stored.startsWith(CIPHER_PREFIX)
 
@@ -45,7 +47,19 @@ internal object NetworkCredentialCipher {
         return try {
             encryptWithKey(key, plaintext)
         } catch (e: GeneralSecurityException) {
-            Log.w(CIPHER_TAG, "Keystore encrypt failed (${e.javaClass.simpleName}); storing unencrypted")
+            retryEncryptWithFreshKey(plaintext, e)
+        } catch (e: ProviderException) {
+            retryEncryptWithFreshKey(plaintext, e)
+        }
+    }
+
+    private fun retryEncryptWithFreshKey(plaintext: String, firstError: Throwable): String {
+        invalidateCachedKey()
+        val refreshed = getOrCreateKey() ?: return plaintext
+        return try {
+            encryptWithKey(refreshed, plaintext)
+        } catch (e: GeneralSecurityException) {
+            Log.w(CIPHER_TAG, "Keystore encrypt failed (${firstError.javaClass.simpleName}/${e.javaClass.simpleName})")
             plaintext
         } catch (e: ProviderException) {
             Log.w(CIPHER_TAG, "Keystore provider error (${e.javaClass.simpleName}); storing unencrypted")
@@ -70,16 +84,42 @@ internal object NetworkCredentialCipher {
         val iv = payload.copyOfRange(0, GCM_IV_BYTES)
         val ciphertext = payload.copyOfRange(GCM_IV_BYTES, payload.size)
         return try {
-            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            val plainBytes = cipher.doFinal(ciphertext)
-            DecryptedCredential(String(plainBytes, Charsets.UTF_8), needsReEncryption = false)
+            decryptWithKey(key, iv, ciphertext)
         } catch (e: GeneralSecurityException) {
-            Log.w(CIPHER_TAG, "Keystore decrypt failed (${e.javaClass.simpleName}); clearing unreadable secret")
+            retryDecryptWithFreshKey(iv, ciphertext, e)
+        } catch (e: ProviderException) {
+            retryDecryptWithFreshKey(iv, ciphertext, e)
+        }
+    }
+
+    private fun decryptWithKey(key: SecretKey, iv: ByteArray, ciphertext: ByteArray): DecryptedCredential {
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+        val plainBytes = cipher.doFinal(ciphertext)
+        return DecryptedCredential(String(plainBytes, Charsets.UTF_8), needsReEncryption = false)
+    }
+
+    private fun retryDecryptWithFreshKey(
+        iv: ByteArray,
+        ciphertext: ByteArray,
+        firstError: Throwable,
+    ): DecryptedCredential {
+        invalidateCachedKey()
+        val refreshed = getExistingKey() ?: return DecryptedCredential("", needsReEncryption = false)
+        return try {
+            decryptWithKey(refreshed, iv, ciphertext)
+        } catch (e: GeneralSecurityException) {
+            Log.w(CIPHER_TAG, "Keystore decrypt failed (${firstError.javaClass.simpleName}/${e.javaClass.simpleName})")
             DecryptedCredential("", needsReEncryption = false)
         } catch (e: ProviderException) {
             Log.w(CIPHER_TAG, "Keystore provider decrypt failed (${e.javaClass.simpleName})")
             DecryptedCredential("", needsReEncryption = false)
+        }
+    }
+
+    private fun invalidateCachedKey() {
+        synchronized(keyLock) {
+            cachedKey = null
         }
     }
 
@@ -98,47 +138,55 @@ internal object NetworkCredentialCipher {
         return "$CIPHER_PREFIX$encoded"
     }
 
-    private fun getExistingKey(): SecretKey? = synchronized(keyLock) {
-        try {
-            val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            ks.getKey(KEY_ALIAS, null) as? SecretKey
-        } catch (e: GeneralSecurityException) {
-            Log.w(CIPHER_TAG, "Unable to open Android Keystore (${e.javaClass.simpleName})")
-            null
-        } catch (e: IOException) {
-            Log.w(CIPHER_TAG, "Keystore IO error (${e.javaClass.simpleName})")
-            null
-        } catch (e: ProviderException) {
-            Log.w(CIPHER_TAG, "Keystore provider unavailable (${e.javaClass.simpleName})")
-            null
+    private fun getExistingKey(): SecretKey? {
+        cachedKey?.let { return it }
+        return synchronized(keyLock) {
+            cachedKey?.let { return@synchronized it }
+            try {
+                val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.also { cachedKey = it }
+            } catch (e: GeneralSecurityException) {
+                Log.w(CIPHER_TAG, "Unable to open Android Keystore (${e.javaClass.simpleName})")
+                null
+            } catch (e: IOException) {
+                Log.w(CIPHER_TAG, "Keystore IO error (${e.javaClass.simpleName})")
+                null
+            } catch (e: ProviderException) {
+                Log.w(CIPHER_TAG, "Keystore provider unavailable (${e.javaClass.simpleName})")
+                null
+            }
         }
     }
 
-    private fun getOrCreateKey(): SecretKey? = synchronized(keyLock) {
-        try {
-            val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return@synchronized it }
-            val spec = KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(AES_KEY_BITS)
-                .setRandomizedEncryptionRequired(true)
-                .build()
-            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-            generator.init(spec)
-            generator.generateKey()
-        } catch (e: GeneralSecurityException) {
-            Log.w(CIPHER_TAG, "Unable to initialize Android Keystore key (${e.javaClass.simpleName})")
-            null
-        } catch (e: IOException) {
-            Log.w(CIPHER_TAG, "Keystore IO error (${e.javaClass.simpleName})")
-            null
-        } catch (e: ProviderException) {
-            Log.w(CIPHER_TAG, "Keystore provider unavailable (${e.javaClass.simpleName})")
-            null
+    private fun getOrCreateKey(): SecretKey? {
+        cachedKey?.let { return it }
+        return synchronized(keyLock) {
+            cachedKey?.let { return@synchronized it }
+            try {
+                val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.also { cachedKey = it }?.let { return@synchronized it }
+                val spec = KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(AES_KEY_BITS)
+                    .setRandomizedEncryptionRequired(true)
+                    .build()
+                val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+                generator.init(spec)
+                generator.generateKey().also { cachedKey = it }
+            } catch (e: GeneralSecurityException) {
+                Log.w(CIPHER_TAG, "Unable to initialize Android Keystore key (${e.javaClass.simpleName})")
+                null
+            } catch (e: IOException) {
+                Log.w(CIPHER_TAG, "Keystore IO error (${e.javaClass.simpleName})")
+                null
+            } catch (e: ProviderException) {
+                Log.w(CIPHER_TAG, "Keystore provider unavailable (${e.javaClass.simpleName})")
+                null
+            }
         }
     }
 }

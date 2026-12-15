@@ -7,6 +7,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import java.io.IOException
 import java.net.Inet4Address
@@ -29,7 +30,8 @@ private const val SERVICE_NFS = "_nfs._tcp."
 private const val SMB_PORT = 445
 private const val SCAN_TIMEOUT_MS = 8_000L
 private const val PROBE_TIMEOUT_MS = 220
-private const val PROBE_THREADS = 32
+private const val PROBE_THREADS = 12
+private const val SNAPSHOT_COALESCE_MS = 180L
 private const val BROADCAST_THREADS = 3
 private const val MAX_SUBNET_HOST = 254
 private const val IPV4_BYTES = 4
@@ -53,6 +55,14 @@ internal class LanDiscoveryManager(
 
     private val lock = Any()
     private val activeListeners = ArrayList<NsdManager.DiscoveryListener>()
+    private var snapshotPostPending = false
+    private val publishSnapshotRunnable = Runnable {
+        val snapshot = synchronized(lock) {
+            snapshotPostPending = false
+            discovered.values.toList()
+        }
+        onServersChanged(snapshot)
+    }
     private val activeServiceCallbacks = ArrayList<NsdManager.ServiceInfoCallback>()
     private val legacyResolveQueue = ArrayDeque<Pair<NsdServiceInfo, String>>()
     private var legacyResolveInFlight = false
@@ -190,7 +200,13 @@ internal class LanDiscoveryManager(
             val localIps = findLocalPrivateIpv4Addresses()
             if (localIps.isEmpty() || scanGeneration.get() != gen) return@execute
             val pool = Executors.newFixedThreadPool(PROBE_THREADS) { runnable ->
-                Thread(runnable, "mpvNova-smb-probe").apply { isDaemon = true }
+                Thread(
+                    {
+                        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                        runnable.run()
+                    },
+                    "mpvNova-smb-probe",
+                ).apply { isDaemon = true }
             }
             val accepted = synchronized(lock) {
                 if (scanning && scanGeneration.get() == gen) {
@@ -236,11 +252,9 @@ internal class LanDiscoveryManager(
             false
         }
         if (!reachable || scanGeneration.get() != gen) return
-        val resolvedName = runCatching {
-            val hostName = InetAddress.getByName(ip).canonicalHostName
-            hostName.takeIf { it.isNotBlank() && it != ip }?.substringBefore('.')
-        }.getOrNull() ?: ip
-        recordResolved(resolvedName, SERVICE_SMB, ip, SMB_PORT, gen)
+        // Emit immediately using IP instead of blocking on reverse-DNS PTR timeouts;
+        // mDNS discovery upgrades the display name automatically when available.
+        recordResolved(ip, SERVICE_SMB, ip, SMB_PORT, gen)
     }
 
     private fun findLocalPrivateIpv4Addresses(): List<ByteArray> {
@@ -450,8 +464,17 @@ internal class LanDiscoveryManager(
     }
 
     private fun publishSnapshot() {
-        val snapshot = synchronized(lock) { discovered.values.toList() }
-        mainHandler.post { onServersChanged(snapshot) }
+        val shouldPost = synchronized(lock) {
+            if (snapshotPostPending) {
+                false
+            } else {
+                snapshotPostPending = true
+                true
+            }
+        }
+        if (shouldPost) {
+            mainHandler.postDelayed(publishSnapshotRunnable, SNAPSHOT_COALESCE_MS)
+        }
     }
 
     private fun acquireMulticastLock() {

@@ -19,10 +19,24 @@ private const val MAX_PORT = 65_535
 object NetworkServerStore {
     private val lock = Any()
     private var legacyMigrated = false
+    private var cachedDir: File? = null
+    private var cachedFileMtime: Long = -1L
+    private var cachedFileLength: Long = -1L
+    private var cachedServers: List<NetworkServer>? = null
+    // Maps serverId -> (plaintextPassword to encryptedToken) so metadata-only writes skip re-encryption.
+    private val cachedPasswordTokens = HashMap<String, Pair<String, String>>()
     private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-network-store").apply { isDaemon = true }
     }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    fun invalidateCache() = synchronized(lock) {
+        cachedDir = null
+        cachedFileMtime = -1L
+        cachedFileLength = -1L
+        cachedServers = null
+        cachedPasswordTokens.clear()
+    }
 
     fun loadAll(context: Context): List<NetworkServer> = synchronized(lock) {
         SshHostKeyStore.init(context)
@@ -170,12 +184,25 @@ object NetworkServerStore {
 
     private fun readLockedOrNull(filesDir: File): List<NetworkServer>? {
         val file = File(filesDir, SERVERS_FILE_NAME)
-        if (!file.isFile) return emptyList()
+        if (!file.isFile) {
+            updateCacheLocked(filesDir, exists = false, mtime = 0L, length = 0L, servers = emptyList())
+            return emptyList()
+        }
+        val mtime = file.lastModified()
+        val length = file.length()
+        val cached = cachedServers
+        if (cached != null && cachedDir == filesDir && cachedFileMtime == mtime && cachedFileLength == length) {
+            return cached
+        }
         return try {
             val raw = file.readText(Charsets.UTF_8)
             val decoded = decodeServers(raw)
+            cachedPasswordTokens.clear()
+            cachedPasswordTokens.putAll(decoded.passwordTokens)
             if (decoded.needsCredentialMigration && NetworkCredentialCipher.isAvailable()) {
                 writeLocked(filesDir, decoded.servers)
+            } else {
+                updateCacheLocked(filesDir, exists = true, mtime = mtime, length = length, servers = decoded.servers)
             }
             decoded.servers
         } catch (e: IOException) {
@@ -192,19 +219,43 @@ object NetworkServerStore {
             if (!filesDir.exists()) filesDir.mkdirs()
             val target = File(filesDir, SERVERS_FILE_NAME)
             val tmp = File(filesDir, "$SERVERS_FILE_NAME.tmp")
-            tmp.writeText(encodeServers(servers), Charsets.UTF_8)
+            val encoded = encodeServers(servers)
+            tmp.writeText(encoded, Charsets.UTF_8)
             if (!tmp.renameTo(target)) {
-                target.writeText(encodeServers(servers), Charsets.UTF_8)
+                target.writeText(encoded, Charsets.UTF_8)
                 tmp.delete()
             }
+            updateCacheLocked(
+                filesDir = filesDir,
+                exists = target.isFile,
+                mtime = target.lastModified(),
+                length = target.length(),
+                servers = servers,
+            )
         } catch (e: IOException) {
             Log.w(STORE_TAG, "Failed writing network servers store", e)
         }
     }
 
+    private fun updateCacheLocked(
+        filesDir: File,
+        exists: Boolean,
+        mtime: Long,
+        length: Long,
+        servers: List<NetworkServer>,
+    ) {
+        cachedDir = filesDir
+        cachedFileMtime = if (exists) mtime else -1L
+        cachedFileLength = if (exists) length else -1L
+        cachedServers = servers
+        val activeIds = servers.mapTo(HashSet(servers.size)) { it.id }
+        cachedPasswordTokens.keys.retainAll(activeIds)
+    }
+
     private fun encodeServers(servers: List<NetworkServer>): String {
         val array = JSONArray()
         servers.forEach { server ->
+            val storedPassword = resolveStoredPasswordLocked(server)
             val obj = JSONObject().apply {
                 put("id", server.id)
                 put("name", server.name)
@@ -214,7 +265,7 @@ object NetworkServerStore {
                 put("share", server.share)
                 put("basePath", server.basePath)
                 put("username", server.username)
-                put("password", NetworkCredentialCipher.encrypt(server.password))
+                put("password", storedPassword)
                 put("domain", server.domain)
                 put("guest", server.guest)
                 put("useHttps", server.useHttps)
@@ -229,26 +280,53 @@ object NetworkServerStore {
             .toString()
     }
 
+    private fun resolveStoredPasswordLocked(server: NetworkServer): String {
+        if (server.password.isEmpty()) {
+            cachedPasswordTokens.remove(server.id)
+            return ""
+        }
+        val cached = cachedPasswordTokens[server.id]
+        if (cached != null && cached.first == server.password && NetworkCredentialCipher.isEncrypted(cached.second)) {
+            return cached.second
+        }
+        val encrypted = NetworkCredentialCipher.encrypt(server.password)
+        if (NetworkCredentialCipher.isEncrypted(encrypted)) {
+            cachedPasswordTokens[server.id] = server.password to encrypted
+        }
+        return encrypted
+    }
+
     private data class DecodedServerList(
         val servers: List<NetworkServer>,
         val needsCredentialMigration: Boolean,
+        val passwordTokens: Map<String, Pair<String, String>>,
     )
 
     private fun decodeServers(raw: String): DecodedServerList {
         val root = JSONObject(raw)
-        val array = root.optJSONArray("servers") ?: return DecodedServerList(emptyList(), false)
+        val array = root.optJSONArray("servers") ?: return DecodedServerList(emptyList(), false, emptyMap())
         val result = ArrayList<NetworkServer>(array.length())
+        val tokens = HashMap<String, Pair<String, String>>(array.length())
         var needsMigration = false
         for (i in 0 until array.length()) {
-            array.optJSONObject(i)?.let(::decodeServerObject)?.let { (server, migrated) ->
-                result.add(server)
-                if (migrated) needsMigration = true
+            array.optJSONObject(i)?.let(::decodeServerObject)?.let { decoded ->
+                result.add(decoded.server)
+                if (decoded.needsReEncryption) needsMigration = true
+                if (decoded.encryptedToken != null) {
+                    tokens[decoded.server.id] = decoded.server.password to decoded.encryptedToken
+                }
             }
         }
-        return DecodedServerList(result, needsMigration)
+        return DecodedServerList(result, needsMigration, tokens)
     }
 
-    private fun decodeServerObject(obj: JSONObject): Pair<NetworkServer, Boolean>? {
+    private data class DecodedServerEntry(
+        val server: NetworkServer,
+        val needsReEncryption: Boolean,
+        val encryptedToken: String?,
+    )
+
+    private fun decodeServerObject(obj: JSONObject): DecodedServerEntry? {
         val host = obj.optString("host").trim()
         val id = obj.optString("id").takeIf { it.isNotBlank() }
         if (host.isEmpty() || id == null) return null
@@ -257,7 +335,8 @@ object NetworkServerStore {
         } else {
             null
         }
-        val decrypted = NetworkCredentialCipher.decrypt(obj.optString("password"))
+        val storedPassword = obj.optString("password")
+        val decrypted = NetworkCredentialCipher.decrypt(storedPassword)
         val server = NetworkServer(
             id = id,
             name = obj.optString("name"),
@@ -274,6 +353,11 @@ object NetworkServerStore {
             createdAtMs = obj.optLong("createdAtMs", 0L),
             lastUsedAtMs = obj.optLong("lastUsedAtMs", 0L),
         )
-        return server to decrypted.needsReEncryption
+        val reusableToken = storedPassword.takeIf {
+            !decrypted.needsReEncryption &&
+                decrypted.plaintext.isNotEmpty() &&
+                NetworkCredentialCipher.isEncrypted(it)
+        }
+        return DecodedServerEntry(server, decrypted.needsReEncryption, reusableToken)
     }
 }

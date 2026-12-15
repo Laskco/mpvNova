@@ -307,7 +307,11 @@ internal class ShellPaneNetworkFragment :
             val ctx = context ?: return@showSettingsConfirmationDialog
             NetworkStreamProxy.invalidateServerHandles(server.id)
             if (server.protocol == NetworkProtocol.SFTP) {
-                SshHostKeyStore.clearHostKey(server.host, server.effectivePort())
+                val host = server.host
+                val port = server.effectivePort()
+                NetworkRepository.runBackground {
+                    SshHostKeyStore.clearHostKey(host, port)
+                }
             }
             PinnedFoldersStore.removeNetworkPinsForServerAsync(ctx, server.id) { updatedPins ->
                 if (isAdded && _binding != null) {
@@ -388,6 +392,9 @@ internal class ShellPaneNetworkFragment :
         }
         if (isLaunching) return
         isLaunching = true
+        val entriesSnapshot = rawEntries
+        val currentFilter = filterMode
+        val currentSort = sortMode
         if (server.protocol == NetworkProtocol.JELLYFIN) {
             NetworkRepository.fetchJellyfinSubtitlesAsync(server, entry.path) { extraSubUrls ->
                 val currentHost = activity as? MainActivity
@@ -395,11 +402,30 @@ internal class ShellPaneNetworkFragment :
                     isLaunching = false
                     return@fetchJellyfinSubtitlesAsync
                 }
-                launchNetworkRemoteFile(currentHost, server, entry, rawEntries, filterMode, sortMode, extraSubUrls)
+                launchNetworkRemoteFileAsync(
+                    host = currentHost,
+                    server = server,
+                    entry = entry,
+                    rawEntries = entriesSnapshot,
+                    filterMode = currentFilter,
+                    sortMode = currentSort,
+                    extraSubtitleUrls = extraSubUrls,
+                    isStillActive = { isAdded && !currentHost.isFinishing && !currentHost.isDestroyed },
+                    onFailed = { isLaunching = false },
+                )
             }
             return
         }
-        launchNetworkRemoteFile(host, server, entry, rawEntries, filterMode, sortMode)
+        launchNetworkRemoteFileAsync(
+            host = host,
+            server = server,
+            entry = entry,
+            rawEntries = entriesSnapshot,
+            filterMode = currentFilter,
+            sortMode = currentSort,
+            isStillActive = { isAdded && !host.isFinishing && !host.isDestroyed },
+            onFailed = { isLaunching = false },
+        )
     }
 
     override fun onLeftFromRow() {
@@ -662,10 +688,8 @@ internal class ShellPaneNetworkFragment :
         renderCurrentView()
         val targetFocusPos = restoreDirectoryScrollAndFocusTarget(
             binding.shellNetworkList,
-            entries,
+            adapter,
             currentPath,
-            filterMode,
-            sortMode,
             lastFocusedPathByDir,
             scrollPositionByDir,
         )
@@ -933,7 +957,7 @@ private fun renderNetworkBrowser(
         adapter.submit(
             visible.map { entry ->
                 val status = resolveNetworkEntryWatchStatus(server, entry)
-                NetworkListRow.RemoteEntry(entry, status)
+                NetworkListRow.RemoteEntry(entry, status, adapter.formatEntryMeta(ctx, entry))
             },
         )
     }
@@ -1077,17 +1101,14 @@ private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServe
 
 private fun restoreDirectoryScrollAndFocusTarget(
     list: TvNativeScrollbarRecyclerView,
-    entries: List<NetworkEntry>,
+    adapter: ShellNetworkListAdapter,
     currentPath: String,
-    filterMode: StorageFilterMode,
-    sortMode: StorageSortMode,
     lastFocusedPathByDir: MutableMap<String, String>,
     scrollPositionByDir: MutableMap<String, Int>,
 ): Int {
-    val visible = NetworkRepository.filterAndSort(entries, filterMode, sortMode)
     val rememberedPath = lastFocusedPathByDir.remove(currentPath)
     val targetFocusPos = if (rememberedPath != null) {
-        visible.indexOfFirst { it.path == rememberedPath }.coerceAtLeast(0)
+        adapter.indexOfRemotePath(rememberedPath).coerceAtLeast(0)
     } else {
         0
     }
@@ -1253,7 +1274,7 @@ private fun applyNetworkScanChip(
 }
 
 @Suppress("LongParameterList")
-private fun launchNetworkRemoteFile(
+private fun launchNetworkRemoteFileAsync(
     host: MainActivity,
     server: NetworkServer,
     entry: NetworkEntry,
@@ -1261,26 +1282,44 @@ private fun launchNetworkRemoteFile(
     filterMode: StorageFilterMode,
     sortMode: StorageSortMode,
     extraSubtitleUrls: List<String> = emptyList(),
+    isStillActive: () -> Boolean,
+    onFailed: () -> Unit,
 ) {
-    val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries)
-    val queuedFollowing = buildNetworkAutoNextUrls(
-        host = host,
-        server = server,
-        selected = entry,
-        rawEntries = rawEntries,
-        filterMode = filterMode,
-        sortMode = sortMode,
-        initialSidecarCount = sidecarSubs.size,
-    )
-    ShellPlaybackLauncher.launchNetworkFile(
-        context = host,
-        server = server,
-        entry = entry,
-        sidecarSubtitles = sidecarSubs,
-        extraSubtitleUrls = extraSubtitleUrls,
-        queuedFollowingUrls = queuedFollowing,
-    ) { intent ->
-        host.launchPlayerIntent(intent)
+    val appContext = host.applicationContext
+    val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(appContext)
+        .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
+    NetworkRepository.runBackground {
+        val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
+        val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries, subtitleIndex)
+        val queuedFollowing = if (autoNextEnabled) {
+            buildNetworkAutoNextUrls(
+                server = server,
+                selected = entry,
+                rawEntries = rawEntries,
+                subtitleIndex = subtitleIndex,
+                filterMode = filterMode,
+                sortMode = sortMode,
+                initialSidecarCount = sidecarSubs.size,
+            )
+        } else {
+            arrayListOf()
+        }
+        ShellPlaybackLauncher.launchNetworkFile(
+            context = appContext,
+            server = server,
+            entry = entry,
+            sidecarSubtitles = sidecarSubs,
+            extraSubtitleUrls = extraSubtitleUrls,
+            queuedFollowingUrls = queuedFollowing,
+        ) { intent ->
+            NetworkRepository.postMain {
+                if (isStillActive()) {
+                    host.launchPlayerIntent(intent)
+                } else {
+                    onFailed()
+                }
+            }
+        }
     }
 }
 
@@ -1462,18 +1501,16 @@ private fun applyCompactNetworkLayout(
     b.shellNetworkControlsScroll.layoutParams = scrollLp
 }
 
+@Suppress("LongParameterList")
 private fun buildNetworkAutoNextUrls(
-    host: MainActivity,
     server: NetworkServer,
     selected: NetworkEntry,
     rawEntries: List<NetworkEntry>,
+    subtitleIndex: List<Pair<String, NetworkEntry>>,
     filterMode: StorageFilterMode,
     sortMode: StorageSortMode,
     initialSidecarCount: Int,
 ): ArrayList<String> {
-    val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(host)
-        .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
-    if (!autoNextEnabled) return arrayListOf()
     val selectedExt = selected.extensionLower()
     val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
     val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
@@ -1495,7 +1532,7 @@ private fun buildNetworkAutoNextUrls(
     val limit = (startIdx + 1 + MAX_NETWORK_QUEUE_FOLLOWING).coerceAtMost(ordered.size)
     for (i in (startIdx + 1) until limit) {
         val nextEntry = ordered[i]
-        val nextSubEntries = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries)
+        val nextSubEntries = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries, subtitleIndex)
         if (registeredBudget + 1 + nextSubEntries.size > MAX_PROXY_REGISTRATION_BUDGET) break
         val nextSubs = nextSubEntries.map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
         queued.add(

@@ -34,6 +34,7 @@ internal sealed interface NetworkListRow {
     data class RemoteEntry(
         val entry: NetworkEntry,
         val watchedStatus: WatchedStatus? = null,
+        val formattedMeta: String = "",
     ) : NetworkListRow {
         override val stableKey: String = "E:${entry.isDirectory}:${entry.path}"
     }
@@ -90,6 +91,28 @@ internal class ShellNetworkListAdapter(
 
     override fun getItemCount(): Int = rows.size
 
+    fun indexOfRemotePath(path: String): Int =
+        rows.indexOfFirst { row -> row is NetworkListRow.RemoteEntry && row.entry.path == path }
+
+    fun formatEntryMeta(ctx: Context, entry: NetworkEntry): String {
+        ensureThemeCache(ctx)
+        val sizeOrShare = when {
+            entry.isShareRoot -> ctx.getString(R.string.network_share_badge)
+            !entry.isDirectory && entry.sizeBytes >= 0L -> Formatter.formatShortFileSize(ctx, entry.sizeBytes)
+            else -> ""
+        }
+        val dateText = if (entry.modifiedAtMs > 0L) {
+            cachedDateFormat?.format(Date(entry.modifiedAtMs)).orEmpty()
+        } else {
+            ""
+        }
+        return when {
+            sizeOrShare.isNotEmpty() && dateText.isNotEmpty() -> "$sizeOrShare  •  $dateText"
+            sizeOrShare.isNotEmpty() -> sizeOrShare
+            else -> dateText
+        }
+    }
+
     override fun getItemViewType(position: Int): Int = when (rows[position]) {
         is NetworkListRow.SavedServer,
         is NetworkListRow.DiscoveredServer,
@@ -113,7 +136,8 @@ internal class ShellNetworkListAdapter(
         when (val row = rows[position]) {
             is NetworkListRow.SavedServer -> (holder as ServerViewHolder).bindSaved(row.server)
             is NetworkListRow.DiscoveredServer -> (holder as ServerViewHolder).bindDiscovered(row.discovered)
-            is NetworkListRow.RemoteEntry -> (holder as EntryViewHolder).bind(row.entry, row.watchedStatus)
+            is NetworkListRow.RemoteEntry ->
+                (holder as EntryViewHolder).bind(row.entry, row.watchedStatus, row.formattedMeta)
         }
     }
 
@@ -124,12 +148,27 @@ internal class ShellNetworkListAdapter(
         private val subtitle: TextView = view.findViewById(R.id.networkServerSubtitle)
         private val editBtn: ImageButton = view.findViewById(R.id.networkServerEditBtn)
         private val deleteBtn: ImageButton = view.findViewById(R.id.networkServerDeleteBtn)
+        private var boundSaved: NetworkServer? = null
+        private var boundDiscovered: DiscoveredLanServer? = null
 
         init {
-            applyShellTextTreatment(view)
-            primary.setOnFocusChangeListener { _, hasFocus ->
+            val focusListener = View.OnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) callbacks.onRowFocused()
             }
+            primary.onFocusChangeListener = focusListener
+            editBtn.onFocusChangeListener = focusListener
+            deleteBtn.onFocusChangeListener = focusListener
+            primary.setOnClickListener {
+                boundSaved?.let(callbacks::onOpenSavedServer)
+                    ?: boundDiscovered?.let(callbacks::onAddDiscoveredServer)
+            }
+            primary.setOnLongClickListener {
+                val saved = boundSaved ?: return@setOnLongClickListener false
+                callbacks.onEditSavedServer(saved)
+                true
+            }
+            editBtn.setOnClickListener { boundSaved?.let(callbacks::onEditSavedServer) }
+            deleteBtn.setOnClickListener { boundSaved?.let(callbacks::onDeleteSavedServer) }
             primary.setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                 when (keyCode) {
@@ -140,12 +179,6 @@ internal class ShellNetworkListAdapter(
                     KeyEvent.KEYCODE_DPAD_UP -> bindingAdapterPosition == 0 && callbacks.onUpFromFirstRow()
                     else -> false
                 }
-            }
-            editBtn.setOnFocusChangeListener { _, hasFocus ->
-                if (hasFocus) callbacks.onRowFocused()
-            }
-            deleteBtn.setOnFocusChangeListener { _, hasFocus ->
-                if (hasFocus) callbacks.onRowFocused()
             }
             val upListener = View.OnKeyListener { _, keyCode, event ->
                 event.action == KeyEvent.ACTION_DOWN &&
@@ -159,24 +192,21 @@ internal class ShellNetworkListAdapter(
 
         fun bindSaved(server: NetworkServer) {
             ensureThemeCache(itemView.context)
+            boundSaved = server
+            boundDiscovered = null
             badge.text = server.protocol.badgeLabel
             badge.setTextColor(cachedAccentColor)
             title.text = server.displayTitle()
             subtitle.text = server.subtitleSummary()
             editBtn.isVisible = true
             deleteBtn.isVisible = true
-            primary.setOnClickListener { callbacks.onOpenSavedServer(server) }
-            primary.setOnLongClickListener {
-                callbacks.onEditSavedServer(server)
-                true
-            }
-            editBtn.setOnClickListener { callbacks.onEditSavedServer(server) }
-            deleteBtn.setOnClickListener { callbacks.onDeleteSavedServer(server) }
         }
 
         fun bindDiscovered(discovered: DiscoveredLanServer) {
             val ctx = itemView.context
             ensureThemeCache(ctx)
+            boundSaved = null
+            boundDiscovered = discovered
             badge.text = ctx.getString(R.string.network_discovered_badge)
             badge.setTextColor(cachedDimColor)
             title.text = discovered.serviceName
@@ -188,10 +218,6 @@ internal class ShellNetworkListAdapter(
             )
             editBtn.isVisible = false
             deleteBtn.isVisible = false
-            editBtn.setOnClickListener(null)
-            deleteBtn.setOnClickListener(null)
-            primary.setOnClickListener { callbacks.onAddDiscoveredServer(discovered) }
-            primary.setOnLongClickListener(null)
         }
     }
 
@@ -205,11 +231,18 @@ internal class ShellNetworkListAdapter(
         private var boundIconRes: Int = 0
         private var boundAccent: Boolean? = null
         private var boundWatchedTintApplied: Boolean = false
+        private var boundEntry: NetworkEntry? = null
 
         init {
-            applyShellTextTreatment(view)
             row.setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) callbacks.onRowFocused()
+            }
+            row.setOnClickListener { boundEntry?.let(callbacks::onOpenRemoteEntry) }
+            row.setOnLongClickListener {
+                val entry = boundEntry ?: return@setOnLongClickListener false
+                if (!entry.isDirectory) return@setOnLongClickListener false
+                callbacks.onLongClickRemoteEntry(entry)
+                true
             }
             row.setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
@@ -224,9 +257,10 @@ internal class ShellNetworkListAdapter(
             }
         }
 
-        fun bind(entry: NetworkEntry, watchedStatus: WatchedStatus?) {
+        fun bind(entry: NetworkEntry, watchedStatus: WatchedStatus?, preformattedMeta: String) {
             val ctx = itemView.context
             ensureThemeCache(ctx)
+            boundEntry = entry
             val ext = entry.extensionLower()
             val iconRes = when {
                 entry.isDirectory -> R.drawable.ic_folder_white_48dp
@@ -246,21 +280,10 @@ internal class ShellNetworkListAdapter(
             }
             name.text = entry.name
 
-            val metaText = formatMeta(ctx, entry)
+            val metaText = preformattedMeta.ifEmpty { formatEntryMeta(ctx, entry) }
             meta.isVisible = metaText.isNotEmpty()
             if (metaText.isNotEmpty()) meta.text = metaText
             bindWatchIndicator(entry, watchedStatus)
-            row.setOnClickListener { callbacks.onOpenRemoteEntry(entry) }
-            row.setOnLongClickListener(
-                if (entry.isDirectory) {
-                    View.OnLongClickListener {
-                        callbacks.onLongClickRemoteEntry(entry)
-                        true
-                    }
-                } else {
-                    null
-                },
-            )
         }
 
         private fun bindWatchIndicator(entry: NetworkEntry, watchedStatus: WatchedStatus?) {
@@ -287,24 +310,6 @@ internal class ShellNetworkListAdapter(
                     watchedBadge.isVisible = false
                     progressBar.isVisible = false
                 }
-            }
-        }
-
-        private fun formatMeta(ctx: Context, entry: NetworkEntry): String {
-            val sizeOrShare = when {
-                entry.isShareRoot -> ctx.getString(R.string.network_share_badge)
-                !entry.isDirectory && entry.sizeBytes >= 0L -> Formatter.formatShortFileSize(ctx, entry.sizeBytes)
-                else -> ""
-            }
-            val dateText = if (entry.modifiedAtMs > 0L) {
-                cachedDateFormat?.format(Date(entry.modifiedAtMs)).orEmpty()
-            } else {
-                ""
-            }
-            return when {
-                sizeOrShare.isNotEmpty() && dateText.isNotEmpty() -> "$sizeOrShare  •  $dateText"
-                sizeOrShare.isNotEmpty() -> sizeOrShare
-                else -> dateText
             }
         }
     }
