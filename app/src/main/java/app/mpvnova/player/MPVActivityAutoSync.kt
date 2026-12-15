@@ -230,7 +230,7 @@ private fun hasEmbeddedTextSubtitleTrack(): Boolean {
     return false
 }
 
-private fun collectCurrentMpvHttpHeaders(): Map<String, String> {
+internal fun collectCurrentMpvHttpHeaders(): Map<String, String> {
     val headers = linkedMapOf<String, String>()
     mpvGetPropertyString("user-agent")?.takeIf { it.isNotBlank() }?.let { headers["User-Agent"] = it }
     mpvGetPropertyString("referrer")?.takeIf { it.isNotBlank() }?.let { headers["Referer"] = it }

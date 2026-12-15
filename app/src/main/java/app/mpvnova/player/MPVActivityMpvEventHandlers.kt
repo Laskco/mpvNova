@@ -246,6 +246,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
     playbackSession.initialFileLoadApplied = true
     // Warm Hi10P detection off the UI thread so controls-overlay autopause never blocks UI.
     player.isHi10pH264Video()
+    scheduleHttpH264InterlacedProbeIfNeeded(currentMpvPath())
     recordRecentHistoryOnFileLoaded(resumedStartPositionMs)
     eventUiHandler.post {
         updateSubtitleControlsPosition()
