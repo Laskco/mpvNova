@@ -280,10 +280,42 @@ internal fun MPVActivity.maybeApplyHi10pFallback() {
         return
     }
 
-    applyHi10pFallbackWithResync()
+    applyShieldSoftwareFallbackWithResync(interlaced = false)
 }
 
-private fun MPVActivity.applyHi10pFallbackWithResync() {
+internal fun MPVActivity.maybeApplyInterlacedFallback() {
+    if (!decoderFallback.autoDecoderFallback ||
+        decoderFallback.gpuNextFallbackState.rendererFallbackApplied ||
+        !isNvidiaShieldDevice() ||
+        !player.decoderState.videoInterlaced
+    ) {
+        return
+    }
+    if (decoderFallback.sessionDecoderMode != null) {
+        return
+    }
+    if (player.isHi10pFallbackModeActive()) {
+        if (!decoderFallback.automaticDeinterlaceApplied && player.applyAutoDeinterlaceIfUnconfigured()) {
+            decoderFallback.automaticDeinterlaceApplied = true
+        }
+        return
+    }
+    val currentMode = player.currentDecoderMode
+    if (currentMode !in HI10P_FALLBACK_OVERRIDDEN_DECODER_MODES) return
+
+    val activeHwdec = mpvGetPropertyString("hwdec-current")?.trim()?.lowercase()
+    if (activeHwdec == MPV_VIEW_HWDEC_NONE) {
+        if (!decoderFallback.automaticDeinterlaceApplied && player.applyAutoDeinterlaceIfUnconfigured()) {
+            decoderFallback.automaticDeinterlaceApplied = true
+        }
+        return
+    }
+
+    Log.v(MPV_ACTIVITY_TAG, "shield fallback: interlaced video detected at runtime, switching to G-Next SW")
+    applyShieldSoftwareFallbackWithResync(interlaced = true)
+}
+
+private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolean) {
     val willReinitVideo = hi10pFallbackWillReinitVideo()
     val canSeek = willReinitVideo && mpvGetPropertyBoolean("seekable") != false
     // seeking == false iff playback_initialized && restart_complete (real frame rendered).
@@ -304,7 +336,13 @@ private fun MPVActivity.applyHi10pFallbackWithResync() {
         )
     }
     val restartsBefore = decoderFallback.playbackRestartCount
-    player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+    if (interlaced) {
+        if (player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)) {
+            decoderFallback.automaticDeinterlaceApplied = true
+        }
+    } else {
+        player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+    }
     decoderFallback.sessionDecoderMode = null
     decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
     updateDecoderButton()

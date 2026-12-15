@@ -177,6 +177,10 @@ private val BOOLEAN_UI_HANDLERS: Map<String, MPVActivity.(Boolean) -> Unit> = ma
         refreshLoadingOverlay()
     },
     "mute" to { _ -> updateAudioUI() },
+    "video-frame-info/interlaced" to { interlaced ->
+        player.decoderState.videoInterlaced = interlaced
+        if (interlaced) maybeApplyInterlacedFallback()
+    },
 )
 
 internal fun MPVActivity.postMetadataPropertyUi(property: String, metaUpdated: Boolean) {

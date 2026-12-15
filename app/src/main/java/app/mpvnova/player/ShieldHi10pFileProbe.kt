@@ -10,34 +10,81 @@ import java.nio.ByteBuffer
 import java.util.Locale
 
 internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
-    if (!canPreloadHi10pFallback()) {
+    val canHi10p = canPreloadHi10pFallback()
+    val canInterlaced = canPreloadInterlacedFallback()
+    if (!canHi10p && !canInterlaced) {
         restoreDecoderAfterAutomaticHi10pFallback()
         return
     }
 
-    val source = hi10pPreloadSource(filepath)
-    if (source == null) {
+    val match = preloadSoftwareFallbackMatch(filepath, checkHi10p = canHi10p, checkInterlaced = canInterlaced)
+    if (match == null) {
         restoreDecoderAfterAutomaticHi10pFallback()
         return
     }
 
-    Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for $source H.264 Hi10P")
-    player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+    if (match.isInterlaced) {
+        Log.v(
+            MPV_ACTIVITY_TAG,
+            "shield fallback: preloading G-Next SW + deinterlace for ${match.source} interlaced video",
+        )
+        decoderFallback.automaticDeinterlaceApplied =
+            player.applyInterlacedFallback(decoderFallback.hi10pFallbackTuning)
+    } else {
+        Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for ${match.source} H.264 Hi10P")
+        player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+        if (decoderFallback.automaticDeinterlaceApplied) {
+            player.clearAutoDeinterlaceIfUnconfigured()
+            decoderFallback.automaticDeinterlaceApplied = false
+        }
+    }
     decoderFallback.automaticHi10pFallbackPath = filepath
     updateDecoderButton()
 }
 
-// Returns a short source label when the file is (or is very likely) H.264 Hi10P, else null.
-// Local files are sniffed authoritatively from their H.264 SPS headers. Streams can't be
-// header-read without a second (often single-use) network open, so they fall back to the
-// release-name hint that Stremio/launchers almost always carry ("Hi10"/"Hi10P").
-private fun MPVActivity.hi10pPreloadSource(filepath: String): String? {
+private data class PreloadSoftwareFallbackMatch(
+    val source: String,
+    val isInterlaced: Boolean,
+)
+
+// Returns a short source label when the file is H.264 Hi10P or interlaced H.264, else null.
+// Local files are sniffed authoritatively from their H.264 SPS headers in a single pass.
+// Streams can't be header-read without a second (often single-use) network open, so they
+// fall back to release-name hints ("Hi10"/"Hi10P" or "1080i"/"576i"/"480i") and runtime
+// observation (video-frame-info/interlaced) catches any unnamed interlaced stream.
+private fun MPVActivity.preloadSoftwareFallbackMatch(
+    filepath: String,
+    checkHi10p: Boolean,
+    checkInterlaced: Boolean,
+): PreloadSoftwareFallbackMatch? {
     val localFile = filepath.toCanonicalLocalFile()?.takeIf { it.isFile && it.canRead() }
-    if (localFile != null)
-        return if (localFile.isH264TenBitVideoFile()) "local" else null
+    if (localFile != null) {
+        val characteristics = localFile.probeH264Characteristics()
+        return when {
+            checkInterlaced && characteristics.isInterlaced ->
+                PreloadSoftwareFallbackMatch(source = "local", isInterlaced = true)
+            checkHi10p && characteristics.isTenBit ->
+                PreloadSoftwareFallbackMatch(source = "local", isInterlaced = false)
+            else -> null
+        }
+    }
     val nameHints = listOfNotNull(filepath, pendingFileName, pendingItemTitle)
-    return if (nameHints.any { it.indicatesH264TenBitByName() }) "stream-name" else null
+    return when {
+        checkInterlaced && nameHints.any { it.indicatesInterlacedVideoByName() } ->
+            PreloadSoftwareFallbackMatch(source = "stream-name", isInterlaced = true)
+        checkHi10p && nameHints.any { it.indicatesH264TenBitByName() } ->
+            PreloadSoftwareFallbackMatch(source = "stream-name", isInterlaced = false)
+        else -> null
+    }
 }
+
+internal fun String.indicatesInterlacedVideoByName(): Boolean =
+    INTERLACED_RESOLUTION_REGEX.containsMatchIn(this)
+
+private fun MPVActivity.canPreloadInterlacedFallback(): Boolean =
+    decoderFallback.autoDecoderFallback &&
+        decoderFallback.sessionDecoderMode == null &&
+        isNvidiaShieldDevice()
 
 // "Hi10"/"Hi10P" is the anime-release shorthand for H.264 High-10 specifically. Generic
 // "10-bit" markers are ambiguous (HEVC Main10 too, which Shield decodes in hardware), so
@@ -63,9 +110,16 @@ internal fun MPVActivity.isHi10pFallbackDeviceEnabled(): Boolean =
     decoderFallback.hi10pFallbackEnabled
 
 internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
-    if (decoderFallback.automaticHi10pFallbackPath == null)
+    if (decoderFallback.automaticHi10pFallbackPath == null && !decoderFallback.automaticDeinterlaceApplied)
         return
+    val hadDecoderFallback = decoderFallback.automaticHi10pFallbackPath != null
     decoderFallback.automaticHi10pFallbackPath = null
+    player.decoderState.interlacedSoftwareFallbackActive = false
+    if (decoderFallback.automaticDeinterlaceApplied) {
+        decoderFallback.automaticDeinterlaceApplied = false
+        player.clearAutoDeinterlaceIfUnconfigured()
+    }
+    if (!hadDecoderFallback) return
 
     val mode = decoderFallback.sessionDecoderMode
         ?: decoderFallback.preferredDecoderMode.takeIf { !decoderFallback.autoDecoderFallback && it.isNotBlank() }
@@ -79,6 +133,7 @@ internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
 
 internal fun MPVView.applyDefaultDecoderForFileLoad() {
     decoderState.implicitHi10pDefaultSoftwareActive = false
+    decoderState.interlacedSoftwareFallbackActive = false
     val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     val startupDecoderMode = startupPreferredDecoderMode(sharedPreferences)
     if (startupDecoderMode != null) {
@@ -94,27 +149,33 @@ internal fun MPVView.applyDefaultDecoderForFileLoad() {
         setRuntimeOption("hwdec", hwdec)
 }
 
-private fun File.isH264TenBitVideoFile(): Boolean {
+private fun File.probeH264Characteristics(): H264SpsCharacteristics {
     val extractor = MediaExtractor()
     return try {
         extractor.setDataSource(absolutePath)
-        (0 until extractor.trackCount).any { index ->
-            val format = extractor.getTrackFormat(index)
-            format.getString(MediaFormat.KEY_MIME) == H264_MIME &&
-                format.csd0Bytes()?.let(::h264CsdIndicatesTenBit) == true
-        }
+        (0 until extractor.trackCount)
+            .asSequence()
+            .map(extractor::getTrackFormat)
+            .filter { it.getString(MediaFormat.KEY_MIME) == H264_MIME }
+            .mapNotNull { it.csd0Bytes()?.let(::h264CsdCharacteristics) }
+            .fold(H264SpsCharacteristics()) { acc, info ->
+                H264SpsCharacteristics(
+                    isTenBit = acc.isTenBit || info.isTenBit,
+                    isInterlaced = acc.isInterlaced || info.isInterlaced,
+                )
+            }
     } catch (e: IOException) {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: could not inspect local video headers", e)
-        false
+        H264SpsCharacteristics()
     } catch (e: IllegalArgumentException) {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: could not inspect local video headers", e)
-        false
+        H264SpsCharacteristics()
     } catch (e: IllegalStateException) {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: could not inspect local video headers", e)
-        false
+        H264SpsCharacteristics()
     } catch (e: SecurityException) {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: could not inspect local video headers", e)
-        false
+        H264SpsCharacteristics()
     } finally {
         extractor.release()
     }
@@ -139,3 +200,4 @@ private fun ByteBuffer.toByteArrayFromStart(): ByteArray {
 
 private const val H264_MIME = "video/avc"
 private const val CSD_0_KEY = "csd-0"
+private val INTERLACED_RESOLUTION_REGEX = Regex("(?i)(?:^|[^a-z0-9])(1080i|576i|480i)(?:[^a-z0-9]|$)")

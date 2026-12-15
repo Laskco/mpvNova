@@ -7,6 +7,10 @@ internal class MPVViewDecoderState {
     var cachedHi10pH264Video: Boolean? = null
     @Volatile
     var implicitHi10pDefaultSoftwareActive: Boolean = false
+    @Volatile
+    var videoInterlaced: Boolean = false
+    @Volatile
+    var interlacedSoftwareFallbackActive: Boolean = false
 
     fun invalidateHi10pH264Cache() {
         cachedHi10pH264Video = null

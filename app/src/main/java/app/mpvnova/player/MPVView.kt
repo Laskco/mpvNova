@@ -227,6 +227,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("video-params/aspect", MPV_FORMAT_DOUBLE),
             Property("video-params/rotate", MPV_FORMAT_DOUBLE),
             Property("video-params/gamma", MPV_FORMAT_STRING),
+            Property("video-frame-info/interlaced", MPV_FORMAT_FLAG),
             Property("video-dec-params/w", MPV_FORMAT_INT64),
             Property("video-dec-params/h", MPV_FORMAT_INT64),
             Property("playlist-pos", MPV_FORMAT_INT64),

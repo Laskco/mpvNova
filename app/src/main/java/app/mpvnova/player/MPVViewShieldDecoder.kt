@@ -54,10 +54,28 @@ internal fun MPVView.isAlreadyRunningHi10pDefaultSoftwareFallback(fallback: Stri
     return mpvGetPropertyString("hwdec-current")?.trim()?.lowercase() == MPV_VIEW_HWDEC_NONE
 }
 
+internal fun MPVView.applyInterlacedFallback(fallback: String): Boolean {
+    applyHi10pFallback(fallback)
+    decoderState.interlacedSoftwareFallbackActive = true
+    return applyAutoDeinterlaceIfUnconfigured()
+}
+
+internal fun MPVView.applyAutoDeinterlaceIfUnconfigured(): Boolean {
+    if (context.mpvConfOption("deinterlace") != null) return false
+    setRuntimeOption("deinterlace", "auto")
+    return true
+}
+
+internal fun MPVView.clearAutoDeinterlaceIfUnconfigured() {
+    if (context.mpvConfOption("deinterlace") != null) return
+    setRuntimeOption("deinterlace", "no")
+}
+
 // New builds request hwdec=no directly. Keep the legacy copy-tuning check so
 // an already-running session from the old path still highlights G-NEXT SW.
 internal fun MPVView.isHi10pFallbackModeActive(): Boolean {
-    if (!isHi10pH264Video() || !isUsingGpuNextVo()) {
+    val eligibleVideo = isHi10pH264Video() || decoderState.interlacedSoftwareFallbackActive
+    if (!eligibleVideo || !isUsingGpuNextVo()) {
         return false
     }
     val directSoftware = matchesDecoderOption("hwdec", MPV_VIEW_HWDEC_NONE)
