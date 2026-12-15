@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.Gravity
@@ -168,8 +167,6 @@ class FilePickerDialogFragment :
     override fun onDirPicked(dir: File) {
         deliverSuccess(path = dir.absolutePath, localFile = false)
     }
-
-    override fun onDocumentPicked(uri: Uri, isDir: Boolean) = Unit
 
     override fun onCancelled() {
         if (!isAdded) return

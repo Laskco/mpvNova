@@ -112,8 +112,7 @@ private fun migrateRememberTabPreference(
 }
 
 internal fun mappedLegacyStartupTab(legacyValue: String?): String? = when (legacyValue) {
-    "file" -> StartupTabTarget.STORAGE.prefValue
-    "doc" -> StartupTabTarget.OPEN_FOLDER.prefValue
+    "file", "doc" -> StartupTabTarget.STORAGE.prefValue
     "url" -> StartupTabTarget.OPEN_URL.prefValue
     else -> null
 }

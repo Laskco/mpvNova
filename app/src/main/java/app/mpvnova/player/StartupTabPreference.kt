@@ -53,7 +53,6 @@ enum class StartupTabTarget(val prefValue: String) {
     RECENT("recent"),
     STORAGE("storage"),
     NETWORK("network"),
-    OPEN_FOLDER("open_folder"),
     OPEN_URL("open_url"),
     SETTINGS("settings");
 

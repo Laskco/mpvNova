@@ -74,8 +74,6 @@ internal class PlaybackSessionState(
     @Volatile
     var recentDisplayTitle: String? = null
     @Volatile
-    var recentTreeUri: String? = null
-    @Volatile
     var recentWatchLaterPath: String? = null
     @Volatile
     var recentHistoryEndRecorded = false

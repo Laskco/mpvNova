@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Typeface
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.text.InputType
@@ -365,8 +364,6 @@ internal class ShellPaneStorageFragment :
             pickerFragment?.setFilterPredicateSilently(filterMode.toFileFilter())
         }
     }
-
-    override fun onDocumentPicked(uri: Uri, isDir: Boolean) = Unit
 
     override fun onCancelled() {
         if (!isAdded || _binding == null) return

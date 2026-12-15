@@ -149,12 +149,10 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
         playbackSession.recentLaunchTarget = null
         playbackSession.recentSourceLabel = null
         playbackSession.recentDisplayTitle = null
-        playbackSession.recentTreeUri = null
         playbackSession.recentWatchLaterPath = null
         return
     }
     val launchTarget = when (origin) {
-        RecentOrigin.OPEN_FOLDER -> intent.data?.toString() ?: filepath
         RecentOrigin.NETWORK -> intent.getStringExtra(EXTRA_RECENT_LAUNCH_TARGET) ?: filepath
         RecentOrigin.STORAGE, RecentOrigin.OPEN_URL -> filepath ?: intent.data?.toString()
     }?.takeIf { it.isNotBlank() }
@@ -162,8 +160,6 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
     playbackSession.recentSourceLabel = intent.getStringExtra(EXTRA_RECENT_SOURCE_LABEL)
         ?.takeIf { it.isNotBlank() }
     playbackSession.recentDisplayTitle = intent.getStringExtra(EXTRA_RECENT_DISPLAY_TITLE)
-        ?.takeIf { it.isNotBlank() }
-    playbackSession.recentTreeUri = intent.getStringExtra(EXTRA_RECENT_TREE_URI)
         ?.takeIf { it.isNotBlank() }
     playbackSession.recentWatchLaterPath = filepath?.takeIf { it.isNotBlank() }
 }
@@ -209,7 +205,7 @@ internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?)
                 prepareRecentHistoryFromIntent(null, null)
                 return@synchronized
             }
-            if (origin == RecentOrigin.STORAGE || origin == RecentOrigin.OPEN_FOLDER) {
+            if (origin == RecentOrigin.STORAGE) {
                 playbackSession.recentDisplayTitle = null
                 playbackSession.recentLaunchTarget = newPath
                 playbackSession.recentWatchLaterPath = newPath
@@ -374,7 +370,6 @@ private fun MPVActivity.buildRecentHistoryItem(
         id = launchTarget,
         origin = origin,
         launchTarget = launchTarget,
-        treeUri = playbackSession.recentTreeUri,
         title = title,
         sourceLabel = sourceLabel,
         containerTag = containerTag,

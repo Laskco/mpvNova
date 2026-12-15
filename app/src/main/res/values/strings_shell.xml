@@ -3,7 +3,6 @@
     <!-- Main shell rail -->
     <string name="shell_nav_recent">Recent</string>
     <string name="shell_nav_storage">Storage</string>
-    <string name="shell_nav_open_folder">Open Folder</string>
     <string name="shell_nav_open_url">Open URL</string>
     <string name="shell_nav_settings">Settings</string>
     <string name="shell_version_label">v%1$s</string>
@@ -14,7 +13,7 @@
     <string name="shell_recent_count_one">%1$d item</string>
     <string name="shell_recent_count_other">%1$d items</string>
     <string name="shell_recent_empty_title">No recent playback</string>
-    <string name="shell_recent_empty_subtitle">Local files, folder picks, and stream URLs you open appear here.</string>
+    <string name="shell_recent_empty_subtitle">Local files, network media, and stream URLs you open appear here.</string>
     <string name="shell_recent_clear_title">Clear recent history?</string>
     <string name="shell_recent_clear_message">Remove all items and saved resume progress from Recent?</string>
     <string name="shell_recent_remove">Remove</string>
@@ -42,15 +41,6 @@
     <string name="shell_storage_grant_access">Grant storage access</string>
     <string name="shell_storage_permission_title">Storage access needed</string>
     <string name="shell_storage_permission_subtitle">Allow mpvNova to browse local folders and video files on this device.</string>
-
-    <!-- Open Folder pane -->
-    <string name="shell_open_folder_subtitle">Grant access to a document tree</string>
-    <string name="shell_open_folder_grant_title">Grant access to a folder</string>
-    <string name="shell_open_folder_grant_subtitle">Open Android document tree picker</string>
-    <string name="shell_open_folder_badge_add">Add</string>
-    <string name="shell_open_folder_badge_saved">Saved</string>
-    <string name="shell_open_folder_back_to_folders">Back to folders</string>
-    <string name="shell_open_folder_root_label">Root folder</string>
 
     <!-- Open URL pane -->
     <string name="shell_open_url_subtitle">Paste a stream or media link</string>

@@ -4,7 +4,6 @@ enum class MainSection(val prefValue: String) {
     RECENT("recent"),
     STORAGE("storage"),
     NETWORK("network"),
-    OPEN_FOLDER("open_folder"),
     OPEN_URL("open_url"),
     SETTINGS("settings");
 
@@ -13,7 +12,6 @@ enum class MainSection(val prefValue: String) {
             StartupTabTarget.RECENT -> RECENT
             StartupTabTarget.STORAGE -> STORAGE
             StartupTabTarget.NETWORK -> NETWORK
-            StartupTabTarget.OPEN_FOLDER -> OPEN_FOLDER
             StartupTabTarget.OPEN_URL -> OPEN_URL
             StartupTabTarget.SETTINGS -> SETTINGS
         }
@@ -94,20 +92,6 @@ enum class StorageFilterMode(val prefValue: String) {
         }
     }
 
-    fun toDocumentPredicate(): androidx.core.util.Predicate<`is`.xyz.filepicker.DocumentPickerFragment.Document>? =
-        if (this == ALL) {
-            null
-        } else {
-            androidx.core.util.Predicate { doc ->
-                if (doc.isDirectory) {
-                    true
-                } else {
-                    val ext = doc.displayName.substringAfterLast('.', "").lowercase()
-                    matchesExtension(ext)
-                }
-            }
-        }
-
     companion object {
         const val PREF_KEY = "storage_file_filter_mode"
         const val LEGACY_BOOLEAN_KEY = "MainActivity_filter_state"
@@ -140,8 +124,6 @@ data class ShellUiState(
     val storageDirectoryDepth: Int = 0,
     val networkServerActive: Boolean = false,
     val networkDirectoryDepth: Int = 0,
-    val openFolderTreeActive: Boolean = false,
-    val openFolderDirectoryDepth: Int = 0,
 )
 
 enum class ShellNavAction {
@@ -161,8 +143,6 @@ sealed interface ShellEffect {
     data object StorageGoUp : ShellEffect
     data object NetworkGoUp : ShellEffect
     data object CloseNetworkServer : ShellEffect
-    data object OpenFolderGoUp : ShellEffect
-    data object CloseOpenFolderTree : ShellEffect
     data class PersistLastUsedMainTab(val section: MainSection) : ShellEffect
 }
 
@@ -207,8 +187,6 @@ object ShellNavigationState {
             storageDirectoryDepth = if (sectionChanged) 0 else state.storageDirectoryDepth,
             networkServerActive = if (sectionChanged) false else state.networkServerActive,
             networkDirectoryDepth = if (sectionChanged) 0 else state.networkDirectoryDepth,
-            openFolderTreeActive = if (sectionChanged) false else state.openFolderTreeActive,
-            openFolderDirectoryDepth = if (sectionChanged) 0 else state.openFolderDirectoryDepth,
         )
         return ShellTransition(nextState, persistEffect)
     }
@@ -266,15 +244,6 @@ object ShellNavigationState {
         networkDirectoryDepth = if (active) depth.coerceAtLeast(0) else 0,
     )
 
-    fun withOpenFolderTree(
-        state: ShellUiState,
-        active: Boolean,
-        depth: Int = 0,
-    ): ShellUiState = state.copy(
-        openFolderTreeActive = active,
-        openFolderDirectoryDepth = if (active) depth.coerceAtLeast(0) else 0,
-    )
-
     private fun reduceMainRail(state: ShellUiState, action: ShellNavAction): ShellTransition {
         val sections = MainSection.entries
         return when (action) {
@@ -327,18 +296,6 @@ object ShellNavigationState {
                 ShellTransition(
                     state.copy(networkServerActive = false, networkDirectoryDepth = 0),
                     ShellEffect.CloseNetworkServer,
-                )
-            }
-        state.mainSection == MainSection.OPEN_FOLDER && state.openFolderTreeActive ->
-            if (state.openFolderDirectoryDepth > 0) {
-                ShellTransition(
-                    state.copy(openFolderDirectoryDepth = state.openFolderDirectoryDepth - 1),
-                    ShellEffect.OpenFolderGoUp,
-                )
-            } else {
-                ShellTransition(
-                    state.copy(openFolderTreeActive = false, openFolderDirectoryDepth = 0),
-                    ShellEffect.CloseOpenFolderTree,
                 )
             }
         else -> ShellTransition(returnToRail(state))

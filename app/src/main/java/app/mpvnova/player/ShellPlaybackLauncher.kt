@@ -38,28 +38,6 @@ internal object ShellPlaybackLauncher {
         launch(intent)
     }
 
-    fun launchDocumentUri(
-        context: Context,
-        uri: Uri,
-        sourceLabel: String,
-        treeUri: Uri?,
-        displayTitle: String?,
-        launch: (Intent) -> Unit,
-    ) {
-        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-            component = localAutoNextComponent(context)
-            putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.OPEN_FOLDER.wireValue)
-            putExtra(EXTRA_RECENT_SOURCE_LABEL, sourceLabel)
-            if (!displayTitle.isNullOrBlank()) {
-                putExtra(EXTRA_RECENT_DISPLAY_TITLE, displayTitle)
-            }
-            if (treeUri != null) {
-                putExtra(EXTRA_RECENT_TREE_URI, treeUri.toString())
-            }
-        }
-        launch(intent)
-    }
-
     fun launchUrl(
         context: Context,
         rawUrl: String,
@@ -173,7 +151,7 @@ internal object ShellPlaybackLauncher {
             Intent().putExtra("filepath", target)
         }
         when {
-            isLocal || item.origin == RecentOrigin.OPEN_FOLDER ->
+            isLocal ->
                 intent.component = localAutoNextComponent(context)
             else ->
                 intent.setClass(context, MPVActivity::class.java)
@@ -181,9 +159,6 @@ internal object ShellPlaybackLauncher {
         intent.putExtra(EXTRA_RECENT_ORIGIN, item.origin.wireValue)
         intent.putExtra(EXTRA_RECENT_SOURCE_LABEL, item.sourceLabel)
         intent.putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
-        if (!item.treeUri.isNullOrBlank()) {
-            intent.putExtra(EXTRA_RECENT_TREE_URI, item.treeUri)
-        }
         if (playFromStart) {
             intent.putExtra("from_start", true)
         }
@@ -215,8 +190,6 @@ internal fun Bundle.putShellState(state: ShellUiState) {
     putInt("shell_storage_depth", state.storageDirectoryDepth)
     putBoolean("shell_network_active", state.networkServerActive)
     putInt("shell_network_depth", state.networkDirectoryDepth)
-    putBoolean("shell_open_folder_active", state.openFolderTreeActive)
-    putInt("shell_open_folder_depth", state.openFolderDirectoryDepth)
 }
 
 internal fun Bundle.readShellState(): ShellUiState? {
@@ -239,7 +212,5 @@ internal fun Bundle.readShellState(): ShellUiState? {
         storageDirectoryDepth = getInt("shell_storage_depth", 0),
         networkServerActive = getBoolean("shell_network_active", false),
         networkDirectoryDepth = getInt("shell_network_depth", 0),
-        openFolderTreeActive = getBoolean("shell_open_folder_active", false),
-        openFolderDirectoryDepth = getInt("shell_open_folder_depth", 0),
     )
 }

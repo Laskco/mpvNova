@@ -14,7 +14,7 @@ HPLapp/mpvnova/player/StartupTabPreference;->**(**)**
 HPLapp/mpvnova/player/RecentHistoryStore;->**(**)**
 HPLapp/mpvnova/player/ShellPaneRecentFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneStorageFragment;->**(**)**
-HPLapp/mpvnova/player/ShellPaneOpenFolderFragment;->**(**)**
+HPLapp/mpvnova/player/ShellPaneNetworkFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneOpenUrlFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneSettingsOverviewFragment;->**(**)**
 HPLapp/mpvnova/player/ShellSettingsAppUpdatesFragment;->**(**)**

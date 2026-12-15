@@ -257,9 +257,7 @@
     <!-- App chrome -->
     <string name="tv_brand">mpvNova</string>
     <string name="file_picker_title">Media library</string>
-    <string name="tv_tile_open_folder">Open Folder</string>
     <string name="tv_tile_storage">Storage</string>
-    <string name="document_picker_unavailable">This device does not include a document picker. Use Storage instead.</string>
     <string name="storage_browser_unavailable">No readable storage was found. If this is a USB drive, Android may not have mounted it.</string>
     <string name="storage_permission_settings_unavailable">Storage permission settings are unavailable on this device. Try opening files from another file manager.</string>
 

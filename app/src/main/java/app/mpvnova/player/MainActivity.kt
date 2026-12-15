@@ -375,10 +375,6 @@ class MainActivity :
         shellState = ShellNavigationState.withNetworkBrowserState(shellState, active, depth)
     }
 
-    internal fun updateOpenFolderState(active: Boolean, depth: Int) {
-        shellState = ShellNavigationState.withOpenFolderTree(shellState, active, depth)
-    }
-
     internal fun isCompactLayout(): Boolean = isCompact
 
     internal fun appUpdateManager(): AppUpdateManager = updateManager
@@ -447,10 +443,9 @@ class MainActivity :
     }
 
     private fun handleShellBack() {
-        val pane = currentPaneFragment()
-        if (shellState.focusZone == FocusZone.PANE) {
-            if ((pane as? ShellPaneStorageFragment)?.clearActiveSearchIfAny() == true) return
-            if ((pane as? ShellPaneOpenFolderFragment)?.clearActiveSearchIfAny() == true) return
+        val currentStorage = currentPaneFragment() as? ShellPaneStorageFragment
+        if (shellState.focusZone == FocusZone.PANE && currentStorage?.clearActiveSearchIfAny() == true) {
+            return
         }
         val transition = ShellNavigationState.onKey(shellState, ShellNavAction.BACK)
         when (transition.effect) {
@@ -476,16 +471,6 @@ class MainActivity :
                     } else {
                         returnFocusToRail()
                     }
-                }
-            }
-            ShellEffect.OpenFolderGoUp,
-            ShellEffect.CloseOpenFolderTree,
-            -> {
-                val handled = (currentPaneFragment() as? ShellPaneOpenFolderFragment)?.handleBackAction() == true
-                if (handled) {
-                    shellState = transition.state
-                } else {
-                    returnFocusToRail()
                 }
             }
             else -> {

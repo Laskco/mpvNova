@@ -75,7 +75,6 @@ internal object ShellSettingsHost {
         MainSection.RECENT -> ShellPaneRecentFragment()
         MainSection.STORAGE -> ShellPaneStorageFragment()
         MainSection.NETWORK -> ShellPaneNetworkFragment()
-        MainSection.OPEN_FOLDER -> ShellPaneOpenFolderFragment()
         MainSection.OPEN_URL -> ShellPaneOpenUrlFragment()
         MainSection.SETTINGS -> ShellPaneSettingsOverviewFragment.newInstance(focusSettingsCategory)
     }

@@ -4,11 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.provider.DocumentsContract
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.network.NetworkModels
 import app.mpvnova.player.network.NetworkServerStore
-import `is`.xyz.filepicker.DocumentPickerFragment
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -19,7 +17,6 @@ import java.util.concurrent.Executors
 const val EXTRA_RECENT_ORIGIN = "app.mpvnova.player.extra.RECENT_ORIGIN"
 const val EXTRA_RECENT_SOURCE_LABEL = "app.mpvnova.player.extra.RECENT_SOURCE_LABEL"
 const val EXTRA_RECENT_DISPLAY_TITLE = "app.mpvnova.player.extra.RECENT_DISPLAY_TITLE"
-const val EXTRA_RECENT_TREE_URI = "app.mpvnova.player.extra.RECENT_TREE_URI"
 const val EXTRA_RECENT_LAUNCH_TARGET = "app.mpvnova.player.extra.RECENT_LAUNCH_TARGET"
 
 private const val RECENT_HISTORY_VERSION = 1
@@ -220,7 +217,7 @@ object RecentHistoryStore {
             return NetworkServerStore.findById(context, ref.serverId) != null
         }
         return when {
-            target.startsWith("content://") -> isContentUriReadable(context, Uri.parse(target), item.treeUri)
+            target.startsWith("content://") -> isContentUriReadable(context, Uri.parse(target))
             target.startsWith("file://") -> isLocalFileReadable(Uri.parse(target).path)
             SCHEME_DELIMITER in target -> true
             else -> isLocalFileReadable(target)
@@ -334,38 +331,18 @@ object RecentHistoryStore {
         return File(targetPath).exists()
     }
 
-    private fun isContentUriReadable(context: Context, uri: Uri, treeUri: String?): Boolean {
-        val treeUsable = treeUri.isNullOrBlank() ||
-            runCatching { DocumentPickerFragment.isTreeUsable(context, Uri.parse(treeUri)) }
-                .getOrDefault(false)
-        if (!treeUsable) return false
-        val queryReadable = try {
-            context.contentResolver.query(
-                uri,
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
-                null,
-                null,
-                null,
-            )?.use { cursor -> cursor.moveToFirst() } == true
-        } catch (_: SecurityException) {
-            return false
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-        return queryReadable || try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
-        } catch (_: FileNotFoundException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
+    private fun isContentUriReadable(context: Context, uri: Uri): Boolean = try {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
+    } catch (_: FileNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 }
 
 enum class RecentOrigin(val wireValue: String) {
     STORAGE("storage"),
     NETWORK("network"),
-    OPEN_FOLDER("open_folder"),
     OPEN_URL("open_url");
 
     companion object {
@@ -378,7 +355,6 @@ data class RecentHistoryItem(
     val id: String,
     val origin: RecentOrigin,
     val launchTarget: String,
-    val treeUri: String? = null,
     val title: String,
     val sourceLabel: String,
     val containerTag: String,
@@ -415,7 +391,6 @@ internal fun recentContainerTag(origin: RecentOrigin, target: String): String {
 internal fun recentDefaultSourceLabel(origin: RecentOrigin, target: String): String = when (origin) {
     RecentOrigin.STORAGE -> File(target).parentFile?.name?.takeIf { it.isNotBlank() } ?: "Storage"
     RecentOrigin.NETWORK -> "Network"
-    RecentOrigin.OPEN_FOLDER -> "Open Folder"
     RecentOrigin.OPEN_URL -> runCatching { Uri.parse(target).host }.getOrNull()
         ?.takeIf { it.isNotBlank() } ?: "Open URL"
 }
@@ -466,7 +441,6 @@ private object RecentHistoryJsonCodec {
             id = id,
             origin = origin,
             launchTarget = launchTarget,
-            treeUri = obj.stringValue("treeUri"),
             title = title,
             sourceLabel = sourceLabel,
             containerTag = containerTag,
@@ -482,7 +456,6 @@ private object RecentHistoryJsonCodec {
         appendField("id", item.id, first = true)
         appendField("origin", item.origin.wireValue)
         appendField("launchTarget", item.launchTarget)
-        appendOptionalField("treeUri", item.treeUri)
         appendField("title", item.title)
         appendField("sourceLabel", item.sourceLabel)
         appendField("containerTag", item.containerTag)

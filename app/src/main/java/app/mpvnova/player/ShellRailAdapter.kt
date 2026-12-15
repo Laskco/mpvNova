@@ -109,7 +109,6 @@ internal object ShellMainCatalog {
         MainDescriptor(MainSection.RECENT, R.string.shell_nav_recent, R.drawable.round_history_24),
         MainDescriptor(MainSection.STORAGE, R.string.shell_nav_storage, R.drawable.ic_sd_card_white_24dp),
         MainDescriptor(MainSection.NETWORK, R.string.shell_nav_network, R.drawable.ic_network_lan_24dp),
-        MainDescriptor(MainSection.OPEN_FOLDER, R.string.shell_nav_open_folder, R.drawable.ic_folder_white_48dp),
         MainDescriptor(MainSection.OPEN_URL, R.string.shell_nav_open_url, R.drawable.round_link_24),
         MainDescriptor(MainSection.SETTINGS, R.string.shell_nav_settings, R.drawable.round_settings_24),
     )
