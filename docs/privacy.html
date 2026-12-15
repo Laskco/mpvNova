@@ -23,7 +23,7 @@
 		<li><strong>Optional OpenSubtitles.com search (disabled by default):</strong> Saving an OpenSubtitles.com API key verifies it against <code>api.opensubtitles.com</code>. When you open subtitle search or download subtitles, mpvNova contacts OpenSubtitles.com (<code>api.opensubtitles.com</code>, or <code>vip-api.opensubtitles.com</code> for VIP accounts, plus download hosts such as <code>dl.opensubtitles.com</code> / <code>dl.opensubtitles.org</code>) with available-language requests, your search query, optional local file hash, and your credentials. Choosing "Get API key" opens <code>www.opensubtitles.com</code> in your external browser.</li>
 	</ul>
 
-	<p>Any optional API keys, account tokens, or saved network share addresses and credentials you enter are stored locally in Android's app-private no-backup storage and are excluded from Android Auto Backup, full backups, and support bundles.</p>
+	<p>Any optional API keys, account tokens, or saved network share addresses and credentials you enter are stored locally in Android's app-private no-backup storage (with saved network passwords encrypted at rest via Android Keystore) and are excluded from Android Auto Backup, full backups, and support bundles.</p>
 
 	<h2>Local diagnostics and support exports</h2>
 

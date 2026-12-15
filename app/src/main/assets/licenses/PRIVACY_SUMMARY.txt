@@ -48,6 +48,7 @@ Local Diagnostics, Credentials & Exports
 ----------------------------------------
 Optional API keys, account tokens, and saved network share addresses
 and credentials are stored in Android's app-private no-backup storage
+(with saved network passwords encrypted at rest via Android Keystore)
 and are excluded from Android Auto Backup, full backups, and support
 bundles.
 

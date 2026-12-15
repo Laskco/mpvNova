@@ -173,7 +173,11 @@ object NetworkServerStore {
         if (!file.isFile) return emptyList()
         return try {
             val raw = file.readText(Charsets.UTF_8)
-            decodeServers(raw)
+            val decoded = decodeServers(raw)
+            if (decoded.needsCredentialMigration && NetworkCredentialCipher.isAvailable()) {
+                writeLocked(filesDir, decoded.servers)
+            }
+            decoded.servers
         } catch (e: IOException) {
             Log.w(STORE_TAG, "Failed reading network servers store", e)
             null
@@ -210,7 +214,7 @@ object NetworkServerStore {
                 put("share", server.share)
                 put("basePath", server.basePath)
                 put("username", server.username)
-                put("password", server.password)
+                put("password", NetworkCredentialCipher.encrypt(server.password))
                 put("domain", server.domain)
                 put("guest", server.guest)
                 put("useHttps", server.useHttps)
@@ -225,17 +229,26 @@ object NetworkServerStore {
             .toString()
     }
 
-    private fun decodeServers(raw: String): List<NetworkServer> {
+    private data class DecodedServerList(
+        val servers: List<NetworkServer>,
+        val needsCredentialMigration: Boolean,
+    )
+
+    private fun decodeServers(raw: String): DecodedServerList {
         val root = JSONObject(raw)
-        val array = root.optJSONArray("servers") ?: return emptyList()
+        val array = root.optJSONArray("servers") ?: return DecodedServerList(emptyList(), false)
         val result = ArrayList<NetworkServer>(array.length())
+        var needsMigration = false
         for (i in 0 until array.length()) {
-            array.optJSONObject(i)?.let(::decodeServerObject)?.let(result::add)
+            array.optJSONObject(i)?.let(::decodeServerObject)?.let { (server, migrated) ->
+                result.add(server)
+                if (migrated) needsMigration = true
+            }
         }
-        return result
+        return DecodedServerList(result, needsMigration)
     }
 
-    private fun decodeServerObject(obj: JSONObject): NetworkServer? {
+    private fun decodeServerObject(obj: JSONObject): Pair<NetworkServer, Boolean>? {
         val host = obj.optString("host").trim()
         val id = obj.optString("id").takeIf { it.isNotBlank() }
         if (host.isEmpty() || id == null) return null
@@ -244,7 +257,8 @@ object NetworkServerStore {
         } else {
             null
         }
-        return NetworkServer(
+        val decrypted = NetworkCredentialCipher.decrypt(obj.optString("password"))
+        val server = NetworkServer(
             id = id,
             name = obj.optString("name"),
             protocol = NetworkProtocol.fromWireValue(obj.optString("protocol")),
@@ -253,12 +267,13 @@ object NetworkServerStore {
             share = obj.optString("share"),
             basePath = obj.optString("basePath"),
             username = obj.optString("username"),
-            password = obj.optString("password"),
+            password = decrypted.plaintext,
             domain = obj.optString("domain"),
             guest = obj.optBoolean("guest", true),
             useHttps = obj.optBoolean("useHttps", false),
             createdAtMs = obj.optLong("createdAtMs", 0L),
             lastUsedAtMs = obj.optLong("lastUsedAtMs", 0L),
         )
+        return server to decrypted.needsReEncryption
     }
 }
