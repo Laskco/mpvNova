@@ -36,7 +36,7 @@ private val HOME_RECREATE_PREF_KEYS = setOf(
     UiScale.PREF_KEY,
 ) + AppearanceTheme.RECREATE_PREF_KEYS
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class MainActivity :
     AppCompatActivity(),
     SettingsHostNavigator,
@@ -447,6 +447,10 @@ class MainActivity :
     }
 
     private fun handleShellBack() {
+        val currentStorage = currentPaneFragment() as? ShellPaneStorageFragment
+        if (shellState.focusZone == FocusZone.PANE && currentStorage?.clearActiveSearchIfAny() == true) {
+            return
+        }
         val transition = ShellNavigationState.onKey(shellState, ShellNavAction.BACK)
         when (transition.effect) {
             ShellEffect.ExitApp -> finish()

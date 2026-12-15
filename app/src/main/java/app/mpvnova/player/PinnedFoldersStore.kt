@@ -49,6 +49,7 @@ internal object PinnedFoldersStore {
         val appContext = context.applicationContext
         ioExecutor.execute {
             val items = synchronized(lock) { readLocked(appContext.filesDir).local }
+                .filter { File(it.path).isDirectory }
             mainHandler.post { onResult(items) }
         }
     }

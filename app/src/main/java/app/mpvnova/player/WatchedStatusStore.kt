@@ -46,6 +46,9 @@ internal object WatchedStatusStore {
     @Volatile
     private var loadedOnce: Boolean = false
 
+    @Volatile
+    private var seededFromRecent: Boolean = false
+
     fun keyForLocalPath(rawPath: String?): String? {
         val raw = rawPath?.trim().orEmpty()
         if (raw.isEmpty()) return null
@@ -91,7 +94,7 @@ internal object WatchedStatusStore {
         snapshot[keyForNetworkFile(serverId, relativePath)]
 
     fun ensureLoadedAsync(context: Context, forceReload: Boolean = false, onReady: (() -> Unit)? = null) {
-        if (loadedOnce && !forceReload) {
+        if (loadedOnce && seededFromRecent && !forceReload) {
             onReady?.invoke()
             return
         }
@@ -161,21 +164,24 @@ internal object WatchedStatusStore {
             }
             snapshot = HashMap(map)
             loadedOnce = true
+            seededFromRecent = true
         }
     }
 
     private fun recordLocked(filesDir: File, key: String, status: WatchedStatus) = synchronized(lock) {
         val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
         val existing = current[key]
-        if (!status.completed && status.positionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS) {
-            if (existing == null || existing.completed) {
+        val statusWatched = status.isWatched()
+        if (!statusWatched && status.positionMs < RecentHistoryStore.MIN_RESUME_POSITION_MS) {
+            if (existing == null || existing.isWatched()) {
                 loadedOnce = true
                 snapshot = HashMap(current)
                 return@synchronized
             }
         }
-        val merged = if (status.completed) {
+        val merged = if (statusWatched) {
             status.copy(
+                completed = true,
                 durationMs = if (status.durationMs > 0L) status.durationMs else existing?.durationMs ?: 0L,
             )
         } else {

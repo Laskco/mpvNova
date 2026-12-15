@@ -33,6 +33,7 @@ internal class ShellPaneStorageFragment :
     ShellFocusablePane,
     AbstractFilePickerFragment.OnFilePickedListener,
     MPVFilePickerFragment.OnLocationChangedListener,
+    MPVFilePickerFragment.OnBeforeNavigateListener,
     MPVFilePickerFragment.OnPermissionGrantedListener,
     FilePickerFragment.OnPermissionRequiredListener {
     private var _binding: ShellPaneStorageBinding? = null
@@ -42,6 +43,7 @@ internal class ShellPaneStorageFragment :
     private var pickerFragment: MPVFilePickerFragment? = null
     private var places: List<StoragePlace> = emptyList()
     private var pinnedFolders: List<PinnedLocalFolder> = emptyList()
+    private var pinnedFoldersLoaded = false
     private var activePlaceId: String? = null
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
@@ -98,13 +100,20 @@ internal class ShellPaneStorageFragment :
         PinnedFoldersStore.loadLocalAsync(requireContext()) { loadedPins ->
             if (!isAdded || _binding == null) return@loadLocalAsync
             pinnedFolders = loadedPins
+            pinnedFoldersLoaded = true
+            val currentActive = activePlaceId
+            if (currentActive != null && currentActive.startsWith("pin:") &&
+                allPlaceChips().none { it.id == currentActive }
+            ) {
+                activePlaceId = places.firstOrNull()?.id
+            }
             populateQuickPlaceChips()
         }
 
         val cached = StorageVolumesHelper.cachedPlacesOrNull()
         if (cached != null) {
             places = cached
-            if (activePlaceId == null || places.none { it.id == activePlaceId }) {
+            if (shouldResetActivePlace(places)) {
                 activePlaceId = places.firstOrNull()?.id
             }
             populateQuickPlaceChips()
@@ -113,7 +122,7 @@ internal class ShellPaneStorageFragment :
             StorageVolumesHelper.loadStoragePlacesAsync(requireContext()) { loaded ->
                 if (!isAdded || _binding == null) return@loadStoragePlacesAsync
                 places = loaded
-                if (activePlaceId == null || places.none { it.id == activePlaceId }) {
+                if (shouldResetActivePlace(places)) {
                     activePlaceId = places.firstOrNull()?.id
                 }
                 populateQuickPlaceChips()
@@ -195,13 +204,24 @@ internal class ShellPaneStorageFragment :
         }
     }
 
+    private fun shouldResetActivePlace(currentPlaces: List<StoragePlace>): Boolean {
+        val active = activePlaceId ?: return true
+        if (active.startsWith("pin:")) {
+            return pinnedFoldersLoaded && allPlaceChips().none { it.id == active }
+        }
+        return currentPlaces.none { it.id == active }
+    }
+
     private fun refreshVolumesAndPermission() {
         StorageVolumesHelper.loadStoragePlacesAsync(requireContext()) { refreshedPlaces ->
             if (!isAdded || _binding == null) return@loadStoragePlacesAsync
             if (refreshedPlaces.map { it.id } != places.map { it.id }) {
-                val activeRemoved = activePlaceId != null && refreshedPlaces.none { it.id == activePlaceId }
+                val prevActive = activePlaceId
+                val activeIsPin = prevActive?.startsWith("pin:") == true
+                val activeRemoved = prevActive != null && !activeIsPin &&
+                    refreshedPlaces.none { it.id == prevActive }
                 places = refreshedPlaces
-                if (activePlaceId == null || activeRemoved) {
+                if (prevActive == null || activeRemoved) {
                     activePlaceId = places.firstOrNull()?.id
                 }
                 populateQuickPlaceChips()
@@ -265,6 +285,12 @@ internal class ShellPaneStorageFragment :
         applyCompactMode(compact)
     }
 
+    fun clearActiveSearchIfAny(): Boolean {
+        if (searchQuery.isEmpty()) return false
+        setSearchQuery("")
+        return true
+    }
+
     fun goUp(): Boolean {
         if (searchQuery.isNotEmpty()) {
             setSearchQuery("")
@@ -288,9 +314,23 @@ internal class ShellPaneStorageFragment :
 
     override fun onDirPicked(dir: File) {
         val ctx = context ?: return
-        val normalized = PinnedFoldersStore.normalizeLocalDirPath(dir.absolutePath)
+        val canonicalDir = runCatching { dir.canonicalFile }.getOrDefault(dir)
+        val normalized = PinnedFoldersStore.normalizeLocalDirPath(canonicalDir.absolutePath)
+        val label = canonicalDir.name.ifEmpty { normalized }
+        val systemPaths = places.mapTo(HashSet(places.size)) { place ->
+            val placeCanonical = runCatching { place.initialDir.canonicalPath }
+                .getOrDefault(place.initialDir.absolutePath)
+            PinnedFoldersStore.normalizeLocalDirPath(placeCanonical)
+        }
+        if (normalized in systemPaths) {
+            Toast.makeText(
+                ctx,
+                getString(R.string.shell_folder_already_quick_place, label),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
         val alreadyPinned = pinnedFolders.any { it.path == normalized }
-        val label = dir.name.ifEmpty { normalized }
         val titleRes = if (alreadyPinned) R.string.shell_unpin_folder_title else R.string.shell_pin_folder_title
         val msgRes = if (alreadyPinned) R.string.shell_unpin_folder_message else R.string.shell_pin_folder_message
         val actionRes = if (alreadyPinned) R.string.shell_unpin_action else R.string.shell_pin_action
@@ -315,6 +355,16 @@ internal class ShellPaneStorageFragment :
         }
     }
 
+    override fun onBeforeNavigateToDirectory(nextDir: File) {
+        if (searchQuery.isEmpty()) return
+        val nextPath = nextDir.absolutePath
+        if (lastLocationPath != null && nextPath != lastLocationPath) {
+            searchQuery = ""
+            updateControlChipLabels()
+            pickerFragment?.setFilterPredicateSilently(filterMode.toFileFilter())
+        }
+    }
+
     override fun onDocumentPicked(uri: Uri, isDir: Boolean) = Unit
 
     override fun onCancelled() {
@@ -327,13 +377,7 @@ internal class ShellPaneStorageFragment :
     override fun onLocationChanged(location: String) {
         val b = _binding ?: return
         val currentDir = pickerFragment?.currentDirectory()
-        val dirPath = currentDir?.absolutePath
-        if (dirPath != null && lastLocationPath != null && dirPath != lastLocationPath && searchQuery.isNotEmpty()) {
-            searchQuery = ""
-            updateControlChipLabels()
-            applyCombinedPickerFilter()
-        }
-        lastLocationPath = dirPath
+        lastLocationPath = currentDir?.absolutePath
         val place = activePlace()
         b.shellStorageTitle.text = place?.label ?: getString(R.string.shell_nav_storage)
         b.shellStoragePath.text = currentDir?.absolutePath ?: location
@@ -368,7 +412,7 @@ internal class ShellPaneStorageFragment :
         StorageVolumesHelper.loadStoragePlacesAsync(requireContext()) { loaded ->
             if (!isAdded || _binding == null) return@loadStoragePlacesAsync
             places = loaded
-            if (activePlaceId == null || places.none { it.id == activePlaceId }) {
+            if (shouldResetActivePlace(places)) {
                 activePlaceId = places.firstOrNull()?.id
             }
             populateQuickPlaceChips()
@@ -414,7 +458,12 @@ internal class ShellPaneStorageFragment :
             }
         }
         binding.shellStorageSortBtn.setOnKeyListener { _, keyCode, event ->
-            handleStripChipKey(keyCode, event, isFirstChip = allPlaceChips().isEmpty(), isLastChip = false)
+            handleStripChipKey(
+                keyCode,
+                event,
+                isFirstChip = binding.shellStoragePlacesRow.childCount == 0,
+                isLastChip = false,
+            )
         }
         binding.shellStorageFilterBtn.setOnKeyListener { _, keyCode, event ->
             handleStripChipKey(keyCode, event, isFirstChip = false, isLastChip = false)
@@ -430,7 +479,7 @@ internal class ShellPaneStorageFragment :
             PinnedFoldersStore.normalizeLocalDirPath(it.initialDir.absolutePath)
         }
         val pinnedPlaces = pinnedFolders
-            .filter { it.path !in systemPaths && File(it.path).isDirectory }
+            .filter { it.path !in systemPaths }
             .map { pin ->
                 val dir = File(pin.path)
                 StoragePlace(id = pin.placeId, label = pin.label, rootDir = dir, initialDir = dir)
@@ -458,6 +507,12 @@ internal class ShellPaneStorageFragment :
             message = getString(R.string.shell_unpin_folder_message, place.label),
             confirmText = getString(R.string.shell_unpin_action),
         ) {
+            val row = _binding?.shellStoragePlacesRow
+            val focusedIndex = if (row != null) {
+                (0 until row.childCount).firstOrNull { row.getChildAt(it).hasFocus() } ?: -1
+            } else {
+                -1
+            }
             PinnedFoldersStore.removeLocalPinAsync(ctx, place.initialDir.absolutePath) { updated ->
                 if (!isAdded || _binding == null) return@removeLocalPinAsync
                 pinnedFolders = updated
@@ -465,6 +520,16 @@ internal class ShellPaneStorageFragment :
                 if (wasActive) activePlaceId = places.firstOrNull()?.id
                 populateQuickPlaceChips()
                 if (wasActive) places.firstOrNull()?.let(::selectPlace)
+                if (focusedIndex >= 0 || binding.root.findFocus() == null) {
+                    val chips = binding.shellStoragePlacesRow
+                    val target = if (chips.childCount > 0) {
+                        val safeIdx = if (focusedIndex >= 0) focusedIndex.coerceAtMost(chips.childCount - 1) else 0
+                        chips.getChildAt(safeIdx)
+                    } else {
+                        binding.shellStorageSortBtn
+                    }
+                    target.requestFocus()
+                }
                 Toast.makeText(
                     ctx,
                     getString(R.string.shell_folder_unpinned_toast, place.label),
@@ -618,7 +683,7 @@ internal class ShellPaneStorageFragment :
         if (searchQuery.isNotEmpty()) {
             searchQuery = ""
             updateControlChipLabels()
-            applyCombinedPickerFilter()
+            pickerFragment?.setFilterPredicateSilently(filterMode.toFileFilter())
         }
         updateActivePlaceChip()
         val fragment = pickerFragment ?: return
@@ -826,6 +891,9 @@ private fun populateStorageQuickPlaceChips(
     onFocused: () -> Unit,
     onStripKey: (Int, KeyEvent, Boolean, Boolean) -> Boolean,
 ) {
+    val desiredKeys = combined.map { "${it.id}\u0000${it.label}" }
+    if (container.tag == desiredKeys && container.childCount == combined.size) return
+    container.tag = desiredKeys
     container.removeAllViews()
     val marginEnd = STORAGE_CHIP_GAP_DP.dpToPx(context)
     val chipHeight = STORAGE_CHIP_HEIGHT_DP.dpToPx(context)

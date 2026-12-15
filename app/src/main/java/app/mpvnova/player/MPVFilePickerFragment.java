@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.RecyclerView;
 
 import is.xyz.filepicker.FilePickerFragment;
 
@@ -32,6 +33,10 @@ public class MPVFilePickerFragment extends FilePickerFragment {
 
     public interface OnPermissionGrantedListener {
         void onStoragePermissionGranted();
+    }
+
+    public interface OnBeforeNavigateListener {
+        void onBeforeNavigateToDirectory(@NonNull File nextDir);
     }
 
     private static final String STATE_ROOT_PATH = "mpv_picker_root_path";
@@ -172,9 +177,24 @@ public class MPVFilePickerFragment extends FilePickerFragment {
         }
     }
 
+    @Override
+    protected void refresh(@NonNull File nextPath) {
+        if (mCurrentPath != null && !isSamePath(mCurrentPath, nextPath)) {
+            Fragment parent = getParentFragment();
+            if (parent instanceof OnBeforeNavigateListener) {
+                ((OnBeforeNavigateListener) parent).onBeforeNavigateToDirectory(nextPath);
+            }
+        }
+        super.refresh(nextPath);
+    }
+
     public void notifyWatchIndicatorsChanged() {
         if (mAdapter != null) {
-            mAdapter.notifyDataSetChanged();
+            RecyclerView.Adapter<?> adapter = mAdapter;
+            int count = adapter.getItemCount();
+            if (count > 0) {
+                adapter.notifyItemRangeChanged(0, count);
+            }
         }
     }
 

@@ -36,6 +36,21 @@ internal object SavedUrlStore {
         }
     }
 
+    fun saveAsync(
+        context: Context,
+        url: String,
+        defaultLabel: String = "",
+        onResult: (List<SavedStreamUrl>) -> Unit,
+    ) {
+        val cleanUrl = url.trim()
+        val cleanLabel = defaultLabel.trim()
+        val appContext = context.applicationContext
+        ioExecutor.execute {
+            val updated = saveLocked(appContext.filesDir, cleanUrl, cleanLabel)
+            mainHandler.post { onResult(updated) }
+        }
+    }
+
     fun toggleSavedAsync(
         context: Context,
         url: String,
@@ -48,6 +63,24 @@ internal object SavedUrlStore {
             val (saved, updated) = toggleSavedLocked(appContext.filesDir, cleanUrl, defaultLabel.trim())
             mainHandler.post { onResult(saved, updated) }
         }
+    }
+
+    internal fun saveLocked(
+        filesDir: File,
+        cleanUrl: String,
+        defaultLabel: String,
+    ): List<SavedStreamUrl> = synchronized(lock) {
+        if (cleanUrl.isEmpty()) return@synchronized readLocked(filesDir)
+        val current = readLocked(filesDir)
+        if (current.any { it.url == cleanUrl }) return@synchronized current
+        val entry = SavedStreamUrl(
+            url = cleanUrl,
+            label = defaultLabel,
+            savedAtMs = System.currentTimeMillis(),
+        )
+        val next = (listOf(entry) + current).take(MAX_SAVED_URLS)
+        writeLocked(filesDir, next)
+        next
     }
 
     fun renameAsync(

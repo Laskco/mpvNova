@@ -153,6 +153,10 @@ public class FilePickerFragment extends AbstractFilePickerFragment<File> {
         }
     }
 
+    public void setFilterPredicateSilently(@Nullable FileFilter predicate) {
+        this.filterPredicate = predicate;
+    }
+
     /**
      * Returns the filter that determines the files to be shown
      *

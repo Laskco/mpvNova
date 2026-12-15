@@ -1183,7 +1183,7 @@
     <string name="network_delete_confirm_message">Remove %1$s from saved network servers?</string>
     <string name="network_scan_lan">Scan LAN</string>
     <string name="network_scanning_lan">Scanning...</string>
-    <string name="network_scan_none_found">No SMB or WebDAV servers found on LAN. Add one manually by IP or URL.</string>
+    <string name="network_scan_none_found">No media or file servers found on LAN. Add one manually by IP or URL.</string>
     <string name="network_scan_found_count">Found %1$d server(s) on LAN</string>
     <string name="network_servers_back">Servers</string>
     <string name="network_folder_up">Up</string>
@@ -1204,6 +1204,7 @@
     <string name="shell_unpin_action">Unpin</string>
     <string name="shell_folder_pinned_toast">Pinned %1$s</string>
     <string name="shell_folder_unpinned_toast">Unpinned %1$s</string>
+    <string name="shell_folder_already_quick_place">\"%1$s\" is already a quick shortcut</string>
     <string name="shell_open_url_saved_badge">SAVED</string>
     <string name="shell_open_url_star_action">Save URL</string>
     <string name="shell_open_url_unstar_action">Remove saved URL</string>

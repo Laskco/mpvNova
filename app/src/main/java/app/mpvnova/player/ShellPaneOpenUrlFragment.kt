@@ -42,6 +42,9 @@ internal class ShellPaneOpenUrlFragment :
     private lateinit var adapter: OpenUrlAdapter
     private var savedUrls: List<SavedStreamUrl> = emptyList()
     private var recentUrls: List<RecentHistoryItem> = emptyList()
+    private var reloadGeneration: Int = 0
+    private var savedLoaded: Boolean = false
+    private var recentLoaded: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneOpenUrlBinding.bind(view)
@@ -118,15 +121,18 @@ internal class ShellPaneOpenUrlFragment :
 
     private fun reloadAllUrls() {
         val ctx = context ?: return
+        val gen = ++reloadGeneration
         SavedUrlStore.loadAllAsync(ctx) { saved ->
-            if (!isAdded || _binding == null) return@loadAllAsync
+            if (!isAdded || _binding == null || gen != reloadGeneration) return@loadAllAsync
             savedUrls = saved
-            submitMergedRows()
+            savedLoaded = true
+            if (recentLoaded) submitMergedRows()
         }
         RecentHistoryStore.loadAllAsync(ctx, reconcileWatchLater = false) { loaded ->
-            if (!isAdded || _binding == null) return@loadAllAsync
+            if (!isAdded || _binding == null || gen != reloadGeneration) return@loadAllAsync
             recentUrls = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
-            submitMergedRows()
+            recentLoaded = true
+            if (savedLoaded) submitMergedRows()
         }
     }
 
@@ -203,13 +209,12 @@ internal class ShellPaneOpenUrlFragment :
     private fun starRecentUrl(item: RecentHistoryItem, adapterPos: Int) {
         val ctx = context ?: return
         preserveFocusAroundListMutation(targetPos = adapterPos) {
-            SavedUrlStore.toggleSavedAsync(ctx, item.launchTarget) { saved, updated ->
-                if (!isAdded || _binding == null) return@toggleSavedAsync
+            SavedUrlStore.saveAsync(ctx, item.launchTarget) { updated ->
+                if (!isAdded || _binding == null) return@saveAsync
                 savedUrls = updated
                 submitMergedRows()
-                restoreFocusAt(if (saved) 1 else adapterPos)
-                val msg = if (saved) R.string.shell_open_url_saved_toast else R.string.shell_open_url_unsaved_toast
-                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                restoreFocusAt(1)
+                Toast.makeText(ctx, R.string.shell_open_url_saved_toast, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -246,11 +251,26 @@ internal class ShellPaneOpenUrlFragment :
         binding.shellOpenUrlList.post {
             val b = _binding ?: return@post
             b.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-            b.shellOpenUrlList
+            val canFocus = isAdded && !isHidden && (activity as? MainActivity)?.isSettingsPaneFocused == true
+            if (!canFocus) return@post
+            val target = b.shellOpenUrlList
                 .findViewHolderForAdapterPosition(clamped)
                 ?.itemView
                 ?.findViewById<View>(R.id.shellActionRowPrimary)
-                ?.requestFocus()
+            if (target != null) {
+                target.requestFocus()
+            } else {
+                b.shellOpenUrlList.scrollToPosition(clamped)
+                b.shellOpenUrlList.post {
+                    val b2 = _binding ?: return@post
+                    if (!isAdded || isHidden || (activity as? MainActivity)?.isSettingsPaneFocused != true) return@post
+                    b2.shellOpenUrlList
+                        .findViewHolderForAdapterPosition(clamped)
+                        ?.itemView
+                        ?.findViewById<View>(R.id.shellActionRowPrimary)
+                        ?.requestFocus()
+                }
+            }
         }
     }
 
