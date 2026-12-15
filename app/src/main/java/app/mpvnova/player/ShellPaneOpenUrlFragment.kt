@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.InputType
 import android.view.KeyEvent
@@ -8,11 +9,28 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.ShellPaneOpenUrlBinding
 import app.mpvnova.player.preferences.showSettingsInputDialog
+
+private sealed interface OpenUrlRow {
+    val stableId: Long
+
+    data object InputRow : OpenUrlRow {
+        override val stableId: Long = 0L
+    }
+
+    data class SavedRow(val saved: SavedStreamUrl) : OpenUrlRow {
+        override val stableId: Long = ("S:" + saved.url).hashCode().toLong()
+    }
+
+    data class RecentRow(val item: RecentHistoryItem) : OpenUrlRow {
+        override val stableId: Long = ("R:" + item.id).hashCode().toLong()
+    }
+}
 
 internal class ShellPaneOpenUrlFragment :
     Fragment(R.layout.shell_pane_open_url),
@@ -22,16 +40,23 @@ internal class ShellPaneOpenUrlFragment :
         get() = checkNotNull(_binding)
 
     private lateinit var adapter: OpenUrlAdapter
+    private var savedUrls: List<SavedStreamUrl> = emptyList()
     private var recentUrls: List<RecentHistoryItem> = emptyList()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneOpenUrlBinding.bind(view)
         adapter = OpenUrlAdapter(
-            onOpenInput = ::showUrlDialog,
-            onReplay = ::replayUrl,
-            onRemove = ::removeUrl,
-            onLeftFromRow = { (activity as? MainActivity)?.returnFocusToRail() },
-            onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            callbacks = OpenUrlCallbacks(
+                onOpenInput = ::showUrlDialog,
+                onPlaySaved = ::playSavedUrl,
+                onRenameSaved = ::renameSavedUrl,
+                onUnstarSaved = ::unstarSavedUrl,
+                onReplayRecent = ::replayUrl,
+                onStarRecent = ::starRecentUrl,
+                onRemoveRecent = ::removeUrl,
+                onLeftFromRow = { (activity as? MainActivity)?.returnFocusToRail() },
+                onRowFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            ),
         )
         binding.shellOpenUrlList.setHasFixedSize(true)
         binding.shellOpenUrlList.itemAnimator = null
@@ -44,13 +69,13 @@ internal class ShellPaneOpenUrlFragment :
 
     override fun onResume() {
         super.onResume()
-        if (!isHidden) reloadRecentUrls()
+        if (!isHidden) reloadAllUrls()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden && _binding != null) {
-            reloadRecentUrls()
+            reloadAllUrls()
         }
     }
 
@@ -91,13 +116,29 @@ internal class ShellPaneOpenUrlFragment :
         b.shellOpenUrlRoot.setPadding(hPad, topPad, hPad, botPad)
     }
 
-    private fun reloadRecentUrls() {
-        val context = context ?: return
-        RecentHistoryStore.loadAllAsync(context, reconcileWatchLater = false) { loaded ->
+    private fun reloadAllUrls() {
+        val ctx = context ?: return
+        SavedUrlStore.loadAllAsync(ctx) { saved ->
+            if (!isAdded || _binding == null) return@loadAllAsync
+            savedUrls = saved
+            submitMergedRows()
+        }
+        RecentHistoryStore.loadAllAsync(ctx, reconcileWatchLater = false) { loaded ->
             if (!isAdded || _binding == null) return@loadAllAsync
             recentUrls = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
-            adapter.submit(recentUrls)
+            submitMergedRows()
         }
+    }
+
+    private fun submitMergedRows() {
+        val savedSet = savedUrls.mapTo(HashSet(savedUrls.size)) { it.url }
+        val rows = buildList {
+            add(OpenUrlRow.InputRow)
+            savedUrls.forEach { add(OpenUrlRow.SavedRow(it)) }
+            recentUrls.filterNot { it.launchTarget.trim() in savedSet }
+                .forEach { add(OpenUrlRow.RecentRow(it)) }
+        }
+        adapter.submit(rows)
     }
 
     private fun showUrlDialog() {
@@ -122,6 +163,57 @@ internal class ShellPaneOpenUrlFragment :
         }
     }
 
+    private fun playSavedUrl(saved: SavedStreamUrl) {
+        val host = activity as? MainActivity ?: return
+        ShellPlaybackLauncher.launchUrl(host, saved.url) { intent ->
+            host.launchPlayerIntent(intent)
+        }
+    }
+
+    private fun renameSavedUrl(saved: SavedStreamUrl) {
+        val ctx = context ?: return
+        showSettingsInputDialog(
+            title = getString(R.string.shell_open_url_rename_title),
+            message = getString(R.string.shell_open_url_rename_message),
+            initialValue = saved.label,
+            inputType = InputType.TYPE_CLASS_TEXT,
+            validate = { null },
+        ) { newLabel ->
+            SavedUrlStore.renameAsync(ctx, saved.url, newLabel) { updated ->
+                if (!isAdded || _binding == null) return@renameAsync
+                savedUrls = updated
+                submitMergedRows()
+            }
+        }
+    }
+
+    private fun unstarSavedUrl(saved: SavedStreamUrl, adapterPos: Int) {
+        val ctx = context ?: return
+        preserveFocusAroundListMutation(targetPos = adapterPos) {
+            SavedUrlStore.removeAsync(ctx, saved.url) { updated ->
+                if (!isAdded || _binding == null) return@removeAsync
+                savedUrls = updated
+                submitMergedRows()
+                restoreFocusAt(adapterPos)
+                Toast.makeText(ctx, R.string.shell_open_url_unsaved_toast, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun starRecentUrl(item: RecentHistoryItem, adapterPos: Int) {
+        val ctx = context ?: return
+        preserveFocusAroundListMutation(targetPos = adapterPos) {
+            SavedUrlStore.toggleSavedAsync(ctx, item.launchTarget) { saved, updated ->
+                if (!isAdded || _binding == null) return@toggleSavedAsync
+                savedUrls = updated
+                submitMergedRows()
+                restoreFocusAt(if (saved) 1 else adapterPos)
+                val msg = if (saved) R.string.shell_open_url_saved_toast else R.string.shell_open_url_unsaved_toast
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun replayUrl(item: RecentHistoryItem) {
         val host = activity as? MainActivity ?: return
         ShellPlaybackLauncher.launchRecentItem(host, item) { intent ->
@@ -129,66 +221,71 @@ internal class ShellPaneOpenUrlFragment :
         }
     }
 
-    private fun removeUrl(item: RecentHistoryItem) {
-        val context = context ?: return
-        val removedPos = recentUrls.indexOfFirst { it.id == item.id }.let { if (it >= 0) it + 1 else 0 }
-        RecentHistoryStore.removeAsync(context, item.id) { loaded ->
-            if (!isAdded || _binding == null) return@removeAsync
-            val hadPaneFocus = (activity as? MainActivity)?.isSettingsPaneFocused == true
-            val currentIdx = recentUrls.indexOfFirst { it.id == item.id }
-            val updated = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
-            val singleRemoved = currentIdx >= 0 && updated.size == recentUrls.size - 1
-            if (hadPaneFocus) {
-                binding.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                binding.shellOpenUrlBody.requestFocus()
-            }
-            recentUrls = updated
-            if (singleRemoved) {
-                adapter.removeAt(currentIdx + 1, recentUrls)
-            } else {
-                adapter.submit(recentUrls)
-            }
-            val targetPos = removedPos.coerceIn(0, recentUrls.size)
-            binding.shellOpenUrlList.post {
-                val b = _binding ?: return@post
-                b.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-                b.shellOpenUrlList
-                    .findViewHolderForAdapterPosition(targetPos)
-                    ?.itemView
-                    ?.findViewById<View>(R.id.shellActionRowPrimary)
-                    ?.requestFocus()
+    private fun removeUrl(item: RecentHistoryItem, adapterPos: Int) {
+        val ctx = context ?: return
+        preserveFocusAroundListMutation(targetPos = adapterPos) {
+            RecentHistoryStore.removeAsync(ctx, item.id) { loaded ->
+                if (!isAdded || _binding == null) return@removeAsync
+                recentUrls = loaded.filter { it.origin == RecentOrigin.OPEN_URL }
+                submitMergedRows()
+                restoreFocusAt(adapterPos)
             }
         }
     }
 
+    private fun preserveFocusAroundListMutation(targetPos: Int, block: () -> Unit) {
+        if ((activity as? MainActivity)?.isSettingsPaneFocused == true) {
+            binding.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            binding.shellOpenUrlBody.requestFocus()
+        }
+        block()
+    }
+
+    private fun restoreFocusAt(preferredPos: Int) {
+        val clamped = preferredPos.coerceIn(0, (adapter.itemCount - 1).coerceAtLeast(0))
+        binding.shellOpenUrlList.post {
+            val b = _binding ?: return@post
+            b.shellOpenUrlBody.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            b.shellOpenUrlList
+                .findViewHolderForAdapterPosition(clamped)
+                ?.itemView
+                ?.findViewById<View>(R.id.shellActionRowPrimary)
+                ?.requestFocus()
+        }
+    }
+
+    private class OpenUrlCallbacks(
+        val onOpenInput: () -> Unit,
+        val onPlaySaved: (SavedStreamUrl) -> Unit,
+        val onRenameSaved: (SavedStreamUrl) -> Unit,
+        val onUnstarSaved: (SavedStreamUrl, Int) -> Unit,
+        val onReplayRecent: (RecentHistoryItem) -> Unit,
+        val onStarRecent: (RecentHistoryItem, Int) -> Unit,
+        val onRemoveRecent: (RecentHistoryItem, Int) -> Unit,
+        val onLeftFromRow: () -> Unit,
+        val onRowFocused: () -> Unit,
+    )
+
     private class OpenUrlAdapter(
-        private val onOpenInput: () -> Unit,
-        private val onReplay: (RecentHistoryItem) -> Unit,
-        private val onRemove: (RecentHistoryItem) -> Unit,
-        private val onLeftFromRow: () -> Unit,
-        private val onRowFocused: () -> Unit,
+        private val callbacks: OpenUrlCallbacks,
     ) : RecyclerView.Adapter<OpenUrlAdapter.ViewHolder>() {
-        private var entries: List<RecentHistoryItem> = emptyList()
+        private var rows: List<OpenUrlRow> = listOf(OpenUrlRow.InputRow)
+        private var accentTint: ColorStateList? = null
+        private var dimTint: ColorStateList? = null
 
         init {
             setHasStableIds(true)
         }
 
-        fun submit(items: List<RecentHistoryItem>) {
-            if (entries == items) return
-            entries = items
+        fun submit(nextRows: List<OpenUrlRow>) {
+            if (rows == nextRows) return
+            rows = nextRows
             notifyDataSetChanged()
         }
 
-        fun removeAt(adapterPosition: Int, items: List<RecentHistoryItem>) {
-            entries = items
-            notifyItemRemoved(adapterPosition)
-        }
+        override fun getItemCount(): Int = rows.size
 
-        override fun getItemCount(): Int = entries.size + 1
-
-        override fun getItemId(position: Int): Long =
-            if (position == 0) 0L else entries[position - 1].id.hashCode().toLong()
+        override fun getItemId(position: Int): Long = rows[position].stableId
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
@@ -197,11 +294,18 @@ internal class ShellPaneOpenUrlFragment :
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            if (position == 0) {
-                holder.bindInputRow()
-            } else {
-                holder.bindUrlRow(entries[position - 1])
+            when (val row = rows[position]) {
+                OpenUrlRow.InputRow -> holder.bindInputRow()
+                is OpenUrlRow.SavedRow -> holder.bindSavedRow(row.saved)
+                is OpenUrlRow.RecentRow -> holder.bindRecentRow(row.item)
             }
+        }
+
+        private fun ensureTints(view: View) {
+            if (accentTint != null) return
+            val ctx = view.context
+            accentTint = ColorStateList.valueOf(resolveAttrOrColor(ctx, R.attr.mpvAccentHot, R.color.tv_purple_hot))
+            dimTint = ColorStateList.valueOf(resolveAttrOrColor(ctx, R.attr.mpvTextDim, R.color.tv_text_dim))
         }
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -209,62 +313,118 @@ internal class ShellPaneOpenUrlFragment :
             private val title: TextView = view.findViewById(R.id.shellActionRowTitle)
             private val subtitle: TextView = view.findViewById(R.id.shellActionRowSubtitle)
             private val badge: TextView = view.findViewById(R.id.shellActionRowBadge)
+            private val starBtn: ImageButton = view.findViewById(R.id.shellActionRowStarBtn)
             private val removeBtn: ImageButton = view.findViewById(R.id.shellActionRowRemoveBtn)
 
             fun bindInputRow() {
                 title.setText(R.string.shell_open_url_entry_title)
                 subtitle.setText(R.string.shell_open_url_entry_subtitle)
                 badge.setText(R.string.shell_open_url_badge_input)
+                starBtn.isVisible = false
                 removeBtn.isVisible = false
-                primary.setOnClickListener { onOpenInput() }
-                primary.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onRowFocused() }
+                primary.setOnClickListener { callbacks.onOpenInput() }
+                primary.setOnLongClickListener(null)
+                bindRowFocusAndKeys(hasStar = false, hasRemove = false)
+            }
+
+            fun bindSavedRow(saved: SavedStreamUrl) {
+                ensureTints(itemView)
+                title.text = saved.displayTitle()
+                subtitle.text = saved.label.ifBlank { null }
+                    ?.let { saved.url }
+                    ?: itemView.context.getString(R.string.shell_open_url_saved_badge)
+                badge.setText(R.string.shell_open_url_saved_badge)
+                starBtn.isVisible = true
+                starBtn.setImageResource(R.drawable.ic_star_filled_24dp)
+                starBtn.imageTintList = accentTint
+                starBtn.contentDescription = itemView.context.getString(R.string.shell_open_url_unstar_action)
+                removeBtn.isVisible = false
+                primary.setOnClickListener { callbacks.onPlaySaved(saved) }
+                primary.setOnLongClickListener {
+                    callbacks.onRenameSaved(saved)
+                    true
+                }
+                starBtn.setOnClickListener { callbacks.onUnstarSaved(saved, bindingAdapterPosition) }
+                bindRowFocusAndKeys(hasStar = true, hasRemove = false)
+            }
+
+            fun bindRecentRow(item: RecentHistoryItem) {
+                ensureTints(itemView)
+                title.text = item.launchTarget
+                subtitle.text = item.sourceLabel
+                badge.setText(R.string.shell_open_url_badge_recent)
+                starBtn.isVisible = true
+                starBtn.setImageResource(R.drawable.ic_star_outline_24dp)
+                starBtn.imageTintList = dimTint
+                starBtn.contentDescription = itemView.context.getString(R.string.shell_open_url_star_action)
+                removeBtn.isVisible = true
+                primary.setOnClickListener { callbacks.onReplayRecent(item) }
+                primary.setOnLongClickListener(null)
+                starBtn.setOnClickListener { callbacks.onStarRecent(item, bindingAdapterPosition) }
+                removeBtn.setOnClickListener { callbacks.onRemoveRecent(item, bindingAdapterPosition) }
+                bindRowFocusAndKeys(hasStar = true, hasRemove = true)
+            }
+
+            private fun bindRowFocusAndKeys(hasStar: Boolean, hasRemove: Boolean) {
+                val isLast = { bindingAdapterPosition == rows.lastIndex }
+                val onFocus = View.OnFocusChangeListener { _, hasFocus -> if (hasFocus) callbacks.onRowFocused() }
+                primary.onFocusChangeListener = onFocus
+                starBtn.onFocusChangeListener = onFocus
+                removeBtn.onFocusChangeListener = onFocus
+                bindPrimaryKeyListener(hasStar, hasRemove, isLast)
+                bindTrailingKeyListener(
+                    starBtn,
+                    leftTarget = primary,
+                    rightTarget = if (hasRemove) removeBtn else null,
+                    isLast = isLast,
+                )
+                bindTrailingKeyListener(
+                    removeBtn,
+                    leftTarget = if (hasStar) starBtn else primary,
+                    rightTarget = null,
+                    isLast = isLast,
+                )
+            }
+
+            private fun bindPrimaryKeyListener(hasStar: Boolean, hasRemove: Boolean, isLast: () -> Boolean) {
                 primary.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            onLeftFromRow()
+                            callbacks.onLeftFromRow()
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> true
-                        KeyEvent.KEYCODE_DPAD_DOWN -> entries.isEmpty()
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            when {
+                                hasStar -> starBtn.requestFocus()
+                                hasRemove -> removeBtn.requestFocus()
+                            }
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast()
                         else -> false
                     }
                 }
             }
 
-            fun bindUrlRow(item: RecentHistoryItem) {
-                title.text = item.launchTarget
-                subtitle.text = item.sourceLabel
-                badge.setText(R.string.shell_open_url_badge_recent)
-                removeBtn.isVisible = true
-                primary.setOnClickListener { onReplay(item) }
-                primary.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onRowFocused() }
-                primary.setOnKeyListener { _, keyCode, event ->
+            private fun bindTrailingKeyListener(
+                button: View,
+                leftTarget: View,
+                rightTarget: View?,
+                isLast: () -> Boolean,
+            ) {
+                button.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            onLeftFromRow()
+                            leftTarget.requestFocus()
                             true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            removeBtn.requestFocus()
+                            rightTarget?.requestFocus()
                             true
                         }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.size
-                        else -> false
-                    }
-                }
-                removeBtn.setOnClickListener { onRemove(item) }
-                removeBtn.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onRowFocused() }
-                removeBtn.setOnKeyListener { _, keyCode, event ->
-                    if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-                    when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            primary.requestFocus()
-                            true
-                        }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> true
-                        KeyEvent.KEYCODE_DPAD_DOWN -> bindingAdapterPosition == entries.size
+                        KeyEvent.KEYCODE_DPAD_DOWN -> isLast()
                         else -> false
                     }
                 }
