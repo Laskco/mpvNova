@@ -3,6 +3,7 @@ package app.mpvnova.player
 import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -67,16 +68,19 @@ internal fun MPVActivity.scheduleHttpH264InterlacedProbeIfNeeded(
     decoderFallback.lastProbedHttpInterlacedPath = path
 
     val headers = collectCurrentMpvHttpHeaders()
+    val activityRef = WeakReference(this)
     h264StreamProbeExecutor.execute {
         val headerBytes = fetchStreamPrefixBytes(path, headers) ?: return@execute
         val characteristics = probeContainerBytesForH264Characteristics(headerBytes)
         if (!characteristics.isInterlaced) return@execute
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: HTTP stream H.264 SPS indicates interlaced video")
-        eventUiHandler.post {
-            if (activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(player)) return@post
-            if (currentMpvPath() != path) return@post
-            player.decoderState.videoInterlaced = true
-            maybeApplyInterlacedFallback()
+        val target = activityRef.get() ?: return@execute
+        target.eventUiHandler.post {
+            val active = activityRef.get() ?: return@post
+            if (active.activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(active.player)) return@post
+            if (active.currentMpvPath() != path) return@post
+            active.player.decoderState.videoInterlaced = true
+            active.maybeApplyInterlacedFallback()
         }
     }
 }
@@ -203,6 +207,9 @@ private fun fetchStreamPrefixBytes(urlString: String, headers: Map<String, Strin
             }
         } catch (e: IOException) {
             Log.v(MPV_ACTIVITY_TAG, "shield fallback: HTTP H.264 probe failed", e)
+            return null
+        } catch (e: SecurityException) {
+            Log.v(MPV_ACTIVITY_TAG, "shield fallback: HTTP H.264 probe blocked", e)
             return null
         } finally {
             connection.disconnect()
