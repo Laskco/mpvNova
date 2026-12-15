@@ -35,6 +35,11 @@ private fun MPVActivity.refreshPlayerOverlayChromeTheme() {
     binding.skipSegmentBtnIcon.imageTintList = ColorStateList.valueOf(accentHot)
     (binding.skipSegmentBtnIcon.parent as? android.view.View)?.background =
         ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_icon_chip, theme)
+    binding.updatePromptBtn.background = ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_button, theme)
+    binding.updatePromptBtnIcon.imageTintList = ColorStateList.valueOf(accentHot)
+    binding.updatePromptBtnEyebrow.setTextColor(accentHot)
+    (binding.updatePromptBtnIcon.parent as? android.view.View)?.background =
+        ResourcesCompat.getDrawable(resources, R.drawable.bg_skip_icon_chip, theme)
     refreshOverlayToastTheme()
 }
 

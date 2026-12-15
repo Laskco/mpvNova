@@ -14,15 +14,14 @@ internal fun MPVActivity.skipButtonVerticalTarget(
     val isPlayerBarButton = current in controls && current !== binding.playbackSeekbar &&
         (topActionsInPlayerBar || (current !== binding.topMenuBtn && current !== binding.topPiPBtn))
     val atUpperPlayerBarRow = if (seekbarBelow) isPlayerBarButton else seekbarSelected
-    var target: Int? = null
-    if (current === binding.skipSegmentBtn) {
-        target = if (isUp) {
-            -1
+    return when {
+        current === binding.skipSegmentBtn || current === binding.updatePromptBtn -> if (isUp) {
+            topControlJumpIndex(controls)
         } else {
             upperPlayerBarControlIndex(controls)
         }
-    } else if (atUpperPlayerBarRow && isUp && skipButtonVisible) {
-        target = SKIP_BUTTON_SELECTION_INDEX
+        atUpperPlayerBarRow && isUp && skipButtonVisible -> SKIP_BUTTON_SELECTION_INDEX
+        atUpperPlayerBarRow && isUp && updatePromptVisible -> UPDATE_BUTTON_SELECTION_INDEX
+        else -> null
     }
-    return target
 }

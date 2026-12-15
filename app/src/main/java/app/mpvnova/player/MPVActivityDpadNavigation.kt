@@ -144,6 +144,16 @@ internal fun MPVActivity.handleHorizontalDpad(
                 )
                 keepVisibleControlsFresh()
             } else if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) {
+                if (ev.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && updatePromptVisible) {
+                    btnSelected = UPDATE_BUTTON_SELECTION_INDEX
+                    updateSelectedDpadButton(controls)
+                }
+                keepVisibleControlsFresh()
+            } else if (btnSelected == UPDATE_BUTTON_SELECTION_INDEX) {
+                if (ev.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && skipButtonVisible) {
+                    btnSelected = SKIP_BUTTON_SELECTION_INDEX
+                    updateSelectedDpadButton(controls)
+                }
                 keepVisibleControlsFresh()
             } else {
                 val direction = if (ev.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else -1

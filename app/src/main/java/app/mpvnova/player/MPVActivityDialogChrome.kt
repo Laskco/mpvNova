@@ -25,6 +25,7 @@ internal fun MPVActivity.applyPlayerDialogChrome(
         add(binding.topControls)
         add(binding.statsTextView)
         add(binding.skipSegmentBtn)
+        add(binding.updatePromptBtn)
         if (chrome != PlayerDialogChrome.CONTROLS_PREVIEW) {
             add(binding.controls)
             add(binding.controlsScrim)
@@ -119,6 +120,7 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
         binding.timeInfoPanel,
         binding.statsTextView,
         binding.skipSegmentBtn,
+        binding.updatePromptBtn,
         playerTitleCombinedSurface(),
     ).forEach { view ->
         view.animate().setListener(null).cancel()
@@ -138,13 +140,14 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()
     refreshSkipButtonVisibility()
+    syncUpdatePromptVisibility()
     // Track updates can clear the selection while the controls are hidden by a panel.
-    btnSelected = if (snapshot.selectedControlId == binding.skipSegmentBtn.id &&
-        binding.skipSegmentBtn.visibility == View.VISIBLE
-    ) {
-        SKIP_BUTTON_SELECTION_INDEX
-    } else {
-        dpadButtons().indexOfFirst { it.id == snapshot.selectedControlId }
+    btnSelected = when {
+        snapshot.selectedControlId == binding.skipSegmentBtn.id &&
+            binding.skipSegmentBtn.visibility == View.VISIBLE -> SKIP_BUTTON_SELECTION_INDEX
+        snapshot.selectedControlId == binding.updatePromptBtn.id &&
+            binding.updatePromptBtn.visibility == View.VISIBLE -> UPDATE_BUTTON_SELECTION_INDEX
+        else -> dpadButtons().indexOfFirst { it.id == snapshot.selectedControlId }
     }
     updateSelectedDpadButton()
     refreshVisibleControlsTimeout()

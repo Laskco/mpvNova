@@ -27,6 +27,7 @@ internal fun MPVActivity.createControlsFadeRunnable(): ControlsFadeRunnable = ob
         // Only animate the compact bar. Creating hardware layers for every
         // overlay, including the full-width scrim, competes with video output.
         binding.topControls.visibility = View.GONE
+        binding.updatePromptBtn.visibility = View.GONE
         if (!shouldShowTitleWhileControlsHidden())
             binding.playerTitleOverlay.visibility = View.GONE
         binding.controlsScrim.visibility = View.GONE
@@ -85,6 +86,7 @@ private fun MPVActivity.resetControlsAlphaIfNeeded(overlayNeedsRestore: Boolean)
     val views = arrayOf(
         binding.controls,
         binding.topControls,
+        binding.updatePromptBtn,
         binding.playerTitleOverlay,
         binding.timeInfoPanel,
         binding.statsTextView,
@@ -94,6 +96,7 @@ private fun MPVActivity.resetControlsAlphaIfNeeded(overlayNeedsRestore: Boolean)
     // Cancel pending fade animators or they'll keep overwriting our alpha.
     binding.controls.animate().setListener(null).cancel()
     binding.topControls.animate().setListener(null).cancel()
+    binding.updatePromptBtn.animate().setListener(null).cancel()
     binding.playerTitleOverlay.animate().setListener(null).cancel()
     binding.timeInfoPanel.animate().setListener(null).cancel()
     if (binding.controlsScrim.alpha < 1f) binding.controlsScrim.animate().cancel()
@@ -139,6 +142,7 @@ private fun MPVActivity.performFirstShowSetup() {
     updatePlayerToastPlacement()
     binding.outside.post { updatePlayerToastPlacement() }
     refreshSkipButtonVisibility()
+    syncUpdatePromptVisibility()
     triggerSilentAppUpdateCheckNow()
 }
 
@@ -185,6 +189,7 @@ internal fun MPVActivity.hideControls() {
     refreshTimeInfoPanelVisibility()
     updatePlayerToastPlacement()
     refreshSkipButtonVisibility()
+    syncUpdatePromptVisibility()
 
     // Skip on TV — see performFirstShowSetup() for the SurfaceFlinger hitch.
     if (!isTvUiMode) {

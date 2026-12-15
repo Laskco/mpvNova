@@ -72,16 +72,18 @@ internal fun MPVActivity.activateOrHideControlsFromVerticalDpad(
 
 internal fun MPVActivity.interceptDpad(ev: KeyEvent): Boolean {
     if (!isPlayerDpadOrConfirmKey(ev.keyCode)) {
-        if (btnSelected == SKIP_BUTTON_SELECTION_INDEX && binding.controls.visibility != View.VISIBLE) {
+        if (isFloatingPromptSelection(btnSelected) && binding.controls.visibility != View.VISIBLE) {
             btnSelected = -1
             syncSkipButtonHighlight()
+            syncUpdatePromptHighlight()
         }
         return false
     }
     val controls = dpadButtons()
-    if (controls.isEmpty() && btnSelected == SKIP_BUTTON_SELECTION_INDEX) {
+    if (controls.isEmpty() && isFloatingPromptSelection(btnSelected)) {
         btnSelected = -1
         syncSkipButtonHighlight()
+        syncUpdatePromptHighlight()
     }
     return when {
         btnSelected == -1 && controls.isEmpty() -> interceptDpadWithoutControls(ev)
@@ -102,10 +104,14 @@ private fun isPlayerDpadOrConfirmKey(keyCode: Int): Boolean = when (keyCode) {
     else -> false
 }
 
+internal fun isFloatingPromptSelection(selectionIndex: Int): Boolean =
+    selectionIndex == SKIP_BUTTON_SELECTION_INDEX || selectionIndex == UPDATE_BUTTON_SELECTION_INDEX
+
 internal fun MPVActivity.updateSelectedDpadButton(controls: List<View> = dpadButtons()) {
     // The accessible player bar uses activation only for its cosmetic D-pad highlight.
     // Separate top actions retain their shared selected-state backgrounds.
     syncSkipButtonHighlight()
+    syncUpdatePromptHighlight()
     controls.forEachIndexed { i, child ->
         val selected = i == btnSelected
         val inPlayerBar = child === binding.playbackSeekbar || child.parent === binding.controlsButtonGroup

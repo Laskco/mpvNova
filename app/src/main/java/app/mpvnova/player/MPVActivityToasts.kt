@@ -212,6 +212,7 @@ private fun MPVActivity.collectActivityViewObstacles(
     addViewObstacle(binding.controls)
     addViewObstacle(binding.seekOverlay)
     addViewObstacle(binding.skipSegmentBtn)
+    addViewObstacle(binding.updatePromptBtn)
     val loadingActive = playbackSession.streamOpenLoading || playbackSession.streamCacheLoading
     addViewObstacle(binding.loadingOverlay, allowZeroAlpha = loadingActive)
 }

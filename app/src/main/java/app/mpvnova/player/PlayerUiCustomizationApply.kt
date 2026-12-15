@@ -187,6 +187,7 @@ internal fun MPVActivity.applyPlayerPanelLayout(style: PlayerUiCustomization = p
         addRule(android.widget.RelativeLayout.CENTER_HORIZONTAL, android.widget.RelativeLayout.TRUE)
     }
     updateSkipButtonPlacement()
+    updateUpdatePromptPlacement()
     scheduleSubtitleControlsPositionUpdate()
 }
 

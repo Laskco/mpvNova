@@ -21,6 +21,7 @@ internal fun MPVActivity.bindClickListeners() = with(binding) {
     volumeBoostBtn.setOnClickListener { adjustVolumeBoost(1, wrap = true) }
     nightModeBtn.setOnClickListener { adjustNightMode(1, wrap = true) }
     nextChapterBtn.setOnClickListener { seekChapterRelative(1) }
+    updatePromptBtn.setOnClickListener { openInPlayerUpdateFromPrompt() }
     topPiPBtn.setOnClickListener { goIntoPiP() }
     topMenuBtn.setOnClickListener { openPlayerDrawer() }
     playbackDurationTxt.setOnClickListener { toggleTimeRemainingDisplay() }
