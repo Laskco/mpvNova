@@ -19,13 +19,16 @@ mpvNova connects directly from your device to:
   Direct connection to the stream, subtitle, or custom GPU shader URL
   you provide.
 
-* Network shares (SMB, WebDAV, and HTTP) & LAN discovery:
+* Network shares & media servers (SMB, WebDAV, HTTP, FTP/FTPS, SFTP,
+  NFS, DLNA/UPnP, Jellyfin/Emby) & LAN discovery:
   When you browse or play from a saved server in the Network tab,
   mpvNova connects directly to the host you configured and streams
   playback through a loopback-only local proxy (127.0.0.1) on your
-  device. When you tap Scan LAN, mpvNova queries local mDNS/DNS-SD
-  services and probes your local subnet for SMB (port 445) hosts; no
-  scan results or server details leave your device.
+  device. SFTP host key fingerprints are pinned locally (trust-on-
+  first-use) in no-backup storage. When you tap Scan LAN, mpvNova
+  queries local mDNS/DNS-SD services, SSDP/UPnP multicast, Jellyfin
+  LAN UDP broadcast (port 7359), and probes your local subnet for SMB
+  (port 445) hosts; no scan results or server details leave your device.
 
 * Optional TMDB title lookup (disabled by default):
   Saving a TMDB API key verifies it against api.themoviedb.org. When

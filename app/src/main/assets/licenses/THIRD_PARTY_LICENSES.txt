@@ -27,7 +27,9 @@ Application & UI Components
 * anitomy-ng 1.0.10: MPL-2.0 (based on Anitomy, anitomy-rs, and Anitopy)
 * Rust standard library, regex, jni-rs, and transitive Rust crates
   (see native/anitomy/Cargo.lock): MIT, Apache-2.0, or Unlicense
-* smbj & asn-one (com.hierynomus): Apache-2.0
+* smbj, sshj & asn-one (com.hierynomus): Apache-2.0
+* Apache Commons Net (org.apache.commons): Apache-2.0
+* EdDSA-Java (net.i2p.crypto.eddsa): CC0-1.0 (Public Domain)
 * Bouncy Castle Provider (bcprov-jdk18on): MIT (Bouncy Castle License)
 * MBassador (net.engio): MIT
 * SLF4J API (org.slf4j): MIT
