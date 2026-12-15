@@ -2,6 +2,7 @@ package app.mpvnova.player.network
 
 import android.content.Context
 import android.util.Base64
+import net.schmizz.sshj.common.KeyType
 import net.schmizz.sshj.transport.verification.HostKeyVerifier
 import org.json.JSONObject
 import java.io.File
@@ -10,6 +11,11 @@ import java.security.MessageDigest
 import java.security.PublicKey
 
 private const val KNOWN_HOSTS_FILE = "ssh_known_hosts.json"
+
+private data class PinnedHostKey(
+    val fingerprint: String,
+    val algorithm: String? = null,
+)
 
 /**
  * Trust-On-First-Use (TOFU) SSH host key store persisted in no-backup storage.
@@ -41,23 +47,40 @@ internal object SshHostKeyStore {
     fun createVerifier(): HostKeyVerifier = object : HostKeyVerifier {
         override fun verify(hostname: String, port: Int, key: PublicKey): Boolean {
             val fingerprint = computeFingerprint(key)
-            return verifyOrPin(hostname, port, fingerprint)
+            val algorithm = runCatching { KeyType.fromKey(key).toString() }.getOrNull()
+                ?.takeIf { it.isNotBlank() && it != "unknown" }
+            return verifyOrPin(hostname, port, fingerprint, algorithm)
         }
 
-        override fun findExistingAlgorithms(hostname: String, port: Int): MutableList<String> = mutableListOf()
+        override fun findExistingAlgorithms(hostname: String, port: Int): MutableList<String> = synchronized(lock) {
+            val dir = storageDir ?: return@synchronized mutableListOf()
+            val entry = readMapLocked(dir)[hostEntryKey(hostname, port)]
+            val alg = entry?.algorithm
+            if (alg.isNullOrBlank()) mutableListOf() else mutableListOf(alg)
+        }
     }
 
-    internal fun verifyOrPin(hostname: String, port: Int, fingerprint: String): Boolean = synchronized(lock) {
+    internal fun verifyOrPin(
+        hostname: String,
+        port: Int,
+        fingerprint: String,
+        algorithm: String? = null,
+    ): Boolean = synchronized(lock) {
         val dir = storageDir ?: return@synchronized false
         val map = readMapLocked(dir)
         val hostKey = hostEntryKey(hostname, port)
         val existing = map[hostKey]
         if (existing == null) {
-            map[hostKey] = fingerprint
+            map[hostKey] = PinnedHostKey(fingerprint = fingerprint, algorithm = algorithm)
             writeMapLocked(dir, map)
             true
         } else {
-            existing == fingerprint
+            val matches = existing.fingerprint == fingerprint
+            if (matches && existing.algorithm == null && !algorithm.isNullOrBlank()) {
+                map[hostKey] = existing.copy(algorithm = algorithm)
+                writeMapLocked(dir, map)
+            }
+            matches
         }
     }
 
@@ -69,30 +92,41 @@ internal object SshHostKeyStore {
         return "SHA256:$b64"
     }
 
-    private fun readMapLocked(dir: File): MutableMap<String, String> {
+    private fun readMapLocked(dir: File): MutableMap<String, PinnedHostKey> {
         val file = File(dir, KNOWN_HOSTS_FILE)
         if (!file.isFile) return LinkedHashMap()
         val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull().orEmpty()
         if (raw.isBlank()) return LinkedHashMap()
         return runCatching {
             val obj = JSONObject(raw)
-            val result = LinkedHashMap<String, String>()
+            val result = LinkedHashMap<String, PinnedHostKey>()
             val keys = obj.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
-                val v = obj.optString(k, "")
-                if (v.isNotEmpty()) result[k] = v
+                val nested = obj.optJSONObject(k)
+                if (nested != null) {
+                    val fp = nested.optString("fp", "")
+                    val alg = nested.optString("alg", "").ifEmpty { null }
+                    if (fp.isNotEmpty()) result[k] = PinnedHostKey(fp, alg)
+                } else {
+                    val fp = obj.optString(k, "")
+                    if (fp.isNotEmpty()) result[k] = PinnedHostKey(fp, null)
+                }
             }
             result
         }.getOrDefault(LinkedHashMap())
     }
 
-    private fun writeMapLocked(dir: File, map: Map<String, String>) {
+    private fun writeMapLocked(dir: File, map: Map<String, PinnedHostKey>) {
         if (!dir.exists()) dir.mkdirs()
         val target = File(dir, KNOWN_HOSTS_FILE)
         val tmp = File(dir, "$KNOWN_HOSTS_FILE.tmp")
         val obj = JSONObject()
-        map.forEach { (k, v) -> obj.put(k, v) }
+        map.forEach { (k, v) ->
+            val entry = JSONObject().put("fp", v.fingerprint)
+            if (!v.algorithm.isNullOrBlank()) entry.put("alg", v.algorithm)
+            obj.put(k, entry)
+        }
         val payload = obj.toString()
         try {
             tmp.writeText(payload, Charsets.UTF_8)

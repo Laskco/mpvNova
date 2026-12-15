@@ -35,11 +35,18 @@ private const val LOW_NIBBLE_MASK = 0x0F
 private const val PATH_PARTS_MIN = 4
 private const val HTTP_OK = 200
 private const val HTTP_PARTIAL = 206
+private const val HTTP_REDIRECT_MIN = 300
+private const val HTTP_NOT_MODIFIED = 304
+private const val HTTP_REDIRECT_MAX = 399
 private const val HTTP_BAD_REQUEST = 400
+private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_METHOD_NOT_ALLOWED = 405
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private const val HTTP_BAD_GATEWAY = 502
+private const val MAX_DIRECT_REDIRECTS = 5
+private const val DEFAULT_HTTP_PORT = 80
+private const val DEFAULT_HTTPS_PORT = 443
 private const val LOOPBACK_OCTET_1: Byte = 127
 private const val LOOPBACK_OCTET_2: Byte = 0
 private const val LOOPBACK_OCTET_3: Byte = 0
@@ -300,55 +307,60 @@ internal object NetworkStreamProxy {
         req: ProxyHttpRequest,
         output: OutputStream,
     ) {
-        val handle = try {
-            stream.getOrCreateStreamHandle()
+        val acquired = try {
+            stream.acquireStreamHandle()
         } catch (e: IOException) {
             Log.w(PROXY_TAG, "Failed opening ${stream.server.protocol} stream handle: ${e.javaClass.simpleName}")
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
-        val totalLength = try {
-            handle.fileLength()
-        } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed reading ${stream.server.protocol} file length: ${e.javaClass.simpleName}")
-            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
-            return
-        }
-        val rangeHeader = req.headers["range"]
-        val byteRange = resolveByteRange(rangeHeader, totalLength)
-        if (byteRange == null) {
-            writeRangeNotSatisfiable(output, totalLength)
-            return
-        }
-        val contentLength = (byteRange.end - byteRange.start + 1L).coerceAtLeast(0L)
-        val contentType = guessMimeType(stream.fileName)
-        val headersText = buildResponseHeaders(
-            statusCode = if (byteRange.isPartial) HTTP_PARTIAL else HTTP_OK,
-            statusReason = if (byteRange.isPartial) "Partial Content" else "OK",
-            contentType = contentType,
-            contentLength = contentLength,
-            contentRange = if (byteRange.isPartial) {
-                "bytes ${byteRange.start}-${byteRange.end}/$totalLength"
-            } else {
-                null
-            },
-        )
-        output.write(headersText.toByteArray(Charsets.US_ASCII))
-        output.flush()
-        if (req.method == "HEAD" || contentLength <= 0L) return
+        val handle = acquired.handle
+        try {
+            val totalLength = try {
+                handle.fileLength()
+            } catch (e: IOException) {
+                Log.w(PROXY_TAG, "Failed reading ${stream.server.protocol} file length: ${e.javaClass.simpleName}")
+                writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+                return
+            }
+            val rangeHeader = req.headers["range"]
+            val byteRange = resolveByteRange(rangeHeader, totalLength)
+            if (byteRange == null) {
+                writeRangeNotSatisfiable(output, totalLength)
+                return
+            }
+            val contentLength = (byteRange.end - byteRange.start + 1L).coerceAtLeast(0L)
+            val contentType = guessMimeType(stream.fileName)
+            val headersText = buildResponseHeaders(
+                statusCode = if (byteRange.isPartial) HTTP_PARTIAL else HTTP_OK,
+                statusReason = if (byteRange.isPartial) "Partial Content" else "OK",
+                contentType = contentType,
+                contentLength = contentLength,
+                contentRange = if (byteRange.isPartial) {
+                    "bytes ${byteRange.start}-${byteRange.end}/$totalLength"
+                } else {
+                    null
+                },
+            )
+            output.write(headersText.toByteArray(Charsets.US_ASCII))
+            output.flush()
+            if (req.method == "HEAD" || contentLength <= 0L) return
 
-        val buffer = ByteArray(SMB_CHUNK_BYTES)
-        var offset = byteRange.start
-        var remaining = contentLength
-        while (remaining > 0L) {
-            val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
-            val read = handle.readAt(offset, buffer, toRead)
-            if (read <= 0) break
-            output.write(buffer, 0, read)
-            offset += read
-            remaining -= read
+            val buffer = ByteArray(SMB_CHUNK_BYTES)
+            var offset = byteRange.start
+            var remaining = contentLength
+            while (remaining > 0L) {
+                val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
+                val read = handle.readAt(offset, buffer, toRead)
+                if (read <= 0) break
+                output.write(buffer, 0, read)
+                offset += read
+                remaining -= read
+            }
+            output.flush()
+        } finally {
+            stream.releaseStreamHandle(acquired)
         }
-        output.flush()
     }
 
     private fun serveHttpBackedStream(
@@ -412,44 +424,54 @@ internal object NetworkStreamProxy {
             writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
             return
         }
-        serveDirectHttpUrl(jfReq.url, jfReq.headers, stream.fileName, req, output)
+        serveDirectHttpUrl(
+            remoteUrl = jfReq.url,
+            extraHeaders = jfReq.headers,
+            fileName = stream.fileName,
+            req = req,
+            output = output,
+            onUnauthorizedRetry = {
+                JellyfinClient.invalidateServer(stream.server.id)
+                val refreshed = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
+                refreshed.url to refreshed.headers
+            },
+        )
     }
 
+    @Suppress("LongParameterList")
     private fun serveDirectHttpUrl(
         remoteUrl: String,
         extraHeaders: Map<String, String>,
         fileName: String,
         req: ProxyHttpRequest,
         output: OutputStream,
+        onUnauthorizedRetry: (() -> Pair<String, Map<String, String>>)? = null,
     ) {
-        val conn = try {
-            (java.net.URL(remoteUrl).openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = req.method
-                connectTimeout = SOCKET_READ_TIMEOUT_MS
-                readTimeout = SOCKET_READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("Accept-Encoding", "identity")
-                extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
-                req.headers["range"]?.let { setRequestProperty("Range", it) }
-            }
-        } catch (e: IOException) {
-            Log.w(PROXY_TAG, "Failed opening direct HTTP stream: ${e.javaClass.simpleName}")
-            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
-            return
-        }
+        var conn: java.net.HttpURLConnection? = null
+        var headersWritten = false
         try {
-            val statusCode = conn.responseCode
+            conn = openDirectHttpWithRedirects(remoteUrl, req.method, extraHeaders, req.headers["range"])
+            var statusCode = conn.responseCode
+            if (statusCode == HTTP_UNAUTHORIZED && onUnauthorizedRetry != null) {
+                conn.disconnect()
+                val (retryUrl, retryHeaders) = onUnauthorizedRetry()
+                conn = openDirectHttpWithRedirects(retryUrl, req.method, retryHeaders, req.headers["range"])
+                statusCode = conn.responseCode
+            }
             val contentEncoding = conn.getHeaderField("Content-Encoding")?.trim()?.lowercase(Locale.US).orEmpty()
             val isGzip = contentEncoding == "gzip" || contentEncoding == "x-gzip"
             writeHttpBackedHeaders(conn, fileName, statusCode, isGzip, output)
+            headersWritten = true
             if (req.method != "HEAD") {
                 streamHttpResponseBody(conn, statusCode, isGzip, output)
             }
         } catch (e: IOException) {
             Log.w(PROXY_TAG, "Direct HTTP stream error: ${e.javaClass.simpleName}")
-            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            if (!headersWritten) {
+                writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            }
         } finally {
-            conn.disconnect()
+            conn?.disconnect()
         }
     }
 
@@ -646,6 +668,11 @@ internal object NetworkStreamProxy {
         }
     }
 
+    private data class AcquiredStreamHandle(
+        val handle: RandomAccessStreamHandle,
+        val dedicated: Boolean,
+    )
+
     private class RegisteredStream(
         val server: NetworkServer,
         val relativePath: String,
@@ -654,6 +681,7 @@ internal object NetworkStreamProxy {
     ) {
         private val handleLock = Any()
         private var streamHandle: RandomAccessStreamHandle? = null
+        private var exclusiveBorrowed = false
         private val activeReaders = AtomicInteger(0)
         private val lastAccessAtMs = AtomicLong(System.currentTimeMillis())
 
@@ -674,9 +702,30 @@ internal object NetworkStreamProxy {
         fun isIdleFor(nowMs: Long, minIdleMs: Long): Boolean =
             activeReaders.get() <= 0 && (nowMs - lastAccessAtMs.get()) >= minIdleMs
 
-        fun getOrCreateStreamHandle(): RandomAccessStreamHandle = synchronized(handleLock) {
+        fun acquireStreamHandle(): AcquiredStreamHandle = synchronized(handleLock) {
             touch()
-            streamHandle ?: openHandleForServer().also { streamHandle = it }
+            if (server.protocol == NetworkProtocol.FTP) {
+                if (!exclusiveBorrowed) {
+                    exclusiveBorrowed = true
+                    val shared = streamHandle ?: openHandleForServer().also { streamHandle = it }
+                    return AcquiredStreamHandle(shared, dedicated = false)
+                }
+                return AcquiredStreamHandle(openHandleForServer(), dedicated = true)
+            }
+            val shared = streamHandle ?: openHandleForServer().also { streamHandle = it }
+            AcquiredStreamHandle(shared, dedicated = false)
+        }
+
+        fun releaseStreamHandle(acquired: AcquiredStreamHandle) {
+            if (acquired.dedicated) {
+                runCatching { acquired.handle.close() }
+                return
+            }
+            if (server.protocol == NetworkProtocol.FTP) {
+                synchronized(handleLock) {
+                    exclusiveBorrowed = false
+                }
+            }
         }
 
         private fun openHandleForServer(): RandomAccessStreamHandle = when (server.protocol) {
@@ -703,4 +752,60 @@ internal object NetworkStreamProxy {
             streamHandle = null
         }
     }
+}
+
+private fun openDirectHttpWithRedirects(
+    initialUrl: String,
+    method: String,
+    extraHeaders: Map<String, String>,
+    rangeHeader: String?,
+): java.net.HttpURLConnection {
+    var currentUrl = initialUrl
+    val originUri = runCatching { java.net.URI(initialUrl) }.getOrNull()
+    for (hop in 0..MAX_DIRECT_REDIRECTS) {
+        val sameOrigin = isSameOrigin(originUri, currentUrl)
+        val conn = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = SOCKET_READ_TIMEOUT_MS
+            readTimeout = SOCKET_READ_TIMEOUT_MS
+            instanceFollowRedirects = false
+            setRequestProperty("Accept-Encoding", "identity")
+            extraHeaders.forEach { (k, v) ->
+                if (sameOrigin || !isSensitiveAuthHeader(k)) {
+                    setRequestProperty(k, v)
+                }
+            }
+            rangeHeader?.let { setRequestProperty("Range", it) }
+        }
+        val code = conn.responseCode
+        val location = conn.getHeaderField("Location")
+        if (code !in HTTP_REDIRECT_MIN..HTTP_REDIRECT_MAX ||
+            code == HTTP_NOT_MODIFIED ||
+            location.isNullOrBlank() ||
+            hop == MAX_DIRECT_REDIRECTS
+        ) {
+            return conn
+        }
+        val nextUrl = runCatching { java.net.URI(currentUrl).resolve(location).toString() }.getOrDefault(location)
+        conn.disconnect()
+        currentUrl = nextUrl
+    }
+    throw IOException("Too many HTTP redirects")
+}
+
+private fun isSameOrigin(origin: java.net.URI?, targetUrl: String): Boolean {
+    if (origin == null) return false
+    val target = runCatching { java.net.URI(targetUrl) }.getOrNull() ?: return false
+    val oScheme = origin.scheme?.lowercase(Locale.US) ?: return false
+    val tScheme = target.scheme?.lowercase(Locale.US) ?: return false
+    if (oScheme != tScheme) return false
+    if (!origin.host.equals(target.host, ignoreCase = true)) return false
+    val oPort = origin.port.takeIf { it > 0 } ?: if (oScheme == "https") DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+    val tPort = target.port.takeIf { it > 0 } ?: if (tScheme == "https") DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+    return oPort == tPort
+}
+
+private fun isSensitiveAuthHeader(name: String): Boolean {
+    val lower = name.lowercase(Locale.US)
+    return lower == "authorization" || lower == "x-emby-authorization" || lower == "x-emby-token"
 }

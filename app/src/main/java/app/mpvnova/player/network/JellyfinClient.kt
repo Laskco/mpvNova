@@ -2,6 +2,7 @@ package app.mpvnova.player.network
 
 import android.os.Build
 import app.mpvnova.player.BuildConfig
+import app.mpvnova.player.Utils
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -16,6 +17,7 @@ private const val JELLYFIN_HTTP_OK_MAX = 299
 private const val JELLYFIN_HTTP_UNAUTHORIZED = 401
 private const val JELLYFIN_RESUME_PATH = "_resume"
 private const val JELLYFIN_ITEMS_LIMIT = 500
+private const val JELLYFIN_MAX_PAGES = 20
 private const val JELLYFIN_RESUME_LIMIT = 40
 private const val TICKS_PER_MS = 10_000L
 
@@ -35,14 +37,21 @@ private data class JellyfinSession(
     val accessToken: String,
 )
 
+private data class JsonWithSession(
+    val json: JSONObject,
+    val session: JellyfinSession,
+)
+
 internal object JellyfinClient {
     private val sessionLock = Any()
     private val sessions = LinkedHashMap<String, JellyfinSession>()
-    private val audioItemIds = HashSet<String>()
+    private val audioItemKeys = HashSet<String>()
 
     fun invalidateServer(serverId: String) {
         synchronized(sessionLock) {
             sessions.remove(serverId)
+            val prefix = "$serverId|"
+            audioItemKeys.removeAll { it.startsWith(prefix) }
         }
     }
 
@@ -67,12 +76,13 @@ internal object JellyfinClient {
     fun buildStreamRequest(server: NetworkServer, relativePath: String): JellyfinStreamRequest {
         val session = ensureSession(server)
         val itemId = extractItemId(relativePath)
+        val encodedId = NetworkModels.percentEncodeSegment(itemId)
         val base = server.buildHttpBaseUrl().trimEnd('/')
-        val isAudio = synchronized(sessionLock) { itemId in audioItemIds }
+        val isAudio = synchronized(sessionLock) { "${server.id}|$itemId" in audioItemKeys }
         val streamUrl = if (isAudio) {
-            "$base/Audio/$itemId/stream?static=true"
+            "$base/Audio/$encodedId/stream?static=true"
         } else {
-            "$base/Videos/$itemId/stream?static=true"
+            "$base/Videos/$encodedId/stream?static=true"
         }
         return JellyfinStreamRequest(
             url = streamUrl,
@@ -84,9 +94,14 @@ internal object JellyfinClient {
         runCatching {
             val session = ensureSession(server)
             val itemId = extractItemId(relativePath)
+            val encodedId = NetworkModels.percentEncodeSegment(itemId)
             val base = server.buildHttpBaseUrl().trimEnd('/')
-            val json = getJsonWithRetry(server, session, "$base/Users/${session.userId}/Items/$itemId")
-            val sources = json.optJSONArray("MediaSources") ?: return@runCatching emptyList()
+            val resp = getJsonWithRetry(server, session) { s ->
+                val encodedUser = NetworkModels.percentEncodeSegment(s.userId)
+                "$base/Users/$encodedUser/Items/$encodedId"
+            }
+            val activeSession = resp.session
+            val sources = resp.json.optJSONArray("MediaSources") ?: return@runCatching emptyList()
             val firstSource = sources.optJSONObject(0) ?: return@runCatching emptyList()
             val mediaSourceId = firstSource.optString("Id", itemId)
             val streams = firstSource.optJSONArray("MediaStreams") ?: return@runCatching emptyList()
@@ -94,7 +109,7 @@ internal object JellyfinClient {
             for (i in 0 until streams.length()) {
                 val st = streams.optJSONObject(i)
                 val track = st?.let {
-                    parseExternalSubtitleStream(base, itemId, mediaSourceId, session.accessToken, it)
+                    parseExternalSubtitleStream(base, itemId, mediaSourceId, activeSession.accessToken, it)
                 }
                 if (track != null) result.add(track)
             }
@@ -112,9 +127,13 @@ internal object JellyfinClient {
         if (!st.optBoolean("IsExternal", false)) return null
         val index = st.optInt("Index", -1)
         if (index < 0) return null
-        val codec = st.optString("Codec", "srt").lowercase(Locale.ROOT).ifEmpty { "srt" }
+        val codec = st.optString("Codec", "srt").lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]"), "")
+            .ifEmpty { "srt" }
         val lang = st.optString("Language", "").ifEmpty { st.optString("DisplayTitle", "sub$index") }
-        val subUrl = "$base/Videos/$itemId/$mediaSourceId/Subtitles/$index/Stream.$codec?api_key=${
+        val encodedItem = NetworkModels.percentEncodeSegment(itemId)
+        val encodedSource = NetworkModels.percentEncodeSegment(mediaSourceId)
+        val subUrl = "$base/Videos/$encodedItem/$encodedSource/Subtitles/$index/Stream.$codec?api_key=${
             NetworkModels.percentEncodeSegment(accessToken)
         }"
         return JellyfinSubtitleTrack(title = "$lang.$codec", url = subUrl)
@@ -122,7 +141,9 @@ internal object JellyfinClient {
 
     private fun listRootViews(server: NetworkServer, session: JellyfinSession): List<NetworkEntry> {
         val base = server.buildHttpBaseUrl().trimEnd('/')
-        val json = getJsonWithRetry(server, session, "$base/Users/${session.userId}/Views")
+        val json = getJsonWithRetry(server, session) { s ->
+            "$base/Users/${NetworkModels.percentEncodeSegment(s.userId)}/Views"
+        }.json
         val items = json.optJSONArray("Items") ?: JSONArray()
         val entries = ArrayList<NetworkEntry>(items.length() + 1)
         entries.add(
@@ -153,10 +174,11 @@ internal object JellyfinClient {
 
     private fun listResumeItems(server: NetworkServer, session: JellyfinSession): List<NetworkEntry> {
         val base = server.buildHttpBaseUrl().trimEnd('/')
-        val url = "$base/Users/${session.userId}/Items/Resume?Limit=$JELLYFIN_RESUME_LIMIT" +
-            "&Fields=Path,MediaSources,UserData&MediaTypes=Video,Audio"
-        val json = getJsonWithRetry(server, session, url)
-        return parseItemsArray(json.optJSONArray("Items"), JELLYFIN_RESUME_PATH)
+        val json = getJsonWithRetry(server, session) { s ->
+            "$base/Users/${NetworkModels.percentEncodeSegment(s.userId)}/Items/Resume?Limit=$JELLYFIN_RESUME_LIMIT" +
+                "&Fields=Path,MediaSources,UserData&MediaTypes=Video,Audio"
+        }.json
+        return parseItemsArray(server.id, json.optJSONArray("Items"), JELLYFIN_RESUME_PATH)
     }
 
     private fun listFolderItems(
@@ -164,27 +186,47 @@ internal object JellyfinClient {
         session: JellyfinSession,
         cleanRel: String,
     ): List<NetworkEntry> {
-        val parentId = extractItemId(cleanRel)
+        val parentId = NetworkModels.percentEncodeSegment(extractItemId(cleanRel))
         val base = server.buildHttpBaseUrl().trimEnd('/')
-        val url = "$base/Users/${session.userId}/Items?ParentId=$parentId" +
-            "&SortBy=IsFolder,IndexNumber,SortName&SortOrder=Ascending" +
-            "&Fields=Path,MediaSources,UserData&Limit=$JELLYFIN_ITEMS_LIMIT"
-        val json = getJsonWithRetry(server, session, url)
-        return parseItemsArray(json.optJSONArray("Items"), cleanRel)
+        val allEntries = ArrayList<NetworkEntry>()
+        var activeSession = session
+        var startIndex = 0
+        var page = 0
+        var hasMore = true
+        while (hasMore && page < JELLYFIN_MAX_PAGES) {
+            val resp = getJsonWithRetry(server, activeSession) { s ->
+                "$base/Users/${NetworkModels.percentEncodeSegment(s.userId)}/Items?ParentId=$parentId" +
+                    "&SortBy=IsFolder,IndexNumber,SortName&SortOrder=Ascending" +
+                    "&Fields=Path,MediaSources,UserData&StartIndex=$startIndex&Limit=$JELLYFIN_ITEMS_LIMIT"
+            }
+            activeSession = resp.session
+            val batch = resp.json.optJSONArray("Items")
+            val returned = batch?.length() ?: 0
+            if (returned > 0) {
+                allEntries.addAll(parseItemsArray(server.id, batch, cleanRel))
+                startIndex += returned
+                val total = resp.json.optInt("TotalRecordCount", -1)
+                hasMore = if (total >= 0) startIndex < total else returned >= JELLYFIN_ITEMS_LIMIT
+            } else {
+                hasMore = false
+            }
+            page++
+        }
+        return allEntries
     }
 
-    private fun parseItemsArray(items: JSONArray?, parentRel: String): List<NetworkEntry> {
+    private fun parseItemsArray(serverId: String, items: JSONArray?, parentRel: String): List<NetworkEntry> {
         if (items == null) return emptyList()
         val entries = ArrayList<NetworkEntry>(items.length())
         for (i in 0 until items.length()) {
             val obj = items.optJSONObject(i) ?: continue
-            val entry = parseJellyfinItem(obj, parentRel)
+            val entry = parseJellyfinItem(serverId, obj, parentRel)
             if (entry != null) entries.add(entry)
         }
         return entries
     }
 
-    private fun parseJellyfinItem(obj: JSONObject, parentRel: String): NetworkEntry? {
+    internal fun parseJellyfinItem(serverId: String, obj: JSONObject, parentRel: String): NetworkEntry? {
         val id = obj.optString("Id", "").trim()
         val rawName = obj.optString("Name", "").trim()
         if (id.isEmpty() || rawName.isEmpty()) return null
@@ -196,7 +238,7 @@ internal object JellyfinClient {
         }
         val mediaType = obj.optString("MediaType", "")
         val isAudio = mediaType.equals("Audio", ignoreCase = true) || type.equals("Audio", ignoreCase = true)
-        if (isAudio) synchronized(sessionLock) { audioItemIds.add(id) }
+        if (isAudio) synchronized(sessionLock) { audioItemKeys.add("$serverId|$id") }
         val ext = inferItemExtension(obj, isAudio)
         val formattedTitle = formatItemTitle(obj, rawName, type)
         val displayName = if (formattedTitle.endsWith(".$ext", ignoreCase = true)) {
@@ -240,10 +282,16 @@ internal object JellyfinClient {
     private fun inferItemExtension(obj: JSONObject, isAudio: Boolean): String {
         val rawPath = obj.optString("Path", "")
         val fromPath = rawPath.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (fromPath.length in 2..5 && fromPath.all { it.isLetterOrDigit() }) return fromPath
-        val container = obj.optJSONArray("MediaSources")?.optJSONObject(0)?.optString("Container", "")
-            ?.substringBefore(',')?.trim()?.lowercase(Locale.ROOT).orEmpty()
-        if (container.isNotEmpty()) return container
+        if (fromPath in Utils.MEDIA_EXTENSIONS) return fromPath
+        val rawContainer = obj.optJSONArray("MediaSources")?.optJSONObject(0)?.optString("Container", "")
+            ?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        if (rawContainer.isNotEmpty()) {
+            for (token in rawContainer.split(',')) {
+                val cleaned = token.trim()
+                val mapped = CONTAINER_TO_EXT[cleaned] ?: cleaned
+                if (mapped in Utils.MEDIA_EXTENSIONS) return mapped
+            }
+        }
         return if (isAudio) "mp3" else "mkv"
     }
 
@@ -286,32 +334,42 @@ internal object JellyfinClient {
         return JellyfinSession(connectionKey, userId, token)
     }
 
-    private fun authenticateApiKey(base: String, connectionKey: String, apiKey: String): JellyfinSession {
+    private fun authenticateApiKey(base: String, connectionKey: String, rawApiKey: String): JellyfinSession {
+        val apiKey = sanitizeHeaderToken(rawApiKey)
+        if (apiKey.isEmpty()) throw IOException("Jellyfin API key is invalid")
         val usersArr = getJsonArray("$base/Users", authHeaders(apiKey))
         val firstUserId = usersArr.optJSONObject(0)?.optString("Id", "")?.trim().orEmpty()
         if (firstUserId.isEmpty()) throw IOException("Jellyfin API key did not return any users")
         return JellyfinSession(connectionKey, firstUserId, apiKey)
     }
 
-    private fun getJsonWithRetry(server: NetworkServer, session: JellyfinSession, url: String): JSONObject {
-        val first = httpRequestOrUnauthorized(url, "GET", null, authHeaders(session.accessToken))
-        if (first != null) return JSONObject(first)
+    private fun getJsonWithRetry(
+        server: NetworkServer,
+        session: JellyfinSession,
+        buildUrl: (JellyfinSession) -> String,
+    ): JsonWithSession {
+        val first = httpRequestOrUnauthorized(buildUrl(session), "GET", null, authHeaders(session.accessToken))
+        if (first != null) return JsonWithSession(JSONObject(first), session)
         invalidateServer(server.id)
         val refreshed = ensureSession(server)
-        return getJson(url, authHeaders(refreshed.accessToken))
+        return JsonWithSession(getJson(buildUrl(refreshed), authHeaders(refreshed.accessToken)), refreshed)
     }
 
+    private fun sanitizeHeaderToken(token: String): String =
+        token.replace(Regex("[\r\n\"]"), "").trim()
+
     private fun authHeaders(token: String?): Map<String, String> {
+        val cleanToken = token?.let(::sanitizeHeaderToken).orEmpty()
         val deviceId = "mpvnova-${Build.MODEL.replace(Regex("[^A-Za-z0-9]"), "")}"
         val auth = buildString {
             append("MediaBrowser Client=\"mpvNova\", Device=\"Android TV\", ")
             append("DeviceId=\"$deviceId\", Version=\"${BuildConfig.VERSION_NAME}\"")
-            if (!token.isNullOrBlank()) append(", Token=\"$token\"")
+            if (cleanToken.isNotEmpty()) append(", Token=\"$cleanToken\"")
         }
         val map = LinkedHashMap<String, String>()
         map["Authorization"] = auth
         map["X-Emby-Authorization"] = auth
-        if (!token.isNullOrBlank()) map["X-Emby-Token"] = token
+        if (cleanToken.isNotEmpty()) map["X-Emby-Token"] = cleanToken
         return map
     }
 
@@ -366,5 +424,26 @@ internal object JellyfinClient {
 
     private val FOLDER_ITEM_TYPES = setOf(
         "Folder", "CollectionFolder", "Series", "Season", "BoxSet", "MusicArtist", "MusicAlbum", "Playlist",
+    )
+
+    private val CONTAINER_TO_EXT = mapOf(
+        "matroska" to "mkv",
+        "mpegts" to "ts",
+        "mpeg" to "mpg",
+        "quicktime" to "mov",
+        "asf" to "wmv",
+        "alac" to "m4a",
+        "mov" to "mov",
+        "mp4" to "mp4",
+        "m4v" to "m4v",
+        "webm" to "webm",
+        "avi" to "avi",
+        "flv" to "flv",
+        "ogg" to "ogg",
+        "opus" to "opus",
+        "flac" to "flac",
+        "aac" to "aac",
+        "mp3" to "mp3",
+        "wav" to "wav",
     )
 }

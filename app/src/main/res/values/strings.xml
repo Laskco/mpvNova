@@ -1176,7 +1176,7 @@
     <string name="document_picker_choose_app">Choose file manager</string>
     <string name="error_hardware_decoder_rejected">The selected hardware decoder could not decode this video. Software fallback is off.</string>
     <string name="shell_nav_network">Network</string>
-    <string name="shell_network_subtitle">Browse SMB, WebDAV, and HTTP shares on your network</string>
+    <string name="shell_network_subtitle">Browse SMB, WebDAV, HTTP, FTP, SFTP, NFS, DLNA, and Jellyfin servers</string>
     <string name="network_add_server">Add server</string>
     <string name="network_edit_server">Edit server</string>
     <string name="network_delete_server">Remove server</string>

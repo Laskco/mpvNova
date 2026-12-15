@@ -90,18 +90,20 @@ internal object ShellPlaybackLauncher {
         launch(intent)
     }
 
+    @Suppress("LongParameterList")
     fun launchNetworkFile(
         context: Context,
         server: NetworkServer,
         entry: NetworkEntry,
         sidecarSubtitles: List<NetworkEntry> = emptyList(),
+        extraSubtitleUrls: List<String> = emptyList(),
         queuedFollowingUrls: ArrayList<String> = arrayListOf(),
         playFromStart: Boolean = false,
         launch: (Intent) -> Unit,
     ) {
         val sidecarUrls = sidecarSubtitles.map { sub ->
             NetworkStreamProxy.registerFile(server, sub.path, sub.name)
-        }
+        } + extraSubtitleUrls
         val proxyUrl = NetworkStreamProxy.registerFile(
             server = server,
             relativePath = entry.path,

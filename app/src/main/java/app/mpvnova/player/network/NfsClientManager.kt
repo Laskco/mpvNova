@@ -254,6 +254,11 @@ internal object NfsClientManager {
         if (reader.readBool()) readFattr3(reader)
     }
 
+    internal fun parseFattr3ForTest(reader: XdrReader): Triple<Int, Long, Long> {
+        val attr = readFattr3(reader)
+        return Triple(attr.type, attr.size, attr.mtimeMs)
+    }
+
     private fun readFattr3(reader: XdrReader): NfsAttr3 {
         val type = reader.readInt()
         reader.skipBytes(FATTR_SKIP_BEFORE_SIZE) // mode, nlink, uid, gid
@@ -290,11 +295,13 @@ internal object NfsClientManager {
         private val relativePath: String,
     ) : RandomAccessStreamHandle {
         private val lock = Any()
+        private var closed = false
         private var rpc: OncRpcTcpClient? = null
         private var fileHandle: ByteArray? = null
         private var cachedLength: Long = -1L
 
         override fun fileLength(): Long = synchronized(lock) {
+            if (closed) throw IOException("NFS stream handle closed")
             if (cachedLength >= 0L) return cachedLength
             ensureOpenLocked()
             val len = getAttr(checkNotNull(rpc), checkNotNull(fileHandle)).size
@@ -303,10 +310,12 @@ internal object NfsClientManager {
         }
 
         override fun readAt(offset: Long, buffer: ByteArray, maxBytes: Int): Int = synchronized(lock) {
+            if (closed) throw IOException("NFS stream handle closed")
             if (maxBytes <= 0) return 0
             try {
                 readOnceLocked(offset, buffer, maxBytes)
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                if (closed) throw e
                 closeInternalLocked()
                 readOnceLocked(offset, buffer, maxBytes)
             }
@@ -327,12 +336,13 @@ internal object NfsClientManager {
             val eof = reply.readBool()
             val data = reply.readOpaque()
             if (data.isEmpty()) return if (eof) -1 else 0
-            val copyLen = data.size.coerceAtMost(buffer.size)
+            val copyLen = data.size.coerceAtMost(maxBytes).coerceAtMost(buffer.size)
             System.arraycopy(data, 0, buffer, 0, copyLen)
             return copyLen
         }
 
         private fun ensureOpenLocked() {
+            if (closed) throw IOException("NFS stream handle closed")
             if (rpc != null && fileHandle != null) return
             val host = server.host.trim()
             val exportSpec = normalizeExportPath(server.share)
@@ -357,12 +367,13 @@ internal object NfsClientManager {
         }
 
         override fun close() = synchronized(lock) {
+            closed = true
             closeInternalLocked()
         }
     }
 
     private const val FATTR_SKIP_BEFORE_SIZE = 16
-    private const val FATTR_SKIP_AFTER_SIZE = 32
+    private const val FATTR_SKIP_AFTER_SIZE = 40
     private const val FATTR_SKIP_CTIME = 8
     private const val UINT32_MASK = 0xFFFFFFFFL
 }

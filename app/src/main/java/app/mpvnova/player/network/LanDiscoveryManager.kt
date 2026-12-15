@@ -30,6 +30,7 @@ private const val SMB_PORT = 445
 private const val SCAN_TIMEOUT_MS = 8_000L
 private const val PROBE_TIMEOUT_MS = 220
 private const val PROBE_THREADS = 32
+private const val BROADCAST_THREADS = 3
 private const val MAX_SUBNET_HOST = 254
 private const val IPV4_BYTES = 4
 private const val BYTE_MASK = 0xFF
@@ -45,6 +46,9 @@ internal class LanDiscoveryManager(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val callbackExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-lan-discovery").apply { isDaemon = true }
+    }
+    private val broadcastExecutor = Executors.newFixedThreadPool(BROADCAST_THREADS) { runnable ->
+        Thread(runnable, "mpvNova-lan-broadcast").apply { isDaemon = true }
     }
 
     private val lock = Any()
@@ -119,6 +123,7 @@ internal class LanDiscoveryManager(
 
     fun release() {
         stopScan(notifyFinished = false)
+        broadcastExecutor.shutdownNow()
         callbackExecutor.shutdownNow()
     }
 
@@ -154,13 +159,13 @@ internal class LanDiscoveryManager(
 
     private fun startBroadcastDiscovery(gen: Int) {
         val isActive = { scanning && scanGeneration.get() == gen }
-        callbackExecutor.execute {
+        broadcastExecutor.execute {
             if (!isActive()) return@execute
             LanBroadcastDiscovery.discoverDlnaServers(isActive) { entry ->
                 recordDiscoveredEntry(entry, gen)
             }
         }
-        callbackExecutor.execute {
+        broadcastExecutor.execute {
             if (!isActive()) return@execute
             LanBroadcastDiscovery.discoverJellyfinServers(isActive) { entry ->
                 recordDiscoveredEntry(entry, gen)
@@ -180,7 +185,7 @@ internal class LanDiscoveryManager(
     }
 
     private fun startSubnetSmbProbe(gen: Int) {
-        callbackExecutor.execute {
+        broadcastExecutor.execute {
             if (scanGeneration.get() != gen) return@execute
             val localIps = findLocalPrivateIpv4Addresses()
             if (localIps.isEmpty() || scanGeneration.get() != gen) return@execute

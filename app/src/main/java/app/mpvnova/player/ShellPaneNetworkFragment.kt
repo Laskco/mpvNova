@@ -17,11 +17,13 @@ import app.mpvnova.player.network.DiscoveredLanServer
 import app.mpvnova.player.network.LanDiscoveryManager
 import app.mpvnova.player.network.NetworkEntry
 import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
 import app.mpvnova.player.network.NetworkServerDialog
 import app.mpvnova.player.network.NetworkServerStore
 import app.mpvnova.player.network.NetworkStreamProxy
+import app.mpvnova.player.network.SshHostKeyStore
 import app.mpvnova.player.preferences.showSettingsConfirmationDialog
 import app.mpvnova.player.preferences.showSettingsInputDialog
 
@@ -303,6 +305,9 @@ internal class ShellPaneNetworkFragment :
         ) {
             val ctx = context ?: return@showSettingsConfirmationDialog
             NetworkStreamProxy.invalidateServerHandles(server.id)
+            if (server.protocol == NetworkProtocol.SFTP) {
+                SshHostKeyStore.clearHostKey(server.host, server.effectivePort())
+            }
             PinnedFoldersStore.removeNetworkPinsForServerAsync(ctx, server.id) { updatedPins ->
                 if (isAdded && _binding != null) {
                     pinnedFolders = updatedPins
@@ -382,6 +387,17 @@ internal class ShellPaneNetworkFragment :
         }
         if (isLaunching) return
         isLaunching = true
+        if (server.protocol == NetworkProtocol.JELLYFIN) {
+            NetworkRepository.fetchJellyfinSubtitlesAsync(server, entry.path) { extraSubUrls ->
+                val currentHost = activity as? MainActivity
+                if (!isAdded || currentHost == null) {
+                    isLaunching = false
+                    return@fetchJellyfinSubtitlesAsync
+                }
+                launchNetworkRemoteFile(currentHost, server, entry, rawEntries, filterMode, sortMode, extraSubUrls)
+            }
+            return
+        }
         launchNetworkRemoteFile(host, server, entry, rawEntries, filterMode, sortMode)
     }
 
@@ -461,6 +477,8 @@ internal class ShellPaneNetworkFragment :
 
     private fun promptUnpinNetworkFolder(pin: PinnedNetworkFolder) {
         val ctx = context ?: return
+        val row = binding.shellNetworkPinnedRow
+        val focusedIndex = (0 until row.childCount).firstOrNull { row.getChildAt(it).hasFocus() }
         showSettingsConfirmationDialog(
             title = getString(R.string.shell_unpin_folder_title),
             message = getString(R.string.shell_unpin_folder_message, pin.label),
@@ -470,6 +488,16 @@ internal class ShellPaneNetworkFragment :
                 if (!isAdded || _binding == null) return@removeNetworkPinAsync
                 pinnedFolders = updated
                 refreshPinnedChips()
+                if (canFocusPane()) {
+                    val b = _binding ?: return@removeNetworkPinAsync
+                    val count = b.shellNetworkPinnedRow.childCount
+                    if (b.shellNetworkPinnedScroll.isVisible && count > 0) {
+                        val nextIdx = (focusedIndex ?: 0).coerceIn(0, count - 1)
+                        b.shellNetworkPinnedRow.getChildAt(nextIdx).requestFocus()
+                    } else {
+                        focusFirstPaneTarget()
+                    }
+                }
                 Toast.makeText(
                     ctx,
                     getString(R.string.shell_folder_unpinned_toast, pin.label),
@@ -710,9 +738,16 @@ internal class ShellPaneNetworkFragment :
 
     private fun setSearchQuery(query: String) {
         if (searchQuery == query) return
+        val restoreBodyFocus = canFocusPane() && binding.shellNetworkBody.findFocus() != null
+        if (restoreBodyFocus) parkFocusInBody()
         searchQuery = query
         updateSortAndFilterChipLabels()
         renderCurrentView()
+        if (restoreBodyFocus) {
+            focusListOrPaneDeferred()
+        } else {
+            releaseBodyFocus()
+        }
     }
 
     private fun updateSortAndFilterChipLabels() {
@@ -1021,15 +1056,23 @@ private fun handleNetworkBodyKey(
     }
 }
 
-private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServer = NetworkServer(
-    name = discovered.serviceName,
-    protocol = discovered.protocol,
-    host = discovered.host,
-    port = discovered.port.takeIf { it != discovered.protocol.defaultPort },
-    basePath = discovered.basePath,
-    useHttps = discovered.useHttps,
-    createdAtMs = 0L,
-)
+private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServer {
+    val defaultPortForScheme = NetworkServer(
+        name = "",
+        protocol = discovered.protocol,
+        host = discovered.host,
+        useHttps = discovered.useHttps,
+    ).effectivePort()
+    return NetworkServer(
+        name = discovered.serviceName,
+        protocol = discovered.protocol,
+        host = discovered.host,
+        port = discovered.port.takeIf { it != defaultPortForScheme },
+        basePath = discovered.basePath,
+        useHttps = discovered.useHttps,
+        createdAtMs = 0L,
+    )
+}
 
 private fun restoreDirectoryScrollAndFocusTarget(
     list: TvNativeScrollbarRecyclerView,
@@ -1208,6 +1251,7 @@ private fun applyNetworkScanChip(
     binding.shellNetworkScanBtn.isActivated = scanning
 }
 
+@Suppress("LongParameterList")
 private fun launchNetworkRemoteFile(
     host: MainActivity,
     server: NetworkServer,
@@ -1215,6 +1259,7 @@ private fun launchNetworkRemoteFile(
     rawEntries: List<NetworkEntry>,
     filterMode: StorageFilterMode,
     sortMode: StorageSortMode,
+    extraSubtitleUrls: List<String> = emptyList(),
 ) {
     val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries)
     val queuedFollowing = buildNetworkAutoNextUrls(
@@ -1231,6 +1276,7 @@ private fun launchNetworkRemoteFile(
         server = server,
         entry = entry,
         sidecarSubtitles = sidecarSubs,
+        extraSubtitleUrls = extraSubtitleUrls,
         queuedFollowingUrls = queuedFollowing,
     ) { intent ->
         host.launchPlayerIntent(intent)

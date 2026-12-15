@@ -1,6 +1,6 @@
 package app.mpvnova.player.network
 
-import net.schmizz.sshj.AndroidConfig
+import net.schmizz.sshj.DefaultConfig
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.sftp.FileMode
 import net.schmizz.sshj.sftp.OpenMode
@@ -12,7 +12,9 @@ import net.schmizz.sshj.userauth.method.AuthPassword
 import net.schmizz.sshj.userauth.method.ChallengeResponseProvider
 import net.schmizz.sshj.userauth.password.PasswordUtils
 import net.schmizz.sshj.userauth.password.Resource
+import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.IOException
+import java.security.Security
 import java.util.EnumSet
 
 private const val SFTP_CONNECT_TIMEOUT_MS = 10_000
@@ -20,6 +22,23 @@ private const val SFTP_SO_TIMEOUT_MS = 15_000
 private const val MILLIS_PER_SECOND = 1_000L
 
 internal object SftpClientManager {
+    private val bcLock = Any()
+    @Volatile
+    private var bcInitialized = false
+
+    private fun ensureBouncyCastleProvider() {
+        if (bcInitialized) return
+        synchronized(bcLock) {
+            if (bcInitialized) return
+            val existing = Security.getProvider(BouncyCastleProvider.PROVIDER_NAME)
+            if (existing !is BouncyCastleProvider) {
+                Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
+                Security.addProvider(BouncyCastleProvider())
+            }
+            bcInitialized = true
+        }
+    }
+
     fun listDirectory(server: NetworkServer, relativePath: String): List<NetworkEntry> {
         val ssh = connectAndAuthenticate(server)
         return try {
@@ -62,7 +81,8 @@ internal object SftpClientManager {
         SftpStreamHandle(server, relativePath)
 
     private fun connectAndAuthenticate(server: NetworkServer): SSHClient {
-        val ssh = SSHClient(AndroidConfig())
+        ensureBouncyCastleProvider()
+        val ssh = SSHClient(DefaultConfig())
         ssh.connectTimeout = SFTP_CONNECT_TIMEOUT_MS
         ssh.timeout = SFTP_SO_TIMEOUT_MS
         ssh.addHostKeyVerifier(SshHostKeyStore.createVerifier())
@@ -96,11 +116,12 @@ internal object SftpClientManager {
         return runCatching { client.stat(fullPath).type == FileMode.Type.DIRECTORY }.getOrDefault(false)
     }
 
-    private fun buildRemotePath(basePath: String, relativePath: String, isDir: Boolean): String {
+    internal fun buildRemotePath(basePath: String, relativePath: String, isDir: Boolean): String {
+        val isAbsolute = basePath.trim().startsWith("/")
         val joined = NetworkModels.joinRelativePath(basePath, relativePath)
         return when {
+            isAbsolute -> if (joined.isEmpty()) "/" else "/$joined"
             joined.isEmpty() -> if (isDir) "." else ""
-            basePath.trim().startsWith("/") -> "/$joined"
             else -> joined
         }
     }
@@ -115,6 +136,7 @@ internal object SftpClientManager {
         private val relativePath: String,
     ) : RandomAccessStreamHandle {
         private val lock = Any()
+        private var closed = false
         private val remoteFilePath = buildRemotePath(server.basePath, relativePath, isDir = false)
         private var ssh: SSHClient? = null
         private var sftp: SFTPClient? = null
@@ -122,6 +144,7 @@ internal object SftpClientManager {
         private var cachedLength: Long = -1L
 
         override fun fileLength(): Long = synchronized(lock) {
+            if (closed) throw IOException("SFTP stream handle closed")
             if (cachedLength >= 0L) return cachedLength
             val file = ensureOpenLocked()
             val len = file.length()
@@ -131,11 +154,13 @@ internal object SftpClientManager {
         }
 
         override fun readAt(offset: Long, buffer: ByteArray, maxBytes: Int): Int = synchronized(lock) {
+            if (closed) throw IOException("SFTP stream handle closed")
             if (maxBytes <= 0) return 0
             try {
                 val file = ensureOpenLocked()
                 file.read(offset, buffer, 0, maxBytes)
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                if (closed) throw e
                 closeInternalLocked()
                 val file = ensureOpenLocked()
                 file.read(offset, buffer, 0, maxBytes)
@@ -143,18 +168,21 @@ internal object SftpClientManager {
         }
 
         private fun ensureOpenLocked(): RemoteFile {
+            if (closed) throw IOException("SFTP stream handle closed")
             val existing = remoteFile
             if (existing != null && ssh?.isConnected == true) return existing
             closeInternalLocked()
             val openedSsh = connectAndAuthenticate(server)
+            var openedSftp: SFTPClient? = null
             try {
-                val openedSftp = openedSsh.newSFTPClient()
+                openedSftp = openedSsh.newSFTPClient()
                 val openedFile = openedSftp.open(remoteFilePath, EnumSet.of(OpenMode.READ))
                 ssh = openedSsh
                 sftp = openedSftp
                 remoteFile = openedFile
                 return openedFile
             } catch (e: IOException) {
+                runCatching { openedSftp?.close() }
                 closeQuietly(openedSsh)
                 throw e
             }
@@ -170,6 +198,7 @@ internal object SftpClientManager {
         }
 
         override fun close() = synchronized(lock) {
+            closed = true
             closeInternalLocked()
         }
     }

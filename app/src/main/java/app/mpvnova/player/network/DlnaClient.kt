@@ -61,9 +61,13 @@ internal object DlnaClient {
             val parsed = parseBrowseResponse(soapResponse)
             val pageEntries = parseDidlLite(server.id, cleanRel, parsed.didlXml)
             allEntries.addAll(pageEntries)
-            startIndex += parsed.numberReturned
-            val reachedTotal = parsed.totalMatches > 0 && startIndex >= parsed.totalMatches
-            hasMore = parsed.numberReturned >= DLNA_PAGE_SIZE && !reachedTotal
+            val returned = parsed.numberReturned
+            startIndex += returned
+            hasMore = returned > 0 && if (parsed.totalMatches > 0) {
+                startIndex < parsed.totalMatches
+            } else {
+                returned >= DLNA_PAGE_SIZE
+            }
             page++
         }
         return allEntries
@@ -170,7 +174,7 @@ internal object DlnaClient {
         }
     }
 
-    private fun parseDeviceDescription(locationUrl: String, xml: String): DlnaDeviceDescription? {
+    internal fun parseDeviceDescription(locationUrl: String, xml: String): DlnaDeviceDescription? {
         val state = DeviceDescParseState(locationUrl)
         val parser = createXmlParser(xml)
         var event = parser.eventType
@@ -182,6 +186,7 @@ internal object DlnaClient {
     }
 
     private class DeviceDescParseState(private val locationUrl: String) {
+        private val textBuf = StringBuilder()
         private var friendlyName = ""
         private var inService = false
         private var serviceType = ""
@@ -192,12 +197,13 @@ internal object DlnaClient {
         fun consume(parser: XmlPullParser, event: Int) {
             when (event) {
                 XmlPullParser.START_TAG -> onStart(parser.name.orEmpty().lowercase(Locale.US))
-                XmlPullParser.TEXT -> onText(parser.text?.trim().orEmpty())
-                XmlPullParser.END_TAG -> onEnd(parser.name.orEmpty())
+                XmlPullParser.TEXT -> textBuf.append(parser.text.orEmpty())
+                XmlPullParser.END_TAG -> onEnd(parser.name.orEmpty().lowercase(Locale.US))
             }
         }
 
         private fun onStart(tag: String) {
+            textBuf.setLength(0)
             currentTag = tag
             if (tag == "service") {
                 inService = true
@@ -206,20 +212,20 @@ internal object DlnaClient {
             }
         }
 
-        private fun onText(text: String) {
-            if (text.isEmpty()) return
-            if (currentTag == "friendlyname" && friendlyName.isEmpty()) friendlyName = text
-            if (inService && currentTag == "servicetype") serviceType = text
-            if (inService && currentTag == "controlurl") controlUrl = text
-        }
-
         private fun onEnd(name: String) {
-            if (name.equals("service", ignoreCase = true)) {
+            val text = textBuf.toString().trim()
+            if (text.isNotEmpty() && name == currentTag) {
+                if (name == "friendlyname" && friendlyName.isEmpty()) friendlyName = text
+                if (inService && name == "servicetype") serviceType = text
+                if (inService && name == "controlurl") controlUrl = text
+            }
+            if (name == "service") {
                 if (serviceType.contains("ContentDirectory", ignoreCase = true) && controlUrl.isNotEmpty()) {
                     foundControlUrl = resolveRelativeUrl(locationUrl, controlUrl)
                 }
                 inService = false
             }
+            textBuf.setLength(0)
             currentTag = ""
         }
 
@@ -238,6 +244,7 @@ internal object DlnaClient {
 
     private fun parseBrowseResponse(soapXml: String): BrowseResult {
         val parser = createXmlParser(soapXml)
+        val textBuf = StringBuilder()
         var didl = ""
         var returned = 0
         var total = 0
@@ -245,16 +252,23 @@ internal object DlnaClient {
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
-                XmlPullParser.START_TAG -> tag = parser.name.orEmpty().lowercase(Locale.US)
-                XmlPullParser.TEXT -> {
-                    val text = parser.text.orEmpty()
-                    when (tag) {
-                        "result" -> didl += text
-                        "numberreturned" -> returned = text.trim().toIntOrNull() ?: returned
-                        "totalmatches" -> total = text.trim().toIntOrNull() ?: total
-                    }
+                XmlPullParser.START_TAG -> {
+                    textBuf.setLength(0)
+                    tag = parser.name.orEmpty().lowercase(Locale.US)
                 }
-                XmlPullParser.END_TAG -> tag = ""
+                XmlPullParser.TEXT -> textBuf.append(parser.text.orEmpty())
+                XmlPullParser.END_TAG -> {
+                    val endTag = parser.name.orEmpty().lowercase(Locale.US)
+                    if (endTag == tag) {
+                        when (endTag) {
+                            "result" -> didl = textBuf.toString()
+                            "numberreturned" -> returned = textBuf.toString().trim().toIntOrNull() ?: returned
+                            "totalmatches" -> total = textBuf.toString().trim().toIntOrNull() ?: total
+                        }
+                    }
+                    textBuf.setLength(0)
+                    tag = ""
+                }
             }
             event = parser.next()
         }
@@ -278,6 +292,7 @@ internal object DlnaClient {
         private val parentRel: String,
     ) {
         val entries = ArrayList<NetworkEntry>()
+        private val textBuf = StringBuilder()
         private var inContainer = false
         private var inItem = false
         private var objId = ""
@@ -295,12 +310,13 @@ internal object DlnaClient {
         fun consume(parser: XmlPullParser, event: Int) {
             when (event) {
                 XmlPullParser.START_TAG -> onStart(parser)
-                XmlPullParser.TEXT -> onText(parser.text?.trim().orEmpty())
+                XmlPullParser.TEXT -> textBuf.append(parser.text.orEmpty())
                 XmlPullParser.END_TAG -> onEnd(parser.name.orEmpty().lowercase(Locale.US))
             }
         }
 
         private fun onStart(parser: XmlPullParser) {
+            textBuf.setLength(0)
             val name = parser.name.orEmpty().lowercase(Locale.US)
             currentTag = name
             when (name) {
@@ -331,28 +347,28 @@ internal object DlnaClient {
             bestResProtocol = ""
         }
 
-        private fun onText(text: String) {
-            if (text.isEmpty()) return
-            if ((inContainer || inItem) && currentTag == "title") {
-                title = text
-            } else if (inItem && currentTag == "res") {
-                val score = scoreDlnaResource(curResProtocol)
-                if (score > bestResScore) {
-                    bestResScore = score
-                    bestResUrl = text
-                    bestResSize = curResSize
-                    bestResDurationMs = curResDurationMs
-                    bestResProtocol = curResProtocol
+        private fun onEnd(name: String) {
+            val text = textBuf.toString().trim()
+            if (text.isNotEmpty() && name == currentTag) {
+                if ((inContainer || inItem) && name == "title") {
+                    title = text
+                } else if (inItem && name == "res") {
+                    val score = scoreDlnaResource(curResProtocol)
+                    if (score > bestResScore) {
+                        bestResScore = score
+                        bestResUrl = text
+                        bestResSize = curResSize
+                        bestResDurationMs = curResDurationMs
+                        bestResProtocol = curResProtocol
+                    }
                 }
             }
-        }
-
-        private fun onEnd(name: String) {
             if (name == "container" && inContainer) {
                 finishContainer()
             } else if (name == "item" && inItem) {
                 finishItem()
             }
+            textBuf.setLength(0)
             currentTag = ""
         }
 
@@ -402,7 +418,11 @@ internal object DlnaClient {
         val urlExt = url.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
         if (urlExt in KNOWN_PLAYABLE_EXTS) return "$title.$urlExt"
         val mime = protocolInfo.split(':').getOrNull(2).orEmpty().lowercase(Locale.US)
-        val inferred = MIME_TO_EXT[mime] ?: return title
+        val inferred = MIME_TO_EXT[mime] ?: when {
+            mime.startsWith("video/") -> "mkv"
+            mime.startsWith("audio/") -> "mp3"
+            else -> null
+        } ?: return title
         return "$title.$inferred"
     }
 
@@ -445,15 +465,24 @@ internal object DlnaClient {
         "video/x-matroska" to "mkv",
         "video/mkv" to "mkv",
         "video/mp4" to "mp4",
+        "video/x-m4v" to "m4v",
         "video/webm" to "webm",
         "video/mp2t" to "ts",
+        "video/vnd.dlna.mpeg-tts" to "ts",
         "video/mpeg" to "mpg",
         "video/x-msvideo" to "avi",
+        "video/x-ms-wmv" to "wmv",
+        "video/x-flv" to "flv",
         "video/quicktime" to "mov",
         "audio/mpeg" to "mp3",
         "audio/flac" to "flac",
+        "audio/x-flac" to "flac",
         "audio/mp4" to "m4a",
+        "audio/x-m4a" to "m4a",
+        "audio/aac" to "aac",
         "audio/ogg" to "ogg",
+        "audio/opus" to "opus",
         "audio/wav" to "wav",
+        "audio/x-wav" to "wav",
     )
 }

@@ -5,6 +5,7 @@ import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
+import org.apache.commons.net.util.TrustManagerUtils
 import java.io.IOException
 import java.io.InputStream
 import java.time.Duration
@@ -56,7 +57,14 @@ internal object FtpClientManager {
         FtpStreamHandle(server, relativePath)
 
     private fun connectAndLogin(server: NetworkServer): FTPClient {
-        val client = if (server.useHttps) FTPSClient("TLS", false) else FTPClient()
+        val client = if (server.useHttps) {
+            FTPSClient("TLS", false).apply {
+                trustManager = TrustManagerUtils.getDefaultTrustManager(null)
+                isEndpointCheckingEnabled = true
+            }
+        } else {
+            FTPClient()
+        }
         client.connectTimeout = FTP_CONNECT_TIMEOUT_MS
         client.controlEncoding = "UTF-8"
         client.bufferSize = FTP_BUFFER_SIZE
@@ -128,6 +136,7 @@ internal object FtpClientManager {
         private val relativePath: String,
     ) : RandomAccessStreamHandle {
         private val lock = Any()
+        private var closed = false
         private val remoteFilePath = buildRemotePath(server.basePath, relativePath, isDir = false)
         private var client: FTPClient? = null
         private var activeStream: InputStream? = null
@@ -135,6 +144,7 @@ internal object FtpClientManager {
         private var cachedLength: Long = -1L
 
         override fun fileLength(): Long = synchronized(lock) {
+            if (closed) throw IOException("FTP stream handle closed")
             if (cachedLength >= 0L) return cachedLength
             val c = ensureConnectedLocked()
             val sizeStr = runCatching { c.getSize(remoteFilePath) }.getOrNull()
@@ -152,10 +162,12 @@ internal object FtpClientManager {
         }
 
         override fun readAt(offset: Long, buffer: ByteArray, maxBytes: Int): Int = synchronized(lock) {
+            if (closed) throw IOException("FTP stream handle closed")
             if (maxBytes <= 0) return 0
             try {
                 readAtInternalLocked(offset, buffer, maxBytes)
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                if (closed) throw e
                 resetConnectionLocked()
                 readAtInternalLocked(offset, buffer, maxBytes)
             }
@@ -202,6 +214,7 @@ internal object FtpClientManager {
         }
 
         private fun ensureConnectedLocked(): FTPClient {
+            if (closed) throw IOException("FTP stream handle closed")
             val existing = client
             if (existing != null && existing.isConnected) return existing
             return connectAndLogin(server).also { client = it }
@@ -213,17 +226,22 @@ internal object FtpClientManager {
             streamOffset = -1L
             runCatching { stream.close() }
             if (completeCommand) {
-                runCatching { client?.completePendingCommand() }
+                val ok = runCatching { client?.completePendingCommand() == true }.getOrDefault(false)
+                if (!ok) {
+                    runCatching { client?.disconnect() }
+                    client = null
+                }
             }
         }
 
         private fun resetConnectionLocked() {
             closeActiveStreamLocked(completeCommand = false)
-            disconnectQuietly(client)
+            runCatching { client?.disconnect() }
             client = null
         }
 
         override fun close() = synchronized(lock) {
+            closed = true
             resetConnectionLocked()
         }
     }

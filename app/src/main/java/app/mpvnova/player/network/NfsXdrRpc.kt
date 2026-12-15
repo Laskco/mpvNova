@@ -127,11 +127,16 @@ internal class OncRpcTcpClient(
     private val output: DataOutputStream
 
     init {
-        socket.tcpNoDelay = true
-        socket.soTimeout = RPC_READ_TIMEOUT_MS
-        socket.connect(InetSocketAddress(host, port), RPC_CONNECT_TIMEOUT_MS)
-        input = DataInputStream(BufferedInputStream(socket.getInputStream()))
-        output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
+        try {
+            socket.tcpNoDelay = true
+            socket.soTimeout = RPC_READ_TIMEOUT_MS
+            socket.connect(InetSocketAddress(host, port), RPC_CONNECT_TIMEOUT_MS)
+            input = DataInputStream(BufferedInputStream(socket.getInputStream()))
+            output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
+        } catch (e: IOException) {
+            runCatching { socket.close() }
+            throw e
+        }
     }
 
     fun call(
@@ -211,7 +216,7 @@ internal class OncRpcTcpClient(
             }
             val isLast = (header and FRAGMENT_LAST_BIT) != 0
             val len = header and FRAGMENT_LEN_MASK
-            if (len < 0 || total + len > MAX_RPC_REPLY_BYTES) {
+            if (len < 0 || len > MAX_RPC_REPLY_BYTES - total) {
                 throw IOException("ONC-RPC reply too large ($len bytes)")
             }
             if (len > 0) {

@@ -139,7 +139,23 @@ internal object NetworkRepository {
     }
 
     fun isPlayableMediaEntry(entry: NetworkEntry): Boolean =
-        !entry.isDirectory && entry.extensionLower() in Utils.MEDIA_EXTENSIONS
+        !entry.isDirectory && (
+            entry.extensionLower() in Utils.MEDIA_EXTENSIONS ||
+                !entry.directStreamUrl.isNullOrBlank()
+            )
+
+    fun fetchJellyfinSubtitlesAsync(
+        server: NetworkServer,
+        relativePath: String,
+        onResult: (List<String>) -> Unit,
+    ) {
+        ioExecutor.execute {
+            val urls = runCatching {
+                JellyfinClient.fetchExternalSubtitles(server, relativePath).map { it.url }
+            }.getOrDefault(emptyList())
+            mainHandler.post { onResult(urls) }
+        }
+    }
 
     fun resolveProxyUrlForRef(context: Context, networkRef: String): ResolvedNetworkPlayback? {
         val ref = NetworkModels.parseNetworkRef(networkRef) ?: return null
@@ -192,8 +208,14 @@ internal object NetworkRepository {
         val uri = runCatching { Uri.parse(trimmed) }.getOrNull()
         val scheme = uri?.scheme?.lowercase(Locale.US).orEmpty()
         val parsedHost = uri?.host?.trim().orEmpty().ifEmpty { trimmed }
-        val parsedPort = explicitPort ?: uri?.port?.takeIf { it > 0 }
-        val parsedPath = NetworkModels.normalizeRelativePath(uri?.path.orEmpty())
+        val schemeDefaultPort = when (scheme) {
+            "https", "davs", "webdavs" -> DEFAULT_HTTPS_PORT
+            "http", "dav", "webdav" -> DEFAULT_HTTP_PORT
+            else -> null
+        }
+        val parsedPort = explicitPort ?: uri?.port?.takeIf { it > 0 } ?: schemeDefaultPort
+        val rawUriPath = uri?.path.orEmpty()
+        val parsedPath = normalizeBasePathForProtocol(protocol, rawUriPath)
         val resolvedHttps = resolveSchemeTls(scheme, useHttpsToggle)
         val cleanPort = normalizePortForProtocol(protocol, parsedPort, resolvedHttps)
         return assembleParsedUriEndpoint(
@@ -250,6 +272,13 @@ internal object NetworkRepository {
             basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
             useHttps = false,
         )
+        protocol == NetworkProtocol.SFTP -> ParsedServerEndpoint(
+            host = parsedHost,
+            port = cleanPort,
+            share = "",
+            basePath = joinBasePathForSftp(parsedPath, explicitBasePath),
+            useHttps = false,
+        )
         else -> ParsedServerEndpoint(
             host = parsedHost,
             port = cleanPort,
@@ -257,6 +286,28 @@ internal object NetworkRepository {
             basePath = NetworkModels.joinRelativePath(parsedPath, explicitBasePath),
             useHttps = resolvedHttps,
         )
+    }
+
+    private fun normalizeBasePathForProtocol(protocol: NetworkProtocol, rawPath: String): String {
+        val trimmed = rawPath.trim().replace('\\', '/')
+        val normalized = NetworkModels.normalizeRelativePath(trimmed)
+        if (protocol == NetworkProtocol.SFTP && trimmed.startsWith("/")) {
+            return if (normalized.isEmpty()) "/" else "/$normalized"
+        }
+        return normalized
+    }
+
+    private fun joinBasePathForSftp(uriPath: String, explicitBasePath: String): String {
+        val cleanExplicit = explicitBasePath.trim().replace('\\', '/')
+        if (cleanExplicit.startsWith("/")) {
+            return normalizeBasePathForProtocol(NetworkProtocol.SFTP, cleanExplicit)
+        }
+        val combined = NetworkModels.joinRelativePath(uriPath, cleanExplicit)
+        val isAbsolute = uriPath.trim().startsWith("/")
+        return when {
+            isAbsolute -> if (combined.isEmpty()) "/" else "/$combined"
+            else -> combined
+        }
     }
 
     private fun sanitizeShareInput(protocol: NetworkProtocol, rawShare: String): String =
@@ -321,7 +372,7 @@ internal object NetworkRepository {
             } else {
                 explicitShare.trim().trim('/', '\\')
             },
-            basePath = NetworkModels.normalizeRelativePath(explicitBasePath),
+            basePath = normalizeBasePathForProtocol(protocol, explicitBasePath),
             useHttps = useHttpsToggle,
         )
     }
