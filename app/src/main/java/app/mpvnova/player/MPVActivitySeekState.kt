@@ -14,22 +14,11 @@ internal fun MPVActivity.synchronizeSegmentSeek(positionMs: Long) {
     updateMinimalSeekOverlay(positionMs)
 }
 
-internal fun MPVActivity.previewSegmentSkipToEnd(durationMs: Long) {
-    eventUiHandler.removeCallbacks(commitSeekbarSeekRunnable)
-    pendingSeekbarSeekMs = null
-    pendingDpadSeekPreviewMs = durationMs
-    setPlaybackSeekbarProgress(seekbarProgressFromMillis(durationMs))
-    updatePlaybackTimeline(durationMs, forceTextUpdate = true)
-    updateMinimalSeekOverlay(durationMs)
-}
-
 internal fun MPVActivity.applyPlaybackSeek(positionMs: Long) {
     val durationMs = psc.duration.coerceAtLeast(0L)
     if (skipSegments.hasPendingOutroEofFinish()) {
         val nearEnd = durationMs > 0L && positionMs >= durationMs - OUTRO_EOF_SCRUB_CANCEL_GUARD_MS
         if (nearEnd) {
-            // Keep an armed outro-EOF finish running when scrubbing forward to the end.
-            previewSegmentSkipToEnd(durationMs)
             return
         }
         skipSegments.cancelOutroEofFinish(eventUiHandler)?.let { canceledKey ->

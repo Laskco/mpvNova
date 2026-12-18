@@ -82,7 +82,12 @@ internal class SkipSegmentsState(
     fun hasPendingOutroEofFinish(): Boolean = pendingOutroEofFinish != null
 
     @Synchronized
-    fun scheduleOutroEofFinish(handler: Handler, segmentKey: String, delayMs: Long, action: () -> Unit) {
+    fun scheduleOutroEofFinish(
+        handler: Handler,
+        segmentKey: String,
+        delayMs: Long,
+        action: () -> Unit,
+    ) {
         cancelOutroEofFinish(handler)
         val runnable = object : Runnable {
             override fun run() {

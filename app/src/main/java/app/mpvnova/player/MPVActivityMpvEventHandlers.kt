@@ -41,6 +41,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
 }
 
 private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
+    skipSegments.cancelOutroEofFinish(eventUiHandler)
     player.trackSnapshot = emptyList()
     resetChapterCache()
     // A new external intent that replaced the file stops the outgoing one with an

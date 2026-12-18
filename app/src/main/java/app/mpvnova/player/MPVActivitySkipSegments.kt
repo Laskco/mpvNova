@@ -9,8 +9,8 @@ import kotlin.math.roundToLong
 // Stop skipping a hair before the segment end so playback lands cleanly past it.
 private const val SKIP_SEGMENT_END_GUARD_SEC = 1.0
 private const val SKIP_SEGMENT_REWIND_MIN_DELTA_SEC = 1.0
-// Keep the skip toast briefly readable before ending the stream on an EOF outro skip.
-private const val OUTRO_EOF_FINISH_DELAY_MS = 1_100L
+// Fallback timeout if an exact seek past EOF stalls on a slow/long-GOP remote stream.
+private const val OUTRO_EOF_STALL_WATCHDOG_MS = 1_200L
 
 /**
  * Reads the `skip_segments` launch extra (a JSON array of `{type,start,end}`, seconds) set by the
@@ -123,13 +123,15 @@ internal fun rewoundIntoOrBeforeSkippedSegment(
 
 /** Seek past [seg] and flash the chapter-style toast. Shared by auto-skip and the Skip button. */
 internal fun MPVActivity.performSegmentSkip(seg: SkipSegment) {
-    val durationSec = psc.duration / MPV_MILLIS_PER_SECOND_DOUBLE
-    if (seg.skipsToEof(durationSec) && tryFinishItemForOutroEof(seg, durationSec)) {
-        return
-    }
     // Exact seek: lands precisely at the segment end (a keyframe seek overshoots into the
     // episode). The latency here is the network re-buffer of the jump, not the decode.
+    val durationSec = psc.duration / MPV_MILLIS_PER_SECOND_DOUBLE
     val target = seg.seekTarget(durationSec)
+    val skipsToEof = seg.skipsToEof(durationSec)
+    if (skipsToEof) {
+        hideSkipButton()
+        armOutroEofWatchdog(seg, durationSec)
+    }
     mpvCommand(arrayOf("seek", target.toString(), "absolute+exact"))
     synchronizeSegmentSeek((target * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong())
     val detail = getString(R.string.toast_skip_segment_detail, Utils.prettyTime(target.toInt()))
@@ -137,27 +139,22 @@ internal fun MPVActivity.performSegmentSkip(seg: SkipSegment) {
     Log.d(MPV_ACTIVITY_TAG, "Skipped ${seg.key()} -> $target")
 }
 
-private fun MPVActivity.tryFinishItemForOutroEof(seg: SkipSegment, durationSec: Double): Boolean {
-    if (shouldDeferOutroEofFinish()) {
-        return false
-    }
+private fun MPVActivity.armOutroEofWatchdog(seg: SkipSegment, durationSec: Double) {
+    if (shouldDeferOutroEofFinish()) return
     val durationMs = (durationSec * MPV_MILLIS_PER_SECOND_DOUBLE).roundToLong().coerceAtLeast(0L)
     val generation = playbackSession.fileReplacementGeneration
-    previewSegmentSkipToEnd(durationMs)
-    hideSkipButton()
-
-    val detail = getString(R.string.toast_skip_segment_detail, Utils.prettyTime(durationSec.toInt()))
-    eventUiHandler.post { showToast(skipSegmentLabel(seg.type), detail, cancel = false) }
-    Log.d(MPV_ACTIVITY_TAG, "Skipped ${seg.key()} -> EOF ($durationSec)")
-
-    skipSegments.scheduleOutroEofFinish(eventUiHandler, seg.key(), OUTRO_EOF_FINISH_DELAY_MS) {
-        if (isFinishing || isDestroyed || activityIsDestroying) return@scheduleOutroEofFinish
-        if (playbackSession.fileReplacementGeneration != generation) return@scheduleOutroEofFinish
-        if (shouldDeferOutroEofFinish()) {
-            pendingDpadSeekPreviewMs = null
+    skipSegments.scheduleOutroEofFinish(
+        handler = eventUiHandler,
+        segmentKey = seg.key(),
+        delayMs = OUTRO_EOF_STALL_WATCHDOG_MS,
+    ) {
+        if (isFinishing || isDestroyed || activityIsDestroying || playbackSession.playbackEnded) {
             return@scheduleOutroEofFinish
         }
+        if (playbackSession.fileReplacementGeneration != generation) return@scheduleOutroEofFinish
+        if (shouldDeferOutroEofFinish()) return@scheduleOutroEofFinish
 
+        Log.w(MPV_ACTIVITY_TAG, "Outro EOF seek stalled after ${OUTRO_EOF_STALL_WATCHDOG_MS}ms; finishing item")
         playbackSession.outroSkipCompletedFile = true
         playbackSession.outroSkipDurationMs = durationMs
         val hasNextPlaylistItem = psc.playlistCount > 1 && psc.playlistPos in 0 until psc.playlistCount - 1
@@ -168,7 +165,6 @@ private fun MPVActivity.tryFinishItemForOutroEof(seg: SkipSegment, durationSec: 
             else -> mpvCommandFireAndForget("quit")
         }
     }
-    return true
 }
 
 private fun MPVActivity.shouldDeferOutroEofFinish(): Boolean {
