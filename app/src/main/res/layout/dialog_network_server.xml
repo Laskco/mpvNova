@@ -170,6 +170,21 @@
                         android:textColor="@color/tv_text_dim"
                         android:textSize="12sp"
                         android:textStyle="bold" />
+
+                    <app.mpvnova.player.ShellChipButton
+                        android:id="@+id/networkProtoS3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_shell_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="36dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/network_protocol_s3"
+                        android:textColor="@color/tv_text_dim"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </HorizontalScrollView>
 

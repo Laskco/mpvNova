@@ -440,6 +440,7 @@ internal object NetworkStreamProxy {
             NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> serveHttpBackedStream(stream, req, output)
             NetworkProtocol.DLNA -> serveDlnaStream(stream, req, output)
             NetworkProtocol.JELLYFIN -> serveJellyfinStream(stream, req, output)
+            NetworkProtocol.S3 -> serveS3Stream(stream, req, output)
         }
     }
 
@@ -453,6 +454,7 @@ internal object NetworkStreamProxy {
         NetworkProtocol.HTTP,
         NetworkProtocol.DLNA,
         NetworkProtocol.JELLYFIN,
+        NetworkProtocol.S3,
         -> false
     }
 
@@ -607,6 +609,27 @@ internal object NetworkStreamProxy {
                 val refreshed = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
                 refreshed.url to refreshed.headers
             },
+        )
+    }
+
+    private fun serveS3Stream(
+        stream: RegisteredStream,
+        req: ProxyHttpRequest,
+        output: OutputStream,
+    ) {
+        val s3Req = try {
+            S3Client.buildStreamRequest(stream.server, stream.relativePath, req.method)
+        } catch (e: IOException) {
+            Log.w(PROXY_TAG, "Failed building S3 stream request: ${e.javaClass.simpleName}")
+            writeErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")
+            return
+        }
+        serveDirectHttpUrl(
+            remoteUrl = s3Req.url,
+            extraHeaders = s3Req.headers,
+            stream = stream,
+            req = req,
+            output = output,
         )
     }
 
@@ -909,6 +932,7 @@ internal object NetworkStreamProxy {
             NetworkProtocol.HTTP,
             NetworkProtocol.DLNA,
             NetworkProtocol.JELLYFIN,
+            NetworkProtocol.S3,
             -> throw IOException("Unsupported random-access protocol ${server.protocol}")
         }
 

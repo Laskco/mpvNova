@@ -98,13 +98,18 @@ internal object NetworkServerDialog {
             binding.networkProtoNfs to NetworkProtocol.NFS,
             binding.networkProtoDlna to NetworkProtocol.DLNA,
             binding.networkProtoJellyfin to NetworkProtocol.JELLYFIN,
+            binding.networkProtoS3 to NetworkProtocol.S3,
         )
         entries.forEach { (chip, proto) ->
             chip.setOnClickListener {
                 onProtocolChanged(proto)
                 if (!isEditing) {
-                    binding.networkSwitchHttps.isChecked = proto == NetworkProtocol.WEBDAV
-                    if (proto == NetworkProtocol.SFTP || proto == NetworkProtocol.JELLYFIN) {
+                    binding.networkSwitchHttps.isChecked =
+                        proto == NetworkProtocol.WEBDAV || proto == NetworkProtocol.S3
+                    if (proto == NetworkProtocol.SFTP ||
+                        proto == NetworkProtocol.JELLYFIN ||
+                        proto == NetworkProtocol.S3
+                    ) {
                         binding.networkSwitchGuest.isChecked = false
                     }
                 }
@@ -149,9 +154,13 @@ internal object NetworkServerDialog {
         binding.networkInputPort.setText(initial?.port?.toString().orEmpty())
         binding.networkInputShare.setText(initial?.share.orEmpty())
         binding.networkInputPath.setText(initial?.basePath.orEmpty())
-        val useHttps = initial?.useHttps ?: (protocol == NetworkProtocol.WEBDAV)
+        val useHttps = initial?.useHttps ?: (protocol == NetworkProtocol.WEBDAV || protocol == NetworkProtocol.S3)
         binding.networkSwitchHttps.isChecked = useHttps
-        val guest = initial?.guest ?: (protocol != NetworkProtocol.SFTP && protocol != NetworkProtocol.JELLYFIN)
+        val guest = initial?.guest ?: (
+            protocol != NetworkProtocol.SFTP &&
+                protocol != NetworkProtocol.JELLYFIN &&
+                protocol != NetworkProtocol.S3
+            )
         binding.networkSwitchGuest.isChecked = guest
         binding.networkCredentialsBox.isVisible = !guest &&
             protocol != NetworkProtocol.NFS &&
@@ -162,6 +171,32 @@ internal object NetworkServerDialog {
     }
 
     private fun applyProtocolVisibility(
+        context: Context,
+        binding: DialogNetworkServerBinding,
+        protocol: NetworkProtocol,
+    ) {
+        updateProtocolChips(context, binding, protocol)
+        val isSmb = protocol == NetworkProtocol.SMB
+        val isNfs = protocol == NetworkProtocol.NFS
+        val isDlna = protocol == NetworkProtocol.DLNA
+        val isS3 = protocol == NetworkProtocol.S3
+        val requiresAuth = protocol == NetworkProtocol.SFTP || protocol == NetworkProtocol.JELLYFIN
+        val noAuth = isNfs || isDlna
+        binding.networkInputShare.isVisible = isSmb || isNfs || isS3
+        binding.networkInputDomain.isVisible = isSmb || isS3
+        binding.networkHttpsRow.isVisible = supportsTlsToggle(protocol)
+        binding.networkSwitchGuest.isVisible = !noAuth && !requiresAuth
+        binding.networkCredentialsBox.isVisible = when {
+            noAuth -> false
+            requiresAuth -> true
+            else -> !binding.networkSwitchGuest.isChecked
+        }
+        applyProtocolHints(binding, protocol)
+        updateDynamicImeOptions(binding, protocol)
+        updateFocusOrder(binding, protocol)
+    }
+
+    private fun updateProtocolChips(
         context: Context,
         binding: DialogNetworkServerBinding,
         protocol: NetworkProtocol,
@@ -177,42 +212,51 @@ internal object NetworkServerDialog {
             binding.networkProtoNfs to NetworkProtocol.NFS,
             binding.networkProtoDlna to NetworkProtocol.DLNA,
             binding.networkProtoJellyfin to NetworkProtocol.JELLYFIN,
+            binding.networkProtoS3 to NetworkProtocol.S3,
         )
         chipMap.forEach { (chip, chipProto) ->
             val selected = chipProto == protocol
             chip.isActivated = selected
             chip.setTextColor(if (selected) activeColor else dimColor)
         }
-        val isSmb = protocol == NetworkProtocol.SMB
-        val isNfs = protocol == NetworkProtocol.NFS
-        val isDlna = protocol == NetworkProtocol.DLNA
-        val isJellyfin = protocol == NetworkProtocol.JELLYFIN
-        val requiresAuth = protocol == NetworkProtocol.SFTP || isJellyfin
-        val noAuth = isNfs || isDlna
-        binding.networkInputShare.isVisible = isSmb || isNfs
+    }
+
+    private fun applyProtocolHints(
+        binding: DialogNetworkServerBinding,
+        protocol: NetworkProtocol,
+    ) {
+        val isS3 = protocol == NetworkProtocol.S3
         binding.networkInputShare.setHint(
-            if (isNfs) R.string.network_hint_nfs_export else R.string.network_hint_share,
+            when (protocol) {
+                NetworkProtocol.NFS -> R.string.network_hint_nfs_export
+                NetworkProtocol.S3 -> R.string.network_hint_s3_bucket
+                else -> R.string.network_hint_share
+            },
         )
         binding.networkInputPath.setHint(
-            if (isDlna) R.string.network_hint_dlna_path else R.string.network_hint_path,
+            when (protocol) {
+                NetworkProtocol.DLNA -> R.string.network_hint_dlna_path
+                NetworkProtocol.S3 -> R.string.network_hint_s3_prefix
+                else -> R.string.network_hint_path
+            },
         )
-        binding.networkInputDomain.isVisible = isSmb
-        binding.networkHttpsRow.isVisible = supportsTlsToggle(protocol)
+        binding.networkInputDomain.setHint(
+            if (isS3) R.string.network_hint_s3_region else R.string.network_hint_domain,
+        )
         binding.networkSwitchHttps.setText(
             if (protocol == NetworkProtocol.FTP) R.string.network_use_ftps else R.string.network_use_https,
         )
-        binding.networkSwitchGuest.isVisible = !noAuth && !requiresAuth
-        binding.networkCredentialsBox.isVisible = when {
-            noAuth -> false
-            requiresAuth -> true
-            else -> !binding.networkSwitchGuest.isChecked
-        }
+        binding.networkInputUsername.setHint(
+            if (isS3) R.string.network_hint_s3_access_key else R.string.network_hint_username,
+        )
         binding.networkInputPassword.setHint(
-            if (isJellyfin) R.string.network_hint_jellyfin_password else R.string.network_hint_password,
+            when (protocol) {
+                NetworkProtocol.JELLYFIN -> R.string.network_hint_jellyfin_password
+                NetworkProtocol.S3 -> R.string.network_hint_s3_secret_key
+                else -> R.string.network_hint_password
+            },
         )
         binding.networkInputHost.setHint(hostHintFor(protocol))
-        updateDynamicImeOptions(binding, protocol)
-        updateFocusOrder(binding, protocol)
     }
 
     private fun protocolChipFor(
@@ -227,6 +271,7 @@ internal object NetworkServerDialog {
         NetworkProtocol.NFS -> binding.networkProtoNfs
         NetworkProtocol.DLNA -> binding.networkProtoDlna
         NetworkProtocol.JELLYFIN -> binding.networkProtoJellyfin
+        NetworkProtocol.S3 -> binding.networkProtoS3
     }
 
     private fun updateFocusOrder(
@@ -242,6 +287,7 @@ internal object NetworkServerDialog {
             binding.networkProtoNfs,
             binding.networkProtoDlna,
             binding.networkProtoJellyfin,
+            binding.networkProtoS3,
         )
         chips.forEachIndexed { index, chip ->
             chip.nextFocusUpId = chip.id
@@ -317,6 +363,7 @@ internal object NetworkServerDialog {
         NetworkProtocol.FTP,
         NetworkProtocol.DLNA,
         NetworkProtocol.JELLYFIN,
+        NetworkProtocol.S3,
         -> true
         NetworkProtocol.SMB, NetworkProtocol.SFTP, NetworkProtocol.NFS -> false
     }
@@ -326,6 +373,7 @@ internal object NetworkServerDialog {
         NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> R.string.network_hint_host_http
         NetworkProtocol.DLNA -> R.string.network_hint_host_dlna
         NetworkProtocol.JELLYFIN -> R.string.network_hint_host_jellyfin
+        NetworkProtocol.S3 -> R.string.network_hint_host_s3
         NetworkProtocol.FTP, NetworkProtocol.SFTP, NetworkProtocol.NFS -> R.string.network_hint_host_ip
     }
 
@@ -334,11 +382,11 @@ internal object NetworkServerDialog {
         protocol: NetworkProtocol,
     ) {
         val guest = binding.networkSwitchGuest.isChecked
-        val isSmb = protocol == NetworkProtocol.SMB
+        val hasDomainField = protocol == NetworkProtocol.SMB || protocol == NetworkProtocol.S3
         binding.networkInputPath.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             if (guest) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
         binding.networkInputPassword.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
-            if (isSmb) EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_DONE
+            if (hasDomainField) EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_DONE
     }
 
     private fun applySwitchThemeTints(context: Context, binding: DialogNetworkServerBinding) {
@@ -391,6 +439,18 @@ internal object NetworkServerDialog {
             binding.networkInputHost.requestFocus()
             return null
         }
+        if (protocol == NetworkProtocol.S3 && !binding.networkSwitchGuest.isChecked) {
+            val missing = when {
+                binding.networkInputUsername.text.isNullOrBlank() -> binding.networkInputUsername
+                binding.networkInputPassword.text.isNullOrBlank() -> binding.networkInputPassword
+                else -> null
+            }
+            if (missing != null) {
+                missing.error = context.getString(R.string.network_error_s3_keys_required)
+                missing.requestFocus()
+                return null
+            }
+        }
         return assembleNetworkServer(binding, protocol, initial, endpoint)
     }
 
@@ -414,6 +474,7 @@ internal object NetworkServerDialog {
     ): NetworkServer {
         val isSmb = protocol == NetworkProtocol.SMB
         val isNfs = protocol == NetworkProtocol.NFS
+        val isS3 = protocol == NetworkProtocol.S3
         val noAuth = isNfs || protocol == NetworkProtocol.DLNA
         val requiresAuth = protocol == NetworkProtocol.SFTP || protocol == NetworkProtocol.JELLYFIN
         val guest = when {
@@ -428,11 +489,15 @@ internal object NetworkServerDialog {
             protocol = protocol,
             host = endpoint.host,
             port = endpoint.port,
-            share = if (isSmb || isNfs) endpoint.share else "",
+            share = if (isSmb || isNfs || isS3) endpoint.share else "",
             basePath = endpoint.basePath,
             username = if (guest) "" else binding.networkInputUsername.text?.toString().orEmpty().trim(),
             password = if (guest) "" else binding.networkInputPassword.text?.toString().orEmpty(),
-            domain = if (guest || !isSmb) "" else binding.networkInputDomain.text?.toString().orEmpty().trim(),
+            domain = if (guest || (!isSmb && !isS3)) {
+                ""
+            } else {
+                binding.networkInputDomain.text?.toString().orEmpty().trim()
+            },
             guest = guest,
             useHttps = supportsTlsToggle(protocol) && endpoint.useHttps,
             createdAtMs = initial?.createdAtMs?.takeIf { it > 0L } ?: now,
