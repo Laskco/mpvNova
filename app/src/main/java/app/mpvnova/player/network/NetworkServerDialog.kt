@@ -439,6 +439,18 @@ internal object NetworkServerDialog {
             binding.networkInputHost.requestFocus()
             return null
         }
+        if (protocol == NetworkProtocol.S3 && !binding.networkSwitchGuest.isChecked) {
+            val missing = when {
+                binding.networkInputUsername.text.isNullOrBlank() -> binding.networkInputUsername
+                binding.networkInputPassword.text.isNullOrBlank() -> binding.networkInputPassword
+                else -> null
+            }
+            if (missing != null) {
+                missing.error = context.getString(R.string.network_error_s3_keys_required)
+                missing.requestFocus()
+                return null
+            }
+        }
         return assembleNetworkServer(binding, protocol, initial, endpoint)
     }
 

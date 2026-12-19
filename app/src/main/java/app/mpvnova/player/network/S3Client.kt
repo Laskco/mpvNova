@@ -2,8 +2,9 @@ package app.mpvnova.player.network
 
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
-import java.io.StringReader
+import java.io.Reader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -20,7 +21,8 @@ private const val S3_READ_TIMEOUT_MS = 20_000
 private const val S3_DEFAULT_REGION = "us-east-1"
 private const val S3_SERVICE_NAME = "s3"
 private const val S3_MAX_KEYS = 1_000
-private const val S3_MAX_LIST_PAGES = 20
+private const val S3_MAX_LIST_PAGES = 1_000
+private const val S3_MAX_ENTRIES = 100_000
 private const val S3_UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD"
 private const val S3_HTTP_OK_MIN = 200
 private const val S3_HTTP_OK_MAX = 299
@@ -58,34 +60,34 @@ internal object S3Client {
     }
 
     fun listDirectory(server: NetworkServer, relativePath: String): List<NetworkEntry> {
-        val target = resolveBucketAndPath(server, relativePath)
-        if (target.bucket.isEmpty()) {
-            return listBuckets(server)
-        }
+        val directory = NetworkModels.normalizeRelativePath(relativePath)
+        val target = resolveBucketAndPath(server, directory)
         val prefix = normalizePrefix(target.keyOrPrefix)
+        val query = linkedMapOf<String, String>()
+        if (target.bucket.isNotEmpty()) {
+            query["delimiter"] = "/"
+            query["list-type"] = "2"
+            query["max-keys"] = S3_MAX_KEYS.toString()
+            if (prefix.isNotEmpty()) query["prefix"] = prefix
+        }
+
         val entries = LinkedHashMap<String, NetworkEntry>()
-        var continuationToken: String? = null
-        var page = 0
-        do {
-            val queryParams = linkedMapOf(
-                "delimiter" to "/",
-                "list-type" to "2",
-                "max-keys" to S3_MAX_KEYS.toString(),
-            )
-            if (prefix.isNotEmpty()) {
-                queryParams["prefix"] = prefix
+        val tokens = HashSet<String>()
+        val uri = "/${encodeS3Path(target.bucket)}"
+        while (true) {
+            val next = executeSignedGet(server, uri, query) { reader ->
+                parseListing(reader, target.bucket.isEmpty(), prefix, directory) { entry ->
+                    entries.putIfAbsent(entry.path, entry)
+                    if (entries.size > S3_MAX_ENTRIES) {
+                        throw IOException("S3 listing too large. Choose a bucket or a narrower prefix.")
+                    }
+                }
+            } ?: break
+            if (!tokens.add(next) || tokens.size >= S3_MAX_LIST_PAGES) {
+                throw IOException("S3 listing incomplete: invalid or excessive pagination")
             }
-            if (!continuationToken.isNullOrEmpty()) {
-                queryParams["continuation-token"] = continuationToken
-            }
-            val xmlBody = executeSignedGet(server, "/${encodeS3Path(target.bucket)}", queryParams)
-            val parsed = parseListObjectsV2Xml(xmlBody, prefix, server.share.isBlank(), target.bucket)
-            parsed.entries.forEach { entry ->
-                entries.putIfAbsent(entry.path, entry)
-            }
-            continuationToken = if (parsed.isTruncated) parsed.nextContinuationToken else null
-            page++
-        } while (!continuationToken.isNullOrEmpty() && page < S3_MAX_LIST_PAGES)
+            query["continuation-token"] = next
+        }
         return entries.values.toList()
     }
 
@@ -107,16 +109,12 @@ internal object S3Client {
         )
     }
 
-    private fun listBuckets(server: NetworkServer): List<NetworkEntry> {
-        val xmlBody = executeSignedGet(server, "/", emptyMap())
-        return parseListBucketsXml(xmlBody)
-    }
-
     private fun executeSignedGet(
         server: NetworkServer,
         canonicalUri: String,
         queryParams: Map<String, String>,
-    ): String {
+        parse: (Reader) -> String?,
+    ): String? {
         val signed = buildSignedRequest(server, "GET", canonicalUri, queryParams)
         val conn = (URL(signed.url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -130,12 +128,15 @@ internal object S3Client {
             if (code !in S3_HTTP_OK_MIN..S3_HTTP_OK_MAX) {
                 val errBody = runCatching {
                     conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-                        reader.readText().take(S3_ERROR_BODY_LIMIT)
+                        val buffer = CharArray(S3_ERROR_BODY_LIMIT)
+                        buffer.concatToString(0, reader.read(buffer).coerceAtLeast(0))
                     }.orEmpty()
                 }.getOrDefault("")
                 throw IOException(formatS3HttpError(code, errBody))
             }
-            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use(parse)
+        } catch (e: XmlPullParserException) {
+            throw IOException("Invalid S3 listing: malformed XML", e)
         } finally {
             conn.disconnect()
         }
@@ -161,7 +162,10 @@ internal object S3Client {
         val headers = LinkedHashMap<String, String>()
         val accessKey = server.username.trim()
         val secretKey = server.password
-        if (!server.guest && accessKey.isNotEmpty() && secretKey.isNotEmpty()) {
+        if (!server.guest) {
+            if (accessKey.isEmpty() || secretKey.isBlank()) {
+                throw IOException("S3 access key and secret key are required unless guest access is enabled")
+            }
             val region = resolveRegion(server)
             val amzDate = formatAmzDate(nowDate)
             val dateStamp = amzDate.substring(0, 8)
@@ -257,27 +261,11 @@ internal object S3Client {
     private fun resolveBucketAndPath(server: NetworkServer, relativePath: String): ResolvedBucketPath {
         val configuredBucket = server.share.trim().trim('/', '\\')
         val cleanRelative = NetworkModels.normalizeRelativePath(relativePath)
-        return if (configuredBucket.isNotEmpty()) {
-            ResolvedBucketPath(
-                bucket = configuredBucket,
-                keyOrPrefix = NetworkModels.joinRelativePath(server.basePath, cleanRelative),
-            )
-        } else {
-            val combined = NetworkModels.joinRelativePath(server.basePath, cleanRelative)
-            if (combined.isEmpty()) {
-                ResolvedBucketPath(bucket = "", keyOrPrefix = "")
-            } else {
-                val slash = combined.indexOf('/')
-                if (slash < 0) {
-                    ResolvedBucketPath(bucket = combined, keyOrPrefix = "")
-                } else {
-                    ResolvedBucketPath(
-                        bucket = combined.substring(0, slash),
-                        keyOrPrefix = combined.substring(slash + 1),
-                    )
-                }
-            }
-        }
+        // With no fixed bucket the first browser segment selects the bucket, never the prefix.
+        if (configuredBucket.isEmpty() && cleanRelative.isEmpty()) return ResolvedBucketPath("", "")
+        val bucket = configuredBucket.ifEmpty { cleanRelative.substringBefore('/') }
+        val child = if (configuredBucket.isEmpty()) cleanRelative.substringAfter('/', "") else cleanRelative
+        return ResolvedBucketPath(bucket, NetworkModels.joinRelativePath(server.basePath, child))
     }
 
     private fun normalizePrefix(raw: String): String {
@@ -296,187 +284,96 @@ internal object S3Client {
         return "[$bare]"
     }
 
-    internal data class ParsedListResult(
-        val entries: List<NetworkEntry>,
-        val isTruncated: Boolean,
-        val nextContinuationToken: String?,
-    )
-
-    internal fun parseListBucketsXml(xml: String): List<NetworkEntry> {
-        val parser = newPullParser(xml)
-        val buckets = ArrayList<NetworkEntry>()
-        var inBucket = false
-        var currentTag: String? = null
-        var bucketName = ""
-        var creationDateMs = 0L
-
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.END_DOCUMENT) {
-            when (eventType) {
-                XmlPullParser.START_TAG -> {
-                    val name = parser.name
-                    if (name == "Bucket") {
-                        inBucket = true
-                        bucketName = ""
-                        creationDateMs = 0L
-                    } else if (inBucket) {
-                        currentTag = name
-                    }
-                }
-                XmlPullParser.TEXT -> if (inBucket) {
-                    when (currentTag) {
-                        "Name" -> bucketName += parser.text.orEmpty()
-                        "CreationDate" -> creationDateMs = parseIsoDateMs(parser.text.orEmpty().trim())
-                    }
-                }
-                XmlPullParser.END_TAG -> {
-                    if (parser.name == "Bucket" && inBucket) {
-                        val trimmed = bucketName.trim()
-                        if (trimmed.isNotEmpty()) {
-                            buckets.add(
-                                NetworkEntry(
-                                    name = trimmed,
-                                    path = trimmed,
-                                    isDirectory = true,
-                                    modifiedAtMs = creationDateMs,
-                                    isShareRoot = true,
-                                ),
-                            )
-                        }
-                        inBucket = false
-                    }
-                    currentTag = null
-                }
-            }
-            eventType = parser.next()
+    private fun parseListing(
+        reader: Reader,
+        buckets: Boolean,
+        prefix: String,
+        directory: String,
+        add: (NetworkEntry) -> Unit,
+    ): String? {
+        val parser = Xml.newPullParser().apply {
+            setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+            setInput(reader)
         }
-        return buckets
-    }
-
-    private class ListObjectsXmlState(
-        private val prefix: String,
-        private val includeBucketInPath: Boolean,
-        private val bucket: String,
-    ) {
-        val entries = ArrayList<NetworkEntry>()
-        var isTruncated = false
-        var nextToken: String? = null
-        private var currentSection: String? = null
-        private var currentTag: String? = null
-        private var objKey = ""
-        private var objSize = -1L
-        private var objModifiedMs = 0L
-        private var commonPrefix = ""
-
-        fun onStartTag(name: String) {
-            if (name == "Contents" || name == "CommonPrefixes") {
-                currentSection = name
-                objKey = ""
-                objSize = -1L
-                objModifiedMs = 0L
-                commonPrefix = ""
+        val root = if (buckets) "ListAllMyBucketsResult" else "ListBucketResult"
+        if (parser.nextTag() != XmlPullParser.START_TAG || parser.name != root) {
+            throw IOException("Unexpected S3 response: expected $root")
+        }
+        var truncated = false
+        var token: String? = null
+        parser.forEachChild { tag ->
+            if (buckets) {
+                when (tag) {
+                    "Buckets" -> parser.forEachChild { if (it == "Bucket") parseBucket(parser)?.let(add) }
+                    "ContinuationToken" -> token = parser.nextText().trim()
+                }
             } else {
-                currentTag = name
-            }
-        }
-
-        fun onText(text: String) {
-            when (currentSection) {
-                "Contents" -> when (currentTag) {
-                    "Key" -> objKey += text
-                    "Size" -> objSize = text.trim().toLongOrNull() ?: objSize
-                    "LastModified" -> objModifiedMs = parseIsoDateMs(text.trim())
-                }
-                "CommonPrefixes" -> if (currentTag == "Prefix") {
-                    commonPrefix += text
-                }
-                else -> when (currentTag) {
-                    "IsTruncated" -> isTruncated = text.trim().equals("true", ignoreCase = true)
-                    "NextContinuationToken" -> {
-                        nextToken = (nextToken.orEmpty() + text).trim().ifEmpty { null }
-                    }
+                when (tag) {
+                    "Contents", "CommonPrefixes" -> parseEntry(parser, prefix, directory)?.let(add)
+                    "IsTruncated" -> truncated = parser.nextText().trim().equals("true", ignoreCase = true)
+                    "NextContinuationToken" -> token = parser.nextText().trim()
                 }
             }
         }
+        parser.next()
+        parser.require(XmlPullParser.END_DOCUMENT, null, null)
+        return continuationToken(buckets, truncated, token)
+    }
 
-        fun onEndTag(name: String) {
-            if (name == "Contents" && currentSection == "Contents") {
-                buildObjectEntry(objKey, prefix, objSize, objModifiedMs, includeBucketInPath, bucket)
-                    ?.let(entries::add)
-                currentSection = null
-            } else if (name == "CommonPrefixes" && currentSection == "CommonPrefixes") {
-                buildFolderEntry(commonPrefix, prefix, includeBucketInPath, bucket)
-                    ?.let(entries::add)
-                currentSection = null
+    private fun continuationToken(buckets: Boolean, truncated: Boolean, token: String?): String? {
+        if (truncated && token.isNullOrEmpty()) throw IOException("Missing S3 continuation token")
+        return token?.takeIf { it.isNotEmpty() && (buckets || truncated) }
+    }
+
+    // Visit direct children only. Unknown subtrees (e.g. Owner) cannot override entry fields.
+    private fun XmlPullParser.forEachChild(visit: (String) -> Unit) {
+        val parentDepth = depth
+        while (true) {
+            when (next()) {
+                XmlPullParser.START_TAG -> if (depth == parentDepth + 1) visit(name)
+                XmlPullParser.END_TAG -> if (depth == parentDepth) return
+                XmlPullParser.END_DOCUMENT -> throw IOException("Incomplete S3 listing")
             }
-            currentTag = null
         }
     }
 
-    internal fun parseListObjectsV2Xml(
-        xml: String,
-        prefix: String,
-        includeBucketInPath: Boolean,
-        bucket: String,
-    ): ParsedListResult {
-        val parser = newPullParser(xml)
-        val state = ListObjectsXmlState(prefix, includeBucketInPath, bucket)
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.END_DOCUMENT) {
-            when (eventType) {
-                XmlPullParser.START_TAG -> state.onStartTag(parser.name)
-                XmlPullParser.TEXT -> state.onText(parser.text.orEmpty())
-                XmlPullParser.END_TAG -> state.onEndTag(parser.name)
+    private fun parseBucket(parser: XmlPullParser): NetworkEntry? {
+        var bucket = ""
+        var created = 0L
+        parser.forEachChild { tag ->
+            when (tag) {
+                "Name" -> bucket = parser.nextText().trim()
+                "CreationDate" -> created = parseIsoDateMs(parser.nextText().trim())
             }
-            eventType = parser.next()
         }
-        return ParsedListResult(state.entries, state.isTruncated, state.nextToken)
+        if (bucket.isEmpty()) return null
+        return NetworkEntry(bucket, bucket, isDirectory = true, modifiedAtMs = created, isShareRoot = true)
     }
 
-    private fun buildObjectEntry(
-        rawKey: String,
-        prefix: String,
-        sizeBytes: Long,
-        modifiedAtMs: Long,
-        includeBucketInPath: Boolean,
-        bucket: String,
-    ): NetworkEntry? {
-        if (rawKey.isEmpty() || rawKey == prefix || rawKey.endsWith('/')) return null
-        val displayName = rawKey.removePrefix(prefix).substringAfterLast('/').trim()
-        if (displayName.isEmpty()) return null
-        val entryPath = if (includeBucketInPath) {
-            NetworkModels.joinRelativePath(bucket, rawKey)
-        } else {
-            NetworkModels.normalizeRelativePath(rawKey)
+    private fun parseEntry(parser: XmlPullParser, prefix: String, directory: String): NetworkEntry? {
+        val folder = parser.name == "CommonPrefixes"
+        val keyTag = if (folder) "Prefix" else "Key"
+        var key = ""
+        var size = -1L
+        var modified = 0L
+        parser.forEachChild { tag ->
+            when (tag) {
+                keyTag -> key = parser.nextText()
+                "Size" -> size = parser.nextText().trim().toLongOrNull() ?: -1L
+                "LastModified" -> modified = parseIsoDateMs(parser.nextText().trim())
+            }
         }
+
+        // S3 returns full keys. Keep only the child in the browser's relative path.
+        if (!key.startsWith(prefix) || (!folder && key.endsWith('/'))) return null
+        val name = key.removePrefix(prefix).removeSuffix("/")
+        if (name.isBlank() || '/' in name || NetworkModels.normalizeRelativePath(name) != name) return null
         return NetworkEntry(
-            name = displayName,
-            path = entryPath,
-            isDirectory = false,
-            sizeBytes = sizeBytes,
-            modifiedAtMs = modifiedAtMs,
-        )
-    }
-
-    private fun buildFolderEntry(
-        rawPrefix: String,
-        currentPrefix: String,
-        includeBucketInPath: Boolean,
-        bucket: String,
-    ): NetworkEntry? {
-        val clean = rawPrefix.trimEnd('/')
-        if (clean.isEmpty() || rawPrefix == currentPrefix) return null
-        val displayName = clean.removePrefix(currentPrefix).substringAfterLast('/').trim()
-        if (displayName.isEmpty()) return null
-        val entryPath = if (includeBucketInPath) {
-            NetworkModels.joinRelativePath(bucket, clean)
-        } else {
-            NetworkModels.normalizeRelativePath(clean)
-        }
-        return NetworkEntry(
-            name = displayName,
-            path = entryPath,
-            isDirectory = true,
+            name = name,
+            path = NetworkModels.joinRelativePath(directory, name),
+            isDirectory = folder,
+            sizeBytes = size,
+            modifiedAtMs = modified,
         )
     }
 
@@ -491,11 +388,6 @@ internal object S3Client {
             else -> "HTTP $code"
         }
         return "S3 error ($code): $detail"
-    }
-
-    private fun newPullParser(xml: String): XmlPullParser = Xml.newPullParser().apply {
-        setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        setInput(StringReader(xml))
     }
 
     private fun formatAmzDate(date: Date): String = SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US).apply {

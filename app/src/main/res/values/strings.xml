@@ -1201,7 +1201,7 @@
     <string name="document_picker_choose_app">Choose file manager</string>
     <string name="error_hardware_decoder_rejected">The selected hardware decoder could not decode this video. Software fallback is off.</string>
     <string name="shell_nav_network">Network</string>
-    <string name="shell_network_subtitle">Browse SMB, WebDAV, FTP, SFTP, NFS, DLNA, and Jellyfin</string>
+    <string name="shell_network_subtitle">Browse SMB, WebDAV, HTTP, FTP, SFTP, NFS, DLNA, Jellyfin, and S3</string>
     <string name="network_add_server">Add server</string>
     <string name="network_edit_server">Edit server</string>
     <string name="network_delete_server">Remove server</string>
@@ -1282,6 +1282,7 @@
     <string name="network_hint_password">Password</string>
     <string name="network_hint_domain">Domain / workgroup (optional)</string>
     <string name="network_error_host_required">Host or URL is required</string>
+    <string name="network_error_s3_keys_required">Enter both keys or enable guest access</string>
     <string name="network_error_port_invalid">Port must be between 1 and 65535</string>
     <string name="network_discovered_badge">LAN</string>
     <string name="network_discovered_subtitle">%1$s  •  %2$s:%3$d  •  Select to add</string>
