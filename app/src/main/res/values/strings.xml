@@ -1243,7 +1243,7 @@
     <string name="network_save_server">Save</string>
     <string name="network_retry">Retry</string>
     <string name="network_empty_title">No network servers yet</string>
-    <string name="network_empty_body">Add an SMB, WebDAV, HTTP, FTP, SFTP, NFS, DLNA, or Jellyfin server, or scan your local network.</string>
+    <string name="network_empty_body">Add an SMB, WebDAV, HTTP, FTP, SFTP, NFS, DLNA, Jellyfin, or S3 server, or scan your local network.</string>
     <string name="network_folder_empty_title">Folder is empty</string>
     <string name="network_folder_empty_body">No matching files or folders were found here.</string>
     <string name="network_error_title">Could not connect</string>
@@ -1256,11 +1256,18 @@
     <string name="network_protocol_nfs">NFS</string>
     <string name="network_protocol_dlna">DLNA</string>
     <string name="network_protocol_jellyfin">Jellyfin</string>
+    <string name="network_protocol_s3">S3</string>
     <string name="network_hint_nfs_export">Export path (optional, e.g. /mnt/media)</string>
     <string name="network_hint_dlna_path">Device description path (e.g. rootDesc.xml)</string>
     <string name="network_hint_host_ip">Host or IP (e.g. 192.168.1.10)</string>
     <string name="network_hint_host_dlna">DLNA URL or IP (e.g. http://192.168.1.10:8200/rootDesc.xml)</string>
     <string name="network_hint_host_jellyfin">Jellyfin/Emby URL or IP (e.g. http://192.168.1.10:8096)</string>
+    <string name="network_hint_host_s3">Endpoint URL or host (e.g. https://s3.us-east-1.amazonaws.com)</string>
+    <string name="network_hint_s3_bucket">Bucket name (optional; blank lists buckets)</string>
+    <string name="network_hint_s3_prefix">Prefix / folder path (optional)</string>
+    <string name="network_hint_s3_access_key">Access Key ID</string>
+    <string name="network_hint_s3_secret_key">Secret Access Key</string>
+    <string name="network_hint_s3_region">Region (optional, e.g. us-east-1 or auto)</string>
     <string name="network_hint_jellyfin_password">Password or API key</string>
     <string name="network_use_ftps">Use TLS (FTPS)</string>
     <string name="network_hint_name">Display name (optional)</string>

@@ -34,7 +34,8 @@ enum class NetworkProtocol(
     SFTP("sftp", "SFTP", SFTP_DEFAULT_PORT),
     NFS("nfs", "NFS", NFS_DEFAULT_PORT),
     DLNA("dlna", "DLNA", DLNA_DEFAULT_PORT),
-    JELLYFIN("jellyfin", "Jellyfin", JELLYFIN_DEFAULT_PORT);
+    JELLYFIN("jellyfin", "Jellyfin", JELLYFIN_DEFAULT_PORT),
+    S3("s3", "S3", HTTPS_DEFAULT_PORT);
 
     companion object {
         fun fromWireValue(value: String?): NetworkProtocol =
@@ -60,7 +61,10 @@ data class NetworkServer(
 ) {
     fun effectivePort(): Int = port?.takeIf { it in 1..MAX_VALID_PORT } ?: when (protocol) {
         NetworkProtocol.SMB -> SMB_DEFAULT_PORT
-        NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
+        NetworkProtocol.WEBDAV,
+        NetworkProtocol.HTTP,
+        NetworkProtocol.S3,
+        -> if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT
         NetworkProtocol.FTP -> FTP_DEFAULT_PORT
         NetworkProtocol.SFTP -> SFTP_DEFAULT_PORT
         NetworkProtocol.NFS -> NFS_DEFAULT_PORT
@@ -88,6 +92,7 @@ data class NetworkServer(
         when (protocol) {
             NetworkProtocol.SMB -> if (share.isNotBlank()) "$host/$share" else host
             NetworkProtocol.NFS -> if (share.isNotBlank()) "$host:$share" else host
+            NetworkProtocol.S3 -> if (share.isNotBlank()) "$host/$share" else host
             NetworkProtocol.WEBDAV,
             NetworkProtocol.HTTP,
             NetworkProtocol.FTP,
@@ -103,6 +108,11 @@ data class NetworkServer(
         NetworkProtocol.FTP -> buildPrefixedSummary(if (useHttps) "ftps" else "ftp", FTP_DEFAULT_PORT, false)
         NetworkProtocol.SFTP -> buildPrefixedSummary("sftp", SFTP_DEFAULT_PORT, false)
         NetworkProtocol.NFS -> buildPrefixedSummary("nfs", NFS_DEFAULT_PORT, includeShare = true)
+        NetworkProtocol.S3 -> buildPrefixedSummary(
+            if (useHttps) "https" else "http",
+            if (useHttps) HTTPS_DEFAULT_PORT else HTTP_DEFAULT_PORT,
+            includeShare = true,
+        )
         NetworkProtocol.WEBDAV,
         NetworkProtocol.HTTP,
         NetworkProtocol.DLNA,

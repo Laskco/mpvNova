@@ -72,6 +72,7 @@ internal object NetworkRepository {
                     NetworkProtocol.NFS -> NfsClientManager.testConnection(server)
                     NetworkProtocol.DLNA -> DlnaClient.testConnection(server)
                     NetworkProtocol.JELLYFIN -> JellyfinClient.testConnection(server)
+                    NetworkProtocol.S3 -> S3Client.testConnection(server)
                 }
             } catch (e: IOException) {
                 NetworkTestResult(false, e.message?.takeIf { it.isNotBlank() } ?: "Connection failed")
@@ -94,6 +95,7 @@ internal object NetworkRepository {
             NetworkProtocol.NFS -> NfsClientManager.listDirectory(server, relativePath)
             NetworkProtocol.DLNA -> DlnaClient.listDirectory(server, relativePath)
             NetworkProtocol.JELLYFIN -> JellyfinClient.listDirectory(server, relativePath)
+            NetworkProtocol.S3 -> S3Client.listDirectory(server, relativePath)
         }
 
     fun filterAndSort(
@@ -258,7 +260,10 @@ internal object NetworkRepository {
             NetworkProtocol.NFS -> DEFAULT_NFS_PORT
             NetworkProtocol.DLNA -> DEFAULT_DLNA_PORT
             NetworkProtocol.JELLYFIN -> if (useHttps) DEFAULT_JELLYFIN_HTTPS_PORT else DEFAULT_JELLYFIN_PORT
-            NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> if (useHttps) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+            NetworkProtocol.WEBDAV,
+            NetworkProtocol.HTTP,
+            NetworkProtocol.S3,
+            -> if (useHttps) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
         }
         return port?.takeIf { it != defaultPort }
     }
@@ -279,6 +284,13 @@ internal object NetworkRepository {
             val restPath = if (slash < 0) "" else parsedPath.substring(slash + 1)
             val combined = NetworkModels.joinRelativePath(restPath, explicitBasePath)
             ParsedServerEndpoint(parsedHost, cleanPort, sharePart, combined, false)
+        }
+        protocol == NetworkProtocol.S3 && explicitShare.isBlank() && parsedPath.isNotEmpty() -> {
+            val slash = parsedPath.indexOf('/')
+            val bucketPart = if (slash < 0) parsedPath else parsedPath.substring(0, slash)
+            val restPath = if (slash < 0) "" else parsedPath.substring(slash + 1)
+            val combined = NetworkModels.joinRelativePath(restPath, explicitBasePath)
+            ParsedServerEndpoint(parsedHost, cleanPort, bucketPart, combined, resolvedHttps)
         }
         protocol == NetworkProtocol.NFS && explicitShare.isBlank() && parsedPath.isNotEmpty() -> ParsedServerEndpoint(
             host = parsedHost,
