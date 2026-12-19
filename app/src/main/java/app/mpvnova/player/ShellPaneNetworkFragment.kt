@@ -290,10 +290,10 @@ internal class ShellPaneNetworkFragment :
         val ctx = context ?: return
         activeServerDialog?.dismiss()
         activeServerDialog = NetworkServerDialog.show(ctx, initial = server) { updated ->
-            NetworkStreamProxy.invalidateServerHandles(updated.id)
             NetworkServerStore.upsertAsync(ctx, updated) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
-                savedServers = list
+                savedServers = list ?: return@upsertAsync showServerSaveError()
+                NetworkStreamProxy.invalidateServerHandles(updated.id)
                 if (activeServer?.id == updated.id) {
                     dirCache.clear()
                     activeServer = updated
@@ -313,23 +313,10 @@ internal class ShellPaneNetworkFragment :
             confirmText = getString(R.string.network_delete_server),
         ) {
             val ctx = context ?: return@showSettingsConfirmationDialog
-            NetworkStreamProxy.invalidateServerHandles(server.id)
-            if (server.protocol == NetworkProtocol.SFTP) {
-                val host = server.host
-                val port = server.effectivePort()
-                NetworkRepository.runBackground {
-                    SshHostKeyStore.clearHostKey(host, port)
-                }
-            }
-            PinnedFoldersStore.removeNetworkPinsForServerAsync(ctx, server.id) { updatedPins ->
-                if (isAdded && _binding != null) {
-                    pinnedFolders = updatedPins
-                    refreshPinnedChips()
-                }
-            }
             NetworkServerStore.removeAsync(ctx, server.id) { remaining ->
                 if (!isAdded || _binding == null) return@removeAsync
-                savedServers = remaining
+                savedServers = remaining ?: return@removeAsync showServerSaveError()
+                clearDeletedServer(ctx, server)
                 if (activeServer?.id == server.id) {
                     closeActiveServer()
                 } else {
@@ -341,13 +328,34 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
+    private fun showServerSaveError() {
+        Toast.makeText(requireContext(), R.string.network_save_failed, Toast.LENGTH_LONG).show()
+    }
+
+    private fun clearDeletedServer(ctx: android.content.Context, server: NetworkServer) {
+        NetworkStreamProxy.invalidateServerHandles(server.id)
+        if (server.protocol == NetworkProtocol.SFTP) {
+            val host = server.host
+            val port = server.effectivePort()
+            NetworkRepository.runBackground {
+                SshHostKeyStore.clearHostKey(host, port)
+            }
+        }
+        PinnedFoldersStore.removeNetworkPinsForServerAsync(ctx, server.id) { updatedPins ->
+            if (isAdded && _binding != null) {
+                pinnedFolders = updatedPins
+                refreshPinnedChips()
+            }
+        }
+    }
+
     override fun onAddDiscoveredServer(discovered: DiscoveredLanServer) {
         val ctx = context ?: return
         activeServerDialog?.dismiss()
         activeServerDialog = NetworkServerDialog.show(ctx, initial = prefillFromDiscovered(discovered)) { created ->
             NetworkServerStore.upsertAsync(ctx, created) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
-                savedServers = list
+                savedServers = list ?: return@upsertAsync showServerSaveError()
                 renderCurrentView()
                 if (canFocusPane()) focusListOrPaneDeferred()
             }
@@ -574,7 +582,7 @@ internal class ShellPaneNetworkFragment :
         activeServerDialog = NetworkServerDialog.show(ctx, initial = null) { created ->
             NetworkServerStore.upsertAsync(ctx, created) { list ->
                 if (!isAdded || _binding == null) return@upsertAsync
-                savedServers = list
+                savedServers = list ?: return@upsertAsync showServerSaveError()
                 renderCurrentView()
                 if (canFocusPane()) focusListOrPaneDeferred()
             }

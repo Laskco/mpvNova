@@ -439,6 +439,13 @@ internal object NetworkServerDialog {
             binding.networkInputHost.requestFocus()
             return null
         }
+        if (initial?.credentialUnavailable == true && binding.networkInputPassword.text.isNullOrEmpty() &&
+            !binding.networkSwitchGuest.isChecked
+        ) {
+            binding.networkInputPassword.error = context.getString(R.string.network_password_unavailable)
+            binding.networkInputPassword.requestFocus()
+            return null
+        }
         if (protocol == NetworkProtocol.S3 && !binding.networkSwitchGuest.isChecked) {
             val missing = when {
                 binding.networkInputUsername.text.isNullOrBlank() -> binding.networkInputUsername

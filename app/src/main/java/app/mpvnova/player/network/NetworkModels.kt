@@ -58,6 +58,7 @@ data class NetworkServer(
     val useHttps: Boolean = false,
     val createdAtMs: Long = System.currentTimeMillis(),
     val lastUsedAtMs: Long = createdAtMs,
+    val credentialUnavailable: Boolean = false,
 ) {
     fun effectivePort(): Int = port?.takeIf { it in 1..MAX_VALID_PORT } ?: when (protocol) {
         NetworkProtocol.SMB -> SMB_DEFAULT_PORT

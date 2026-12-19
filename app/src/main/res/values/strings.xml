@@ -1282,6 +1282,8 @@
     <string name="network_hint_password">Password</string>
     <string name="network_hint_domain">Domain / workgroup (optional)</string>
     <string name="network_error_host_required">Host or URL is required</string>
+    <string name="network_password_unavailable">Saved password unavailable. Try again later or enter a replacement.</string>
+    <string name="network_save_failed">Could not securely save server changes. Nothing was changed.</string>
     <string name="network_error_s3_keys_required">Enter both keys or enable guest access</string>
     <string name="network_error_port_invalid">Port must be between 1 and 65535</string>
     <string name="network_discovered_badge">LAN</string>

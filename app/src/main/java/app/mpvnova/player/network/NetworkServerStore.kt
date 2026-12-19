@@ -62,17 +62,17 @@ object NetworkServerStore {
         }
     }
 
-    fun upsert(context: Context, server: NetworkServer): List<NetworkServer> = synchronized(lock) {
+    fun upsert(context: Context, server: NetworkServer): List<NetworkServer>? = synchronized(lock) {
         migrateLegacyLocked(context)
         upsertLocked(context.noBackupFilesDir, server)
     }
 
-    fun upsert(filesDir: File, server: NetworkServer): List<NetworkServer> = synchronized(lock) {
+    fun upsert(filesDir: File, server: NetworkServer): List<NetworkServer>? = synchronized(lock) {
         upsertLocked(filesDir, server)
     }
 
-    private fun upsertLocked(filesDir: File, server: NetworkServer): List<NetworkServer> {
-        val current = readLockedOrNull(filesDir) ?: return emptyList()
+    private fun upsertLocked(filesDir: File, server: NetworkServer): List<NetworkServer>? {
+        val current = readLockedOrNull(filesDir) ?: return null
         val updated = buildList {
             var replaced = false
             current.forEach { existing ->
@@ -85,14 +85,13 @@ object NetworkServerStore {
             }
             if (!replaced) add(server)
         }
-        writeLocked(filesDir, updated)
-        return updated
+        return if (writeLocked(filesDir, updated)) updated else null
     }
 
     fun upsertAsync(
         context: Context,
         server: NetworkServer,
-        onResult: (List<NetworkServer>) -> Unit = {},
+        onResult: (List<NetworkServer>?) -> Unit = {},
     ) {
         val appContext = context.applicationContext
         ioExecutor.execute {
@@ -123,20 +122,19 @@ object NetworkServerStore {
         }
     }
 
-    fun remove(context: Context, serverId: String): List<NetworkServer> = synchronized(lock) {
+    fun remove(context: Context, serverId: String): List<NetworkServer>? = synchronized(lock) {
         migrateLegacyLocked(context)
         removeLocked(context.noBackupFilesDir, serverId)
     }
 
-    fun remove(filesDir: File, serverId: String): List<NetworkServer> = synchronized(lock) {
+    fun remove(filesDir: File, serverId: String): List<NetworkServer>? = synchronized(lock) {
         removeLocked(filesDir, serverId)
     }
 
-    private fun removeLocked(filesDir: File, serverId: String): List<NetworkServer> {
-        val current = readLockedOrNull(filesDir) ?: return emptyList()
+    private fun removeLocked(filesDir: File, serverId: String): List<NetworkServer>? {
+        val current = readLockedOrNull(filesDir) ?: return null
         val remaining = current.filterNot { it.id == serverId }
-        writeLocked(filesDir, remaining)
-        return remaining
+        return if (writeLocked(filesDir, remaining)) remaining else null
     }
 
     private fun migrateLegacyLocked(context: Context) {
@@ -170,7 +168,7 @@ object NetworkServerStore {
     fun removeAsync(
         context: Context,
         serverId: String,
-        onResult: (List<NetworkServer>) -> Unit = {},
+        onResult: (List<NetworkServer>?) -> Unit = {},
     ) {
         val appContext = context.applicationContext
         ioExecutor.execute {
@@ -199,7 +197,7 @@ object NetworkServerStore {
             val decoded = decodeServers(raw)
             cachedPasswordTokens.clear()
             cachedPasswordTokens.putAll(decoded.passwordTokens)
-            if (decoded.needsCredentialMigration && NetworkCredentialCipher.isAvailable()) {
+            if (decoded.needsCredentialMigration) {
                 writeLocked(filesDir, decoded.servers)
             } else {
                 updateCacheLocked(filesDir, exists = true, mtime = mtime, length = length, servers = decoded.servers)
@@ -214,7 +212,7 @@ object NetworkServerStore {
         }
     }
 
-    private fun writeLocked(filesDir: File, servers: List<NetworkServer>) {
+    private fun writeLocked(filesDir: File, servers: List<NetworkServer>): Boolean {
         try {
             if (!filesDir.exists()) filesDir.mkdirs()
             val target = File(filesDir, SERVERS_FILE_NAME)
@@ -222,8 +220,8 @@ object NetworkServerStore {
             val encoded = encodeServers(servers)
             tmp.writeText(encoded, Charsets.UTF_8)
             if (!tmp.renameTo(target)) {
-                target.writeText(encoded, Charsets.UTF_8)
                 tmp.delete()
+                throw IOException("Could not replace network server store")
             }
             updateCacheLocked(
                 filesDir = filesDir,
@@ -232,8 +230,11 @@ object NetworkServerStore {
                 length = target.length(),
                 servers = servers,
             )
+            return true
         } catch (e: IOException) {
+            invalidateCache()
             Log.w(STORE_TAG, "Failed writing network servers store", e)
+            return false
         }
     }
 
@@ -247,7 +248,8 @@ object NetworkServerStore {
         cachedDir = filesDir
         cachedFileMtime = if (exists) mtime else -1L
         cachedFileLength = if (exists) length else -1L
-        cachedServers = servers
+        // Retry transient Keystore failures on the next read, even if the file is unchanged.
+        cachedServers = servers.takeUnless { list -> list.any { it.credentialUnavailable } }
         val activeIds = servers.mapTo(HashSet(servers.size)) { it.id }
         cachedPasswordTokens.keys.retainAll(activeIds)
     }
@@ -281,6 +283,10 @@ object NetworkServerStore {
     }
 
     private fun resolveStoredPasswordLocked(server: NetworkServer): String {
+        if (server.credentialUnavailable && server.password.isEmpty()) {
+            return cachedPasswordTokens[server.id]?.second
+                ?: throw IOException("Cannot preserve unavailable network credential")
+        }
         if (server.password.isEmpty()) {
             cachedPasswordTokens.remove(server.id)
             return ""
@@ -290,9 +296,8 @@ object NetworkServerStore {
             return cached.second
         }
         val encrypted = NetworkCredentialCipher.encrypt(server.password)
-        if (NetworkCredentialCipher.isEncrypted(encrypted)) {
-            cachedPasswordTokens[server.id] = server.password to encrypted
-        }
+            ?: throw IOException("Cannot securely store network credential")
+        cachedPasswordTokens[server.id] = server.password to encrypted
         return encrypted
     }
 
@@ -346,18 +351,15 @@ object NetworkServerStore {
             share = obj.optString("share"),
             basePath = obj.optString("basePath"),
             username = obj.optString("username"),
-            password = decrypted.plaintext,
+            password = decrypted?.plaintext.orEmpty(),
+            credentialUnavailable = decrypted == null,
             domain = obj.optString("domain"),
             guest = obj.optBoolean("guest", true),
             useHttps = obj.optBoolean("useHttps", false),
             createdAtMs = obj.optLong("createdAtMs", 0L),
             lastUsedAtMs = obj.optLong("lastUsedAtMs", 0L),
         )
-        val reusableToken = storedPassword.takeIf {
-            !decrypted.needsReEncryption &&
-                decrypted.plaintext.isNotEmpty() &&
-                NetworkCredentialCipher.isEncrypted(it)
-        }
-        return DecodedServerEntry(server, decrypted.needsReEncryption, reusableToken)
+        val reusableToken = storedPassword.takeIf(NetworkCredentialCipher::isEncrypted)
+        return DecodedServerEntry(server, decrypted?.needsReEncryption == true, reusableToken)
     }
 }

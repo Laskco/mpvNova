@@ -39,11 +39,9 @@ internal object NetworkCredentialCipher {
 
     fun isEncrypted(stored: String): Boolean = stored.startsWith(CIPHER_PREFIX)
 
-    fun isAvailable(): Boolean = getOrCreateKey() != null
-
-    fun encrypt(plaintext: String): String {
-        if (plaintext.isEmpty() || isEncrypted(plaintext)) return plaintext
-        val key = getOrCreateKey() ?: return plaintext
+    fun encrypt(plaintext: String): String? {
+        if (plaintext.isEmpty()) return ""
+        val key = getOrCreateKey() ?: return null
         return try {
             encryptWithKey(key, plaintext)
         } catch (e: GeneralSecurityException) {
@@ -53,33 +51,33 @@ internal object NetworkCredentialCipher {
         }
     }
 
-    private fun retryEncryptWithFreshKey(plaintext: String, firstError: Throwable): String {
+    private fun retryEncryptWithFreshKey(plaintext: String, firstError: Throwable): String? {
         invalidateCachedKey()
-        val refreshed = getOrCreateKey() ?: return plaintext
+        val refreshed = getOrCreateKey() ?: return null
         return try {
             encryptWithKey(refreshed, plaintext)
         } catch (e: GeneralSecurityException) {
             Log.w(CIPHER_TAG, "Keystore encrypt failed (${firstError.javaClass.simpleName}/${e.javaClass.simpleName})")
-            plaintext
+            null
         } catch (e: ProviderException) {
-            Log.w(CIPHER_TAG, "Keystore provider error (${e.javaClass.simpleName}); storing unencrypted")
-            plaintext
+            Log.w(CIPHER_TAG, "Keystore provider error (${e.javaClass.simpleName})")
+            null
         }
     }
 
-    fun decrypt(stored: String): DecryptedCredential {
+    fun decrypt(stored: String): DecryptedCredential? {
         if (stored.isEmpty()) return DecryptedCredential("", needsReEncryption = false)
         if (!isEncrypted(stored)) {
             return DecryptedCredential(stored, needsReEncryption = true)
         }
-        val key = getExistingKey() ?: return DecryptedCredential("", needsReEncryption = false)
+        val key = getExistingKey() ?: return null
         val payload = try {
             Base64.decode(stored.removePrefix(CIPHER_PREFIX), Base64.NO_WRAP)
         } catch (_: IllegalArgumentException) {
-            return DecryptedCredential("", needsReEncryption = false)
+            return null
         }
         if (payload.size <= GCM_IV_BYTES) {
-            return DecryptedCredential("", needsReEncryption = false)
+            return null
         }
         val iv = payload.copyOfRange(0, GCM_IV_BYTES)
         val ciphertext = payload.copyOfRange(GCM_IV_BYTES, payload.size)
@@ -103,17 +101,17 @@ internal object NetworkCredentialCipher {
         iv: ByteArray,
         ciphertext: ByteArray,
         firstError: Throwable,
-    ): DecryptedCredential {
+    ): DecryptedCredential? {
         invalidateCachedKey()
-        val refreshed = getExistingKey() ?: return DecryptedCredential("", needsReEncryption = false)
+        val refreshed = getExistingKey() ?: return null
         return try {
             decryptWithKey(refreshed, iv, ciphertext)
         } catch (e: GeneralSecurityException) {
             Log.w(CIPHER_TAG, "Keystore decrypt failed (${firstError.javaClass.simpleName}/${e.javaClass.simpleName})")
-            DecryptedCredential("", needsReEncryption = false)
+            null
         } catch (e: ProviderException) {
             Log.w(CIPHER_TAG, "Keystore provider decrypt failed (${e.javaClass.simpleName})")
-            DecryptedCredential("", needsReEncryption = false)
+            null
         }
     }
 
@@ -165,6 +163,8 @@ internal object NetworkCredentialCipher {
             try {
                 val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
                 (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.also { cachedKey = it }?.let { return@synchronized it }
+                // Do not replace an existing key if loading it failed.
+                if (ks.containsAlias(KEY_ALIAS)) return@synchronized null
                 val spec = KeyGenParameterSpec.Builder(
                     KEY_ALIAS,
                     KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
