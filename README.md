@@ -129,7 +129,7 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 - Intro, outro, recap, and credits skipping
 - Audio filters (Voice boost, Volume boost, unified DRC/Leveler, Surround downmix), Bluetooth delay, and video adjustments
 - Automatic Hi10P/MPEG2 fallbacks and decoder controls
-- Network shares & media servers browser (SMB, WebDAV, HTTP, FTP/FTPS, SFTP, NFS, DLNA/UPnP, and Jellyfin/Emby) with LAN discovery and local Range-streaming proxy
+- Network shares & media servers browser (SMB, WebDAV, HTTP, FTP/FTPS, SFTP, NFS, DLNA/UPnP, Jellyfin/Emby, and S3-compatible storage) with LAN discovery and local Range-streaming proxy
 - Network and buffering presets
 - GPU shader management
 - Playback resume, auto-next, and per-series memory
