@@ -11,6 +11,8 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
+internal const val EXTRA_KEEP_NETWORK_PROGRESS = "app.mpvnova.player.extra.KEEP_NETWORK_PROGRESS"
+
 internal fun MPVActivity.isPlayingAudioOnly(): Boolean {
     if (!isPlayingAudio)
         return false
@@ -142,6 +144,8 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
         RecentOrigin.fromWireValue(intent.getStringExtra(EXTRA_RECENT_ORIGIN))
     }
     playbackSession.recentOrigin = origin
+    playbackSession.keepNetworkProgress = origin == RecentOrigin.NETWORK &&
+        intent?.getBooleanExtra(EXTRA_KEEP_NETWORK_PROGRESS, false) == true
     playbackSession.recentHistoryEndRecorded = false
     playbackSession.recentHistoryFinishRecorded = false
     playbackSession.disableRecentOnPlaylistAdvance = false
@@ -174,6 +178,7 @@ internal fun MPVActivity.applyNetworkStreamMetadataOnStartFile(startedMpvPath: S
             pendingFileName = meta.fileName
         }
         if (isNewNetworkItem) {
+            playbackSession.keepNetworkProgress = false
             playbackSession.currentResumeSource = newPath
             applyNetworkAutoNextResumePosition()
         }
@@ -224,7 +229,7 @@ internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs:
     synchronized(playbackSession.fileReplacementLock) {
         val origin = playbackSession.recentOrigin ?: return@synchronized
         updateRecentSessionOnStartFile(currentMpvPath())
-        if (playbackSession.recentOrigin == null) return@synchronized
+        if (playbackSession.recentOrigin == null || playbackSession.keepNetworkProgress) return@synchronized
         val durationMs = currentRecentDurationMs().coerceAtLeast(0L)
         val livePos = currentRecentPositionMs().coerceAtLeast(0L)
         val nearEndRestarted = durationMs > 0L && resumedStartPositionMs >= durationMs - RESUME_NEAR_END_MS
@@ -327,7 +332,7 @@ private fun PlaybackSessionState.shouldSkipRecentHistorySave(
     fromEndFile: Boolean,
     allowDuringFinish: Boolean,
 ): Boolean {
-    if (recentHistoryEndRecorded) return true
+    if (keepNetworkProgress || recentHistoryEndRecorded) return true
     return if (fromEndFile) {
         !initialFileLoadApplied || (recentHistoryFinishRecorded && !playbackCompletionReached)
     } else {
@@ -402,6 +407,7 @@ private fun Long.boundedBy(durationMs: Long): Long =
     if (durationMs > 0L) coerceAtMost(durationMs) else this
 
 internal fun MPVActivity.savePosition(sync: Boolean = true) {
+    if (playbackSession.keepNetworkProgress) return
     if (!playbackSession.shouldSavePosition || cachedResumeIdentity() != null) return
     val eofReached = if (sync) mpvGetPropertyBoolean("eof-reached") == true else psc.eofReached
     if (!eofReached) {

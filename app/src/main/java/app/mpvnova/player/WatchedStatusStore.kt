@@ -141,6 +141,44 @@ internal object WatchedStatusStore {
         }
     }
 
+    fun resetNetworkProgressAsync(context: Context, serverId: String, path: String, onResult: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        pendingWrites.incrementAndGet()
+        RecentHistoryStore.ioExecutor.execute {
+            val resetOk = try {
+                RecentHistoryStore.NetworkProgress.reset(app, serverId, path)
+                true
+            } catch (_: IOException) {
+                false
+            }
+            if (!resetOk) {
+                pendingWrites.decrementAndGet()
+                mainHandler.post { onResult(false) }
+                return@execute
+            }
+            ioExecutor.execute {
+                val success = try {
+                    resetNetworkStatus(app.filesDir, keyForNetworkFile(serverId, path))
+                } finally {
+                    pendingWrites.decrementAndGet()
+                }
+                mainHandler.post { onResult(success) }
+            }
+        }
+    }
+
+    private fun resetNetworkStatus(filesDir: File, key: String): Boolean = synchronized(lock) {
+        val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
+        // An explicit zero overrides any watched flag supplied by the server.
+        current[key] = WatchedStatus(0L, 0L, false, System.currentTimeMillis())
+        val updated = trimMap(current)
+        if (!writeEntriesLocked(filesDir, updated)) return@synchronized false
+        snapshot = updated
+        snapshotVersion.incrementAndGet()
+        loadedOnce = true
+        true
+    }
+
     fun recordProgressAsync(
         context: Context,
         item: RecentHistoryItem,
@@ -284,7 +322,7 @@ internal object WatchedStatusStore {
         }.getOrDefault(emptyMap())
     }
 
-    private fun writeEntriesLocked(filesDir: File, map: Map<String, WatchedStatus>) {
+    private fun writeEntriesLocked(filesDir: File, map: Map<String, WatchedStatus>): Boolean {
         val target = File(filesDir, WATCHED_STORE_FILE)
         val tmp = File(filesDir, "$WATCHED_STORE_FILE.tmp")
         val arr = JSONArray()
@@ -303,14 +341,16 @@ internal object WatchedStatusStore {
             put("version", WATCHED_STORE_VERSION)
             put("entries", arr)
         }.toString()
-        try {
+        return try {
             tmp.writeText(payload, Charsets.UTF_8)
             if (!tmp.renameTo(target)) {
                 target.writeText(payload, Charsets.UTF_8)
                 tmp.delete()
             }
+            true
         } catch (_: IOException) {
             tmp.delete()
+            false
         }
     }
 }

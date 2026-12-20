@@ -72,6 +72,8 @@ internal class PlaybackSessionState(
     @Volatile
     var recentOrigin: RecentOrigin? = null
     @Volatile
+    var keepNetworkProgress = false
+    @Volatile
     var recentLaunchTarget: String? = null
     @Volatile
     var recentSourceLabel: String? = null

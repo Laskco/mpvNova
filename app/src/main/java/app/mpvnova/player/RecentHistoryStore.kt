@@ -193,6 +193,40 @@ object RecentHistoryStore {
         current
     }
 
+    internal object NetworkProgress {
+        fun reset(context: Context, serverId: String, path: String) {
+            val key = WatchedStatusStore.keyForNetworkFile(serverId, path)
+            synchronized(lock) {
+                val filesDir = context.filesDir
+                val items = readEntriesLocked(filesDir)
+                val matches = items.filter { WatchedStatusStore.keyForRecentItem(it) == key }
+                if (matches.isNotEmpty()) {
+                    val updated = items.map {
+                        if (it in matches) it.copy(positionMs = 0L, watchLaterKey = null) else it
+                    }
+                    writeEntriesLocked(filesDir, updated)
+                    matches.forEach { deleteWatchLaterFile(filesDir, it.watchLaterKey) }
+                }
+            }
+            // A resume key can outlive an item evicted from Recents.
+            clearResumeHashes(context, setOf(NetworkModels.stableStreamHash(serverId, path)))
+        }
+
+        fun clearResumeHashes(context: Context, hashes: Set<String>) {
+            if (hashes.isEmpty()) return
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val matchingKeys = prefs.all.keys.filter { key ->
+                if (!key.startsWith("resume:")) return@filter false
+                val hashPart = key.removePrefix("resume:").substringBefore(':')
+                hashPart in hashes
+            }
+            if (matchingKeys.isEmpty()) return
+            val editor = prefs.edit()
+            matchingKeys.forEach { editor.remove(it) }
+            editor.apply()
+        }
+    }
+
     private fun clearNetworkResumeKeys(context: Context, items: List<RecentHistoryItem>) {
         val hashes = items.mapNotNull { item ->
             if (item.origin != RecentOrigin.NETWORK && !NetworkModels.isNetworkRef(item.launchTarget)) {
@@ -201,17 +235,7 @@ object RecentHistoryStore {
             val ref = NetworkModels.parseNetworkRef(item.launchTarget) ?: return@mapNotNull null
             NetworkModels.stableStreamHash(ref.serverId, ref.path)
         }.toSet()
-        if (hashes.isEmpty()) return
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val matchingKeys = prefs.all.keys.filter { key ->
-            if (!key.startsWith("resume:")) return@filter false
-            val hashPart = key.removePrefix("resume:").substringBefore(':')
-            hashPart in hashes
-        }
-        if (matchingKeys.isEmpty()) return
-        val editor = prefs.edit()
-        matchingKeys.forEach { editor.remove(it) }
-        editor.apply()
+        NetworkProgress.clearResumeHashes(context, hashes)
     }
 
     fun clearAllAsync(context: Context, onComplete: (() -> Unit)? = null) {

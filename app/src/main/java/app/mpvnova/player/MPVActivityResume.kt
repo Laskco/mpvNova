@@ -65,6 +65,7 @@ internal fun MPVActivity.saveResumePosition(
     positionMs: Long = psc.position,
     durationMs: Long = psc.duration,
 ) = synchronized(playbackSession.fileReplacementLock) {
+    if (playbackSession.keepNetworkProgress) return@synchronized
     val identity = if (playbackSession.shouldSavePosition && !playbackSession.suppressEndFileFinishForReplace)
         cachedResumeIdentity()
     else
@@ -132,6 +133,7 @@ internal fun MPVActivity.restoreWatchLaterResumeAfterLoad() =
     }
 
 internal fun MPVActivity.clearFinishedPositions() {
+    if (playbackSession.keepNetworkProgress) return
     // 1) Custom resume table
     val identity = cachedResumeIdentity()
     if (identity != null) {
