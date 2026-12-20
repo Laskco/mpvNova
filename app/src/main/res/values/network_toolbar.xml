@@ -1,0 +1,43 @@
+<resources>
+    <string name="network_filter_label">Filter: %1$s</string>
+    <string name="network_sort_by_name">Name</string>
+    <string name="network_sort_by_date">Date</string>
+    <string name="network_sort_by_size">Size</string>
+    <style name="NetworkToolbarButton">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:background">@drawable/bg_network_toolbar_button</item>
+        <item name="android:focusable">true</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:visibility">gone</item>
+        <item name="tint">@color/network_toolbar_icon</item>
+    </style>
+    <style name="NetworkToolbarValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:minWidth">80dp</item>
+        <item name="android:background">@drawable/bg_network_toolbar_button</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:paddingStart">9dp</item>
+        <item name="android:paddingEnd">9dp</item>
+        <item name="android:drawablePadding">7dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">?attr/mpvTextPrimary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:visibility">gone</item>
+        <item name="drawableTint">@color/network_toolbar_icon</item>
+    </style>
+    <style name="NetworkToolbarDivider">
+        <item name="android:layout_width">1dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_marginStart">5dp</item>
+        <item name="android:background">?attr/mpvStroke</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

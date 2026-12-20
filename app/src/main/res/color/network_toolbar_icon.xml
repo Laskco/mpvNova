@@ -1,0 +1,5 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true" android:color="?attr/mpvAccentHot" />
+    <item android:state_focused="true" android:color="?attr/mpvTextPrimary" />
+    <item android:color="?attr/mpvTextDim" />
+</selector>

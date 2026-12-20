@@ -1210,8 +1210,15 @@
     <string name="network_scanning_lan">Scanning...</string>
     <string name="network_scan_none_found">No media or file servers found on LAN. Add one manually by IP or URL.</string>
     <string name="network_scan_found_count">Found %1$d server(s) on LAN</string>
-    <string name="network_servers_back">Servers</string>
-    <string name="network_folder_up">Up</string>
+    <string name="network_servers_back">All servers</string>
+    <string name="network_jump_top">Jump to top</string>
+    <string name="network_jump_bottom">Jump to bottom</string>
+    <string name="network_folder_summary">%1$s  •  %2$s</string>
+    <string name="network_clear_progress">Clear watch progress</string>
+    <string name="network_mark_unwatched">Mark as unwatched</string>
+    <string name="network_reset_watch_message">Clear the saved position and watched status in mpvNova for “%1$s”?</string>
+    <string name="network_reset_watch_failed">Could not clear watch progress.</string>
+    <string name="network_folder_up">Up one level</string>
     <string name="network_refresh">Refresh</string>
     <string name="shell_search_chip">Search</string>
     <string name="shell_search_chip_active">Search: %1$s</string>

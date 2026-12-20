@@ -11,6 +11,50 @@
     android:paddingEnd="24dp"
     android:paddingBottom="18dp">
 
+    <LinearLayout
+        android:id="@+id/shellNetworkLocation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:gravity="center_vertical"
+        android:minHeight="24dp"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/shellNetworkLocationIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_network_folder"
+            app:tint="?attr/mpvAccentHot" />
+
+        <TextView
+            android:id="@+id/shellNetworkFolder"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?attr/mpvTextPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/shellNetworkItemCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/tv_text_mute"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/shellNetworkHeaderRow"
         android:layout_width="match_parent"
@@ -43,22 +87,24 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:ellipsize="middle"
+                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/shell_network_subtitle"
                 android:textColor="@color/tv_text_dim"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <HorizontalScrollView
+        <app.mpvnova.player.TvSmoothHorizontalScrollView
             android:id="@+id/shellNetworkControlsScroll"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:fadingEdgeLength="16dp"
+            android:fillViewport="true"
             android:layout_marginStart="12dp"
             android:focusable="false"
             android:overScrollMode="never"
+            android:requiresFadingEdge="horizontal"
             android:scrollbars="none"
-            app:layout_constrainedWidth="true"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="1.0"
@@ -68,7 +114,7 @@
                 android:id="@+id/shellNetworkControlsContainer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <app.mpvnova.player.ShellChipButton
@@ -102,120 +148,111 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <app.mpvnova.player.ShellChipButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shellNetworkServersBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_servers_back"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/network_servers_back"
+                    app:srcCompat="@drawable/ic_network_server" />
 
-                <app.mpvnova.player.ShellChipButton
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shellNetworkUpBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_folder_up"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/network_folder_up"
+                    app:srcCompat="@drawable/ic_network_corner_left_up" />
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/shellNetworkSortBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/shell_sort_name"
-                    android:textColor="?attr/mpvAccentHot"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                <View
+                    android:id="@+id/shellNetworkTopDivider"
+                    style="@style/NetworkToolbarDivider" />
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/shellNetworkFilterBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/shell_filter_all"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/shellNetworkTopBtn"
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/network_jump_top"
+                    app:srcCompat="@drawable/ic_network_arrow_up_to_line" />
 
-                <app.mpvnova.player.ShellChipButton
-                    android:id="@+id/shellNetworkSearchBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/shellNetworkBottomBtn"
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/network_jump_bottom"
+                    app:srcCompat="@drawable/ic_network_arrow_down_to_line" />
+
+                <!-- Keep the label's intrinsic width out of the scroll range. -->
+                <TextView
+                    android:id="@+id/shellNetworkActionLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:width="0dp"
                     android:ellipsize="end"
-                    android:focusable="true"
+                    android:gravity="center"
                     android:maxLines="1"
-                    android:maxWidth="132dp"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/shell_search_chip"
-                    android:textColor="@color/tv_text_dim"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textColor="?attr/mpvTextDim"
                     android:textSize="12sp"
-                    android:textStyle="bold"
                     android:visibility="gone" />
 
-                <app.mpvnova.player.ShellChipButton
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/shellNetworkSortBtn"
+                    style="@style/NetworkToolbarValue"
+                    android:contentDescription="@string/shell_sort_name"
+                    app:drawableStartCompat="@drawable/ic_network_arrow_up_down" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/shellNetworkFilterBtn"
+                    style="@style/NetworkToolbarValue"
+                    android:contentDescription="@string/shell_filter_all"
+                    app:drawableStartCompat="@drawable/ic_network_list_filter" />
+
+                <View
+                    android:id="@+id/shellNetworkSearchDivider"
+                    style="@style/NetworkToolbarDivider" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/shellNetworkSearchBtn"
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/shell_search_chip"
+                    app:srcCompat="@drawable/ic_network_search" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shellNetworkRefreshBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_shell_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:minWidth="0dp"
-                    android:minHeight="44dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/network_refresh"
-                    android:textColor="@color/tv_text_dim"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    style="@style/NetworkToolbarButton"
+                    android:contentDescription="@string/network_refresh"
+                    app:srcCompat="@drawable/ic_network_refresh_cw" />
             </LinearLayout>
-        </HorizontalScrollView>
+        </app.mpvnova.player.TvSmoothHorizontalScrollView>
+
+        <FrameLayout
+            android:id="@+id/shellNetworkScrollbarTrack"
+            android:layout_width="0dp"
+            android:layout_height="2dp"
+            android:layoutDirection="ltr"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_appearance_color_scrollbar_track"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/shellNetworkControlsScroll"
+            app:layout_constraintEnd_toEndOf="@id/shellNetworkControlsScroll"
+            app:layout_constraintTop_toBottomOf="@id/shellNetworkControlsScroll">
+
+            <View
+                android:id="@+id/shellNetworkScrollbarThumb"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="start"
+                android:background="@drawable/bg_appearance_color_scrollbar_thumb"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <HorizontalScrollView
+    <app.mpvnova.player.TvSmoothHorizontalScrollView
         android:id="@+id/shellNetworkPinnedScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:fadingEdgeLength="16dp"
         android:focusable="false"
         android:overScrollMode="never"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none"
         android:visibility="gone">
 
@@ -225,13 +262,31 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal" />
-    </HorizontalScrollView>
+    </app.mpvnova.player.TvSmoothHorizontalScrollView>
+
+    <FrameLayout
+        android:id="@+id/shellNetworkPinnedScrollbarTrack"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layoutDirection="ltr"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_appearance_color_scrollbar_track"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/shellNetworkPinnedScrollbarThumb"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:background="@drawable/bg_appearance_color_scrollbar_thumb"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/shellNetworkBody"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:descendantFocusability="afterDescendants"
         android:focusable="true"
@@ -243,7 +298,7 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:overScrollMode="never"
-            android:paddingBottom="12dp"
+            android:paddingBottom="4dp"
             android:scrollbars="none"
             tools:listitem="@layout/shell_item_network_server" />
 

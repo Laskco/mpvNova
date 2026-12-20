@@ -16,6 +16,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.network.DiscoveredLanServer
 import app.mpvnova.player.network.NetworkEntry
+import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
 import java.text.DateFormat as JavaDateFormat
 import java.util.Date
@@ -49,6 +50,7 @@ internal interface NetworkListCallbacks {
     fun onLongClickRemoteEntry(entry: NetworkEntry) = Unit
     fun onLeftFromRow()
     fun onUpFromFirstRow(): Boolean
+    fun onRightFromEntry(entry: NetworkEntry): Boolean
     fun onRowFocused()
 }
 
@@ -240,7 +242,9 @@ internal class ShellNetworkListAdapter(
             row.setOnClickListener { boundEntry?.let(callbacks::onOpenRemoteEntry) }
             row.setOnLongClickListener {
                 val entry = boundEntry ?: return@setOnLongClickListener false
-                if (!entry.isDirectory) return@setOnLongClickListener false
+                if (!entry.isDirectory && !NetworkRepository.isPlayableMediaEntry(entry)) {
+                    return@setOnLongClickListener false
+                }
                 callbacks.onLongClickRemoteEntry(entry)
                 true
             }
@@ -252,6 +256,7 @@ internal class ShellNetworkListAdapter(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_UP -> bindingAdapterPosition == 0 && callbacks.onUpFromFirstRow()
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> boundEntry?.let(callbacks::onRightFromEntry) ?: false
                     else -> false
                 }
             }
