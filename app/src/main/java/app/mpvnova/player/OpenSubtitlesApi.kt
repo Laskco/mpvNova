@@ -34,6 +34,17 @@ data class OpenSubtitlesQuery(
     val movieHash: String? = null,
 )
 
+enum class SubtitleProvider(val id: String, val displayName: String) {
+    OPENSUBTITLES("opensubtitles", "OpenSubtitles"),
+    WYZIE("wyzie", "Wyzie"),
+    SUBDL("subdl", "SubDL"),
+    ;
+
+    companion object {
+        fun fromIdOrNull(id: String?): SubtitleProvider? = entries.firstOrNull { it.id == id }
+    }
+}
+
 data class OpenSubtitlesLanguage(val code: String, val name: String)
 data class OpenSubtitlesResult(
     val fileId: Int,
@@ -43,6 +54,8 @@ data class OpenSubtitlesResult(
     val hearingImpaired: Boolean = false,
     val downloadCount: Int = 0,
     val hashMatched: Boolean = false,
+    val provider: SubtitleProvider = SubtitleProvider.OPENSUBTITLES,
+    val downloadUrl: String = "",
 )
 
 data class OpenSubtitlesSearchPage(val results: List<OpenSubtitlesResult>, val page: Int, val totalPages: Int)

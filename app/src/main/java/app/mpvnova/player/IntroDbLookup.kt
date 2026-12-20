@@ -202,6 +202,18 @@ internal class IntroDbClient(
     private val tmdbLookup: TmdbTitleLookup = TmdbTitleLookup(cache = tmdbCache),
     private val userAgent: String = "mpvNova/${BuildConfig.VERSION_NAME}",
 ) {
+    private val activeConnection = java.util.concurrent.atomic.AtomicReference<HttpURLConnection?>()
+
+    fun cancel() {
+        val conn = activeConnection.getAndSet(null) ?: return
+        Thread({
+            try {
+                conn.disconnect()
+            } catch (_: RuntimeException) {
+                // Ignore disconnect errors during cancellation.
+            }
+        }, "introdb-cancel").apply { isDaemon = true }.start()
+    }
     @Suppress("ReturnCount")
     fun lookupSegments(
         query: IntroDbMediaQuery,
@@ -223,6 +235,36 @@ internal class IntroDbClient(
             cache.putSegments(imdbId, season, episode, isMovie, fetched.value)
         }
         return fetched.value
+    }
+
+    fun resolveImdbIdForSubtitleSearch(
+        title: String,
+        season: Int?,
+        episode: Int?,
+        tmdbEnabled: Boolean,
+        tmdbToken: String,
+    ): String? {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return null
+        extractEmbeddedImdbId(trimmed)?.let { return it }
+        val normalized = TmdbQueryTitle.normalize(trimmed) ?: trimmed
+        val yearMatch = TRAILING_YEAR_REGEX.find(normalized)
+        val explicitYear = yearMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val cleanTitle = yearMatch?.let { normalized.substring(0, it.range.first).trim() }
+            ?.ifEmpty { normalized } ?: normalized
+        val isEpisode = season != null || episode != null
+        val titleQuery = TmdbTitleQuery(
+            title = cleanTitle,
+            year = if (isEpisode) null else explicitYear,
+            season = if (isEpisode) season else null,
+            episode = if (isEpisode) episode else null,
+        )
+        val mediaQuery = IntroDbMediaQuery(
+            embeddedImdbId = null,
+            titleQuery = titleQuery,
+            parentFolderTitle = null,
+        )
+        return resolveImdbId(mediaQuery, titleQuery, tmdbEnabled, tmdbToken)
     }
 
     @Suppress("ReturnCount")
@@ -518,10 +560,16 @@ internal class IntroDbClient(
         return IntroDbFetchResult(parseIntroDbSegments(json, isMovie), cacheable = true)
     }
 
-    private fun requestJson(urlString: String, maxBytes: Int): JSONObject {
+    private fun checkNotInterrupted() {
         if (Thread.currentThread().isInterrupted) throw IOException("Lookup cancelled")
+    }
+
+    private fun requestJson(urlString: String, maxBytes: Int): JSONObject {
+        checkNotInterrupted()
         val connection = URL(urlString).openConnection() as HttpURLConnection
+        activeConnection.set(connection)
         try {
+            checkNotInterrupted()
             connection.connectTimeout = HTTP_TIMEOUT_MS
             connection.readTimeout = HTTP_TIMEOUT_MS
             connection.instanceFollowRedirects = true
@@ -535,6 +583,7 @@ internal class IntroDbClient(
             val bytes = connection.inputStream.use { it.readBoundedBytes(maxBytes) }
             return JSONObject(bytes.toString(Charsets.UTF_8))
         } finally {
+            activeConnection.compareAndSet(connection, null)
             connection.disconnect()
         }
     }

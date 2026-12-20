@@ -354,7 +354,6 @@ internal class OpenSubtitlesHttp(
         var uri: URI? = atOpenSubtitlesStage(OpenSubtitlesFailureStage.DOWNLOAD_ADDRESS) {
             safeHttpsUri(link, DOWNLOAD_HOSTS)
         }
-        val root = slot.root
         val partial = OpenSubtitlesCache.createPartial(slot)
         try {
             var requests = 0
@@ -366,12 +365,7 @@ internal class OpenSubtitlesHttp(
                 }
             }
             operation.checkActive()
-            val extension = atOpenSubtitlesStage(OpenSubtitlesFailureStage.SUBTITLE_VALIDATION) {
-                subtitleExtension(operation, partial, fileName)
-            }
-            val destination = File(root, "${partial.nameWithoutExtension}.$extension")
-            OpenSubtitlesCache.publish(slot, partial, destination, operation)
-            return destination
+            return validateAndPublishSubtitle(operation, slot, partial, fileName)
         } finally {
             partial.delete()
         }
@@ -491,12 +485,32 @@ private fun readSubtitleText(operation: OpenSubtitlesCall, file: File): String {
         }
         output.byteRange()
     }
-    val charset = when {
-        bytes.remaining() >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte() -> Charsets.UTF_16LE
-        bytes.remaining() >= 2 && bytes[0] == 0xfe.toByte() && bytes[1] == 0xff.toByte() -> Charsets.UTF_16BE
-        else -> Charsets.UTF_8
+    val decoded = when {
+        bytes.remaining() >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte() ->
+            decode(bytes, Charsets.UTF_16LE)
+        bytes.remaining() >= 2 && bytes[0] == 0xfe.toByte() && bytes[1] == 0xff.toByte() ->
+            decode(bytes, Charsets.UTF_16BE)
+        else -> try {
+            decode(bytes.duplicate(), Charsets.UTF_8)
+        } catch (_: OpenSubtitlesException) {
+            decode(bytes.duplicate(), Charsets.ISO_8859_1)
+        }
     }
-    return decode(bytes, charset).trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+    return decoded.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+}
+
+internal fun validateAndPublishSubtitle(
+    operation: OpenSubtitlesCall,
+    slot: OpenSubtitlesCacheSlot,
+    partial: File,
+    fileName: String,
+): File {
+    val extension = atOpenSubtitlesStage(OpenSubtitlesFailureStage.SUBTITLE_VALIDATION) {
+        subtitleExtension(operation, partial, fileName)
+    }
+    val destination = File(slot.root, "${partial.nameWithoutExtension}.$extension")
+    OpenSubtitlesCache.publish(slot, partial, destination, operation)
+    return destination
 }
 
 private fun subtitleExtension(operation: OpenSubtitlesCall, file: File, fileName: String): String {
