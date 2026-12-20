@@ -2,6 +2,7 @@ package app.mpvnova.player
 
 import android.os.SystemClock
 import android.util.Log
+import app.mpvnova.player.network.NetworkModels
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -41,10 +42,27 @@ private const val LRU_LOAD_FACTOR = 0.75f
 private val EMBEDDED_IMDB_REGEX = Regex("(?:^|[^a-zA-Z0-9])(tt\\d{7,9})(?:$|[^a-zA-Z0-9])")
 private val STRICT_IMDB_REGEX = Regex("^tt\\d{7,9}$")
 private val RELEASE_YEAR_REGEX = Regex("(19\\d{2}|20\\d{2})")
+private val TRAILING_YEAR_REGEX = Regex(""" +\(([0-9]{4})\)$""")
+private val SEASON_FOLDER_REGEX = Regex(
+    """(?i)^(?:season[ ._-]*(\d{1,3})|s(\d{1,3})|(\d{1,2})(?:st|nd|rd|th)[ ._-]*season)$""",
+)
+private val TRAILING_SEASON_IN_NAME_REGEX = Regex(
+    """(?i)(?:^|[ ._-])(?:season[ ._-]*(\d{1,3})|s(\d{1,3}))$""",
+)
+private val BRACKET_TAG_REGEX = Regex("""\s*(?:\[[^\]]*]|\([^)]*\))""")
+private val GENERIC_FOLDER_NAMES = setOf(
+    "0", "sdcard", "storage", "emulated", "internal", "download", "downloads",
+    "movie", "movies", "video", "videos", "tv", "tv shows", "shows", "series",
+    "anime", "cartoons", "media", "torrents", "files", "complete", "completed",
+    "webdav", "smb", "network", "shared", "public", "extras", "specials", "ovas",
+)
+private const val MIN_CONTAINMENT_TITLE_LEN = 4
+private const val SEASON_CAPTURE_GROUP_COUNT = 3
 
 internal data class IntroDbMediaQuery(
     val titleQuery: TmdbTitleQuery?,
     val embeddedImdbId: String?,
+    val parentFolderTitle: String? = null,
 ) {
     val isEpisode: Boolean get() = titleQuery?.isEpisode == true
     val season: Int? get() = titleQuery?.season
@@ -220,9 +238,26 @@ internal class IntroDbClient(
         } else {
             null
         }
-        val resolved = fromTmdb ?: resolveImdbViaCinemeta(titleQuery)
+        val resolved = fromTmdb
+            ?: resolveImdbViaCinemeta(titleQuery)
+            ?: resolveImdbViaParentFolder(query, titleQuery)
+        Log.d(
+            INTRODB_TAG,
+            "Resolved imdbId=$resolved for title='${titleQuery.title}' " +
+                "parent='${query.parentFolderTitle.orEmpty()}' s=${titleQuery.season} e=${titleQuery.episode}",
+        )
         cache.putImdb(cacheKey, resolved)
         return resolved
+    }
+
+    private fun resolveImdbViaParentFolder(
+        query: IntroDbMediaQuery,
+        titleQuery: TmdbTitleQuery,
+    ): String? {
+        val folderTitle = query.parentFolderTitle?.takeIf {
+            it.isNotBlank() && normalizedTmdbTitle(it) != normalizedTmdbTitle(titleQuery.title)
+        } ?: return null
+        return resolveImdbViaCinemeta(titleQuery.copy(title = folderTitle))
     }
 
     private fun resolveImdbViaTmdb(titleQuery: TmdbTitleQuery, token: String): String? {
@@ -316,20 +351,64 @@ internal class IntroDbClient(
         if (exactMatches.isNotEmpty()) {
             return pickAmongExactMatches(exactMatches, query)
         }
+        verifyCandidateByEpisodeTitle(candidates, query)?.let { return it }
         // Foreign/romaji alias query (e.g. "Machikado Mazoku" -> single exact hit).
         if (candidates.size == 1) {
             val single = candidates.first()
-            if (query.year == null || single.year == null || abs(single.year - query.year) <= 1) {
-                return single.imdbId
-            }
-            return null
+            return single.imdbId.takeIf { isYearCompatible(single.year, query.year) }
         }
         val year = query.year
         if (year != null) {
             val yearMatches = candidates.filter { it.year == year }
             if (yearMatches.size == 1) return yearMatches.first().imdbId
         }
+        val top = candidates.first()
+        if (isYearCompatible(top.year, query.year) &&
+            hasWordBoundaryContainment(targetTitle, top.normalizedName)
+        ) {
+            return top.imdbId
+        }
         return null
+    }
+
+    private fun verifyCandidateByEpisodeTitle(
+        candidates: List<CinemetaCandidate>,
+        query: TmdbTitleQuery,
+    ): String? {
+        val epTitle = query.episodeTitle?.let(::normalizedTmdbTitle)?.takeIf { it.length >= MIN_CONTAINMENT_TITLE_LEN }
+            ?: return null
+        val season = query.season ?: return null
+        val episode = query.episode ?: return null
+        val matches = candidates.take(MAX_REMAKE_META_CHECKS).filter { candidate ->
+            isYearCompatible(candidate.year, query.year) &&
+                cinemetaEpisodeTitleMatches(candidate.imdbId, season, episode, epTitle)
+        }
+        return if (matches.size == 1) matches.first().imdbId else null
+    }
+
+    private fun cinemetaEpisodeTitleMatches(
+        imdbId: String,
+        season: Int,
+        episode: Int,
+        normalizedEpisodeTitle: String,
+    ): Boolean {
+        val url = "$CINEMETA_API_BASE/meta/series/$imdbId.json"
+        val json = try {
+            requestJson(url, MAX_CINEMETA_META_BYTES)
+        } catch (_: IOException) {
+            return false
+        } catch (_: JSONException) {
+            return false
+        }
+        val videos = json.optJSONObject("meta")?.optJSONArray("videos") ?: return false
+        for (i in 0 until videos.length()) {
+            val v = videos.optJSONObject(i) ?: continue
+            if (v.optInt("season", -1) == season && v.optInt("episode", -1) == episode) {
+                val raw = v.optString("name", "").ifBlank { v.optString("title", "") }
+                if (normalizedTmdbTitle(raw) == normalizedEpisodeTitle) return true
+            }
+        }
+        return false
     }
 
     @Suppress("ReturnCount")
@@ -432,6 +511,110 @@ internal fun extractEmbeddedImdbId(vararg sources: String?): String? {
         if (match != null) return match.groupValues[1].lowercase(Locale.US)
     }
     return null
+}
+
+internal fun buildIntroDbMediaQuery(
+    local: PlayerTitlePresentation,
+    fileName: String?,
+    rawPath: String?,
+    embeddedImdbId: String?,
+): IntroDbMediaQuery {
+    val parentInfo = extractParentFolderContext(rawPath)
+    val strictTmdb = TmdbTitleQuery.from(local, fileName)
+    if (strictTmdb != null) {
+        return IntroDbMediaQuery(
+            titleQuery = strictTmdb,
+            embeddedImdbId = embeddedImdbId,
+            parentFolderTitle = parentInfo.folderTitle,
+        )
+    }
+    val normalized = TmdbQueryTitle.normalize(local.title) ?: return IntroDbMediaQuery(null, embeddedImdbId)
+    val yearMatch = TRAILING_YEAR_REGEX.find(normalized)
+    val explicitYear = yearMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+    val cleanTitle = yearMatch?.let { normalized.substring(0, it.range.first).trim() } ?: normalized
+    if (cleanTitle.isEmpty()) return IntroDbMediaQuery(null, embeddedImdbId)
+
+    val episode = local.episode
+    val season = when {
+        local.season != null -> local.season
+        episode != null && episode >= MIN_VALID_EPISODE -> parentInfo.season ?: MIN_VALID_SEASON
+        else -> null
+    }
+    val year = explicitYear ?: if (episode == null) TmdbFilenameYear.matchingYear(cleanTitle, fileName) else null
+    val episodeTitle = cleanEpisodeTitle(local).episodeTitle
+        ?.takeIf { it.any(Char::isLetter) }
+        ?.let(TmdbQueryTitle::normalize)
+    val query = TmdbTitleQuery(
+        title = cleanTitle,
+        year = year,
+        season = season,
+        episode = episode,
+        episodeTitle = episodeTitle,
+    )
+    return IntroDbMediaQuery(
+        titleQuery = query,
+        embeddedImdbId = embeddedImdbId,
+        parentFolderTitle = parentInfo.folderTitle,
+    )
+}
+
+private data class ParentFolderContext(
+    val folderTitle: String?,
+    val season: Int?,
+)
+
+private fun extractParentFolderContext(rawPath: String?): ParentFolderContext {
+    if (rawPath.isNullOrBlank()) return ParentFolderContext(null, null)
+    val decodedNetworkPath = NetworkModels.parseNetworkRef(rawPath)?.path
+    val cleanedPath = (decodedNetworkPath ?: rawPath.substringAfter("://", rawPath))
+        .replace('\\', '/')
+        .trimEnd('/')
+    val segments = cleanedPath.split('/').filter { it.isNotBlank() }
+    if (segments.size < 2) return ParentFolderContext(null, null)
+    val dirSegments = segments.dropLast(1)
+    var season: Int? = null
+    var folderTitle: String? = null
+    for (segment in dirSegments.asReversed()) {
+        val seasonMatch = SEASON_FOLDER_REGEX.matchEntire(segment.trim())
+        if (seasonMatch != null) {
+            if (season == null) {
+                season = (1..SEASON_CAPTURE_GROUP_COUNT).firstNotNullOfOrNull { idx ->
+                    seasonMatch.groupValues.getOrNull(idx)?.toIntOrNull()
+                }
+            }
+        } else {
+            val cleaned = cleanFolderTitle(segment)
+            if (cleaned != null && cleaned.lowercase(Locale.ROOT) !in GENERIC_FOLDER_NAMES) {
+                if (season == null) {
+                    season = extractTrailingSeason(cleaned)
+                }
+                folderTitle = TRAILING_SEASON_IN_NAME_REGEX.replace(cleaned, "").trim()
+                    .takeIf { it.isNotBlank() }
+                break
+            }
+        }
+    }
+    return ParentFolderContext(folderTitle = folderTitle, season = season)
+}
+
+private fun cleanFolderTitle(segment: String): String? {
+    val stripped = BRACKET_TAG_REGEX.replace(segment, " ").replace('_', ' ').trim()
+    return TmdbQueryTitle.normalize(stripped)
+}
+
+private fun extractTrailingSeason(title: String): Int? {
+    val match = TRAILING_SEASON_IN_NAME_REGEX.find(title) ?: return null
+    return match.groupValues.getOrNull(1)?.toIntOrNull() ?: match.groupValues.getOrNull(2)?.toIntOrNull()
+}
+
+private fun isYearCompatible(candidateYear: Int?, queryYear: Int?): Boolean =
+    queryYear == null || candidateYear == null || abs(candidateYear - queryYear) <= 1
+
+private fun hasWordBoundaryContainment(a: String, b: String): Boolean {
+    val shorter = if (a.length <= b.length) a else b
+    val longer = if (a.length <= b.length) b else a
+    if (shorter.length < MIN_CONTAINMENT_TITLE_LEN) return false
+    return " $longer ".contains(" $shorter ")
 }
 
 internal fun parseIntroDbSegments(json: JSONObject, isMovie: Boolean): List<SkipSegment> {

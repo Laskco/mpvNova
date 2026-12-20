@@ -48,42 +48,8 @@ internal class IntroDbController(
         }
         val tmdbEnabled = preferences.getBoolean(TmdbSettings.ENABLED, false)
         val future = worker.submit {
-            val tmdbToken = if (tmdbEnabled) TmdbSettings.token(appContext) else ""
-            val resolvedPresentation = PlayerTitleResolver.resolve(
-                request.displayTitle,
-                request.sourceTitle,
-                request.mediaTitle,
-                request.fileName,
-            ) ?: PlayerTitlePresentation(request.displayTitle)
-            val titleQuery = TmdbTitleQuery.from(resolvedPresentation, request.fileName)
-            val embeddedImdb = extractEmbeddedImdbId(
-                request.fileName,
-                request.rawPath,
-                request.sourceTitle,
-                request.displayTitle,
-            )
-            val mediaQuery = IntroDbMediaQuery(titleQuery, embeddedImdb)
-            val segments = if (mediaQuery.canLookup()) {
-                client.lookupSegments(mediaQuery, tmdbEnabled = tmdbEnabled, tmdbToken = tmdbToken)
-            } else {
-                emptyList()
-            }
-            if (segments.isNotEmpty()) {
-                Log.d(INTRODB_CTRL_TAG, "Loaded ${segments.size} IntroDB segment(s) for ${titleQuery?.title}")
-            }
-            mainHandler.post {
-                val stillCurrent = synchronized(stateLock) {
-                    if (!closed && myGeneration == requestGeneration) {
-                        pending = null
-                        true
-                    } else {
-                        false
-                    }
-                }
-                if (stillCurrent) {
-                    onSegmentsResolved(request.fileGeneration, request.rawPath, segments)
-                }
-            }
+            val segments = executeLookup(request, tmdbEnabled)
+            mainHandler.post { deliverIfCurrent(myGeneration, request, segments) }
         }
         synchronized(stateLock) {
             if (closed || myGeneration != requestGeneration) {
@@ -91,6 +57,56 @@ internal class IntroDbController(
             } else {
                 pending = future
             }
+        }
+    }
+
+    private fun executeLookup(request: IntroDbLookupRequest, tmdbEnabled: Boolean): List<SkipSegment> {
+        val tmdbToken = if (tmdbEnabled) TmdbSettings.token(appContext) else ""
+        val resolvedPresentation = PlayerTitleResolver.resolve(
+            request.displayTitle,
+            request.sourceTitle,
+            request.mediaTitle,
+            request.fileName,
+        ) ?: PlayerTitlePresentation(request.displayTitle)
+        val embeddedImdb = extractEmbeddedImdbId(
+            request.fileName,
+            request.rawPath,
+            request.sourceTitle,
+            request.displayTitle,
+        )
+        val mediaQuery = buildIntroDbMediaQuery(
+            local = resolvedPresentation,
+            fileName = request.fileName,
+            rawPath = request.rawPath,
+            embeddedImdbId = embeddedImdb,
+        )
+        val segments = if (mediaQuery.canLookup()) {
+            client.lookupSegments(mediaQuery, tmdbEnabled = tmdbEnabled, tmdbToken = tmdbToken)
+        } else {
+            emptyList()
+        }
+        if (segments.isNotEmpty()) {
+            val label = mediaQuery.titleQuery?.title.orEmpty()
+            Log.d(INTRODB_CTRL_TAG, "Loaded ${segments.size} IntroDB segment(s) for $label")
+        }
+        return segments
+    }
+
+    private fun deliverIfCurrent(
+        myGeneration: Int,
+        request: IntroDbLookupRequest,
+        segments: List<SkipSegment>,
+    ) {
+        val stillCurrent = synchronized(stateLock) {
+            if (!closed && myGeneration == requestGeneration) {
+                pending = null
+                true
+            } else {
+                false
+            }
+        }
+        if (stillCurrent) {
+            onSegmentsResolved(request.fileGeneration, request.rawPath, segments)
         }
     }
 
