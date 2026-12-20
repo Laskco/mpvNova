@@ -258,6 +258,12 @@ public class MPVFilePickerFragment extends FilePickerFragment {
         return mCurrentPath == null || isSamePath(mCurrentPath, getRoot());
     }
 
+    public void reloadCurrentDirectory() {
+        if (mCurrentPath != null && getContext() != null && mAdapter != null && hasPermission(mCurrentPath)) {
+            refresh(mCurrentPath);
+        }
+    }
+
     private @NonNull String makeRelative(@NonNull String path) {
         String head = getRoot().toString();
         if (path.equals(head))
