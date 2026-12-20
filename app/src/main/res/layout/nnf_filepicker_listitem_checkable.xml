@@ -24,13 +24,13 @@
             android:id="@+id/item_icon"
             android:contentDescription="@null"
             android:importantForAccessibility="no"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:layout_gravity="center"
             android:adjustViewBounds="true"
             android:scaleType="fitCenter"
             android:visibility="visible"
-            app:srcCompat="@drawable/ic_folder_white_48dp"
+            app:srcCompat="@drawable/ic_network_folder"
             app:tint="@color/tv_text" />
     </FrameLayout>
 
@@ -73,7 +73,7 @@
         android:contentDescription="@string/shell_watched_indicator"
         android:scaleType="fitCenter"
         android:visibility="gone"
-        app:srcCompat="@drawable/ic_tv_check"
+        app:srcCompat="@drawable/ic_media_check"
         app:tint="?attr/mpvAccentHot" />
 
 </LinearLayout>

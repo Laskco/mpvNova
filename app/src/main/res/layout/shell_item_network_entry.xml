@@ -23,7 +23,7 @@
         android:layout_marginEnd="14dp"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
-        tools:src="@drawable/ic_folder_white_48dp" />
+        tools:src="@drawable/ic_network_folder" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -73,5 +73,5 @@
         android:contentDescription="@string/shell_watched_indicator"
         android:scaleType="fitCenter"
         android:visibility="gone"
-        android:src="@drawable/ic_tv_check" />
+        android:src="@drawable/ic_media_check" />
 </LinearLayout>

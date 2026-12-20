@@ -208,10 +208,17 @@ public class MPVFilePickerFragment extends FilePickerFragment {
     @Override
     protected int getIconResource(@NonNull File file) {
         if (isDir(file))
-            return R.drawable.ic_folder_white_48dp;
-        if (Utils.isLikelyMediaPath(file.getName()))
-            return R.drawable.round_play_arrow_24;
-        return R.drawable.ic_file_open_48dp;
+            return R.drawable.ic_network_folder;
+        String name = file.getName();
+        int dot = name.lastIndexOf('.');
+        String ext = dot >= 0 ? name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT) : "";
+        if (Utils.INSTANCE.getAUDIO_EXTENSIONS().contains(ext))
+            return R.drawable.ic_media_audio;
+        if (Utils.isLikelyMediaPath(name))
+            return R.drawable.ic_media_video;
+        if (ext.equals("srt") || ext.equals("ass") || ext.equals("ssa") || ext.equals("vtt") || ext.equals("sub"))
+            return R.drawable.ic_media_subtitles;
+        return R.drawable.ic_media_file;
     }
 
     @Override

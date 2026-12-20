@@ -268,11 +268,11 @@ internal class ShellNetworkListAdapter(
             boundEntry = entry
             val ext = entry.extensionLower()
             val iconRes = when {
-                entry.isDirectory -> R.drawable.ic_folder_white_48dp
-                ext in Utils.VIDEO_EXTENSIONS -> R.drawable.round_play_arrow_24
-                ext in Utils.AUDIO_EXTENSIONS -> R.drawable.ic_audiotrack_black_24dp
-                ext in SUBTITLE_ICON_EXTS -> R.drawable.ic_subtitles_black_24dp
-                else -> R.drawable.ic_file_open_48dp
+                entry.isDirectory -> R.drawable.ic_network_folder
+                ext in Utils.VIDEO_EXTENSIONS -> R.drawable.ic_media_video
+                ext in Utils.AUDIO_EXTENSIONS -> R.drawable.ic_media_audio
+                ext in SUBTITLE_ICON_EXTS -> R.drawable.ic_media_subtitles
+                else -> R.drawable.ic_media_file
             }
             if (iconRes != boundIconRes) {
                 icon.setImageResource(iconRes)

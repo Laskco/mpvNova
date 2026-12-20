@@ -20,7 +20,7 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:importantForAccessibility="no"
-        tools:src="@drawable/round_history_24" />
+        tools:src="@drawable/ic_rail_recent" />
 
     <TextView
         android:id="@+id/shellRailItemLabel"

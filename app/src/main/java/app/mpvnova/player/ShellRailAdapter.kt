@@ -106,11 +106,11 @@ internal object ShellMainCatalog {
     )
 
     val entries: List<MainDescriptor> = listOf(
-        MainDescriptor(MainSection.RECENT, R.string.shell_nav_recent, R.drawable.round_history_24),
-        MainDescriptor(MainSection.STORAGE, R.string.shell_nav_storage, R.drawable.ic_sd_card_white_24dp),
-        MainDescriptor(MainSection.NETWORK, R.string.shell_nav_network, R.drawable.ic_network_lan_24dp),
-        MainDescriptor(MainSection.OPEN_URL, R.string.shell_nav_open_url, R.drawable.round_link_24),
-        MainDescriptor(MainSection.SETTINGS, R.string.shell_nav_settings, R.drawable.round_settings_24),
+        MainDescriptor(MainSection.RECENT, R.string.shell_nav_recent, R.drawable.ic_rail_recent),
+        MainDescriptor(MainSection.STORAGE, R.string.shell_nav_storage, R.drawable.ic_rail_storage),
+        MainDescriptor(MainSection.NETWORK, R.string.shell_nav_network, R.drawable.ic_rail_network),
+        MainDescriptor(MainSection.OPEN_URL, R.string.shell_nav_open_url, R.drawable.ic_rail_open_url),
+        MainDescriptor(MainSection.SETTINGS, R.string.shell_nav_settings, R.drawable.ic_rail_settings),
     )
 }
 
