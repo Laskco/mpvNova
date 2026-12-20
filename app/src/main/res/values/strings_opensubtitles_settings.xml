@@ -8,14 +8,14 @@
     <string name="wyzie_settings_title">Wyzie Subs</string>
     <string name="wyzie_settings_enable">Enable Wyzie Subs</string>
     <string name="wyzie_settings_enable_summary">Search and download subtitles using Wyzie Subs.</string>
-    <string name="wyzie_settings_key_help">Wyzie Subs API key (redeem a free key at sub.wyzie.io/redeem)</string>
-    <string name="wyzie_settings_get_key">Get free Wyzie API key</string>
+    <string name="wyzie_settings_key_help">Wyzie Subs API key (from sub.wyzie.io/redeem)</string>
+    <string name="wyzie_settings_get_key">Get Wyzie API key</string>
     <string name="wyzie_settings_key_rejected">Wyzie Subs rejected this API key.</string>
     <string name="subdl_settings_title">SubDL</string>
     <string name="subdl_settings_enable">Enable SubDL</string>
     <string name="subdl_settings_enable_summary">Search and download subtitles from SubDL.</string>
     <string name="subdl_settings_key_help">SubDL API key (from subdl.com/panel/api)</string>
-    <string name="subdl_settings_get_key">Get free SubDL API key</string>
+    <string name="subdl_settings_get_key">Get SubDL API key</string>
     <string name="subdl_settings_key_rejected">SubDL rejected this API key.</string>
     <string name="os_settings_api_key">API key</string>
     <string name="os_settings_key_help">OpenSubtitles.com API Consumers key</string>
