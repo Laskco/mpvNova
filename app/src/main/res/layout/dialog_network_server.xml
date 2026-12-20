@@ -21,7 +21,13 @@
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:fadeScrollbars="false"
+        android:scrollbarDefaultDelayBeforeFade="1200"
+        android:scrollbarFadeDuration="240"
+        android:scrollbarSize="3dp"
+        android:scrollbarStyle="insideInset"
+        android:scrollbarThumbVertical="@drawable/bg_tv_scrollbar_thumb"
+        android:scrollbarTrackVertical="@drawable/bg_tv_scrollbar_track"
+        android:scrollbars="vertical"
         android:focusable="false"
         android:overScrollMode="never">
 
@@ -30,7 +36,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="0dp"
-            android:paddingEnd="2dp">
+            android:paddingEnd="8dp">
 
             <TextView
                 android:layout_width="wrap_content"

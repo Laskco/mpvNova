@@ -125,13 +125,15 @@
         </HorizontalScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <HorizontalScrollView
+    <app.mpvnova.player.TvSmoothHorizontalScrollView
         android:id="@+id/shellStoragePlacesScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:fadingEdgeLength="16dp"
         android:focusable="false"
         android:overScrollMode="never"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none">
 
         <LinearLayout
@@ -140,7 +142,25 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal" />
-    </HorizontalScrollView>
+    </app.mpvnova.player.TvSmoothHorizontalScrollView>
+
+    <FrameLayout
+        android:id="@+id/shellStoragePlacesScrollbarTrack"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layoutDirection="ltr"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_appearance_color_scrollbar_track"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/shellStoragePlacesScrollbarThumb"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="start"
+            android:background="@drawable/bg_appearance_color_scrollbar_thumb"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

@@ -332,50 +332,83 @@ private fun Fragment.bindColorThemeScrollbar(view: View) {
     val scroller = view.findViewById<HorizontalScrollView>(R.id.colorThemeScroller)
     val track = view.findViewById<FrameLayout>(R.id.colorThemeScrollbarTrack)
     val thumb = view.findViewById<View>(R.id.colorThemeScrollbarThumb)
+    bindHorizontalScrollbar(scroller, track, thumb)
+}
+
+internal fun Fragment.bindHorizontalScrollbar(
+    scroller: HorizontalScrollView,
+    track: FrameLayout,
+    thumb: View,
+    collapseWhenHidden: Boolean = false,
+) {
     val minThumbWidthPx = dp(THEME_SCROLLBAR_MIN_THUMB_DP)
-    val update = { updateColorThemeScrollbar(scroller, track, thumb, minThumbWidthPx) }
+    val update = { updateHorizontalScrollbar(scroller, track, thumb, minThumbWidthPx, collapseWhenHidden) }
+    var updatePending = false
+    val deferredUpdate = Runnable {
+        updatePending = false
+        update()
+    }
+    val scheduleUpdate = {
+        if (!updatePending) {
+            updatePending = true
+            scroller.post(deferredUpdate)
+        }
+    }
 
     val scrollListener = ViewTreeObserver.OnScrollChangedListener { update() }
-    val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
+    val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleUpdate() }
     scroller.viewTreeObserver.addOnScrollChangedListener(scrollListener)
     scroller.addOnLayoutChangeListener(layoutListener)
+    scroller.getChildAt(0)?.addOnLayoutChangeListener(layoutListener)
     track.addOnLayoutChangeListener(layoutListener)
     scroller.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) = Unit
 
         override fun onViewDetachedFromWindow(v: View) {
             v.removeOnAttachStateChangeListener(this)
+            scroller.removeCallbacks(deferredUpdate)
+            updatePending = false
             if (scroller.viewTreeObserver.isAlive) {
                 scroller.viewTreeObserver.removeOnScrollChangedListener(scrollListener)
             }
             scroller.removeOnLayoutChangeListener(layoutListener)
+            scroller.getChildAt(0)?.removeOnLayoutChangeListener(layoutListener)
             track.removeOnLayoutChangeListener(layoutListener)
         }
     })
-    scroller.post { update() }
+    scheduleUpdate()
 }
 
-private fun updateColorThemeScrollbar(
+private fun updateHorizontalScrollbar(
     scroller: HorizontalScrollView,
     track: FrameLayout,
     thumb: View,
     minThumbWidthPx: Int,
+    collapseWhenHidden: Boolean,
 ) {
     if (!scroller.isAttachedToWindow) return
+    val hiddenVisibility = if (collapseWhenHidden) View.GONE else View.INVISIBLE
+    if (scroller.visibility != View.VISIBLE) {
+        if (track.visibility != hiddenVisibility) {
+            track.visibility = hiddenVisibility
+        }
+        return
+    }
     val contentWidth = scroller.getChildAt(0)?.width ?: 0
     val viewportWidth = scroller.width - scroller.paddingLeft - scroller.paddingRight
     val scrollRange = contentWidth - viewportWidth
-    val trackWidth = track.width
-    val hasOverflow = scrollRange > 0 && viewportWidth > 0 && trackWidth > 0
-    val targetVisibility = if (hasOverflow) View.VISIBLE else View.INVISIBLE
+    val effectiveTrackWidth = if (track.width > 0) track.width else viewportWidth
+    val hasOverflow = scrollRange > 0 && viewportWidth > 0 && effectiveTrackWidth > 0
+    val targetVisibility = if (hasOverflow) View.VISIBLE else hiddenVisibility
     if (track.visibility != targetVisibility) {
         track.visibility = targetVisibility
     }
-    if (!hasOverflow) return
+    val trackWidth = track.width
+    if (!hasOverflow || trackWidth <= 0) return
 
     val thumbWidth = ((viewportWidth.toFloat() / contentWidth) * trackWidth)
         .toInt()
-        .coerceIn(minThumbWidthPx, trackWidth)
+        .coerceIn(minOf(minThumbWidthPx, trackWidth), trackWidth)
     val maxTravel = trackWidth - thumbWidth
     val scrollFraction = (scroller.scrollX.toFloat() / scrollRange).coerceIn(0f, 1f)
     val targetX = (scrollFraction * maxTravel).toInt().toFloat()

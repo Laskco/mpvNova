@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.ShellPaneStorageBinding
+import app.mpvnova.player.preferences.bindHorizontalScrollbar
 import app.mpvnova.player.preferences.showSettingsConfirmationDialog
 import app.mpvnova.player.preferences.showSettingsInputDialog
 import `is`.xyz.filepicker.AbstractFilePickerFragment
@@ -90,6 +91,12 @@ internal class ShellPaneStorageFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneStorageBinding.bind(view)
         val restoreState = savedInstanceState != null
+        bindHorizontalScrollbar(
+            binding.shellStoragePlacesScroll,
+            binding.shellStoragePlacesScrollbarTrack,
+            binding.shellStoragePlacesScrollbarThumb,
+            collapseWhenHidden = true,
+        )
         bindControls()
         applyCompactMode((activity as? MainActivity)?.isCompactLayout() == true)
         skipNextResumeRefresh = true
@@ -512,6 +519,11 @@ internal class ShellPaneStorageFragment :
     private fun populateQuickPlaceChips() {
         val combined = allPlaceChips()
         binding.shellStoragePlacesScroll.isVisible = combined.isNotEmpty()
+        if (combined.isEmpty()) {
+            binding.shellStoragePlacesScrollbarTrack.isVisible = false
+        } else {
+            binding.shellStoragePlacesScroll.requestLayout()
+        }
         populateStorageQuickPlaceChips(
             context = requireContext(),
             container = binding.shellStoragePlacesRow,
