@@ -44,9 +44,9 @@ internal fun MPVActivity.showSkipButton(seg: SkipSegment) {
 }
 
 internal fun MPVActivity.hideSkipButton() {
-    if (skipSegments.currentButtonSegment == null && skipSegments.autoHideDelayMs == null) return
+    val hasVisibleView = binding.skipSegmentBtn.visibility != View.GONE
+    if (skipSegments.currentButtonSegment == null && skipSegments.autoHideDelayMs == null && !hasVisibleView) return
     cancelSkipButtonAutoHide()
-    if (skipSegments.currentButtonSegment == null) return
     skipSegments.currentButtonSegment = null
     if (btnSelected == SKIP_BUTTON_SELECTION_INDEX) btnSelected = -1
     binding.skipSegmentBtn.isSelected = false
@@ -94,7 +94,11 @@ internal fun MPVActivity.cancelSkipButtonAutoHide() {
 }
 
 internal fun MPVActivity.refreshSkipButtonVisibility() {
-    val seg = skipSegments.currentButtonSegment ?: return
+    val seg = skipSegments.currentButtonSegment
+    if (seg == null) {
+        if (binding.skipSegmentBtn.visibility != View.GONE) hideSkipButton()
+        return
+    }
     if (overlayChrome.hasOpenDialog) {
         cancelSkipButtonAutoHide()
         binding.skipSegmentBtn.setVisibilityIfChanged(View.GONE)

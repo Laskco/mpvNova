@@ -133,7 +133,11 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     binding.playerTitleOverlay.visibility = snapshot.titleVisibility
     binding.timeInfoPanel.visibility = snapshot.timeInfoVisibility
     binding.statsTextView.visibility = snapshot.statsVisibility
-    binding.skipSegmentBtn.visibility = snapshot.skipVisibility
+    binding.skipSegmentBtn.visibility = if (skipSegments.currentButtonSegment != null) {
+        snapshot.skipVisibility
+    } else {
+        View.GONE
+    }
     applyPlayerControlOrderAndVisibility()
     parkPlayerFrameworkFocus()
     updateSubtitleControlsPosition()
