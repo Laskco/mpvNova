@@ -1429,6 +1429,29 @@ private const val FULL_H_PAD_DP = 24
 private const val PIN_CHIP_HEIGHT_DP = 40
 private const val PIN_CHIP_GAP_DP = 6
 private const val PIN_CHIP_TEXT_SIZE_SP = 12f
+private const val SERVER_BODY_TOP_MARGIN_DP = 16
+private const val PINNED_BODY_TOP_MARGIN_DP = 8
+private const val BROWSER_BODY_TOP_MARGIN_DP = 6
+
+private fun updateNetworkBodyTopMargin(
+    ctx: android.content.Context,
+    body: View,
+    isServerList: Boolean,
+    hasPins: Boolean,
+) {
+    val bodyMarginDp = when {
+        !isServerList -> BROWSER_BODY_TOP_MARGIN_DP
+        hasPins -> PINNED_BODY_TOP_MARGIN_DP
+        else -> SERVER_BODY_TOP_MARGIN_DP
+    }
+    (body.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+        val px = bodyMarginDp.dpToPx(ctx)
+        if (lp.topMargin != px) {
+            lp.topMargin = px
+            body.layoutParams = lp
+        }
+    }
+}
 
 @Suppress("LongParameterList")
 private fun populateNetworkPinnedChips(
@@ -1450,6 +1473,7 @@ private fun populateNetworkPinnedChips(
     binding.shellNetworkPinnedScroll.isVisible = hasPins
     if (!hasPins) binding.shellNetworkPinnedScrollbarTrack.isVisible = false
     else binding.shellNetworkPinnedScroll.requestLayout()
+    updateNetworkBodyTopMargin(ctx, binding.shellNetworkBody, isServerList = visible, hasPins = hasPins)
     val container = binding.shellNetworkPinnedRow
     val desiredKeys = validPins.map { "${it.stableKey}|${it.label}" }
     if (container.tag == desiredKeys) return
@@ -1479,10 +1503,7 @@ private fun populateNetworkPinnedChips(
                 if (index < validPins.lastIndex) marginEnd = chipGap
             }
             setOnClickListener { onOpenPin(pin) }
-            setOnLongClickListener {
-                onUnpin(pin)
-                true
-            }
+            setOnLongClickListener { onUnpin(pin); true }
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused(index) }
             setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
