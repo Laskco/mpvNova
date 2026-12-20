@@ -18,12 +18,12 @@ v_openssl=3.5.10
 v_dav1d=1.5.5
 v_libxml2=2.15.4
 v_fontconfig=2.18.4
-v_libass=9dc27ef3ecb8b51de6bf2cc9eaae562cd4f297f5
+v_libass=1a25d26ea5d658aa73a7e3d4cda58b72fa87a5bc
 libass_repository=https://github.com/Laskco/mpvNova-libass.git
-v_libplacebo=7.417.0
+v_libplacebo=7.420.0
 v_curl=8.24.0
 # Pin upstream mpv; download-deps.sh applies the player patches.
-v_mpv=55de5f1627c4a1b308fb08d420a34d09798a34ec
+v_mpv=489823608d22191fd51fea23521a37555f8963e1
 
 
 ## Dependency tree
@@ -49,7 +49,7 @@ dep_mpvnova=(mpv)
 
 # pinned ffmpeg revision
 v_ci_ffmpeg=n9.1
-v_ci_libplacebo=4bbb69d641804f41c10c63c477602aae9328a60a
+v_ci_libplacebo=ebdee6ac7d31db63ac622fbbbfcacda47ed31a65
 v_ci_arches=armv7l-arm64-x86-x86_64
 v_ci_prefix_mode=full-mpv
 
