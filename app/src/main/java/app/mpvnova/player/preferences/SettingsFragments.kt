@@ -27,6 +27,7 @@ import app.mpvnova.player.R
 import app.mpvnova.player.SEEK_STEP_DEFAULT_SEC
 import app.mpvnova.player.SEEK_STEP_MAX_SEC
 import app.mpvnova.player.SEEK_STEP_MIN_SEC
+import app.mpvnova.player.SubtitleProviderSettings
 import app.mpvnova.player.TvWeightedLinearLayoutManager
 import app.mpvnova.player.UiFont
 import app.mpvnova.player.UiScale
@@ -150,6 +151,24 @@ class AppearancePreference : Fragment() {
 class GeneralPreference : StyledPreferenceFragment(R.xml.pref_general) {
     override fun onPreferencesLoaded() {
         bindSeekStepPreference()
+        refreshOnlineSubtitlesSummary()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshOnlineSubtitlesSummary()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) {
+            refreshOnlineSubtitlesSummary()
+        }
+    }
+
+    private fun refreshOnlineSubtitlesSummary() {
+        val pref = findPreference<Preference>("pref_sub_opensubtitles") ?: return
+        pref.summary = SubtitleProviderSettings.configuredSummary(requireContext())
     }
 
     private fun bindSeekStepPreference() {

@@ -19,7 +19,7 @@ internal class OpenSubtitlesLanguageDialog(
 ) {
     private var closed = false
     private val selectedPosition = languages.indexOfFirst { it.code == selectedCode }.coerceAtLeast(0)
-    private val picker = OptionPickerDialog(R.string.os_search_title, R.string.os_search_language,
+    private val picker = OptionPickerDialog(R.string.opensubtitles_search_title, R.string.os_search_language,
         languages.map { OptionPickerDialog.Item(it.code, it.name, it.code, it.code == selectedCode) })
     private val content = picker.buildView(LayoutInflater.from(activity))
     private val list = content.findViewById<RecyclerView>(R.id.list)

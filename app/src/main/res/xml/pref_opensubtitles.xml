@@ -6,4 +6,16 @@
         <Preference android:key="opensubtitles_sign_out" android:title="@string/os_settings_sign_out" app:iconSpaceReserved="false" />
         <Preference android:key="opensubtitles_setup" android:title="@string/os_settings_get_key" app:iconSpaceReserved="false" />
     </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/wyzie_settings_title" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:key="wyzie_subtitles_enabled" android:defaultValue="false" android:title="@string/wyzie_settings_enable" android:summary="@string/wyzie_settings_enable_summary" app:iconSpaceReserved="false" />
+        <Preference android:key="wyzie_api_key" android:title="@string/os_settings_api_key" app:iconSpaceReserved="false" />
+        <Preference android:key="wyzie_setup" android:title="@string/wyzie_settings_get_key" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/subdl_settings_title" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:key="subdl_subtitles_enabled" android:defaultValue="false" android:title="@string/subdl_settings_enable" android:summary="@string/subdl_settings_enable_summary" app:iconSpaceReserved="false" />
+        <Preference android:key="subdl_api_key" android:title="@string/os_settings_api_key" app:iconSpaceReserved="false" />
+        <Preference android:key="subdl_setup" android:title="@string/subdl_settings_get_key" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

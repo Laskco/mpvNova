@@ -1,8 +1,22 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="os_settings_remove_failed">Could not remove saved credentials. Subtitle search has been disabled.</string>
+    <string name="sub_providers_title">Online subtitles</string>
+    <string name="sub_providers_summary_none">OpenSubtitles, Wyzie Subs, and SubDL</string>
     <string name="os_settings_title">OpenSubtitles.com</string>
-    <string name="os_settings_enable">Online subtitle search</string>
+    <string name="os_settings_enable">Enable OpenSubtitles</string>
     <string name="os_settings_enable_summary">Search and download subtitles from OpenSubtitles.com.</string>
+    <string name="wyzie_settings_title">Wyzie Subs</string>
+    <string name="wyzie_settings_enable">Enable Wyzie Subs</string>
+    <string name="wyzie_settings_enable_summary">Search and download subtitles using Wyzie Subs.</string>
+    <string name="wyzie_settings_key_help">Wyzie Subs API key (redeem a free key at sub.wyzie.io/redeem)</string>
+    <string name="wyzie_settings_get_key">Get free Wyzie API key</string>
+    <string name="wyzie_settings_key_rejected">Wyzie Subs rejected this API key.</string>
+    <string name="subdl_settings_title">SubDL</string>
+    <string name="subdl_settings_enable">Enable SubDL</string>
+    <string name="subdl_settings_enable_summary">Search and download subtitles from SubDL.</string>
+    <string name="subdl_settings_key_help">SubDL API key (from subdl.com/panel/api)</string>
+    <string name="subdl_settings_get_key">Get free SubDL API key</string>
+    <string name="subdl_settings_key_rejected">SubDL rejected this API key.</string>
     <string name="os_settings_api_key">API key</string>
     <string name="os_settings_key_help">OpenSubtitles.com API Consumers key</string>
     <string name="os_settings_key_missing">Not configured</string>
@@ -28,5 +42,11 @@
     <string name="os_settings_request_failed">OpenSubtitles request failed. Try again later.</string>
     <string name="os_settings_rate_limit">Too many requests. Try again later.</string>
     <string name="os_settings_save_failed">Could not save OpenSubtitles settings.</string>
+    <string name="sub_settings_unavailable">Could not reach the subtitle provider. Try again.</string>
+    <string name="sub_settings_timeout">The subtitle provider timed out. Try again.</string>
+    <string name="sub_settings_invalid_response">The subtitle provider returned an unexpected response. Try again later.</string>
+    <string name="sub_settings_request_failed">Subtitle provider request failed. Try again later.</string>
+    <string name="sub_settings_save_failed">Could not save subtitle provider settings.</string>
+    <string name="sub_settings_quota">Subtitle provider quota reached. Try again later.</string>
     <string name="os_settings_browser_unavailable">No browser is available.</string>
 </resources>

@@ -19,26 +19,6 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-/** Constructor-only seam for local fixtures; production always uses the normal client. */
-internal interface OpenSubtitlesSearchService {
-    fun languages(credentials: OpenSubtitlesCredentials): List<OpenSubtitlesLanguage>
-    fun search(credentials: OpenSubtitlesCredentials, query: OpenSubtitlesQuery, page: Int): OpenSubtitlesSearchPage
-    fun download(
-        credentials: OpenSubtitlesCredentials, result: OpenSubtitlesResult, cacheDir: File,
-    ): OpenSubtitlesDownload
-    fun cancel()
-}
-
-private class OpenSubtitlesClientService : OpenSubtitlesSearchService {
-    private val client = OpenSubtitlesClient()
-    override fun languages(credentials: OpenSubtitlesCredentials) = client.languages(credentials)
-    override fun search(credentials: OpenSubtitlesCredentials, query: OpenSubtitlesQuery, page: Int) =
-        client.search(credentials, query, page)
-    override fun download(credentials: OpenSubtitlesCredentials, result: OpenSubtitlesResult, cacheDir: File) =
-        client.download(credentials, result, cacheDir)
-    override fun cancel() = client.cancel()
-}
-
 @Suppress("TooManyFunctions") // One owner for the dialog's views, operations, and lifetime.
 internal class OpenSubtitlesSearchDialog(
     private val activity: MPVActivity,
@@ -46,10 +26,7 @@ internal class OpenSubtitlesSearchDialog(
     private val localFile: File?,
     private val onSubtitle: (File, OpenSubtitlesResult) -> Unit,
     private val onDismiss: () -> Unit,
-    private val service: OpenSubtitlesSearchService = OpenSubtitlesClientService(),
-    private val credentialsProvider: () -> OpenSubtitlesCredentials? = {
-        if (OpenSubtitlesSettings.isAvailable(activity)) OpenSubtitlesSettings.credentials(activity) else null
-    },
+    private val multiService: MultiProviderSubtitleService = MultiProviderSubtitleService(activity.applicationContext),
     private val saveLanguage: (String) -> Unit = { OpenSubtitlesSettings.setLanguage(activity, it) },
     private val downloadedSubtitles: () -> Map<Int, File> = { emptyMap() },
 ) {
@@ -81,6 +58,8 @@ internal class OpenSubtitlesSearchDialog(
     private var hash = initialQuery.movieHash
     private var episodeMode = initialQuery.season != null || initialQuery.episode != null
     private val root = LayoutInflater.from(activity).inflate(R.layout.dialog_opensubtitles_search, null)
+    private val headerTitle = root.findViewById<TextView>(R.id.osHeaderTitle)
+    private val providerButton = root.findViewById<Button>(R.id.osProvider)
     private val title = root.findViewById<EditText>(R.id.osTitle)
     private val season = root.findViewById<EditText>(R.id.osSeason)
     private val episode = root.findViewById<EditText>(R.id.osEpisode)
@@ -97,17 +76,19 @@ internal class OpenSubtitlesSearchDialog(
     private val resultsScroll = OpenSubtitlesResultsScroll(list, root.findViewById(R.id.osResultsScrollbarThumb))
     private val adapter = OpenSubtitlesResultsAdapter(::safeText)
     private var languageCode = OpenSubtitlesSettings.language(activity).ifBlank { "en" }
-    private var languages = listOf(OpenSubtitlesLanguage(
-        languageCode, Locale.forLanguageTag(languageCode).displayLanguage,
-    ))
+    private var providerFilter = resolveInitialProviderFilter()
+    private var languages = initialLanguageList()
     private val dialog = AlertDialog.Builder(activity).setView(root)
         .setOnDismissListener { finish() }.create()
 
     init {
+        redactions += SubtitleProviderSettings.allSecrets(activity)
         title.setText(initialQuery.title)
         season.setText(initialQuery.season?.let { String.format(Locale.US, "%d", it) }.orEmpty())
         episode.setText(initialQuery.episode?.let { String.format(Locale.US, "%d", it) }.orEmpty())
         sizeEpisodeFields()
+        providerButton.setOnClickListener { cycleProviderFilter() }
+        renderProviderState()
         movieModeButton.setOnClickListener { setEpisodeMode(false) }
         episodeModeButton.setOnClickListener { setEpisodeMode(true) }
         renderEpisodeMode()
@@ -137,7 +118,7 @@ internal class OpenSubtitlesSearchDialog(
         panelMaxHeight = dialog.window?.attributes?.height ?: 0
         resizeContent()
         search.requestFocus()
-        if (credentials() == null) showStatus(R.string.os_search_unavailable) else loadLanguages()
+        if (!hasAvailableProvider()) showStatus(R.string.os_search_unavailable) else loadLanguages()
     }
 
     fun close(restorePlayback: Boolean = true) {
@@ -156,7 +137,7 @@ internal class OpenSubtitlesSearchDialog(
         resizePending = false
         handler.removeCallbacks(resizeRunnable)
         gate.close()
-        service.cancel()
+        multiService.cancel()
         task?.cancel(true)
         worker.shutdownNow()
         resultsScroll.close()
@@ -168,9 +149,71 @@ internal class OpenSubtitlesSearchDialog(
         onDismiss()
     }
 
-    private fun credentials(): OpenSubtitlesCredentials? = credentialsProvider()?.also { auth ->
-        if (auth.apiKey.isNotEmpty()) redactions += auth.apiKey
-        if (auth.token.isNotEmpty()) redactions += auth.token
+    private fun hasAvailableProvider(): Boolean {
+        redactions += SubtitleProviderSettings.allSecrets(activity)
+        return SubtitleProviderSettings.isAnyProviderAvailable(activity)
+    }
+
+    private fun resolveInitialProviderFilter(): String {
+        val enabled = SubtitleProviderSettings.enabledProviders(activity)
+        if (enabled.size <= 1) return enabled.firstOrNull()?.id ?: SubtitleProviderSettings.PROVIDER_ALL
+        val saved = SubtitleProviderSettings.selectedProviderFilter(activity)
+        return if (saved == SubtitleProviderSettings.PROVIDER_ALL || enabled.any { it.id == saved }) {
+            saved
+        } else {
+            SubtitleProviderSettings.PROVIDER_ALL
+        }
+    }
+
+    private fun cycleProviderFilter() {
+        if (closed) return
+        val enabled = SubtitleProviderSettings.enabledProviders(activity)
+        if (enabled.size <= 1) return
+        val options = listOf(SubtitleProviderSettings.PROVIDER_ALL) + enabled.map { it.id }
+        val nextIndex = (options.indexOf(providerFilter) + 1) % options.size
+        providerFilter = options[nextIndex]
+        SubtitleProviderSettings.setSelectedProviderFilter(activity, providerFilter)
+        gate.next()
+        multiService.cancel()
+        task?.cancel(true)
+        lastQuery = null
+        page = 0
+        totalPages = 0
+        adapter.replace(emptyList())
+        status.text = ""
+        renderProviderState()
+        renderBusy(false)
+        if (!languagesLoaded) loadLanguages()
+    }
+
+    private fun renderProviderState() {
+        val enabled = SubtitleProviderSettings.enabledProviders(activity)
+        val multiple = enabled.size > 1
+        adapter.showProviderTag = multiple
+        providerButton.visibility = if (multiple) View.VISIBLE else View.GONE
+        movieModeButton.nextFocusLeftId = if (multiple) providerButton.id else View.NO_ID
+        if (!multiple) {
+            val titleRes = when (enabled.firstOrNull()) {
+                SubtitleProvider.WYZIE -> R.string.wyzie_settings_title
+                SubtitleProvider.SUBDL -> R.string.subdl_settings_title
+                else -> R.string.os_search_title
+            }
+            headerTitle.setText(titleRes)
+            return
+        }
+        headerTitle.setText(R.string.opensubtitles_search_title)
+        val selected = SubtitleProvider.fromIdOrNull(providerFilter)
+        providerButton.text = selected?.displayName ?: activity.getString(R.string.sub_search_provider_all)
+        providerButton.isActivated = selected != null
+    }
+
+    private fun initialLanguageList(): List<OpenSubtitlesLanguage> {
+        val base = COMMON_SUBTITLE_LANGUAGES
+        return if (base.any { it.code == languageCode }) {
+            base
+        } else {
+            listOf(OpenSubtitlesLanguage(languageCode, Locale.forLanguageTag(languageCode).displayLanguage)) + base
+        }
     }
 
     private fun searchForm() {
@@ -195,7 +238,7 @@ internal class OpenSubtitlesSearchDialog(
         if (closed || episodeMode == value) return
         episodeMode = value
         gate.next()
-        service.cancel()
+        multiService.cancel()
         task?.cancel(true)
         lastQuery = null
         page = 0
@@ -229,7 +272,7 @@ internal class OpenSubtitlesSearchDialog(
     }
 
     private fun submitSearch(query: OpenSubtitlesQuery) {
-        if (credentials() == null) { showStatus(R.string.os_search_unavailable); return }
+        if (!hasAvailableProvider()) { showStatus(R.string.os_search_unavailable); return }
         (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(title.windowToken, 0)
         lastQuery = query
@@ -242,21 +285,24 @@ internal class OpenSubtitlesSearchDialog(
 
     private fun loadPage(query: OpenSubtitlesQuery, requestedPage: Int) {
         if (closed || requestedPage !in 1..MAX_PAGES) return
-        val auth = credentials() ?: run { showStatus(R.string.os_search_unavailable); return }
+        if (!hasAvailableProvider()) { showStatus(R.string.os_search_unavailable); return }
+        val activeFilter = providerFilter
+        val usesOpenSubtitles = activeFilter == SubtitleProviderSettings.PROVIDER_ALL ||
+            activeFilter == SubtitleProvider.OPENSUBTITLES.id
         val ticket = begin(R.string.os_search_loading)
         val downloaded = downloadedSubtitles().toMap()
         task = worker.submit {
             val outcome = runCatching {
-                val effective = queryWithHash(query)
-                val response = service.search(auth, effective, requestedPage)
+                val effective = if (usesOpenSubtitles) queryWithHash(query) else query
+                val response = multiService.search(activeFilter, effective, requestedPage)
                 PageSelection(effective, response, downloaded.filterValues(::validFile))
             }
-            post(ticket, auth) {
+            post(ticket) {
                 renderBusy(false)
                 outcome.fold(onSuccess = { selection ->
                     validatedDownloads = selection.downloaded
                     publishPage(selection.query, selection.page, requestedPage, validatedDownloads.keys)
-                }, onFailure = { showFailure(it, false); updateMore() })
+                }, onFailure = { showFailure(it, false, openSubtitlesTargeted = usesOpenSubtitles); updateMore() })
             }
         }
     }
@@ -302,18 +348,17 @@ internal class OpenSubtitlesSearchDialog(
             // This file is player-owned: selection must not release, delete, or download it again.
             try { onSubtitle(cached, result) } finally { close() }
         } else {
-            val auth = credentials()
-            if (cached == null && auth == null) showStatus(R.string.os_search_unavailable)
-            else startDownload(result, cached, auth)
+            if (cached == null && !hasAvailableProvider()) showStatus(R.string.os_search_unavailable)
+            else startDownload(result, cached)
         }
     }
 
-    private fun startDownload(result: OpenSubtitlesResult, cached: File?, auth: OpenSubtitlesCredentials?) {
+    private fun startDownload(result: OpenSubtitlesResult, cached: File?) {
         val ticket = begin(R.string.os_search_downloading)
+        val currentQuery = lastQuery
         task = worker.submit {
-            val outcome = runCatching { selectDownload(cached, auth, result) }
-            val completionAuth = if (outcome.getOrNull()?.newlyOwned == false) null else auth
-            post(ticket, completionAuth, onRejected = {
+            val outcome = runCatching { selectDownload(cached, result, currentQuery) }
+            post(ticket, onRejected = {
                 outcome.getOrNull()?.takeIf { it.newlyOwned }?.let {
                     OpenSubtitlesDownloadUi.discard(it.download.file, activity.cacheDir)
                 }
@@ -321,7 +366,9 @@ internal class OpenSubtitlesSearchDialog(
                 renderBusy(false)
                 outcome.fold(onSuccess = { selection ->
                     deliverDownload(selection, result)
-                }, onFailure = { showFailure(it, true) })
+                }, onFailure = {
+                    showFailure(it, true, openSubtitlesTargeted = result.provider == SubtitleProvider.OPENSUBTITLES)
+                })
             }
         }
     }
@@ -340,12 +387,14 @@ internal class OpenSubtitlesSearchDialog(
     }
 
     private fun selectDownload(
-        cached: File?, auth: OpenSubtitlesCredentials?, result: OpenSubtitlesResult,
+        cached: File?,
+        result: OpenSubtitlesResult,
+        query: OpenSubtitlesQuery?,
     ): DownloadSelection {
         if (cached != null && validFile(cached)) {
             return DownloadSelection(OpenSubtitlesDownload(cached, null, null), newlyOwned = false)
         }
-        val downloaded = service.download(checkNotNull(auth), result, activity.cacheDir)
+        val downloaded = multiService.download(result, activity.cacheDir, query)
         if (!validFile(downloaded.file)) {
             OpenSubtitlesDownloadUi.discard(downloaded.file, activity.cacheDir)
             error("Invalid subtitle download")
@@ -370,19 +419,27 @@ internal class OpenSubtitlesSearchDialog(
 
     private fun loadLanguages() {
         if (closed) return
-        val auth = credentials() ?: return
+        if (!OpenSubtitlesSettings.isAvailable(activity)) {
+            languagesLoaded = true
+            return
+        }
         val ticket = gate.next()
         task = worker.submit {
-            val outcome = runCatching { service.languages(auth) }
-            post(ticket, auth) {
+            val outcome = runCatching { multiService.languages() }
+            post(ticket) {
                 outcome.fold(onSuccess = { options ->
                     val valid = options.filter { OPEN_SUBTITLES_LANGUAGE_CODE.matches(it.code) }
                         .distinctBy { it.code }.sortedBy { it.name }.take(MAX_LANGUAGES)
                     if (valid.isNotEmpty()) {
                         languagesLoaded = true
-                        installLanguages(if (valid.any { it.code == languageCode }) valid else languages + valid)
+                        val merged = if (valid.any { it.code == languageCode }) {
+                            valid
+                        } else {
+                            (languages.filter { it.code == languageCode } + valid).distinctBy { it.code }
+                        }
+                        installLanguages(merged)
                     }
-                }, onFailure = { showFailure(it, false, R.string.os_search_language_error) })
+                }, onFailure = { showFailure(it, false, R.string.os_search_language_error, true) })
             }
         }
     }
@@ -414,7 +471,7 @@ internal class OpenSubtitlesSearchDialog(
 
     private fun begin(message: Int): Int {
         val ticket = gate.next()
-        service.cancel()
+        multiService.cancel()
         task?.cancel(true)
         renderBusy(true)
         showStatus(message)
@@ -422,17 +479,13 @@ internal class OpenSubtitlesSearchDialog(
     }
 
     private fun post(
-        ticket: Int, auth: OpenSubtitlesCredentials?, onRejected: () -> Unit = {}, action: () -> Unit,
+        ticket: Int,
+        onRejected: () -> Unit = {},
+        action: () -> Unit,
     ) {
         if (!gate.accepts(ticket)) { onRejected(); return }
         val queued = handler.post {
             if (!gate.accepts(ticket) || activity.isFinishing || activity.isDestroyed) {
-                onRejected()
-                return@post
-            }
-            if (auth != null && credentials() != auth) {
-                renderBusy(false)
-                showStatus(R.string.os_search_unavailable)
                 onRejected()
                 return@post
             }
@@ -488,13 +541,20 @@ internal class OpenSubtitlesSearchDialog(
     }
 
     private fun showStatus(message: Int) { status.setText(message); resizeContent() }
-    private fun showFailure(error: Throwable, downloading: Boolean, fallback: Int? = null) {
+    private fun showFailure(
+        error: Throwable,
+        downloading: Boolean,
+        fallback: Int? = null,
+        openSubtitlesTargeted: Boolean = true,
+    ) {
         val failure = error as? OpenSubtitlesException
-        android.util.Log.w("mpv", "OpenSubtitles ${if (downloading) "download" else "search"} failed: " +
+        android.util.Log.w("mpv", "Online subtitles ${if (downloading) "download" else "search"} failed: " +
             "reason=${failure?.reason?.name ?: "UNKNOWN"}, status=${failure?.status ?: "none"}, " +
             "stage=${failure?.stage?.name ?: "none"}")
+        val signedIn = openSubtitlesTargeted && OpenSubtitlesSettings.isAvailable(activity) &&
+            !OpenSubtitlesSettings.credentials(activity)?.token.isNullOrBlank()
         showStatus(openSubtitlesSearchFailureMessage(
-            failure, !credentialsProvider()?.token.isNullOrBlank(),
+            failure, signedIn,
             fallback ?: if (downloading) R.string.os_search_download_error else R.string.os_search_error,
         ))
         if (failure?.status != null) {

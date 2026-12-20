@@ -18,6 +18,10 @@ import app.mpvnova.player.OpenSubtitlesException
 import app.mpvnova.player.OpenSubtitlesFailureReason
 import app.mpvnova.player.OpenSubtitlesSettings
 import app.mpvnova.player.R
+import app.mpvnova.player.SubDlSubtitlesClient
+import app.mpvnova.player.SubtitleProvider
+import app.mpvnova.player.SubtitleProviderSettings
+import app.mpvnova.player.WyzieSubtitlesClient
 import app.mpvnova.player.databinding.DialogOpensubtitlesLoginBinding
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -26,9 +30,45 @@ import java.util.concurrent.Future
 
 class OpenSubtitlesPreference : StyledPreferenceFragment(R.xml.pref_opensubtitles) {
     override fun onPreferencesLoaded() {
-        val controller = OpenSubtitlesPreferenceController(this)
-        lifecycle.addObserver(controller)
-        controller.bind()
+        val osController = OpenSubtitlesPreferenceController(this)
+        lifecycle.addObserver(osController)
+        osController.bind()
+
+        val wyzieClient = WyzieSubtitlesClient()
+        val wyzieController = ApiKeySubtitleProviderController(
+            fragment = this,
+            config = ApiKeyProviderUiConfig(
+                provider = SubtitleProvider.WYZIE,
+                enabledPrefKey = SubtitleProviderSettings.WYZIE_ENABLED,
+                apiKeyPrefKey = "wyzie_api_key",
+                setupPrefKey = "wyzie_setup",
+                keyHelpRes = R.string.wyzie_settings_key_help,
+                keyRejectedRes = R.string.wyzie_settings_key_rejected,
+                setupUrl = "https://sub.wyzie.io/redeem",
+            ),
+            verifyKeyRemote = wyzieClient::verifyApiKey,
+            cancelRemote = wyzieClient::cancel,
+        )
+        lifecycle.addObserver(wyzieController)
+        wyzieController.bind()
+
+        val subdlClient = SubDlSubtitlesClient()
+        val subdlController = ApiKeySubtitleProviderController(
+            fragment = this,
+            config = ApiKeyProviderUiConfig(
+                provider = SubtitleProvider.SUBDL,
+                enabledPrefKey = SubtitleProviderSettings.SUBDL_ENABLED,
+                apiKeyPrefKey = "subdl_api_key",
+                setupPrefKey = "subdl_setup",
+                keyHelpRes = R.string.subdl_settings_key_help,
+                keyRejectedRes = R.string.subdl_settings_key_rejected,
+                setupUrl = "https://subdl.com/panel/api",
+            ),
+            verifyKeyRemote = subdlClient::verifyApiKey,
+            cancelRemote = subdlClient::cancel,
+        )
+        lifecycle.addObserver(subdlController)
+        subdlController.bind()
     }
 }
 
@@ -264,6 +304,163 @@ private fun OpenSubtitlesPreference.failureText(error: IOException, resource: In
     val text = getString(resource)
     val status = (error as? OpenSubtitlesException)?.status ?: return text
     return getString(R.string.os_error_http_status, text, status)
+}
+
+private data class ApiKeyProviderUiConfig(
+    val provider: SubtitleProvider,
+    val enabledPrefKey: String,
+    val apiKeyPrefKey: String,
+    val setupPrefKey: String,
+    val keyHelpRes: Int,
+    val keyRejectedRes: Int,
+    val setupUrl: String,
+)
+
+private class ApiKeySubtitleProviderController(
+    private val fragment: OpenSubtitlesPreference,
+    private val config: ApiKeyProviderUiConfig,
+    private val verifyKeyRemote: (String) -> Unit,
+    private val cancelRemote: () -> Unit,
+) : DefaultLifecycleObserver {
+    private val context = fragment.requireContext().applicationContext
+    private val handler = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+    private var pending: Future<*>? = null
+    private var generation = 0
+    private var closed = false
+    private val enabledPreference = requireNotNull(
+        fragment.findPreference<SwitchPreferenceCompat>(config.enabledPrefKey),
+    )
+    private val keyPreference = requireNotNull(fragment.findPreference<Preference>(config.apiKeyPrefKey))
+
+    fun bind() {
+        keyPreference.setOnPreferenceClickListener { editKey(); true }
+        enabledPreference.setOnPreferenceChangeListener { _, _ ->
+            SubtitleProviderSettings.apiKey(context, config.provider) != null
+        }
+        fragment.findPreference<Preference>(config.setupPrefKey)?.setOnPreferenceClickListener {
+            try {
+                fragment.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.setupUrl)))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.os_settings_browser_unavailable, Toast.LENGTH_LONG).show()
+            }
+            true
+        }
+        refresh()
+    }
+
+    private fun refresh() {
+        val hasKey = SubtitleProviderSettings.apiKey(context, config.provider) != null
+        val busy = pending != null
+        keyPreference.isEnabled = !busy
+        keyPreference.setSummary(
+            when {
+                !hasKey -> R.string.os_settings_key_missing
+                SubtitleProviderSettings.isKeyVerified(context, config.provider) -> R.string.os_settings_key_saved
+                else -> R.string.os_settings_key_unverified
+            },
+        )
+        enabledPreference.isEnabled = hasKey && !busy
+        if (!hasKey && enabledPreference.isChecked) {
+            enabledPreference.isChecked = false
+        }
+    }
+
+    private fun editKey() {
+        fragment.showSettingsInputDialog(
+            title = fragment.getString(R.string.os_settings_api_key),
+            message = fragment.getString(config.keyHelpRes),
+            initialValue = SubtitleProviderSettings.apiKey(context, config.provider).orEmpty(),
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            secure = true,
+            showClearAll = true,
+            validate = {
+                if (it.isBlank() || SubtitleProviderSettings.validApiKey(it.trim())) null
+                else fragment.getString(R.string.os_settings_key_invalid)
+            },
+        ) { value -> verifyKey(value.trim()) }
+    }
+
+    private fun verifyKey(key: String) {
+        if (key.isEmpty()) {
+            cancel()
+            try {
+                SubtitleProviderSettings.clear(context, config.provider)
+            } catch (_: IOException) {
+                Toast.makeText(context, R.string.os_settings_remove_failed, Toast.LENGTH_LONG).show()
+            }
+            enabledPreference.isChecked = false
+            refresh()
+            return
+        }
+        keyPreference.setSummary(R.string.os_settings_checking)
+        cancel()
+        val requestGeneration = generation
+        pending = worker.submit {
+            val result = try {
+                verifyKeyRemote(key)
+                Result.success(key)
+            } catch (error: IOException) {
+                Result.failure(error)
+            } catch (error: IllegalArgumentException) {
+                Result.failure(IOException("Verification failed", error))
+            } catch (error: SecurityException) {
+                Result.failure(IOException("Verification failed", error))
+            }
+            handler.post {
+                if (closed || generation != requestGeneration || !fragment.isAdded) return@post
+                pending = null
+                result.fold(
+                    onSuccess = { verified ->
+                        try {
+                            SubtitleProviderSettings.saveVerifiedKey(context, config.provider, verified)
+                            enabledPreference.isChecked = true
+                            Toast.makeText(context, R.string.os_settings_key_saved, Toast.LENGTH_LONG).show()
+                        } catch (_: IOException) {
+                            Toast.makeText(context, R.string.sub_settings_save_failed, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    onFailure = { err ->
+                        val ioErr = (err as? IOException) ?: IOException("Verification failed", err)
+                        val res = providerFailureRes(ioErr)
+                        Toast.makeText(context, fragment.failureText(ioErr, res), Toast.LENGTH_LONG).show()
+                    },
+                )
+                refresh()
+            }
+        }
+        enabledPreference.isEnabled = false
+        keyPreference.isEnabled = false
+    }
+
+    private fun providerFailureRes(error: IOException): Int {
+        val osErr = error as? OpenSubtitlesException
+        return when {
+            osErr?.status in listOf(HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN) ||
+                osErr?.reason == OpenSubtitlesFailureReason.AUTHENTICATION -> config.keyRejectedRes
+            osErr?.status == HTTP_TOO_MANY_REQUESTS ||
+                osErr?.reason == OpenSubtitlesFailureReason.RATE_LIMIT -> R.string.os_settings_rate_limit
+            osErr?.reason == OpenSubtitlesFailureReason.QUOTA -> R.string.sub_settings_quota
+            osErr?.reason == OpenSubtitlesFailureReason.NETWORK -> R.string.sub_settings_unavailable
+            osErr?.reason == OpenSubtitlesFailureReason.TIMEOUT -> R.string.sub_settings_timeout
+            osErr?.reason == OpenSubtitlesFailureReason.INVALID_RESPONSE -> R.string.sub_settings_invalid_response
+            else -> R.string.sub_settings_request_failed
+        }
+    }
+
+    private fun cancel() {
+        generation++
+        cancelRemote()
+        pending?.cancel(true)
+        pending = null
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        closed = true
+        cancel()
+        worker.shutdownNow()
+        handler.removeCallbacksAndMessages(null)
+    }
 }
 
 private const val HTTP_TOO_MANY_REQUESTS = 429

@@ -2,7 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/settings_category_files_languages" app:iconSpaceReserved="false">
-        <Preference android:key="pref_sub_opensubtitles" android:title="@string/os_settings_title" app:fragment="app.mpvnova.player.preferences.OpenSubtitlesPreference" app:iconSpaceReserved="false" />
+        <Preference android:key="pref_sub_opensubtitles" android:title="@string/sub_providers_title" android:summary="@string/sub_providers_summary_none" app:fragment="app.mpvnova.player.preferences.OpenSubtitlesPreference" app:iconSpaceReserved="false" />
         <EditTextPreference android:defaultValue="/sdcard" android:hint="" android:key="default_file_manager_path" android:title="@string/pref_default_file_manager_path_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
         <EditTextPreference android:defaultValue="eng" android:dialogMessage="@string/pref_default_audio_language_message" android:key="default_audio_language" android:title="@string/pref_default_audio_language_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
         <EditTextPreference android:defaultValue="eng" android:dialogMessage="@string/pref_default_subtitle_language_message" android:key="default_subtitle_language" android:title="@string/pref_default_subtitle_language_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />

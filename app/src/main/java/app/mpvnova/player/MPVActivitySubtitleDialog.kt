@@ -100,7 +100,7 @@ private fun MPVActivity.subPickerOptions(
         subStyleStateText = subtitleStyleToggleText(),
         showSubPresetCycler = presets.isNotEmpty(),
         initialSubPresetName = currentSubtitleStylePresetName(presets),
-        showOnlineSubtitleSearch = OpenSubtitlesSettings.isAvailable(this),
+        showOnlineSubtitleSearch = SubtitleProviderSettings.isAnyProviderAvailable(this),
         showOnlineSubtitleDownloads = openSubtitles.hasDownloads,
         autoFocusInitialSelection = autoFocusInitialSelection,
     )

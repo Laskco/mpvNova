@@ -450,7 +450,7 @@ private fun MPVActivity.addAudioRows(rows: MutableList<PlayerDrawerRow>) {
 
 private fun MPVActivity.addSubtitleRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addButton(PlayerDrawerAction.OPEN_SUB, R.string.open_external_sub)
-    if (OpenSubtitlesSettings.isAvailable(this))
+    if (SubtitleProviderSettings.isAnyProviderAvailable(this))
         rows.addButton(PlayerDrawerAction.SEARCH_SUBTITLES, R.string.opensubtitles_search_title)
     rows.addButton(PlayerDrawerAction.SUB_TRACK, R.string.btn_sub_track)
     if (psc.sid != -1) {

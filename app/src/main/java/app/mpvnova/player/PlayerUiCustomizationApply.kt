@@ -525,7 +525,7 @@ private fun MPVActivity.isControlAvailableForCurrentMedia(control: PlayerBarCont
 private fun MPVActivity.dynamicPlayerControlAvailability(control: PlayerBarControl): Boolean = when (control) {
     PlayerBarControl.CHAPTERS -> playbackSession.cachedChapters.isNotEmpty()
     PlayerBarControl.PICTURE_IN_PICTURE -> isPictureInPictureActionAvailable()
-    PlayerBarControl.SEARCH_SUBTITLES -> OpenSubtitlesSettings.isAvailable(this)
+    PlayerBarControl.SEARCH_SUBTITLES -> SubtitleProviderSettings.isAnyProviderAvailable(this)
     else -> true
 }
 

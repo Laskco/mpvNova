@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicLong
 private val openSubtitlesCommandIds = AtomicLong(1L)
 
 internal fun MPVActivity.openOpenSubtitlesSearch(onDismiss: () -> Unit = {}) {
-    if (!OpenSubtitlesSettings.isAvailable(this)) {
+    if (!SubtitleProviderSettings.isAnyProviderAvailable(this)) {
         onDismiss()
         return
     }
@@ -66,9 +66,8 @@ internal fun MPVActivity.applyOpenSubtitlesDownload(subtitle: File, result: Open
 
 private fun MPVActivity.openSubtitlesTrackTitle(result: OpenSubtitlesResult): String {
     var label = result.release.ifBlank { result.fileName }.filterNot { it.isISOControl() }
-    OpenSubtitlesSettings.credentials(this)?.let { auth ->
-        for (secret in listOf(auth.apiKey, auth.token).filter { it.isNotEmpty() })
-            label = label.replace(secret, "[redacted]")
+    for (secret in SubtitleProviderSettings.allSecrets(this)) {
+        label = label.replace(secret, "[redacted]")
     }
     return getString(R.string.os_downloads_track_title, label.take(MAX_OPENSUBTITLES_TRACK_TITLE))
 }

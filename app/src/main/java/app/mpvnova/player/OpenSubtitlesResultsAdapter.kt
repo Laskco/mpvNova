@@ -20,6 +20,7 @@ internal class OpenSubtitlesResultsAdapter(
 
     private val results = mutableListOf<OpenSubtitlesResult>()
     private var downloadedIds: Set<Int> = emptySet()
+    var showProviderTag: Boolean = false
     private var cachedRowHeight = 0
     private var cachedFontKey: String? = null
     private var unnamedLabel: String? = null
@@ -114,6 +115,9 @@ internal class OpenSubtitlesResultsAdapter(
             if (part.isNullOrBlank()) return
             if (sb.isNotEmpty()) sb.append(" / ")
             sb.append(part)
+        }
+        if (showProviderTag || item.provider != SubtitleProvider.OPENSUBTITLES) {
+            appendPart(item.provider.displayName)
         }
         appendPart(cleanText(item.language))
         if (item.fileId in downloadedIds) appendPart(downloadedLabel)

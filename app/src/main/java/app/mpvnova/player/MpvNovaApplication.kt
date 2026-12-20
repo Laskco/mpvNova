@@ -39,7 +39,7 @@ internal class MpvNovaApplication : Application() {
                     }
                 }
                 runCatching {
-                    OpenSubtitlesSettings.isAvailable(appContext)
+                    SubtitleProviderSettings.isAnyProviderAvailable(appContext)
                 }
             },
             "mpvNova-startup-warm",
