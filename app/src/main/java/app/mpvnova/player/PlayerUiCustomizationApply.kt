@@ -526,9 +526,6 @@ private fun MPVActivity.dynamicPlayerControlAvailability(control: PlayerBarContr
     PlayerBarControl.CHAPTERS -> playbackSession.cachedChapters.isNotEmpty()
     PlayerBarControl.PICTURE_IN_PICTURE -> isPictureInPictureActionAvailable()
     PlayerBarControl.SEARCH_SUBTITLES -> OpenSubtitlesSettings.isAvailable(this)
-    PlayerBarControl.PREVIOUS,
-    PlayerBarControl.NEXT,
-    -> useAudioUI || psc.playlistCount != 1
     else -> true
 }
 

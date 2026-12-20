@@ -150,7 +150,7 @@ internal object BackupPreferenceCompatibility {
         keys(Type.BOOLEAN,
             "gradient", "panel_outline", "seekbar_thumb_glow", "seekbar_thumb_outline", "seekbar_visible",
             "chapter_markers_visible",
-            "time_visible", "icon_text_outline", "currentChapterEmphasis",
+            "time_visible", "icon_text_outline", "currentChapterEmphasis", "prev_next_optional_v1",
         )
     }.mapKeys { (key, _) -> "player_ui_custom_$key" }
 

@@ -216,6 +216,8 @@ internal val OPTIONAL_MIGRATED_PLAYER_CONTROLS = setOf(
 )
 
 private val DEFAULT_HIDDEN_PLAYER_CONTROLS = OPTIONAL_MIGRATED_PLAYER_CONTROLS + setOf(
+    PlayerBarControl.PREVIOUS,
+    PlayerBarControl.NEXT,
     PlayerBarControl.FILTERS,
     PlayerBarControl.PICTURE_IN_PICTURE,
 )
@@ -536,6 +538,7 @@ internal object PlayerUiCustomizationStore {
     private const val ICON_TEXT_OUTLINE = "${PREFIX}_icon_text_outline"
     private const val HIDDEN_CONTROLS = "${PREFIX}_hidden_controls"
     private const val CONTROL_ORDER = "${PREFIX}_control_order"
+    private const val PREV_NEXT_OPTIONAL_MIGRATED = "${PREFIX}_prev_next_optional_v1"
 
     fun read(prefs: SharedPreferences): PlayerUiCustomization = read(prefs.all)
 
@@ -682,6 +685,7 @@ internal object PlayerUiCustomizationStore {
             .putBoolean(ICON_TEXT_OUTLINE, normalized.iconTextOutlineEnabled)
             .putStringSet(HIDDEN_CONTROLS, normalized.hiddenControls.mapTo(mutableSetOf()) { it.prefValue })
             .putString(CONTROL_ORDER, normalized.controlOrder.joinToString(",") { it.prefValue })
+            .putBoolean(PREV_NEXT_OPTIONAL_MIGRATED, true)
             .putString("${PREFIX}_seekbarPlayedColor", normalized.seekbarPlayedColor?.name)
             .putString("${PREFIX}_seekbarPlayedCustomHex", normalized.seekbarPlayedCustomHex)
             .putString("${PREFIX}_seekbarBufferedColor", normalized.seekbarBufferedColor?.name)
@@ -739,6 +743,10 @@ internal object PlayerUiCustomizationStore {
         }
         if (savedOrder != null && PlayerBarControl.PICTURE_IN_PICTURE.prefValue !in savedOrderTokens) {
             controls += PlayerBarControl.PICTURE_IN_PICTURE
+        }
+        if (HIDDEN_CONTROLS in values && values[PREV_NEXT_OPTIONAL_MIGRATED] != true) {
+            controls += PlayerBarControl.PREVIOUS
+            controls += PlayerBarControl.NEXT
         }
         return controls
     }
