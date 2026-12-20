@@ -24,7 +24,6 @@ private const val HOME_UPDATE_CHECK_DELAY_MS = 900L
 private const val RAIL_HOVER_DEBOUNCE_CACHED_MS = 50L
 private const val RAIL_HOVER_DEBOUNCE_COLD_MS = 280L
 private const val SUB_BACKSTACK_TAG = "shell_settings_subscreen"
-private const val SETTINGS_CATEGORY_TAG = "shell_settings_category"
 private const val SUB_FRAGMENT_TAG = "shell_settings_subfragment"
 private const val STATE_SUB_PREF_KEY = "shell_sub_pref_key"
 private const val STATE_SUB_TITLE = "shell_sub_title"
@@ -339,6 +338,7 @@ class MainActivity :
 
     internal fun openSettingsCategory(category: SettingsCategory) {
         cancelPendingPaneMount()
+        clearSettingsSubBackstackIfAny()
         val transition = ShellNavigationState.openSettingsCategory(shellState, category)
         applyTransition(transition, focusRail = false, focusPane = true)
     }
@@ -619,7 +619,9 @@ class MainActivity :
             if (focusFirstInPane) focusCurrentPane()
             return
         }
-        clearSettingsSubBackstackIfAny()
+        if (shellState.mainSection == MainSection.SETTINGS && shellState.activeSettingsCategory == null) {
+            clearSettingsSubBackstackIfAny()
+        }
         ShellSettingsHost.hideScrollbarThumb(binding)
 
         val activeCategory = if (shellState.mainSection == MainSection.SETTINGS) {
@@ -641,7 +643,7 @@ class MainActivity :
             targetKey = targetKey,
             activeCategory = activeCategory,
             focusSettingsCategory = focusSettingsCategory,
-            settingsCategoryTag = SETTINGS_CATEGORY_TAG,
+            subFragmentTag = if (shellState.settingsSubFragmentDepth > 0) SUB_FRAGMENT_TAG else null,
         )
 
         if (focusFirstInPane) {

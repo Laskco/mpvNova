@@ -673,32 +673,16 @@ internal fun commitShellPaneFragment(
     targetKey: String,
     activeCategory: SettingsCategory?,
     focusSettingsCategory: SettingsCategory?,
-    settingsCategoryTag: String,
+    subFragmentTag: String?,
 ): Fragment {
     val tx = fragmentManager.beginTransaction().setReorderingAllowed(true)
-    val existingCategory = fragmentManager.findFragmentByTag(settingsCategoryTag)
-    if (existingCategory != null) {
-        tx.remove(existingCategory)
-    }
     val fragment = if (activeCategory != null) {
-        hideVisiblePaneFragments(fragmentManager, tx, excludeA = existingCategory, excludeB = null)
-        ShellSettingsHost.createSettingsFragment(activeCategory).also { created ->
-            tx.add(R.id.shellPaneContainer, created, settingsCategoryTag)
-        }
+        commitSettingsCategoryFragment(fragmentManager, tx, targetKey, activeCategory, subFragmentTag)
     } else {
-        val existingMain = fragmentManager.findFragmentByTag(targetKey)
-        hideVisiblePaneFragments(fragmentManager, tx, excludeA = existingCategory, excludeB = existingMain)
-        if (existingMain != null) {
-            if (focusSettingsCategory != null && existingMain is ShellPaneSettingsOverviewFragment) {
-                existingMain.setTargetCategory(focusSettingsCategory)
-            }
-            (existingMain.view as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-            tx.show(existingMain)
-            existingMain
-        } else {
-            ShellSettingsHost.createMainPaneFragment(section, focusSettingsCategory)
-                .also { created -> tx.add(R.id.shellPaneContainer, created, targetKey) }
+        if (section == MainSection.SETTINGS) {
+            removeSettingsCategoryFragments(fragmentManager, tx, keepTag = null)
         }
+        commitMainTabFragment(fragmentManager, tx, section, targetKey, focusSettingsCategory)
     }
     if (!fragmentManager.isStateSaved) {
         tx.commitNow()
@@ -706,6 +690,70 @@ internal fun commitShellPaneFragment(
         tx.commitAllowingStateLoss()
     }
     return fragment
+}
+
+private fun commitSettingsCategoryFragment(
+    fragmentManager: androidx.fragment.app.FragmentManager,
+    tx: androidx.fragment.app.FragmentTransaction,
+    targetKey: String,
+    activeCategory: SettingsCategory,
+    subFragmentTag: String?,
+): Fragment {
+    val activeSub = subFragmentTag?.let { tag ->
+        fragmentManager.fragments.lastOrNull { it.id == R.id.shellPaneContainer && it.tag == tag }
+    }
+    if (activeSub != null) {
+        hideVisiblePaneFragments(fragmentManager, tx, excludeA = activeSub, excludeB = null)
+        showPaneFragment(tx, activeSub)
+        return activeSub
+    }
+    removeSettingsCategoryFragments(fragmentManager, tx, keepTag = targetKey)
+    val existing = fragmentManager.findFragmentByTag(targetKey)
+    hideVisiblePaneFragments(fragmentManager, tx, excludeA = existing, excludeB = null)
+    return if (existing != null) {
+        showPaneFragment(tx, existing)
+        existing
+    } else {
+        ShellSettingsHost.createSettingsFragment(activeCategory).also { created ->
+            tx.add(R.id.shellPaneContainer, created, targetKey)
+        }
+    }
+}
+
+private fun commitMainTabFragment(
+    fragmentManager: androidx.fragment.app.FragmentManager,
+    tx: androidx.fragment.app.FragmentTransaction,
+    section: MainSection,
+    targetKey: String,
+    focusSettingsCategory: SettingsCategory?,
+): Fragment {
+    val existingMain = fragmentManager.findFragmentByTag(targetKey)
+    hideVisiblePaneFragments(fragmentManager, tx, excludeA = existingMain, excludeB = null)
+    return if (existingMain != null) {
+        if (focusSettingsCategory != null && existingMain is ShellPaneSettingsOverviewFragment) {
+            existingMain.setTargetCategory(focusSettingsCategory)
+        }
+        showPaneFragment(tx, existingMain)
+        existingMain
+    } else {
+        ShellSettingsHost.createMainPaneFragment(section, focusSettingsCategory)
+            .also { created -> tx.add(R.id.shellPaneContainer, created, targetKey) }
+    }
+}
+
+private fun removeSettingsCategoryFragments(
+    fragmentManager: androidx.fragment.app.FragmentManager,
+    tx: androidx.fragment.app.FragmentTransaction,
+    keepTag: String?,
+) {
+    fragmentManager.fragments
+        .filter { it.id == R.id.shellPaneContainer && it.tag?.startsWith("settings:") == true && it.tag != keepTag }
+        .forEach(tx::remove)
+}
+
+private fun showPaneFragment(tx: androidx.fragment.app.FragmentTransaction, fragment: Fragment) {
+    (fragment.view as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+    tx.show(fragment)
 }
 
 private fun hideVisiblePaneFragments(

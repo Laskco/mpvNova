@@ -181,9 +181,9 @@ object ShellNavigationState {
         }
         val nextState = state.copy(
             mainSection = section,
-            activeSettingsCategory = if (sectionChanged) null else state.activeSettingsCategory,
+            activeSettingsCategory = state.activeSettingsCategory,
             focusZone = if (enter) FocusZone.PANE else FocusZone.RAIL,
-            settingsSubFragmentDepth = if (sectionChanged) 0 else state.settingsSubFragmentDepth,
+            settingsSubFragmentDepth = state.settingsSubFragmentDepth,
             storageDirectoryDepth = if (sectionChanged) 0 else state.storageDirectoryDepth,
             networkServerActive = if (sectionChanged) false else state.networkServerActive,
             networkDirectoryDepth = if (sectionChanged) 0 else state.networkDirectoryDepth,
