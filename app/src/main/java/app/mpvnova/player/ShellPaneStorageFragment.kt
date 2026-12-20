@@ -46,6 +46,7 @@ internal class ShellPaneStorageFragment :
     private var pinnedFolders: List<PinnedLocalFolder> = emptyList()
     private var pinnedFoldersLoaded = false
     private var activePlaceId: String? = null
+    private var lastFocusedPlaceIndex: Int = -1
     private var sortMode: StorageSortMode = StorageSortMode.NAME_ASC
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var searchQuery: String = ""
@@ -530,7 +531,10 @@ internal class ShellPaneStorageFragment :
             combined = combined,
             onSelect = ::selectPlace,
             onUnpin = ::promptUnpinLocalFolder,
-            onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onFocused = { index ->
+                lastFocusedPlaceIndex = index
+                (activity as? MainActivity)?.notifyPaneFocused()
+            },
             onStripKey = { keyCode, event, isFirst, isLast ->
                 handleStripChipKey(keyCode, event, isFirst, isLast, isTopControlRow = false)
             },
@@ -633,11 +637,15 @@ internal class ShellPaneStorageFragment :
 
     private fun findActiveOrFirstPlaceChip(): View? {
         val container = _binding?.shellStoragePlacesRow ?: return null
+        if (container.childCount == 0) return null
+        if (lastFocusedPlaceIndex in 0 until container.childCount) {
+            return container.getChildAt(lastFocusedPlaceIndex)
+        }
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
             if (child.isActivated) return child
         }
-        return if (container.childCount > 0) container.getChildAt(0) else null
+        return container.getChildAt(0)
     }
 
     private fun ensurePickerFragment(restoreState: Boolean) {
@@ -943,7 +951,7 @@ private fun populateStorageQuickPlaceChips(
     combined: List<StoragePlace>,
     onSelect: (StoragePlace) -> Unit,
     onUnpin: (StoragePlace) -> Unit,
-    onFocused: () -> Unit,
+    onFocused: (Int) -> Unit,
     onStripKey: (Int, KeyEvent, Boolean, Boolean) -> Boolean,
 ) {
     val desiredKeys = combined.map { "${it.id}\u0000${it.label}" }
@@ -979,7 +987,7 @@ private fun populateStorageQuickPlaceChips(
                     true
                 }
             }
-            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
+            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused(index) }
             setOnKeyListener { _, keyCode, event ->
                 onStripKey(keyCode, event, index == 0, index == combined.lastIndex)
             }

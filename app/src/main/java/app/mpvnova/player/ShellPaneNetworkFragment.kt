@@ -68,6 +68,7 @@ internal class ShellPaneNetworkFragment :
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var searchQuery: String = ""
     private var headerReturnPath: String? = null
+    private var lastFocusedPinnedIndex: Int = 0
     private var loadGeneration: Int = 0
     private var isLoading: Boolean = false
     private var showLoadingSpinner: Boolean = false
@@ -548,9 +549,7 @@ internal class ShellPaneNetworkFragment :
 
     override fun onUpFromFirstRow(): Boolean {
         val b = _binding ?: return false
-        if (activeServer == null && b.shellNetworkPinnedScroll.isVisible && b.shellNetworkPinnedRow.childCount > 0) {
-            return b.shellNetworkPinnedRow.getChildAt(0).requestFocus()
-        }
+        if (focusPinnedChip(b)) return true
         val target = if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn
         return target.requestFocus()
     }
@@ -618,10 +617,15 @@ internal class ShellPaneNetworkFragment :
         val b = _binding ?: return false
         val index = headerReturnPath?.let(adapter::indexOfRemotePath) ?: -1
         if (index >= 0 && b.shellNetworkList.isVisible) return focusListRowAt(b, index)
-        if (activeServer == null && b.shellNetworkPinnedScroll.isVisible && b.shellNetworkPinnedRow.childCount > 0) {
-            return b.shellNetworkPinnedRow.getChildAt(0).requestFocus()
-        }
+        if (focusPinnedChip(b)) return true
         return focusListOrStatusCard()
+    }
+
+    private fun focusPinnedChip(b: ShellPaneNetworkBinding): Boolean {
+        val row = b.shellNetworkPinnedRow
+        if (activeServer != null || !b.shellNetworkPinnedScroll.isVisible || row.childCount == 0) return false
+        val targetIndex = lastFocusedPinnedIndex.coerceIn(0, row.childCount - 1)
+        return row.getChildAt(targetIndex).requestFocus()
     }
 
     private fun focusListOrStatusCard(): Boolean {
@@ -678,7 +682,10 @@ internal class ShellPaneNetworkFragment :
             onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
             onUpToHeader = { b.shellNetworkAddBtn.requestFocus() },
             onDownToBody = ::focusListOrStatusCard,
-            onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onFocused = { index ->
+                lastFocusedPinnedIndex = index
+                (activity as? MainActivity)?.notifyPaneFocused()
+            },
         )
     }
 
@@ -1435,7 +1442,7 @@ private fun populateNetworkPinnedChips(
     onLeftToRail: () -> Unit,
     onUpToHeader: () -> Boolean,
     onDownToBody: () -> Boolean,
-    onFocused: () -> Unit,
+    onFocused: (Int) -> Unit,
 ) {
     val serverIds = savedServers.mapTo(HashSet(savedServers.size)) { it.id }
     val validPins = if (visible) pinnedFolders.filter { it.serverId in serverIds } else emptyList()
@@ -1476,7 +1483,7 @@ private fun populateNetworkPinnedChips(
                 onUnpin(pin)
                 true
             }
-            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused() }
+            setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocused(index) }
             setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                 when (keyCode) {
