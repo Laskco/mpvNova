@@ -7,14 +7,24 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.preference.PreferenceManager
 import app.mpvnova.player.network.NetworkEntry
 import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
 import app.mpvnova.player.network.NetworkStreamProxy
 import java.io.File
 
+internal const val EXTRA_NETWORK_AUTO_PREV_URLS = "app.mpvnova.player.extra.NETWORK_AUTO_PREV_URLS"
 internal const val EXTRA_NETWORK_AUTO_NEXT_URLS = "app.mpvnova.player.extra.NETWORK_AUTO_NEXT_URLS"
+private const val MAX_NETWORK_QUEUE_DIRECTION = 64
+private const val MAX_PROXY_REGISTRATION_BUDGET = 400
+
+internal data class NetworkPlaylistQueues(
+    val precedingUrls: ArrayList<String> = arrayListOf(),
+    val followingUrls: ArrayList<String> = arrayListOf(),
+)
 
 internal object ShellPlaybackLauncher {
     fun launchLocalFile(
@@ -75,6 +85,7 @@ internal object ShellPlaybackLauncher {
         entry: NetworkEntry,
         sidecarSubtitles: List<NetworkEntry> = emptyList(),
         extraSubtitleUrls: List<String> = emptyList(),
+        queuedPrecedingUrls: ArrayList<String> = arrayListOf(),
         queuedFollowingUrls: ArrayList<String> = arrayListOf(),
         playFromStart: Boolean = false,
         launch: (Intent) -> Unit,
@@ -104,6 +115,9 @@ internal object ShellPlaybackLauncher {
                 putExtra("subs", subUris)
                 putExtra("subs.enable", arrayOf(subUris.first()))
             }
+            if (queuedPrecedingUrls.isNotEmpty()) {
+                putStringArrayListExtra(EXTRA_NETWORK_AUTO_PREV_URLS, queuedPrecedingUrls)
+            }
             if (queuedFollowingUrls.isNotEmpty()) {
                 putStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS, queuedFollowingUrls)
             }
@@ -120,25 +134,7 @@ internal object ShellPlaybackLauncher {
     ) {
         val target = item.launchTarget
         if (item.origin == RecentOrigin.NETWORK || NetworkModels.isNetworkRef(target)) {
-            NetworkRepository.resolveProxyUrlForRefAsync(context, target) { resolved ->
-                if (resolved == null) {
-                    Toast.makeText(context, R.string.network_recent_unavailable, Toast.LENGTH_SHORT).show()
-                    onUnavailable?.invoke()
-                    return@resolveProxyUrlForRefAsync
-                }
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.proxyUrl)).apply {
-                    setClass(context, MPVActivity::class.java)
-                    putExtra("title", item.title)
-                    putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
-                    putExtra(EXTRA_RECENT_LAUNCH_TARGET, resolved.networkRef)
-                    putExtra(EXTRA_RECENT_SOURCE_LABEL, resolved.server.displayTitle())
-                    putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
-                    if (playFromStart) {
-                        putExtra("from_start", true)
-                    }
-                }
-                launch(intent)
-            }
+            launchRecentNetworkItem(context, item, target, playFromStart, onUnavailable, launch)
             return
         }
         val lower = target.lowercase()
@@ -164,6 +160,167 @@ internal object ShellPlaybackLauncher {
         }
         launch(intent)
     }
+
+    @Suppress("LongParameterList")
+    private fun launchRecentNetworkItem(
+        context: Context,
+        item: RecentHistoryItem,
+        target: String,
+        playFromStart: Boolean,
+        onUnavailable: (() -> Unit)?,
+        launch: (Intent) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        val autoNextEnabled = PreferenceManager.getDefaultSharedPreferences(appContext)
+            .getBoolean(PREF_LOCAL_AUTO_NEXT, true)
+        NetworkRepository.runBackground {
+            val resolved = runCatching { NetworkRepository.resolveProxyUrlForRef(appContext, target) }.getOrNull()
+            if (resolved == null) {
+                NetworkRepository.postMain {
+                    Toast.makeText(context, R.string.network_recent_unavailable, Toast.LENGTH_SHORT).show()
+                    onUnavailable?.invoke()
+                }
+                return@runBackground
+            }
+            val queues = if (autoNextEnabled) {
+                buildRecentNetworkQueues(appContext, resolved)
+            } else {
+                NetworkPlaylistQueues()
+            }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.proxyUrl)).apply {
+                setClass(appContext, MPVActivity::class.java)
+                putExtra("title", item.title)
+                putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.NETWORK.wireValue)
+                putExtra(EXTRA_RECENT_LAUNCH_TARGET, resolved.networkRef)
+                putExtra(EXTRA_RECENT_SOURCE_LABEL, resolved.server.displayTitle())
+                putExtra(EXTRA_RECENT_DISPLAY_TITLE, item.title)
+                if (playFromStart) putExtra("from_start", true)
+                if (queues.precedingUrls.isNotEmpty()) {
+                    putStringArrayListExtra(EXTRA_NETWORK_AUTO_PREV_URLS, queues.precedingUrls)
+                }
+                if (queues.followingUrls.isNotEmpty()) {
+                    putStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS, queues.followingUrls)
+                }
+            }
+            NetworkRepository.postMain { launch(intent) }
+        }
+    }
+}
+
+private fun buildRecentNetworkQueues(
+    appContext: Context,
+    resolved: NetworkRepository.ResolvedNetworkPlayback,
+): NetworkPlaylistQueues {
+    if (!isPathBrowsableProtocol(resolved.server.protocol)) return NetworkPlaylistQueues()
+    val normalizedPath = NetworkModels.normalizeRelativePath(resolved.relativePath)
+    val parentPath = normalizedPath.substringBeforeLast('/', "")
+    val rawEntries = runCatching {
+        NetworkRepository.listDirectoryBlocking(resolved.server, parentPath)
+    }.getOrNull().orEmpty()
+    if (rawEntries.size <= 1) return NetworkPlaylistQueues()
+    val selected = rawEntries.firstOrNull {
+        !it.isDirectory && NetworkModels.normalizeRelativePath(it.path) == normalizedPath
+    } ?: return NetworkPlaylistQueues()
+    val browserPrefs = appContext.getSharedPreferences("network_browser", Context.MODE_PRIVATE)
+    val legacySort = PreferenceManager.getDefaultSharedPreferences(appContext)
+        .getString("shell_network_sort", StorageSortMode.NAME_ASC.prefValue)
+    val sortMode = StorageSortMode.fromPrefValue(browserPrefs.getString("sort:${resolved.server.id}", legacySort))
+    val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
+    return buildNetworkPlaylistQueues(
+        server = resolved.server,
+        selected = selected,
+        rawEntries = rawEntries,
+        subtitleIndex = subtitleIndex,
+        filterMode = StorageFilterMode.ALL,
+        sortMode = sortMode,
+        initialSidecarCount = 0,
+    )
+}
+
+private fun isPathBrowsableProtocol(protocol: NetworkProtocol): Boolean =
+    protocol != NetworkProtocol.DLNA && protocol != NetworkProtocol.JELLYFIN
+
+@Suppress("LongParameterList")
+internal fun buildNetworkPlaylistQueues(
+    server: NetworkServer,
+    selected: NetworkEntry,
+    rawEntries: List<NetworkEntry>,
+    subtitleIndex: List<Pair<String, NetworkEntry>>,
+    filterMode: StorageFilterMode,
+    sortMode: StorageSortMode,
+    initialSidecarCount: Int,
+): NetworkPlaylistQueues {
+    val ordered = filterPlayableNetworkSiblings(selected, rawEntries, filterMode, sortMode)
+    if (ordered.size <= 1) return NetworkPlaylistQueues()
+    val selectedNormPath = NetworkModels.normalizeRelativePath(selected.path)
+    val startIdx = ordered.indexOfFirst {
+        it.path == selected.path || NetworkModels.normalizeRelativePath(it.path) == selectedNormPath
+    }
+    if (startIdx < 0) return NetworkPlaylistQueues()
+
+    var registeredBudget = 1 + initialSidecarCount
+    val following = ArrayList<String>()
+    val nextEnd = (startIdx + 1 + MAX_NETWORK_QUEUE_DIRECTION).coerceAtMost(ordered.size)
+    for (i in (startIdx + 1) until nextEnd) {
+        val url = registerSiblingEntry(server, ordered[i], rawEntries, subtitleIndex, registeredBudget) { cost ->
+            registeredBudget += cost
+        } ?: break
+        following.add(url)
+    }
+
+    val precedingReversed = ArrayList<String>()
+    val prevStart = (startIdx - MAX_NETWORK_QUEUE_DIRECTION).coerceAtLeast(0)
+    for (i in (startIdx - 1) downTo prevStart) {
+        val url = registerSiblingEntry(server, ordered[i], rawEntries, subtitleIndex, registeredBudget) { cost ->
+            registeredBudget += cost
+        } ?: break
+        precedingReversed.add(url)
+    }
+    precedingReversed.reverse()
+    return NetworkPlaylistQueues(precedingUrls = precedingReversed, followingUrls = following)
+}
+
+private fun filterPlayableNetworkSiblings(
+    selected: NetworkEntry,
+    rawEntries: List<NetworkEntry>,
+    filterMode: StorageFilterMode,
+    sortMode: StorageSortMode,
+): List<NetworkEntry> {
+    val selectedExt = selected.extensionLower()
+    val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
+    val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
+    val fallbackPlayable = !isVideoFamily && !isAudioFamily && NetworkRepository.isPlayableMediaEntry(selected)
+    if (!isVideoFamily && !isAudioFamily && !fallbackPlayable) return emptyList()
+    val effectiveFilter = if (fallbackPlayable) StorageFilterMode.ALL else filterMode
+    return NetworkRepository.filterAndSort(rawEntries, effectiveFilter, sortMode).filter { candidate ->
+        !candidate.isDirectory && when {
+            isVideoFamily -> candidate.extensionLower() in Utils.VIDEO_EXTENSIONS
+            isAudioFamily -> candidate.extensionLower() in Utils.AUDIO_EXTENSIONS
+            else -> NetworkRepository.isPlayableMediaEntry(candidate)
+        }
+    }
+}
+
+private inline fun registerSiblingEntry(
+    server: NetworkServer,
+    entry: NetworkEntry,
+    rawEntries: List<NetworkEntry>,
+    subtitleIndex: List<Pair<String, NetworkEntry>>,
+    currentBudget: Int,
+    onConsumeBudget: (Int) -> Unit,
+): String? {
+    val subEntries = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries, subtitleIndex)
+    val cost = 1 + subEntries.size
+    if (currentBudget + cost > MAX_PROXY_REGISTRATION_BUDGET) return null
+    val subUrls = subEntries.map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
+    val proxyUrl = NetworkStreamProxy.registerFile(
+        server = server,
+        relativePath = entry.path,
+        fileName = entry.name,
+        sidecarSubUrls = subUrls,
+    )
+    onConsumeBudget(cost)
+    return proxyUrl
 }
 
 internal fun resolveAttrOrColor(context: Context, attrRes: Int, fallbackColorRes: Int): Int =

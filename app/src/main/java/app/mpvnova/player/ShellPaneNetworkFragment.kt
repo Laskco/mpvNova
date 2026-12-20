@@ -1578,8 +1578,8 @@ private fun launchNetworkRemoteFileAsync(
         val prepared = runCatching {
             val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
             val sidecarSubs = NetworkRepository.findMatchingSidecarSubtitles(entry, rawEntries, subtitleIndex)
-            val queuedFollowing = if (autoNextEnabled) {
-                buildNetworkAutoNextUrls(
+            val queues = if (autoNextEnabled) {
+                buildNetworkPlaylistQueues(
                     server = server,
                     selected = entry,
                     rawEntries = rawEntries,
@@ -1589,7 +1589,7 @@ private fun launchNetworkRemoteFileAsync(
                     initialSidecarCount = sidecarSubs.size,
                 )
             } else {
-                arrayListOf()
+                NetworkPlaylistQueues()
             }
             var builtIntent: android.content.Intent? = null
             ShellPlaybackLauncher.launchNetworkFile(
@@ -1598,7 +1598,8 @@ private fun launchNetworkRemoteFileAsync(
                 entry = entry,
                 sidecarSubtitles = sidecarSubs,
                 extraSubtitleUrls = extraSubtitleUrls,
-                queuedFollowingUrls = queuedFollowing,
+                queuedPrecedingUrls = queues.precedingUrls,
+                queuedFollowingUrls = queues.followingUrls,
                 playFromStart = playFromStart,
             ) { intent ->
                 if (playFromStart) intent.putExtra(EXTRA_KEEP_NETWORK_PROGRESS, true)
@@ -1681,8 +1682,6 @@ private const val COMPACT_V_PAD_DP = 12
 private const val COMPACT_CONTROLS_TOP_DP = 6
 private const val BROWSER_BOTTOM_PAD_DP = 8
 private const val FULL_CONTROLS_START_DP = 16
-private const val MAX_NETWORK_QUEUE_FOLLOWING = 64
-private const val MAX_PROXY_REGISTRATION_BUDGET = 400
 
 private fun bindHeaderNavigationListeners(
     binding: ShellPaneNetworkBinding,
@@ -1792,51 +1791,4 @@ private fun applyCompactNetworkLayout(
     titleLp.marginEnd = if (compact || browsing) 0 else FULL_CONTROLS_START_DP.dpToPx(ctx)
     b.shellNetworkTitleGroup.layoutParams = titleLp
     b.shellNetworkControlsScroll.layoutParams = scrollLp
-}
-
-@Suppress("LongParameterList")
-private fun buildNetworkAutoNextUrls(
-    server: NetworkServer,
-    selected: NetworkEntry,
-    rawEntries: List<NetworkEntry>,
-    subtitleIndex: List<Pair<String, NetworkEntry>>,
-    filterMode: StorageFilterMode,
-    sortMode: StorageSortMode,
-    initialSidecarCount: Int,
-): ArrayList<String> {
-    val selectedExt = selected.extensionLower()
-    val isVideoFamily = selectedExt in Utils.VIDEO_EXTENSIONS
-    val isAudioFamily = selectedExt in Utils.AUDIO_EXTENSIONS
-    if (!isVideoFamily && !isAudioFamily) return arrayListOf()
-
-    val ordered = NetworkRepository.filterAndSort(rawEntries, filterMode, sortMode)
-        .filter { candidate ->
-            !candidate.isDirectory && if (isVideoFamily) {
-                candidate.extensionLower() in Utils.VIDEO_EXTENSIONS
-            } else {
-                candidate.extensionLower() in Utils.AUDIO_EXTENSIONS
-            }
-        }
-    val startIdx = ordered.indexOfFirst { it.path == selected.path }
-    if (startIdx < 0 || startIdx >= ordered.lastIndex) return arrayListOf()
-
-    val queued = ArrayList<String>()
-    var registeredBudget = 1 + initialSidecarCount
-    val limit = (startIdx + 1 + MAX_NETWORK_QUEUE_FOLLOWING).coerceAtMost(ordered.size)
-    for (i in (startIdx + 1) until limit) {
-        val nextEntry = ordered[i]
-        val nextSubEntries = NetworkRepository.findMatchingSidecarSubtitles(nextEntry, rawEntries, subtitleIndex)
-        if (registeredBudget + 1 + nextSubEntries.size > MAX_PROXY_REGISTRATION_BUDGET) break
-        val nextSubs = nextSubEntries.map { sub -> NetworkStreamProxy.registerFile(server, sub.path, sub.name) }
-        queued.add(
-            NetworkStreamProxy.registerFile(
-                server = server,
-                relativePath = nextEntry.path,
-                fileName = nextEntry.name,
-                sidecarSubUrls = nextSubs,
-            ),
-        )
-        registeredBudget += 1 + nextSubs.size
-    }
-    return queued
 }

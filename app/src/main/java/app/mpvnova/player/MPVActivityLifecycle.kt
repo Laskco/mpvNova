@@ -59,8 +59,9 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
     prepareStreamLoading(filepath)
     prepareDecoderForFileLoad(filepath)
     applyPreLoadResumePlaybackPolicy()
-    val queuedNetworkUrls = validatedNetworkAutoNextUrls(intent)
-    player.playFile(filepath, queuedNetworkUrls)
+    val queuedPrevUrls = validatedNetworkPlaylistUrls(intent, EXTRA_NETWORK_AUTO_PREV_URLS)
+    val queuedNextUrls = validatedNetworkPlaylistUrls(intent, EXTRA_NETWORK_AUTO_NEXT_URLS)
+    player.playFile(filepath, followingPaths = queuedNextUrls, precedingPaths = queuedPrevUrls)
     mediaSession = initMediaSession()
     with(BackgroundPlaybackService) {
         mediaToken = mediaSession?.sessionToken
@@ -108,18 +109,37 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     mediaSessionUpdatePending = false
 }
 
-internal fun MPVActivity.validatedNetworkAutoNextUrls(sourceIntent: Intent?): List<String> {
+internal fun MPVActivity.validatedNetworkPlaylistUrls(
+    sourceIntent: Intent?,
+    extraKey: String,
+): List<String> {
     if (playbackSession.recentOrigin != RecentOrigin.NETWORK) return emptyList()
-    return sourceIntent?.getStringArrayListExtra(EXTRA_NETWORK_AUTO_NEXT_URLS)
+    return sourceIntent?.getStringArrayListExtra(extraKey)
         ?.filter { url -> NetworkStreamProxy.lookupMetadataForProxyUrl(url) != null }
         .orEmpty()
 }
 
 internal fun MPVActivity.appendNetworkAutoNextQueue(sourceIntent: Intent?) {
-    val queuedUrls = validatedNetworkAutoNextUrls(sourceIntent)
-    if (queuedUrls.isEmpty()) return
-    queuedUrls.forEach { url ->
-        mpvCommand(arrayOf("loadfile", url, "append"))
+    val prevUrls = validatedNetworkPlaylistUrls(sourceIntent, EXTRA_NETWORK_AUTO_PREV_URLS)
+    val nextUrls = validatedNetworkPlaylistUrls(sourceIntent, EXTRA_NETWORK_AUTO_NEXT_URLS)
+    if (prevUrls.isEmpty() && nextUrls.isEmpty()) return
+    queuePlaylistNeighbors(prevUrls, nextUrls)
+}
+
+internal fun queuePlaylistNeighbors(
+    precedingPaths: List<String>,
+    followingPaths: List<String>,
+) {
+    var insertIndex = 0
+    var tailIndex = 1
+    precedingPaths.forEach { prevPath ->
+        mpvCommand(arrayOf("loadfile", prevPath, "append"))
+        mpvCommand(arrayOf("playlist-move", tailIndex.toString(), insertIndex.toString()))
+        insertIndex++
+        tailIndex++
+    }
+    followingPaths.forEach { nextPath ->
+        mpvCommand(arrayOf("loadfile", nextPath, "append"))
     }
 }
 

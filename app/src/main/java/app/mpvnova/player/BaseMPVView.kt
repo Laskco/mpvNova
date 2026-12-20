@@ -91,16 +91,22 @@ abstract class BaseMPVView(
     protected abstract fun observeProperties()
 
     private var filePath: String? = null
+    private var queuedPrecedingPaths: List<String> = emptyList()
     private var queuedFollowingPaths: List<String> = emptyList()
     private var ownsRuntime = false
     private var lastSurfaceWidth = -1
     private var lastSurfaceHeight = -1
 
     /**
-     * Set the first file (and optional queued following items) to be played once the player is ready.
+     * Set the initial file (and optional preceding/following playlist items) to play once ready.
      */
-    fun playFile(filePath: String, followingPaths: List<String> = emptyList()) {
+    fun playFile(
+        filePath: String,
+        followingPaths: List<String> = emptyList(),
+        precedingPaths: List<String> = emptyList(),
+    ) {
         this.filePath = filePath
+        this.queuedPrecedingPaths = precedingPaths
         this.queuedFollowingPaths = followingPaths
     }
 
@@ -109,6 +115,7 @@ abstract class BaseMPVView(
      */
     fun clearPendingPlayFile() {
         filePath = null
+        queuedPrecedingPaths = emptyList()
         queuedFollowingPaths = emptyList()
     }
 
@@ -146,11 +153,11 @@ abstract class BaseMPVView(
         if (pendingFilePath != null) {
             mpvCommand(arrayOf("loadfile", pendingFilePath))
             filePath = null
+            val preceding = queuedPrecedingPaths
             val following = queuedFollowingPaths
+            queuedPrecedingPaths = emptyList()
             queuedFollowingPaths = emptyList()
-            following.forEach { nextPath ->
-                mpvCommand(arrayOf("loadfile", nextPath, "append"))
-            }
+            queuePlaylistNeighbors(preceding, following)
         } else {
             // We disable video output when the context disappears, enable it back
             (voInUse ?: detachedVoInUse)?.let { mpvSetPropertyString("vo", it) }

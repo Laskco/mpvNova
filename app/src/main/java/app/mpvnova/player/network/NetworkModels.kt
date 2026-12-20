@@ -1,5 +1,6 @@
 package app.mpvnova.player.network
 
+import app.mpvnova.player.Utils
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.security.MessageDigest
@@ -21,6 +22,9 @@ private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
 private const val HIGH_NIBBLE_SHIFT = 4
 private const val LOW_NIBBLE_MASK = 0x0F
+private val KNOWN_SUBTITLE_EXTENSIONS = setOf(
+    "srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "lrc", "txt",
+)
 
 enum class NetworkProtocol(
     val wireValue: String,
@@ -170,7 +174,17 @@ data class NetworkEntry(
     val resumePositionMs: Long = 0L,
     val durationMs: Long = 0L,
 ) {
-    fun extensionLower(): String = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    fun extensionLower(): String {
+        val nameExt = extractFileExtension(name)
+        if (nameExt in Utils.MEDIA_EXTENSIONS || nameExt in KNOWN_SUBTITLE_EXTENSIONS) return nameExt
+        val pathExt = extractFileExtension(path.substringAfterLast('/'))
+        return pathExt.ifEmpty { nameExt }
+    }
+}
+
+private fun extractFileExtension(rawName: String): String {
+    val clean = rawName.trimEnd('/')
+    return if ('.' in clean) clean.substringAfterLast('.').lowercase(Locale.ROOT) else ""
 }
 
 data class DiscoveredLanServer(
