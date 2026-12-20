@@ -53,6 +53,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     protected FileItemAdapter<T> mAdapter = null;
     protected RecyclerView recyclerView;
     protected LinearLayoutManager layoutManager;
+    protected List<T> mAllFiles = null;
     protected List<T> mFiles = null;
     // Keep track if we are currently loading a directory, in case it takes a long time
     protected boolean isLoading = false;
@@ -152,6 +153,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         mAdapter = null;
         recyclerView = null;
         layoutManager = null;
+        mAllFiles = null;
         mFiles = null;
         isLoading = false;
         super.onDestroyView();
@@ -258,6 +260,50 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         return getLoader();
     }
 
+    @Nullable
+    protected List<T> applyClientFilter(@Nullable List<T> data) {
+        return data;
+    }
+
+    protected void reapplyClientFilter() {
+        if (mAdapter == null || layoutManager == null || mAllFiles == null) {
+            return;
+        }
+        final boolean hadRecyclerFocus = recyclerView != null && recyclerView.hasFocus();
+        if (hadRecyclerFocus) {
+            recyclerView.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+            recyclerView.setFocusable(true);
+            recyclerView.requestFocus();
+        }
+        final List<T> filtered = applyClientFilter(mAllFiles);
+        mFiles = filtered;
+        mAdapter.setList(filtered);
+        layoutManager.scrollToPositionWithOffset(0, 0);
+        if (recyclerView != null) {
+            final RecyclerView rv = recyclerView;
+            final int itemCount = mAdapter.getItemCount();
+            final int targetFocusPos = itemCount > 1 ? 1 : (itemCount > 0 ? 0 : RecyclerView.NO_POSITION);
+            rv.post(() -> {
+                if (rv != recyclerView || !isAdded()) {
+                    return;
+                }
+                if (hadRecyclerFocus) {
+                    rv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                    if (targetFocusPos != RecyclerView.NO_POSITION) {
+                        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(targetFocusPos);
+                        if (vh != null) {
+                            vh.itemView.requestFocus();
+                        }
+                    }
+                    rv.setFocusable(false);
+                }
+                if (rv instanceof TvNativeScrollbarRecyclerView) {
+                    ((TvNativeScrollbarRecyclerView) rv).revealNativeScrollbar();
+                }
+            });
+        }
+    }
+
     /**
      * Called when a previously created loader has finished its load.
      *
@@ -268,7 +314,9 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     public void onLoadFinished(@NonNull final Loader<List<T>> loader,
                                final List<T> data) {
         isLoading = false;
-        mFiles = data;
+        mAllFiles = data;
+        final List<T> filtered = applyClientFilter(data);
+        mFiles = filtered;
         if (mAdapter == null || layoutManager == null)
             return;
 
@@ -294,7 +342,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
             recyclerView.requestFocus();
         }
 
-        mAdapter.setList(data);
+        mAdapter.setList(filtered);
         onChangePath(mCurrentPath);
         mLastLoadedPath = key;
 
@@ -314,9 +362,9 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
                     ? mLastFocusedItemMap.remove(key)
                     : null;
             int matchedPos = RecyclerView.NO_POSITION;
-            if (rememberedItem != null && data != null) {
-                for (int i = 0; i < data.size(); i++) {
-                    if (rememberedItem.equals(pathToString(data.get(i)))) {
+            if (rememberedItem != null && filtered != null) {
+                for (int i = 0; i < filtered.size(); i++) {
+                    if (rememberedItem.equals(pathToString(filtered.get(i)))) {
                         matchedPos = i + 1; // +1 for ".." header
                         break;
                     }
@@ -645,6 +693,10 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         return false;
     }
 
+    public boolean onLongClickFile(@NonNull View view, @NonNull FileViewHolder viewHolder) {
+        return false;
+    }
+
     public void onChangePath(T file) {
         // No default implementation
     }
@@ -749,7 +801,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
          * @param v The view that was clicked.
          */
         @Override
-        public boolean onLongClick(View v) { return false; }
+        public boolean onLongClick(View v) { return onLongClickFile(v, this); }
     }
 
 }

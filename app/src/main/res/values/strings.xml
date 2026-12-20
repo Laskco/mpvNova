@@ -1220,14 +1220,14 @@
     <string name="network_folder_summary">%1$s  •  %2$s</string>
     <string name="network_clear_progress">Clear watch progress</string>
     <string name="network_mark_unwatched">Mark as unwatched</string>
-    <string name="network_reset_watch_message">Clear the saved position and watched status in mpvNova for “%1$s”?</string>
     <string name="network_reset_watch_failed">Could not clear watch progress.</string>
     <string name="network_folder_up">Up one level</string>
     <string name="network_refresh">Refresh</string>
     <string name="shell_search_chip">Search</string>
     <string name="shell_search_chip_active">Search: %1$s</string>
-    <string name="shell_search_dialog_title">Filter folder</string>
-    <string name="shell_search_dialog_message">Enter text to filter items in this folder. Leave blank to clear.</string>
+    <string name="shell_search_hint">Filter this folder\u2026</string>
+    <string name="shell_search_clear_input">Clear search</string>
+    <string name="shell_search_close">Close search</string>
     <string name="shell_search_clear">Clear filter</string>
     <string name="shell_search_empty_title">No matching items</string>
     <string name="shell_search_empty_body">No items match \"%1$s\" in this folder.</string>

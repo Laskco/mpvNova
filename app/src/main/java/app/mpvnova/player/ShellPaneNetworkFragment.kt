@@ -1,7 +1,6 @@
 package app.mpvnova.player
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -30,7 +29,6 @@ import app.mpvnova.player.preferences.SettingsChoiceItem
 import app.mpvnova.player.preferences.bindHorizontalScrollbar
 import app.mpvnova.player.preferences.showSettingsChoiceDialog
 import app.mpvnova.player.preferences.showSettingsConfirmationDialog
-import app.mpvnova.player.preferences.showSettingsInputDialog
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -67,6 +65,7 @@ internal class ShellPaneNetworkFragment :
         get() = requireContext().getSharedPreferences("network_browser", android.content.Context.MODE_PRIVATE)
     private var filterMode: StorageFilterMode = StorageFilterMode.ALL
     private var searchQuery: String = ""
+    private var searchBar: ShellInlineSearchBar? = null
     private var headerReturnPath: String? = null
     private var lastFocusedPinnedIndex: Int = 0
     private var loadGeneration: Int = 0
@@ -146,6 +145,7 @@ internal class ShellPaneNetworkFragment :
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (hidden) {
+            searchBar?.hideKeyboard()
             stopLanScan()
         } else if (_binding != null) {
             isLaunching = false
@@ -181,6 +181,11 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
+    override fun onPause() {
+        searchBar?.hideKeyboard()
+        super.onPause()
+    }
+
     override fun onStop() {
         stopLanScan()
         super.onStop()
@@ -212,6 +217,8 @@ internal class ShellPaneNetworkFragment :
     }
 
     override fun onDestroyView() {
+        searchBar?.hideKeyboard()
+        searchBar = null
         _binding?.root?.removeCallbacks(showLoadingRunnable)
         activeServerDialog?.dismiss()
         activeServerDialog = null
@@ -282,8 +289,7 @@ internal class ShellPaneNetworkFragment :
 
     fun handleBackAction(): Boolean {
         val server = activeServer ?: return false
-        if (searchQuery.isNotEmpty()) {
-            setSearchQuery("")
+        if (clearActiveSearchIfAny()) {
             return true
         }
         if (currentPath.isNotEmpty()) {
@@ -292,6 +298,30 @@ internal class ShellPaneNetworkFragment :
             return true
         }
         closeActiveServer()
+        return true
+    }
+
+    private fun clearActiveSearchIfAny(): Boolean {
+        val bar = searchBar
+        val wasOpen = bar?.isOpen == true
+        if (!wasOpen && searchQuery.isEmpty()) return false
+        val b = _binding
+        val restoreFromSearchOrCard = b != null && (
+            b.shellNetworkSearchBar.findFocus() != null ||
+                b.shellNetworkStatusCard.findFocus() != null
+            )
+        val restoreBodyFocus = b != null && b.shellNetworkBody.findFocus() != null
+        val shouldRestoreFocus = (restoreFromSearchOrCard || restoreBodyFocus) && canFocusPane()
+        if (shouldRestoreFocus) parkFocusInBody()
+        bar?.close(clearQuery = true, notifyQueryChange = false)
+        searchQuery = ""
+        updateSortAndFilterChipLabels()
+        renderCurrentView()
+        if (shouldRestoreFocus && canFocusPane()) {
+            focusListOrPaneDeferred()
+        } else {
+            releaseBodyFocus()
+        }
         return true
     }
 
@@ -313,6 +343,8 @@ internal class ShellPaneNetworkFragment :
         dirCache.clear()
         lastFocusedPathByDir.clear()
         scrollPositionByDir.clear()
+        searchBar?.close(clearQuery = true, notifyQueryChange = false)
+        searchQuery = ""
         activeServer = server
         folderLabels.clear()
         val normalizedPath = NetworkModels.normalizeRelativePath(path)
@@ -479,7 +511,7 @@ internal class ShellPaneNetworkFragment :
                 )
                 add(
                     SettingsChoiceItem(title = action) {
-                        confirmResetProgress(server, entry, action)
+                        resetNetworkProgress(server, entry)
                     },
                 )
             }
@@ -487,13 +519,11 @@ internal class ShellPaneNetworkFragment :
         showSettingsChoiceDialog(entry.name, options)
     }
 
-    private fun confirmResetProgress(server: NetworkServer, entry: NetworkEntry, action: String) {
+    private fun resetNetworkProgress(server: NetworkServer, entry: NetworkEntry) {
         val ctx = requireContext().applicationContext
-        showSettingsConfirmationDialog(action, getString(R.string.network_reset_watch_message, entry.name), action) {
-            WatchedStatusStore.resetNetworkProgressAsync(ctx, server.id, entry.path) { success ->
-                if (!success) Toast.makeText(ctx, R.string.network_reset_watch_failed, Toast.LENGTH_SHORT).show()
-                if (_binding != null && activeServer?.id == server.id) renderIfWatchedVersionChanged()
-            }
+        WatchedStatusStore.resetNetworkProgressAsync(ctx, server.id, entry.path) { success ->
+            if (!success) Toast.makeText(ctx, R.string.network_reset_watch_failed, Toast.LENGTH_SHORT).show()
+            if (_binding != null && activeServer?.id == server.id) renderIfWatchedVersionChanged()
         }
     }
 
@@ -549,6 +579,9 @@ internal class ShellPaneNetworkFragment :
 
     override fun onUpFromFirstRow(): Boolean {
         val b = _binding ?: return false
+        if (activeServer != null && searchBar?.isOpen == true && searchBar?.focusInput(showKeyboard = false) == true) {
+            return true
+        }
         if (focusPinnedChip(b)) return true
         val target = if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn
         return target.requestFocus()
@@ -601,13 +634,34 @@ internal class ShellPaneNetworkFragment :
             },
             onSort = ::cycleSortMode,
             onFilter = ::cycleFilterMode,
-            onSearch = ::openSearchDialog,
+            onSearch = ::openOrToggleSearchBar,
             onRefresh = { activeServer?.let { loadDirectory(it, currentPath, forceRefresh = true) } },
+        )
+        searchBar = ShellInlineSearchBar(
+            container = binding.shellNetworkSearchBar,
+            icon = binding.shellNetworkSearchIcon,
+            input = binding.shellNetworkSearchInput,
+            clearButton = binding.shellNetworkSearchClearBtn,
+            callbacks = object : ShellInlineSearchBar.Callbacks {
+                override fun onQueryChanged(query: String) = setSearchQuery(query)
+                override fun onLeftToRail() {
+                    (activity as? MainActivity)?.returnFocusToRail()
+                }
+                override fun onUp(): Boolean = binding.shellNetworkSearchBtn.requestFocus()
+                override fun onDown(): Boolean = focusListOrStatusCard()
+                override fun onFocused() {
+                    (activity as? MainActivity)?.notifyPaneFocused()
+                }
+                override fun onVisibilityChanged(open: Boolean) {
+                    updateSortAndFilterChipLabels()
+                }
+            },
         )
         bindHeaderNavigationListeners(
             binding = binding,
             onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
             onDownFromHeader = ::focusBodyFromHeader,
+            onUpFromStatusCard = ::onUpFromFirstRow,
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
         )
         updateSortAndFilterChipLabels()
@@ -617,6 +671,9 @@ internal class ShellPaneNetworkFragment :
         val b = _binding ?: return false
         val index = headerReturnPath?.let(adapter::indexOfRemotePath) ?: -1
         if (index >= 0 && b.shellNetworkList.isVisible) return focusListRowAt(b, index)
+        if (activeServer != null && searchBar?.isOpen == true && searchBar?.focusInput(showKeyboard = false) == true) {
+            return true
+        }
         if (focusPinnedChip(b)) return true
         return focusListOrStatusCard()
     }
@@ -766,6 +823,13 @@ internal class ShellPaneNetworkFragment :
         }
     }
 
+    private fun clearSearchSilently() {
+        if (searchBar?.isOpen != true && searchQuery.isEmpty()) return
+        searchBar?.close(clearQuery = true, notifyQueryChange = false)
+        searchQuery = ""
+        updateSortAndFilterChipLabels()
+    }
+
     private fun loadDirectory(
         server: NetworkServer,
         path: String,
@@ -775,12 +839,10 @@ internal class ShellPaneNetworkFragment :
     ) {
         val gen = ++loadGeneration
         val normalized = NetworkModels.normalizeRelativePath(path)
+        val resetSearch = normalized != currentPath || !forceRefresh
         headerReturnPath = null
         currentPath = normalized
-        if (searchQuery.isNotEmpty()) {
-            searchQuery = ""
-            updateSortAndFilterChipLabels()
-        }
+        if (resetSearch) clearSearchSilently()
         binding.root.removeCallbacks(showLoadingRunnable)
         val cached = if (!forceRefresh) dirCache[normalized] else null
         if (cached != null) {
@@ -863,6 +925,7 @@ internal class ShellPaneNetworkFragment :
         activeServer = null
         folderLabels.clear()
         currentPath = ""
+        searchBar?.close(clearQuery = true, notifyQueryChange = false)
         searchQuery = ""
         rawEntries = emptyList()
         isLoading = false
@@ -897,16 +960,14 @@ internal class ShellPaneNetworkFragment :
         renderCurrentView()
     }
 
-    private fun openSearchDialog() {
-        showSettingsInputDialog(
-            title = getString(R.string.shell_search_dialog_title),
-            message = getString(R.string.shell_search_dialog_message),
-            initialValue = searchQuery,
-            inputType = InputType.TYPE_CLASS_TEXT,
-            validate = { null },
-        ) { value ->
-            setSearchQuery(value.trim())
+    private fun openOrToggleSearchBar() {
+        if (activeServer == null) return
+        val bar = searchBar ?: return
+        if (bar.isOpen && searchQuery.isEmpty()) {
+            bar.close(clearQuery = true, notifyQueryChange = true)
+            return
         }
+        bar.openAndFocus(showKeyboard = true)
     }
 
     private fun setSearchQuery(query: String) {
@@ -924,7 +985,14 @@ internal class ShellPaneNetworkFragment :
     }
 
     private fun updateSortAndFilterChipLabels() {
-        applyNetworkSortAndFilterChips(requireContext(), binding, sortMode, filterMode, searchQuery)
+        applyNetworkSortAndFilterChips(
+            requireContext(),
+            binding,
+            sortMode,
+            filterMode,
+            searchQuery,
+            searchBar?.isOpen == true,
+        )
     }
 
     private fun renderCurrentView() {
@@ -958,9 +1026,10 @@ internal class ShellPaneNetworkFragment :
                 onReload = { srv -> loadDirectory(srv, currentPath, forceRefresh = true) },
                 onEditServer = ::onEditSavedServer,
                 onNavigateUp = { handleBackAction() },
-                onClearSearch = { setSearchQuery("") },
+                onClearSearch = { clearActiveSearchIfAny() },
             ),
         )
+        searchBar?.setVisibleForContext(activeServer != null)
         refreshPinnedChips()
     }
 
@@ -1623,6 +1692,7 @@ private fun applyNetworkSortAndFilterChips(
     sortMode: StorageSortMode,
     filterMode: StorageFilterMode,
     searchQuery: String,
+    searchBarOpen: Boolean,
 ) {
     val (value, label) = when (sortMode) {
         StorageSortMode.NAME_ASC -> R.string.network_sort_by_name to R.string.shell_sort_name
@@ -1640,7 +1710,7 @@ private fun applyNetworkSortAndFilterChips(
     } else {
         ctx.getString(R.string.shell_search_chip)
     }
-    binding.shellNetworkSearchBtn.isActivated = searchQuery.isNotEmpty()
+    binding.shellNetworkSearchBtn.isActivated = searchBarOpen || searchQuery.isNotEmpty()
     listOf(binding.shellNetworkSortBtn, binding.shellNetworkFilterBtn, binding.shellNetworkSearchBtn).forEach {
         TooltipCompat.setTooltipText(it, it.contentDescription)
     }
@@ -1649,9 +1719,7 @@ private fun applyNetworkSortAndFilterChips(
 
 private fun updateNetworkActionLabel(binding: ShellPaneNetworkBinding) {
     val focused = binding.shellNetworkControlsContainer.findFocus()
-    val search = binding.shellNetworkSearchBtn
     binding.shellNetworkActionLabel.text = focused?.contentDescription
-        ?: search.contentDescription.takeIf { search.isActivated }
 }
 
 private fun bindNetworkStatusCard(
@@ -1687,6 +1755,7 @@ private fun bindHeaderNavigationListeners(
     binding: ShellPaneNetworkBinding,
     onLeftToRail: () -> Unit,
     onDownFromHeader: () -> Boolean,
+    onUpFromStatusCard: () -> Boolean,
     onFocused: () -> Unit,
 ) {
     val leftEdgeViews = setOf(
@@ -1725,12 +1794,18 @@ private fun bindHeaderNavigationListeners(
         }
     }
     binding.shellNetworkStatusPrimaryBtn.setOnKeyListener { _, keyCode, event ->
-        if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-            onLeftToRail()
-            true
-        } else {
-            false
+        if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                onLeftToRail()
+                true
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> onUpFromStatusCard()
+            else -> false
         }
+    }
+    binding.shellNetworkStatusSecondaryBtn.setOnKeyListener { _, keyCode, event ->
+        event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_UP && onUpFromStatusCard()
     }
     (headerChips + listOf(binding.shellNetworkStatusPrimaryBtn, binding.shellNetworkStatusSecondaryBtn))
         .forEach { chip ->

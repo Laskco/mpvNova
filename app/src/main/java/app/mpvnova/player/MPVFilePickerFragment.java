@@ -15,9 +15,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import is.xyz.filepicker.FilePickerFragment;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class MPVFilePickerFragment extends FilePickerFragment {
 
@@ -39,6 +41,10 @@ public class MPVFilePickerFragment extends FilePickerFragment {
         void onBeforeNavigateToDirectory(@NonNull File nextDir);
     }
 
+    public interface OnFileLongClickListener {
+        void onFileLongClicked(@NonNull File file);
+    }
+
     private static final String STATE_ROOT_PATH = "mpv_picker_root_path";
     private static final String STATE_ROOT_LABEL = "mpv_picker_root_label";
     private static final String STATE_SORT_MODE = "mpv_picker_sort_mode";
@@ -46,6 +52,7 @@ public class MPVFilePickerFragment extends FilePickerFragment {
     private File rootPath = new File("/");
     private String rootLabel = "";
     private SortMode sortMode = SortMode.NAME_ASC;
+    private String searchQuery = "";
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -90,6 +97,35 @@ public class MPVFilePickerFragment extends FilePickerFragment {
         if (mCurrentPath != null && getContext() != null && mAdapter != null && hasPermission(mCurrentPath)) {
             refresh(mCurrentPath);
         }
+    }
+
+    public void setSearchQuery(@Nullable String query) {
+        String normalized = query == null ? "" : query.trim();
+        if (this.searchQuery.equals(normalized)) {
+            return;
+        }
+        this.searchQuery = normalized;
+        reapplyClientFilter();
+    }
+
+    public void setSearchQuerySilently(@Nullable String query) {
+        this.searchQuery = query == null ? "" : query.trim();
+    }
+
+    @Nullable
+    @Override
+    protected List<File> applyClientFilter(@Nullable List<File> data) {
+        if (data == null || searchQuery.isEmpty()) {
+            return data;
+        }
+        String needle = searchQuery.toLowerCase(Locale.ROOT);
+        List<File> filtered = new ArrayList<>(data.size());
+        for (File file : data) {
+            if (file.getName().toLowerCase(Locale.ROOT).contains(needle)) {
+                filtered.add(file);
+            }
+        }
+        return filtered;
     }
 
     @Override
@@ -225,6 +261,19 @@ public class MPVFilePickerFragment extends FilePickerFragment {
     public boolean onLongClickCheckable(@NonNull View v, @NonNull DirViewHolder vh) {
         if (mListener != null) {
             mListener.onDirPicked(vh.file);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean onLongClickFile(@NonNull View v, @NonNull FileViewHolder vh) {
+        if (vh.file == null) {
+            return false;
+        }
+        Fragment parent = getParentFragment();
+        if (parent instanceof OnFileLongClickListener) {
+            ((OnFileLongClickListener) parent).onFileLongClicked(vh.file);
             return true;
         }
         return false;

@@ -215,10 +215,64 @@
             android:importantForAccessibility="no" />
     </FrameLayout>
 
+    <LinearLayout
+        android:id="@+id/shellStorageSearchBar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_shell_search_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/shellStorageSearchIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_network_search"
+            app:tint="?attr/mpvTextDim" />
+
+        <EditText
+            android:id="@+id/shellStorageSearchInput"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/shell_search_hint"
+            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+            android:importantForAutofill="no"
+            android:inputType="textFilter|textNoSuggestions"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:saveEnabled="false"
+            android:singleLine="true"
+            android:textColor="?attr/mpvTextPrimary"
+            android:textColorHint="?attr/mpvTextDim"
+            android:textSize="14sp" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/shellStorageSearchClearBtn"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_network_toolbar_button"
+            android:contentDescription="@string/shell_search_close"
+            android:focusable="true"
+            android:padding="0dp"
+            android:scaleType="center"
+            android:stateListAnimator="@null"
+            app:srcCompat="@drawable/ic_network_close"
+            app:tint="@color/network_toolbar_icon" />
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:layout_weight="1">
 
         <androidx.fragment.app.FragmentContainerView
@@ -226,6 +280,47 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             tools:layout="@layout/nnf_fragment_filepicker" />
+
+        <LinearLayout
+            android:id="@+id/shellStorageEmptySearchCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/shell_search_empty_title"
+                android:textColor="@color/tv_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/shellStorageEmptySearchBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:maxWidth="460dp"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/shellStorageEmptyClearBtn"
+                style="@style/Mpv.SurfaceButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginTop="16dp"
+                android:minHeight="44dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="@string/shell_search_clear"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/shellStoragePermissionCard"
