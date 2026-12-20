@@ -63,10 +63,20 @@
         <item name="mpvCornerControlInner">11dp</item>
         <item name="colorSurface">@color/tv_charcoal</item>
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
-        <item name="colorOnSurface">@color/tv_text</item>
-        <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorSurfaceContainerLowest">#FF050608</item>
+        <item name="colorSurfaceContainerLow">#FF0D1015</item>
+        <item name="colorSurfaceContainer">#FF12151B</item>
+        <item name="colorSurfaceContainerHigh">#FF161A22</item>
+        <item name="colorSurfaceContainerHighest">#FF1B202A</item>
+        <item name="colorOnSurface">?attr/mpvTextPrimary</item>
+        <item name="colorOnSurfaceVariant">?attr/mpvTextDim</item>
+        <item name="colorOnSurfaceInverse">#FF303030</item>
+        <item name="colorSurfaceInverse">?attr/mpvTextPrimary</item>
         <item name="colorControlNormal">?attr/mpvTextPrimary</item>
         <item name="colorOutline">@color/tv_stroke_strong</item>
+        <item name="colorOutlineVariant">@color/tv_stroke</item>
+        <item name="mpvSwitchThumbDisabled">#FF606060</item>
+        <item name="switchStyle">@style/Mpv.CompoundButton.Switch</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>
         <item name="android:textColorLink">?attr/mpvAccentHot</item>
@@ -98,6 +108,8 @@
         <item name="colorPrimary">?attr/mpvAccent</item>
         <item name="colorPrimaryDark">?attr/mpvAccentDeep</item>
         <item name="colorAccent">?attr/mpvAccentHot</item>
+        <item name="mpvSwitchThumbDisabled">#FF606060</item>
+        <item name="switchStyle">@style/Mpv.CompoundButton.Switch</item>
         <item name="android:windowBackground">@drawable/bg_tv_dialog</item>
         <item name="android:windowAnimationStyle">@style/MpvTv.DialogWindowAnimation</item>
         <item name="android:textColorPrimary">@color/tv_text</item>
@@ -172,9 +184,20 @@
         <item name="mpvCornerControlInner">11dp</item>
         <item name="colorSurface">@color/tv_charcoal</item>
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
-        <item name="colorOnSurface">@color/tv_text</item>
-        <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorSurfaceContainerLowest">#FF050608</item>
+        <item name="colorSurfaceContainerLow">#FF0D1015</item>
+        <item name="colorSurfaceContainer">#FF12151B</item>
+        <item name="colorSurfaceContainerHigh">#FF161A22</item>
+        <item name="colorSurfaceContainerHighest">#FF1B202A</item>
+        <item name="colorOnSurface">?attr/mpvTextPrimary</item>
+        <item name="colorOnSurfaceVariant">?attr/mpvTextDim</item>
+        <item name="colorOnSurfaceInverse">#FF303030</item>
+        <item name="colorSurfaceInverse">?attr/mpvTextPrimary</item>
         <item name="colorControlNormal">?attr/mpvTextPrimary</item>
+        <item name="colorOutline">@color/tv_stroke_strong</item>
+        <item name="colorOutlineVariant">@color/tv_stroke</item>
+        <item name="mpvSwitchThumbDisabled">#FF606060</item>
+        <item name="switchStyle">@style/Mpv.CompoundButton.Switch</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>
         <item name="buttonBarStyle">@style/MpvPlayer.ButtonBar</item>
@@ -226,6 +249,8 @@
     <style name="TvAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="colorPrimary">?attr/mpvAccent</item>
         <item name="colorAccent">?attr/mpvAccentHot</item>
+        <item name="mpvSwitchThumbDisabled">#FF606060</item>
+        <item name="switchStyle">@style/Mpv.CompoundButton.Switch</item>
         <item name="android:windowBackground">@drawable/bg_tv_dialog</item>
         <item name="android:windowAnimationStyle">@style/MpvTv.DialogWindowAnimation</item>
         <item name="android:textColorPrimary">@color/tv_text</item>
@@ -298,12 +323,21 @@
         <item name="mpvCornerControl">14dp</item>
         <item name="mpvCornerControlInner">11dp</item>
         <item name="colorSurface">@color/tv_charcoal</item>
+        <item name="colorSurfaceContainerLowest">#FF050608</item>
+        <item name="colorSurfaceContainerLow">#FF0D1015</item>
         <item name="colorSurfaceContainer">@color/tv_surface_strong</item>
+        <item name="colorSurfaceContainerHigh">#FF161A22</item>
+        <item name="colorSurfaceContainerHighest">#FF1B202A</item>
         <item name="colorSurfaceVariant">@color/tv_surface_alt</item>
-        <item name="colorOnSurface">@color/tv_text</item>
-        <item name="colorOnSurfaceVariant">@color/tv_text_dim</item>
+        <item name="colorOnSurface">?attr/mpvTextPrimary</item>
+        <item name="colorOnSurfaceVariant">?attr/mpvTextDim</item>
+        <item name="colorOnSurfaceInverse">#FF303030</item>
+        <item name="colorSurfaceInverse">?attr/mpvTextPrimary</item>
         <item name="colorControlNormal">?attr/mpvTextPrimary</item>
         <item name="colorOutline">@color/tv_stroke_strong</item>
+        <item name="colorOutlineVariant">@color/tv_stroke</item>
+        <item name="mpvSwitchThumbDisabled">#FF606060</item>
+        <item name="switchStyle">@style/Mpv.CompoundButton.Switch</item>
         <item name="android:textColorPrimary">@color/tv_text_primary_stateful</item>
         <item name="android:textColorSecondary">@color/tv_text_secondary_stateful</item>
         <item name="toolbarStyle">@style/AppTheme.Toolbar.Style</item>
@@ -358,6 +392,11 @@
         <item name="android:minWidth">48dp</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:padding">8dp</item>
+    </style>
+
+    <style name="Mpv.CompoundButton.Switch" parent="Widget.Material3.CompoundButton.Switch">
+        <item name="thumbTint">@color/mpv_switch_thumb_tint</item>
+        <item name="trackTint">@color/mpv_switch_track_tint</item>
     </style>
 
     <style name="Mpv.SurfaceButton" parent="Widget.AppCompat.Button">

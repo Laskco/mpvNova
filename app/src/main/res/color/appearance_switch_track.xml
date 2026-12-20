@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:state_enabled="false"
+        android:state_checked="true"
+        android:alpha="0.30"
+        android:color="?attr/mpvAccentDeep" />
+    <item
+        android:state_enabled="false"
+        android:alpha="0.10"
+        android:color="?attr/mpvTextPrimary" />
+    <item
         android:state_checked="true"
         android:color="?attr/mpvAccentDeep" />
-    <item android:color="?attr/mpvStrokeStrong" />
+    <item
+        android:alpha="0.28"
+        android:color="?attr/mpvTextPrimary" />
 </selector>

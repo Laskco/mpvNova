@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:state_enabled="false"
+        android:state_checked="true"
+        android:color="?attr/mpvAccentDeep" />
+    <item
+        android:state_enabled="false"
+        android:color="?attr/mpvSwitchThumbDisabled" />
+    <item
         android:state_checked="true"
         android:color="?attr/mpvAccentHot" />
-    <item android:color="@color/tv_text_dim" />
+    <item android:color="?attr/mpvTextDim" />
 </selector>

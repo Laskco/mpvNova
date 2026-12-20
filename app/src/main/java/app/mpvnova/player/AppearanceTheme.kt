@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -17,6 +18,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.annotation.ColorRes
 import androidx.annotation.StyleRes
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import kotlin.math.roundToInt
@@ -133,7 +135,8 @@ object AppearanceTheme {
         val primary = resolveColorRes(ctx, R.attr.mpvTextPrimary, R.color.tv_text)
         val dim = resolveColorRes(ctx, R.attr.mpvTextDim, R.color.tv_text_dim)
         val mute = resolveColorRes(ctx, R.attr.mpvTextMute, R.color.tv_text_mute)
-        applyResolvedTextPaletteToTree(root, primary, dim, mute)
+        val hasCustomAccent = currentCustomization(ctx).customAccentHex != null
+        applyResolvedTextPaletteToTree(root, primary, dim, mute, hasCustomAccent)
     }
 
     private fun applyResolvedTextPaletteToTree(
@@ -141,7 +144,13 @@ object AppearanceTheme {
         @ColorInt primary: Int,
         @ColorInt dim: Int,
         @ColorInt mute: Int,
+        hasCustomAccent: Boolean,
     ) {
+        if (hasCustomAccent && node is SwitchCompat &&
+            node !is com.google.android.material.materialswitch.MaterialSwitch
+        ) {
+            applyCustomAccentSwitchTint(node, primary)
+        }
         if (node is TextView) {
             val resolved = when (resolveTextRole(node)) {
                 TEXT_ROLE_PRIMARY -> primary
@@ -155,7 +164,7 @@ object AppearanceTheme {
         }
         if (node is ViewGroup) {
             for (index in 0 until node.childCount) {
-                applyResolvedTextPaletteToTree(node.getChildAt(index), primary, dim, mute)
+                applyResolvedTextPaletteToTree(node.getChildAt(index), primary, dim, mute, hasCustomAccent)
             }
         }
     }
@@ -608,4 +617,79 @@ object AppearanceTheme {
             R.style.MpvThemeOverlay_FocusWashVivid_Ivory,
         ),
     )
+}
+
+private const val DEFAULT_DISABLED_SWITCH_THUMB = 0xFF606060.toInt()
+private const val SWITCH_TRACK_OFF_ALPHA = 71
+private const val SWITCH_DISABLED_ON_TRACK_ALPHA = 76
+private const val SWITCH_DISABLED_OFF_TRACK_ALPHA = 26
+
+private val CUSTOM_SWITCH_STATES = arrayOf(
+    intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+    intArrayOf(-android.R.attr.state_enabled),
+    intArrayOf(android.R.attr.state_checked),
+    intArrayOf(),
+)
+
+private data class SwitchTintCacheKey(
+    @ColorInt val accent: Int,
+    @ColorInt val accentDeep: Int,
+    @ColorInt val textPrimary: Int,
+    @ColorInt val disabledThumb: Int,
+)
+
+private data class CachedSwitchTints(
+    val key: SwitchTintCacheKey,
+    val thumb: ColorStateList,
+    val track: ColorStateList,
+)
+
+@Volatile
+private var cachedCustomSwitchTints: CachedSwitchTints? = null
+
+private fun applyCustomAccentSwitchTint(node: SwitchCompat, @ColorInt textPrimary: Int) {
+    val ctx = node.context
+    val accent = AppearanceTheme.resolveColorRes(ctx, R.attr.mpvAccent, R.color.tv_purple)
+    val accentDeep = AppearanceTheme.resolveColorRes(ctx, R.attr.mpvAccentDeep, R.color.tv_purple_deep)
+    val disabledThumb = AppearanceTheme.resolveColor(
+        ctx,
+        R.attr.mpvSwitchThumbDisabled,
+        DEFAULT_DISABLED_SWITCH_THUMB,
+    )
+    val key = SwitchTintCacheKey(accent, accentDeep, textPrimary, disabledThumb)
+    val tints = cachedCustomSwitchTints?.takeIf { it.key == key } ?: buildSwitchTints(key).also {
+        cachedCustomSwitchTints = it
+    }
+    if (node.thumbTintList !== tints.thumb) node.thumbTintList = tints.thumb
+    if (node.trackTintList !== tints.track) node.trackTintList = tints.track
+}
+
+private fun buildSwitchTints(key: SwitchTintCacheKey): CachedSwitchTints {
+    val thumb = ColorStateList(
+        CUSTOM_SWITCH_STATES,
+        intArrayOf(key.accentDeep, key.disabledThumb, key.accent, key.textPrimary),
+    )
+    val trackDisabledOn = Color.argb(
+        SWITCH_DISABLED_ON_TRACK_ALPHA,
+        Color.red(key.accentDeep),
+        Color.green(key.accentDeep),
+        Color.blue(key.accentDeep),
+    )
+    val trackDisabledOff = Color.argb(
+        SWITCH_DISABLED_OFF_TRACK_ALPHA,
+        Color.red(key.textPrimary),
+        Color.green(key.textPrimary),
+        Color.blue(key.textPrimary),
+    )
+    val trackOff = Color.argb(
+        SWITCH_TRACK_OFF_ALPHA,
+        Color.red(key.textPrimary),
+        Color.green(key.textPrimary),
+        Color.blue(key.textPrimary),
+    )
+    val track = ColorStateList(
+        CUSTOM_SWITCH_STATES,
+        intArrayOf(trackDisabledOn, trackDisabledOff, key.accentDeep, trackOff),
+    )
+    return CachedSwitchTints(key, thumb, track)
 }

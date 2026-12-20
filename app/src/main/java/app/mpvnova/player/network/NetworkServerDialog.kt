@@ -38,7 +38,6 @@ internal object NetworkServerDialog {
         var selectedProtocol = initial?.protocol ?: NetworkProtocol.SMB
         applyInitialValues(binding, initial, selectedProtocol)
         applyProtocolVisibility(context, binding, selectedProtocol)
-        applySwitchThemeTints(context, binding)
         bindProtocolChips(context, binding, isEditing) { proto ->
             selectedProtocol = proto
         }
@@ -78,6 +77,7 @@ internal object NetworkServerDialog {
 
         UiFont.applyToViewTree(binding.root)
         AppearanceTheme.applyTextPaletteToViewTree(binding.root)
+        applySwitchThemeTints(context, binding)
         dialog.show()
         configureDialogWindow(context, dialog, selectedProtocol, binding)
         return dialog
@@ -391,10 +391,21 @@ internal object NetworkServerDialog {
 
     private fun applySwitchThemeTints(context: Context, binding: DialogNetworkServerBinding) {
         val accentHot = resolveAttrOrColor(context, R.attr.mpvAccentHot, R.color.tv_purple_hot)
+        val accentDeep = resolveAttrOrColor(context, R.attr.mpvAccentDeep, R.color.tv_purple_deep)
         val dim = resolveAttrOrColor(context, R.attr.mpvTextDim, R.color.tv_text_dim)
+        val disabledThumb = AppearanceTheme.resolveColor(
+            context,
+            R.attr.mpvSwitchThumbDisabled,
+            DEFAULT_DISABLED_SWITCH_THUMB,
+        )
         val thumbTint = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(accentHot, dim),
+            arrayOf(
+                intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_checked),
+                intArrayOf(),
+            ),
+            intArrayOf(accentDeep, disabledThumb, accentHot, dim),
         )
         val trackColor = Color.argb(
             SWITCH_TRACK_ALPHA,
@@ -403,9 +414,26 @@ internal object NetworkServerDialog {
             Color.blue(accentHot),
         )
         val trackOff = Color.argb(SWITCH_TRACK_ALPHA, Color.red(dim), Color.green(dim), Color.blue(dim))
+        val trackDisabledOn = Color.argb(
+            SWITCH_DISABLED_ON_TRACK_ALPHA,
+            Color.red(accentDeep),
+            Color.green(accentDeep),
+            Color.blue(accentDeep),
+        )
+        val trackDisabledOff = Color.argb(
+            SWITCH_DISABLED_OFF_TRACK_ALPHA,
+            Color.red(dim),
+            Color.green(dim),
+            Color.blue(dim),
+        )
         val trackTint = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(trackColor, trackOff),
+            arrayOf(
+                intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_checked),
+                intArrayOf(),
+            ),
+            intArrayOf(trackDisabledOn, trackDisabledOff, trackColor, trackOff),
         )
         listOf(binding.networkSwitchHttps, binding.networkSwitchGuest).forEach { sw ->
             sw.thumbTintList = thumbTint
@@ -540,4 +568,7 @@ internal object NetworkServerDialog {
     }
 
     private const val SWITCH_TRACK_ALPHA = 110
+    private const val SWITCH_DISABLED_ON_TRACK_ALPHA = 76
+    private const val SWITCH_DISABLED_OFF_TRACK_ALPHA = 26
+    private const val DEFAULT_DISABLED_SWITCH_THUMB = 0xFF606060.toInt()
 }

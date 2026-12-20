@@ -111,15 +111,54 @@ internal class SubtitleEditorGrid(
             tag = control
             setText(subtitleEditorLabel(control))
             textSize = CONTROL_TEXT_SP
-            setTextColor(context.getColor(R.color.tv_text))
+            setTextColor(androidx.appcompat.content.res.AppCompatResources.getColorStateList(
+                context,
+                R.color.tv_text_primary_stateful,
+            ))
             setBackgroundResource(R.drawable.bg_player_title_style_action)
             setPadding(dp(ACTION_PADDING_DP), dp(CONTENT_PADDING_DP), dp(ACTION_PADDING_DP), dp(CONTENT_PADDING_DP))
             minHeight = dp(TOGGLE_HEIGHT_DP)
             switchPadding = dp(ACTION_PADDING_DP)
             layoutParams = compactCellParams()
-            thumbTintList = ColorStateList(
-                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(context.themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot), Color.LTGRAY),
+            val disabledThumb = AppearanceTheme.resolveColor(
+                context,
+                R.attr.mpvSwitchThumbDisabled,
+                DEFAULT_DISABLED_SWITCH_THUMB,
+            )
+            val accentHot = context.themedColor(R.attr.mpvAccentHot, R.color.tv_purple_hot)
+            val accentDeep = context.themedColor(R.attr.mpvAccentDeep, R.color.tv_purple_deep)
+            val textPrimary = context.themedColor(R.attr.mpvTextPrimary, R.color.tv_text)
+            val textDim = context.themedColor(R.attr.mpvTextDim, R.color.tv_text_dim)
+            val states = arrayOf(
+                intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_checked),
+                intArrayOf(),
+            )
+            thumbTintList = ColorStateList(states, intArrayOf(accentDeep, disabledThumb, accentHot, textDim))
+            trackTintList = ColorStateList(
+                states,
+                intArrayOf(
+                    Color.argb(
+                        SUBTITLE_TRACK_DISABLED_ON_ALPHA,
+                        Color.red(accentDeep),
+                        Color.green(accentDeep),
+                        Color.blue(accentDeep),
+                    ),
+                    Color.argb(
+                        SUBTITLE_TRACK_DISABLED_OFF_ALPHA,
+                        Color.red(textPrimary),
+                        Color.green(textPrimary),
+                        Color.blue(textPrimary),
+                    ),
+                    accentDeep,
+                    Color.argb(
+                        SUBTITLE_TRACK_OFF_ALPHA,
+                        Color.red(textPrimary),
+                        Color.green(textPrimary),
+                        Color.blue(textPrimary),
+                    ),
+                ),
             )
             setOnClickListener { adjust(control, 1) }
         }
@@ -198,11 +237,13 @@ private fun applySubtitleToggleState(button: SwitchCompat, toggle: Pair<Boolean,
     val (on, enabled) = toggle
     if (button.isChecked != on) button.isChecked = on
     if (button.isEnabled != enabled) button.isEnabled = enabled
-    val targetAlpha = if (enabled) 1f else SUBTITLE_DISABLED_ALPHA
-    if (button.alpha != targetAlpha) button.alpha = targetAlpha
 }
 
 private const val SUBTITLE_DISABLED_ALPHA = 0.4f
+private const val DEFAULT_DISABLED_SWITCH_THUMB = 0xFF606060.toInt()
+private const val SUBTITLE_TRACK_OFF_ALPHA = 71
+private const val SUBTITLE_TRACK_DISABLED_ON_ALPHA = 76
+private const val SUBTITLE_TRACK_DISABLED_OFF_ALPHA = 26
 private const val SWATCH_GAP_DP = 4
 private const val CONTENT_PADDING_DP = 8
 private const val ACTION_PADDING_DP = 12
