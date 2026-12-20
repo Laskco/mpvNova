@@ -232,6 +232,9 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentAspectSeriesKey: String? = null
     internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
+    internal val introDbController by lazy {
+        IntroDbController(this, onSegmentsResolved = ::applyIntroDbSegments)
+    }
     internal var playerTitleStyle = PlayerTitleStyle.DEFAULT
     internal var appliedPlayerTitleStyle: PlayerTitleStyle? = null
     internal var playerTextStylePreviewActive = false
@@ -314,6 +317,7 @@ open class MPVActivity : AppCompatActivity() {
         removeMpvLogObserver(mpvLogObserver)
         unregisterAppUpdateAvailabilityObserver()
         tmdbTitleController.close()
+        introDbController.close()
         closeOpenSubtitlesSearch(restorePlayback = false)
         player.releaseAllMpvKeys()
         flushPendingSettingsWrites()

@@ -8,6 +8,21 @@ import app.mpvnova.player.databinding.DialogSettingOptionItemBinding
 internal fun MPVActivity.openSegmentSkippingPanel() {
     val restore = keepPlaybackForDialog()
     val view = DialogSegmentSkippingBinding.inflate(layoutInflater)
+    val introDbRow = DialogSettingOptionItemBinding.inflate(layoutInflater, view.segmentRows, false)
+    introDbRow.optionTitleText.setText(R.string.pref_introdb_local_network_title)
+    introDbRow.optionTitleText.maxLines = 2
+    introDbRow.optionCheck.visibility = View.GONE
+    fun updateIntroDbValue() {
+        introDbRow.optionDetailText.setText(
+            if (skipSegments.introDbEnabled) R.string.pref_introdb_enabled else R.string.pref_introdb_disabled,
+        )
+    }
+    updateIntroDbValue()
+    introDbRow.root.setOnClickListener {
+        setIntroDbLocalNetworkEnabled(!skipSegments.introDbEnabled)
+        updateIntroDbValue()
+    }
+    view.segmentRows.addView(introDbRow.root)
     for (kind in SkipSegmentKind.entries) {
         val row = DialogSettingOptionItemBinding.inflate(layoutInflater, view.segmentRows, false)
         row.optionTitleText.setText(kind.titleRes)

@@ -9,6 +9,8 @@ internal class SkipSegmentsState(
     var hasActiveSegments = false
     @Volatile
     var playbackReady = false
+    var hasExternalSegments = false
+    var introDbEnabled = true
 
     // Intro/outro skip segments passed by the launching app (e.g. Nuvio), plus handled and
     // rewind-rearmed state so replaying a segment offers the button instead of auto-skipping again.
@@ -31,6 +33,11 @@ internal class SkipSegmentsState(
 
     fun resetForNewFile() {
         playbackReady = false
+        hasExternalSegments = false
+        resetDynamicSegments()
+    }
+
+    fun resetDynamicSegments() {
         segments = emptyList()
         hasActiveSegments = false
         autoSkippedKeys.clear()

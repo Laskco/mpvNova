@@ -78,12 +78,24 @@ private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
     }
 }
 
+private fun MPVActivity.resetSkipSegmentsForStartFile() {
+    skipSegments.playbackReady = false
+    introDbController.cancel()
+    eventUiHandler.post {
+        if (!skipSegments.hasExternalSegments) {
+            skipSegments.cancelOutroEofFinish(eventUiHandler)
+            skipSegments.resetDynamicSegments()
+            hideSkipButton()
+        }
+    }
+}
+
 private fun MPVActivity.handleMpvStartFile() {
     player.trackSnapshot = emptyList()
     val path = currentMpvPath()
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
-    skipSegments.playbackReady = false
+    resetSkipSegmentsForStartFile()
     psc.update("demuxer-cache-time")
     psc.update("eof-reached", false)
     eventUiHandler.post {
@@ -257,6 +269,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         updateSubtitleControlsPosition()
         refreshCompanionSubtitleStyle()
         refreshSubWidthAssOverrides()
+        scheduleIntroDbLookupIfEligible()
     }
 }
 

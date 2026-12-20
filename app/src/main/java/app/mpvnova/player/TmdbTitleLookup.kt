@@ -21,7 +21,11 @@ internal data class TmdbTitleQuery(
     }
 }
 
-internal data class TmdbTitleMatch(val title: String, val episodeTitle: String?)
+internal data class TmdbTitleMatch(
+    val title: String,
+    val episodeTitle: String?,
+    val tmdbId: Int? = null,
+)
 
 internal class TmdbTitleLookup(
     private val request: (String, String) -> JSONObject = ::requestTmdbJson,
@@ -51,7 +55,7 @@ internal class TmdbTitleLookup(
         val title = match.item.safeTitle(if (query.isEpisode) "name" else "title") ?: return null
         if (!query.isEpisode) {
             report("matched movie")
-            return TmdbTitleMatch(title, null)
+            return TmdbTitleMatch(title, null, tmdbId = id)
         }
         if (match.episode == null) {
             cacheVerifiedSeries(tokenFingerprint, query, CachedTmdbSeries(id, title))
@@ -110,7 +114,7 @@ internal class TmdbTitleLookup(
             cache.getEpisodeGroupSeason(tokenFingerprint, seriesId, season)?.let { cachedSeason ->
                 return resolveCachedEpisodeGroupTitle(cachedSeason, episode, report)?.let {
                     report("matched series and episode via cached episode group")
-                    TmdbTitleMatch(seriesTitle, it)
+                    TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
                 }
             }
         }
@@ -121,7 +125,7 @@ internal class TmdbTitleLookup(
             ) return null
             return details.safeTitle("name")?.let {
                 report("matched series and episode")
-                TmdbTitleMatch(seriesTitle, it)
+                TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
             }
         }
         return resolveTmdbEpisodeGroupTitle(
@@ -134,7 +138,7 @@ internal class TmdbTitleLookup(
             tokenFingerprint = tokenFingerprint,
         )?.let {
             report("matched series and episode via episode group")
-            TmdbTitleMatch(seriesTitle, it)
+            TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
         }
     }
 

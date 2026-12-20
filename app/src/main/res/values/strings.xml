@@ -419,6 +419,10 @@
     <string name="pref_save_position_summary">Remember current playback position on exit. When the same file is played again, the player will seek to the previous position.</string>
     <string name="pref_segment_skipping_title">Segment skipping</string>
     <string name="pref_segment_skipping_summary">Intro, outro, recap, end credits, and post-credits.</string>
+    <string name="pref_introdb_local_network_title">IntroDB lookup</string>
+    <string name="pref_introdb_local_network_summary">Fetch intro, recap, outro, and credits timestamps from IntroDB for local and network files.</string>
+    <string name="pref_introdb_enabled">On</string>
+    <string name="pref_introdb_disabled">Off</string>
     <string name="pref_skip_button_display_title">Skip button duration</string>
     <string name="pref_seek_step_title">Seek step</string>
     <string name="pref_seek_step_summary">How far a single ◀/▶ press seeks. Holding still ramps up to scrub faster.</string>

@@ -92,6 +92,7 @@ internal object BackupPreferenceCompatibility {
             "preferred_subtitles_opt_in_reset_v1", "display_media_title", "bottom_controls",
             "shield_decoder_mode", "hi10p_fallback_other_devices", "shield_mpeg2_software_fallback",
             "mpeg2_software_fallback_other_devices", "autopause_shield_hi10p",
+            "introdb_local_network",
             PREF_REMEMBER_LAST_TAB,
         )
         keys(Type.INT,

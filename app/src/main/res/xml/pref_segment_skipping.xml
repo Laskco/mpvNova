@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <SwitchPreferenceCompat android:defaultValue="true" android:key="introdb_local_network" android:title="@string/pref_introdb_local_network_title" android:summary="@string/pref_introdb_local_network_summary" app:iconSpaceReserved="false" />
     <ListPreference android:key="intro_skip_mode" android:title="@string/skip_segment_intro" android:entries="@array/skip_segments_mode_entries" android:entryValues="@array/skip_segments_mode_values" app:iconSpaceReserved="false" />
     <ListPreference android:key="outro_skip_mode" android:title="@string/skip_segment_outro" android:entries="@array/skip_segments_mode_entries" android:entryValues="@array/skip_segments_mode_values" app:iconSpaceReserved="false" />
     <ListPreference android:key="recap_skip_mode" android:title="@string/skip_segment_recap" android:entries="@array/skip_segments_mode_entries" android:entryValues="@array/skip_segments_mode_values" app:iconSpaceReserved="false" />

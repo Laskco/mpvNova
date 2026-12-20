@@ -19,6 +19,7 @@ internal fun MPVActivity.readPlaybackSettings(
     noUIPauseMode = getString("no_ui_pause", R.string.pref_no_ui_pause_default)
     playbackSession.shouldSavePosition = prefs.getBoolean("save_position", true)
     skipSegments.modes = readSegmentSkipModes(values)
+    skipSegments.introDbEnabled = prefs.getBoolean(PREF_INTRODB_LOCAL_NETWORK, true)
     skipSegments.syncHasActiveSegments()
     skipSegments.buttonDisplayMode = SkipButtonDisplayMode.fromPref(prefs.getString("skip_button_display", "segment"))
     seekStepMs = readSeekStepSeconds(prefs) * MILLIS_PER_SECOND_LONG

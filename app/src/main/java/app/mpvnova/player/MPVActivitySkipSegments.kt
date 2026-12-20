@@ -2,6 +2,8 @@ package app.mpvnova.player
 
 import android.os.Bundle
 import android.util.Log
+import androidx.preference.PreferenceManager
+import app.mpvnova.player.network.NetworkStreamProxy
 import org.json.JSONArray
 import org.json.JSONException
 import kotlin.math.roundToLong
@@ -20,6 +22,7 @@ internal fun MPVActivity.parseSkipSegments(extras: Bundle?) {
     skipSegments.cancelOutroEofFinish(eventUiHandler)
     skipSegments.resetForNewFile()
     hideSkipButton()
+    skipSegments.hasExternalSegments = extras?.containsKey("skip_segments") == true
 
     val json = extras?.getString("skip_segments")?.takeIf { it.isNotBlank() } ?: return
     skipSegments.segments = try {
@@ -180,4 +183,85 @@ internal fun MPVActivity.skipSegmentLabel(type: String): String = when (type.low
     "recap" -> getString(R.string.skip_segment_recap)
     "ed", "mixed-ed", "outro", "credits", "ending" -> getString(R.string.skip_segment_outro)
     else -> getString(R.string.skip_segment_intro)
+}
+
+private fun MPVActivity.isIntroDbLookupEligible(): Boolean {
+    val active = !isFinishing && !isDestroyed && !activityIsDestroying && !playbackSession.playbackEnded
+    val internalOrigin = playbackSession.recentOrigin.let {
+        it == RecentOrigin.STORAGE || it == RecentOrigin.NETWORK
+    }
+    val externalLaunch = intent.getBooleanExtra(EXTRA_EXTERNAL_PLAYER_RESULT, false)
+    val anyModeActive = skipSegments.modes.values.any { it != SkipSegmentsMode.OFF }
+    return active && !externalLaunch && internalOrigin &&
+        !skipSegments.hasExternalSegments && skipSegments.introDbEnabled && anyModeActive
+}
+
+internal fun MPVActivity.scheduleIntroDbLookupIfEligible() {
+    if (!isIntroDbLookupEligible()) return
+
+    val activeMpvPath = playbackSession.lastStartedMpvPath ?: currentMpvPath()
+    val rawPath = if (playbackSession.recentOrigin == RecentOrigin.NETWORK) {
+        NetworkStreamProxy.lookupMetadataForProxyUrl(activeMpvPath)?.networkRef ?: activeMpvPath
+    } else {
+        activeMpvPath
+    }
+    val displayTitle = currentVideoTitle?.trim().orEmpty()
+        .ifEmpty { resolveVideoTitle()?.trim().orEmpty() }
+    val fileName = currentFileName?.trim().takeIf { !it.isNullOrEmpty() }
+        ?: activeMpvPath?.substringAfterLast('/')
+    if (displayTitle.isEmpty() && fileName.isNullOrEmpty()) return
+
+    introDbController.schedule(
+        IntroDbLookupRequest(
+            displayTitle = displayTitle.ifEmpty { fileName.orEmpty() },
+            sourceTitle = currentPlayerTitleSource,
+            mediaTitle = psc.meta.mediaTitle,
+            fileName = fileName,
+            rawPath = rawPath,
+            fileGeneration = playbackSession.fileReplacementGeneration,
+        ),
+    )
+}
+
+internal fun MPVActivity.applyIntroDbSegments(
+    fileGeneration: Long,
+    requestPath: String?,
+    resolved: List<SkipSegment>,
+) {
+    if (isFinishing || isDestroyed || activityIsDestroying || playbackSession.playbackEnded) return
+    if (skipSegments.hasExternalSegments || !skipSegments.introDbEnabled) return
+    if (fileGeneration != playbackSession.fileReplacementGeneration) return
+    val currentPath = playbackSession.lastStartedMpvPath ?: currentMpvPath()
+    val currentNetworkRef = if (playbackSession.recentOrigin == RecentOrigin.NETWORK) {
+        NetworkStreamProxy.lookupMetadataForProxyUrl(currentPath)?.networkRef
+    } else {
+        null
+    }
+    val pathMatches = requestPath == null || requestPath == currentPath || requestPath == currentNetworkRef
+    if (!pathMatches) return
+
+    val durationSec = psc.duration / MPV_MILLIS_PER_SECOND_DOUBLE
+    val clamped = clampSegmentsToDuration(resolved, durationSec)
+    skipSegments.segments = clamped
+    skipSegments.syncHasActiveSegments()
+    if (clamped.isNotEmpty() && skipSegments.playbackReady) {
+        maybeAutoSkipSegments(psc.position / MPV_MILLIS_PER_SECOND_DOUBLE)
+    }
+}
+
+internal fun MPVActivity.setIntroDbLocalNetworkEnabled(enabled: Boolean) {
+    skipSegments.introDbEnabled = enabled
+    PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
+        .putBoolean(PREF_INTRODB_LOCAL_NETWORK, enabled)
+        .apply()
+    if (!enabled) {
+        introDbController.cancel()
+        if (!skipSegments.hasExternalSegments) {
+            skipSegments.cancelOutroEofFinish(eventUiHandler)
+            skipSegments.resetDynamicSegments()
+            hideSkipButton()
+        }
+    } else {
+        scheduleIntroDbLookupIfEligible()
+    }
 }

@@ -85,6 +85,9 @@ internal fun MPVActivity.setSkipMode(kind: SkipSegmentKind, mode: SkipSegmentsMo
     hideSkipButton()
     PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString(kind.preferenceKey, mode.prefValue).apply()
+    if (mode != SkipSegmentsMode.OFF && skipSegments.segments.isEmpty()) {
+        scheduleIntroDbLookupIfEligible()
+    }
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
 }
 
