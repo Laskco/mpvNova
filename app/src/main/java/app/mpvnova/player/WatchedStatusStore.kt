@@ -141,6 +141,42 @@ internal object WatchedStatusStore {
         }
     }
 
+    fun resetLocalProgressAsync(context: Context, file: File, onResult: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        pendingWrites.incrementAndGet()
+        RecentHistoryStore.ioExecutor.execute {
+            val keys = buildSet {
+                keyForLocalPath(file.path)?.let(::add)
+                keyForLocalPath(file.absolutePath)?.let(::add)
+                runCatching { file.canonicalPath }.getOrNull()?.let(::keyForLocalPath)?.let(::add)
+            }
+            if (keys.isEmpty()) {
+                pendingWrites.decrementAndGet()
+                mainHandler.post { onResult(false) }
+                return@execute
+            }
+            val resetOk = try {
+                RecentHistoryStore.LocalProgress.reset(app, file)
+                true
+            } catch (_: IOException) {
+                false
+            }
+            if (!resetOk) {
+                pendingWrites.decrementAndGet()
+                mainHandler.post { onResult(false) }
+                return@execute
+            }
+            ioExecutor.execute {
+                val success = try {
+                    removeLocalStatus(app.filesDir, keys)
+                } finally {
+                    pendingWrites.decrementAndGet()
+                }
+                mainHandler.post { onResult(success) }
+            }
+        }
+    }
+
     fun resetNetworkProgressAsync(context: Context, serverId: String, path: String, onResult: (Boolean) -> Unit) {
         val app = context.applicationContext
         pendingWrites.incrementAndGet()
@@ -203,6 +239,22 @@ internal object WatchedStatusStore {
                 loadedOnce = true
             }
         }
+    }
+
+    private fun removeLocalStatus(filesDir: File, keys: Set<String>): Boolean = synchronized(lock) {
+        val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
+        var removedAny = false
+        for (key in keys) {
+            if (current.remove(key) != null) removedAny = true
+        }
+        if (removedAny) {
+            val updated = trimMap(current)
+            if (!writeEntriesLocked(filesDir, updated)) return@synchronized false
+            snapshot = updated
+            snapshotVersion.incrementAndGet()
+            loadedOnce = true
+        }
+        true
     }
 
     private fun resetNetworkStatus(filesDir: File, key: String): Boolean = synchronized(lock) {

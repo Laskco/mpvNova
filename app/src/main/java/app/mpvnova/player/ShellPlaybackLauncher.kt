@@ -31,6 +31,7 @@ internal object ShellPlaybackLauncher {
         context: Context,
         file: File,
         sourceLabel: String,
+        playFromStart: Boolean = false,
         launch: (Intent) -> Unit,
     ) {
         val autoNext = file.canQueueFromSelectedDirectory()
@@ -39,6 +40,10 @@ internal object ShellPlaybackLauncher {
             putExtra(EXTRA_RECENT_ORIGIN, RecentOrigin.STORAGE.wireValue)
             putExtra(EXTRA_RECENT_SOURCE_LABEL, sourceLabel)
             putExtra(EXTRA_RECENT_DISPLAY_TITLE, file.name)
+            if (playFromStart) {
+                putExtra("from_start", true)
+                putExtra(EXTRA_KEEP_NETWORK_PROGRESS, true)
+            }
             if (autoNext) {
                 component = localAutoNextComponent(context)
             } else {

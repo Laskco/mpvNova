@@ -144,7 +144,8 @@ internal fun MPVActivity.prepareRecentHistoryFromIntent(intent: Intent?, filepat
         RecentOrigin.fromWireValue(intent.getStringExtra(EXTRA_RECENT_ORIGIN))
     }
     playbackSession.recentOrigin = origin
-    playbackSession.keepNetworkProgress = origin == RecentOrigin.NETWORK &&
+    playbackSession.keepNetworkProgress =
+        (origin == RecentOrigin.NETWORK || origin == RecentOrigin.STORAGE) &&
         intent?.getBooleanExtra(EXTRA_KEEP_NETWORK_PROGRESS, false) == true
     playbackSession.recentHistoryEndRecorded = false
     playbackSession.recentHistoryFinishRecorded = false
@@ -211,6 +212,8 @@ internal fun MPVActivity.updateRecentSessionOnStartFile(startedMpvPath: String?)
                 return@synchronized
             }
             if (origin == RecentOrigin.STORAGE) {
+                playbackSession.keepNetworkProgress = false
+                playbackSession.explicitStartFromBeginning = false
                 playbackSession.recentDisplayTitle = null
                 playbackSession.recentLaunchTarget = newPath
                 playbackSession.recentWatchLaterPath = newPath
@@ -229,7 +232,10 @@ internal fun MPVActivity.recordRecentHistoryOnFileLoaded(resumedStartPositionMs:
     synchronized(playbackSession.fileReplacementLock) {
         val origin = playbackSession.recentOrigin ?: return@synchronized
         updateRecentSessionOnStartFile(currentMpvPath())
-        if (playbackSession.recentOrigin == null || playbackSession.keepNetworkProgress) return@synchronized
+        if (playbackSession.recentOrigin == null || playbackSession.keepNetworkProgress) {
+            playbackSession.explicitStartFromBeginning = false
+            return@synchronized
+        }
         val durationMs = currentRecentDurationMs().coerceAtLeast(0L)
         val livePos = currentRecentPositionMs().coerceAtLeast(0L)
         val nearEndRestarted = durationMs > 0L && resumedStartPositionMs >= durationMs - RESUME_NEAR_END_MS

@@ -198,6 +198,33 @@ object RecentHistoryStore {
         current
     }
 
+    internal object LocalProgress {
+        fun reset(context: Context, file: File) {
+            val paths = buildSet {
+                add(file.path)
+                add(file.absolutePath)
+                runCatching { file.canonicalPath }.getOrNull()?.let(::add)
+            }
+            val keys = paths.mapNotNull(WatchedStatusStore::keyForLocalPath).toSet()
+            val filesDir = context.filesDir
+            synchronized(lock) {
+                if (keys.isNotEmpty()) {
+                    val items = readEntriesLocked(filesDir)
+                    val matches = items.filter { WatchedStatusStore.keyForRecentItem(it) in keys }
+                    if (matches.isNotEmpty()) {
+                        val updated = items.map {
+                            if (it in matches) it.copy(positionMs = 0L, watchLaterKey = null) else it
+                        }
+                        writeEntriesLocked(filesDir, updated)
+                        matches.forEach { deleteWatchLaterFile(filesDir, it.watchLaterKey) }
+                    }
+                }
+                // A watch-later file can outlive an item evicted from Recents.
+                paths.forEach { path -> deleteWatchLaterFile(filesDir, watchLaterKeyForPath(path)) }
+            }
+        }
+    }
+
     internal object NetworkProgress {
         fun reset(context: Context, serverId: String, path: String) {
             val key = WatchedStatusStore.keyForNetworkFile(serverId, path)
