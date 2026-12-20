@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="network_filter_label">Filter: %1$s</string>
     <string name="network_sort_by_name">Name</string>
     <string name="network_sort_by_date">Date</string>
