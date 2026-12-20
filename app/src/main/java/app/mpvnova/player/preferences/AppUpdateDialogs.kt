@@ -2,14 +2,26 @@ package app.mpvnova.player.preferences
 
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.AppearanceTheme
 import app.mpvnova.player.R
+import app.mpvnova.player.StackedDialogManager
+import app.mpvnova.player.UiFont
 import app.mpvnova.player.databinding.DialogAppUpdateBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
+
+private const val NOTES_SCROLL_HEIGHT_DP = 210f
+
+internal class ActiveUpdateDialog(
+    val dialog: AlertDialog,
+    val binding: DialogAppUpdateBinding,
+    var onDismiss: (() -> Unit)? = null,
+)
 
 internal fun AppUpdateManager.showAvailableUpdateDialog(release: ReleaseInfo) {
     showGlassDialog(
@@ -55,21 +67,26 @@ internal fun AppUpdateManager.showDownloadedUpdateDialog(release: ReleaseInfo, a
 }
 
 internal fun AppUpdateManager.showBusy(message: String) {
-    hideBusy()
-    busyDialog = showGlassDialog(
-        GlassDialogOptions(
-            title = activity.getString(R.string.update_available_title),
-            releaseTitle = message,
-            showClose = false,
-            showProgress = true,
-        )
-    ).apply {
-        setCancelable(false)
+    val options = GlassDialogOptions(
+        title = activity.getString(R.string.update_available_title),
+        releaseTitle = message,
+        showClose = false,
+        showProgress = true,
+    )
+    val existing = busyDialog
+    if (existing != null && existing.dialog.isShowing) {
+        existing.onDismiss = null
+        existing.dialog.setCancelable(false)
+        bindGlassDialog(existing.dialog, existing.binding, options)
+        return
     }
+    hideBusy()
+    val created = createAndShowGlassDialog(options, cancelable = false, onDismiss = null)
+    busyDialog = created
 }
 
 internal fun AppUpdateManager.hideBusy() {
-    busyDialog?.dismiss()
+    busyDialog?.dialog?.dismiss()
     busyDialog = null
 }
 
@@ -77,7 +94,8 @@ internal fun AppUpdateManager.showError(message: String) {
     showGlassDialog(
         GlassDialogOptions(
             title = activity.getString(R.string.update_error_title),
-            notes = message
+            notes = message,
+            compactContent = true,
         )
     )
 }
@@ -86,8 +104,49 @@ internal fun AppUpdateManager.showGlassDialog(
     options: GlassDialogOptions,
     onDismiss: (() -> Unit)? = null,
 ): AlertDialog {
-    lateinit var dialog: AlertDialog
+    val existingBusy = busyDialog
+    if (existingBusy != null && existingBusy.dialog.isShowing) {
+        busyDialog = null
+        existingBusy.onDismiss = onDismiss
+        existingBusy.dialog.setCancelable(true)
+        bindGlassDialog(existingBusy.dialog, existingBusy.binding, options)
+        existingBusy.binding.dialogFocusTarget()?.requestFocus()
+        return existingBusy.dialog
+    }
+    busyDialog = null
+    return createAndShowGlassDialog(options, cancelable = true, onDismiss = onDismiss).dialog
+}
+
+private fun AppUpdateManager.createAndShowGlassDialog(
+    options: GlassDialogOptions,
+    cancelable: Boolean,
+    onDismiss: (() -> Unit)?,
+): ActiveUpdateDialog {
     val binding = DialogAppUpdateBinding.inflate(activity.layoutInflater)
+    UiFont.applyToViewTree(binding.root)
+    AppearanceTheme.applyTextPaletteToViewTree(binding.root)
+    val dialog = MaterialAlertDialogBuilder(activity)
+        .setView(binding.root)
+        .create()
+    dialog.setCancelable(cancelable)
+    val active = ActiveUpdateDialog(dialog, binding, onDismiss)
+    bindGlassDialog(dialog, binding, options)
+    showHostedDialog(dialog, binding.root) {
+        if (busyDialog === active) {
+            busyDialog = null
+        }
+        active.onDismiss?.invoke()
+    }
+    dialog.styleAsTvPanel(registerAsStackedChild = false)
+    binding.dialogFocusTarget()?.requestFocus()
+    return active
+}
+
+private fun bindGlassDialog(
+    dialog: AlertDialog,
+    binding: DialogAppUpdateBinding,
+    options: GlassDialogOptions,
+) {
     binding.updateTitle.text = options.title
     binding.updateProgress.visibility = if (options.showProgress) View.VISIBLE else View.GONE
     binding.updateVersion.setTextOrGone(options.version)
@@ -95,9 +154,19 @@ internal fun AppUpdateManager.showGlassDialog(
     binding.updateNotesHeading.setTextOrGone(options.notesHeading)
     binding.updateNotes.text = options.notes
     binding.updateNotesScroll.visibility = if (options.notes.isBlank()) View.GONE else View.VISIBLE
-    if (options.compactContent) {
+    binding.updateNotesScroll.scrollTo(0, 0)
+    val targetNotesHeight = if (options.compactContent) {
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    } else {
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            NOTES_SCROLL_HEIGHT_DP,
+            binding.root.resources.displayMetrics,
+        ).toInt()
+    }
+    if (binding.updateNotesScroll.layoutParams.height != targetNotesHeight) {
         binding.updateNotesScroll.layoutParams = binding.updateNotesScroll.layoutParams.apply {
-            height = ViewGroup.LayoutParams.WRAP_CONTENT
+            height = targetNotesHeight
         }
     }
 
@@ -113,16 +182,6 @@ internal fun AppUpdateManager.showGlassDialog(
             binding.updatePrimaryButton.visibility == View.VISIBLE ||
             binding.updateIgnoreButton.visibility == View.VISIBLE
         ) View.VISIBLE else View.GONE
-
-    dialog = MaterialAlertDialogBuilder(activity)
-        .setView(binding.root)
-        .create()
-    dialog.setOnShowListener {
-        dialog.styleAsTvPanel(registerAsStackedChild = false)
-        binding.dialogFocusTarget()?.requestFocus()
-    }
-    showHostedDialog(dialog, binding.root, onDismiss)
-    return dialog
 }
 
 private fun AppUpdateManager.showHostedDialog(
@@ -135,6 +194,7 @@ private fun AppUpdateManager.showHostedDialog(
         false
     }
     dialog.setOnDismissListener {
+        StackedDialogManager.onDialogDismissed(activity, dialog)
         onHostedDialogDismissed(dialog)
         onDismiss?.invoke()
     }

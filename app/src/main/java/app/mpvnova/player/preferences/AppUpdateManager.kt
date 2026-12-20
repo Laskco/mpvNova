@@ -20,7 +20,7 @@ class AppUpdateManager(internal val activity: Activity) {
     var onDialogHostStateChanged: ((showing: Boolean) -> Unit)? = null
     var onDialogKeyEvent: (() -> Unit)? = null
 
-    internal var busyDialog: AlertDialog? = null
+    internal var busyDialog: ActiveUpdateDialog? = null
     internal var installProgressDialog: AlertDialog? = null
     internal var pendingInstallApk: File? = null
     internal var pendingInstallTag: String? = null
@@ -147,8 +147,11 @@ class AppUpdateManager(internal val activity: Activity) {
                 busyDialog = null
                 return
             }
-            hideBusy()
+            val currentBusy = busyDialog
             onResult(result)
+            if (busyDialog === currentBusy) {
+                hideBusy()
+            }
             delivered = true
         } finally {
             try {
