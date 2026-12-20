@@ -6,7 +6,9 @@ import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
 import java.io.Reader
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
+import java.net.URLDecoder
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -26,6 +28,10 @@ private const val S3_MAX_ENTRIES = 100_000
 private const val S3_UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD"
 private const val S3_HTTP_OK_MIN = 200
 private const val S3_HTTP_OK_MAX = 299
+private const val S3_HTTP_REDIRECT_MIN = 300
+private const val S3_HTTP_REDIRECT_MAX = 399
+private const val S3_HTTP_NOT_MODIFIED = 304
+private const val S3_MAX_REDIRECTS = 3
 private const val S3_HTTP_UNAUTHORIZED = 401
 private const val S3_HTTP_FORBIDDEN = 403
 private const val S3_HTTP_NOT_FOUND = 404
@@ -115,31 +121,135 @@ internal object S3Client {
         queryParams: Map<String, String>,
         parse: (Reader) -> String?,
     ): String? {
-        val signed = buildSignedRequest(server, "GET", canonicalUri, queryParams)
-        val conn = (URL(signed.url).openConnection() as HttpURLConnection).apply {
+        var current = S3RedirectTarget(server, canonicalUri, queryParams)
+        for (hop in 0..S3_MAX_REDIRECTS) {
+            val signed = buildSignedRequest(current.server, "GET", current.canonicalUri, current.queryParams)
+            val conn = openSignedGetConnection(signed)
+            try {
+                val code = conn.responseCode
+                val location = conn.getHeaderField("Location")
+                if (isFollowableRedirect(code, location, hop)) {
+                    current = resolveRedirectTarget(
+                        currentServer = current.server,
+                        currentUrl = signed.url,
+                        location = location.orEmpty(),
+                        bucketRegionHeader = conn.getHeaderField("x-amz-bucket-region"),
+                    )
+                    continue
+                }
+                return readSignedGetResponse(conn, code, parse)
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw IOException("Too many S3 redirects")
+    }
+
+    private fun readSignedGetResponse(
+        conn: HttpURLConnection,
+        code: Int,
+        parse: (Reader) -> String?,
+    ): String? {
+        if (code !in S3_HTTP_OK_MIN..S3_HTTP_OK_MAX) {
+            throw IOException(formatS3HttpError(code, readS3ErrorBody(conn)))
+        }
+        return try {
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use(parse)
+        } catch (e: XmlPullParserException) {
+            throw IOException("Invalid S3 listing: malformed XML", e)
+        }
+    }
+
+    private fun openSignedGetConnection(signed: S3SignedRequest): HttpURLConnection =
+        (URL(signed.url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
             connectTimeout = S3_CONNECT_TIMEOUT_MS
             readTimeout = S3_READ_TIMEOUT_MS
             signed.headers.forEach { (k, v) -> setRequestProperty(k, v) }
         }
-        return try {
-            val code = conn.responseCode
-            if (code !in S3_HTTP_OK_MIN..S3_HTTP_OK_MAX) {
-                val errBody = runCatching {
-                    conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-                        val buffer = CharArray(S3_ERROR_BODY_LIMIT)
-                        buffer.concatToString(0, reader.read(buffer).coerceAtLeast(0))
-                    }.orEmpty()
-                }.getOrDefault("")
-                throw IOException(formatS3HttpError(code, errBody))
-            }
-            conn.inputStream.bufferedReader(Charsets.UTF_8).use(parse)
-        } catch (e: XmlPullParserException) {
-            throw IOException("Invalid S3 listing: malformed XML", e)
-        } finally {
-            conn.disconnect()
+
+    private fun isFollowableRedirect(code: Int, location: String?, hop: Int): Boolean =
+        code in S3_HTTP_REDIRECT_MIN..S3_HTTP_REDIRECT_MAX &&
+            code != S3_HTTP_NOT_MODIFIED &&
+            !location.isNullOrBlank() &&
+            hop < S3_MAX_REDIRECTS
+
+    private fun readS3ErrorBody(conn: HttpURLConnection): String = runCatching {
+        conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+            val buffer = CharArray(S3_ERROR_BODY_LIMIT)
+            buffer.concatToString(0, reader.read(buffer).coerceAtLeast(0))
+        }.orEmpty()
+    }.getOrDefault("")
+
+    private data class S3RedirectTarget(
+        val server: NetworkServer,
+        val canonicalUri: String,
+        val queryParams: Map<String, String>,
+    )
+
+    private fun resolveRedirectTarget(
+        currentServer: NetworkServer,
+        currentUrl: String,
+        location: String,
+        bucketRegionHeader: String?,
+    ): S3RedirectTarget {
+        val resolved = runCatching { URI(currentUrl).resolve(location) }.getOrNull()
+        val scheme = resolved?.scheme?.lowercase(Locale.US)
+        val nextHost = resolved?.host?.takeIf { it.isNotBlank() }
+        val error = when {
+            resolved == null -> "Invalid S3 redirect URL"
+            scheme != "https" && scheme != "http" -> "Unsupported S3 redirect scheme"
+            nextHost == null -> "Invalid S3 redirect host"
+            !currentServer.guest && currentServer.useHttps && scheme != "https" ->
+                "Refused insecure HTTP redirect for authenticated S3 request"
+            !currentServer.guest && !isTrustedS3RedirectHost(currentServer.host, nextHost) ->
+                "Refused cross-domain redirect for authenticated S3 request"
+            else -> null
         }
+        if (error != null) throw IOException(error)
+        val nextHttps = scheme == "https"
+        val validHost = checkNotNull(nextHost)
+        val validResolved = checkNotNull(resolved)
+        val nextPort = validResolved.port.takeIf { it > 0 }
+        val nextRegion = bucketRegionHeader?.trim()?.takeIf { it.isNotEmpty() }
+            ?: if (validHost.equals(currentServer.host, ignoreCase = true)) currentServer.domain else ""
+        val nextUri = validResolved.rawPath?.takeIf { it.isNotEmpty() } ?: "/"
+        val nextQuery = parseRawQueryParams(validResolved.rawQuery)
+        val nextServer = currentServer.copy(
+            host = validHost,
+            port = nextPort,
+            useHttps = nextHttps,
+            domain = nextRegion,
+        )
+        return S3RedirectTarget(nextServer, nextUri, nextQuery)
+    }
+
+    private fun isTrustedS3RedirectHost(originalHost: String, redirectHost: String): Boolean {
+        val orig = originalHost.trim().lowercase(Locale.US).trimEnd('.')
+        val next = redirectHost.trim().lowercase(Locale.US).trimEnd('.')
+        if (orig == next) return true
+        val origParts = orig.split('.')
+        val nextParts = next.split('.')
+        if (origParts.size < 2 || nextParts.size < 2) return false
+        val origBase = "${origParts[origParts.size - 2]}.${origParts[origParts.size - 1]}"
+        val nextBase = "${nextParts[nextParts.size - 2]}.${nextParts[nextParts.size - 1]}"
+        return origBase == nextBase
+    }
+
+    private fun parseRawQueryParams(rawQuery: String?): Map<String, String> {
+        if (rawQuery.isNullOrEmpty()) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        rawQuery.split('&').forEach { pair ->
+            if (pair.isEmpty()) return@forEach
+            val eq = pair.indexOf('=')
+            val rawKey = if (eq < 0) pair else pair.substring(0, eq)
+            val rawVal = if (eq < 0) "" else pair.substring(eq + 1)
+            val key = URLDecoder.decode(rawKey.replace("+", "%2B"), Charsets.UTF_8.name())
+            val value = URLDecoder.decode(rawVal.replace("+", "%2B"), Charsets.UTF_8.name())
+            result[key] = value
+        }
+        return result
     }
 
     internal fun buildSignedRequest(
@@ -152,7 +262,7 @@ internal object S3Client {
         val scheme = if (server.useHttps) "https" else "http"
         val port = server.effectivePort()
         val defaultPort = if (server.useHttps) S3_DEFAULT_HTTPS_PORT else S3_DEFAULT_HTTP_PORT
-        val formattedHost = formatHostForUri(server.host)
+        val formattedHost = formatHostForUri(server.host).lowercase(Locale.US)
         val hostHeader = if (port != defaultPort) "$formattedHost:$port" else formattedHost
         val canonicalQuery = buildCanonicalQueryString(queryParams)
         val fullUrl = buildString {
