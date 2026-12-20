@@ -166,11 +166,16 @@ object RecentHistoryStore {
     fun removeAsync(
         context: Context,
         id: String,
+        clearWatchProgress: Boolean = false,
         onResult: ((List<RecentHistoryItem>) -> Unit)? = null,
     ) {
         val appContext = context.applicationContext
         ioExecutor.execute {
-            val remaining = remove(appContext, id)
+            val (removed, remaining) = removeWithRemovedLocked(appContext.filesDir, id)
+            clearNetworkResumeKeys(appContext, removed)
+            if (clearWatchProgress && removed.isNotEmpty()) {
+                WatchedStatusStore.clearInProgressAsync(appContext, removed)
+            }
             if (onResult != null) {
                 mainHandler.post { onResult(remaining) }
             }
@@ -238,10 +243,18 @@ object RecentHistoryStore {
         NetworkProgress.clearResumeHashes(context, hashes)
     }
 
-    fun clearAllAsync(context: Context, onComplete: (() -> Unit)? = null) {
+    fun clearAllAsync(
+        context: Context,
+        clearWatchProgress: Boolean = false,
+        onComplete: (() -> Unit)? = null,
+    ) {
         val appContext = context.applicationContext
         ioExecutor.execute {
-            clearAll(appContext)
+            val removed = clearAllReturningRemovedLocked(appContext.filesDir)
+            clearNetworkResumeKeys(appContext, removed)
+            if (clearWatchProgress && removed.isNotEmpty()) {
+                WatchedStatusStore.clearInProgressAsync(appContext, removed)
+            }
             if (onComplete != null) {
                 mainHandler.post { onComplete() }
             }

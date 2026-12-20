@@ -167,6 +167,44 @@ internal object WatchedStatusStore {
         }
     }
 
+    fun clearInProgressAsync(context: Context, items: List<RecentHistoryItem>) {
+        val keys = items.mapNotNull(::keyForRecentItem).distinct()
+        if (keys.isEmpty()) return
+        val appContext = context.applicationContext
+        pendingWrites.incrementAndGet()
+        ioExecutor.execute {
+            try {
+                clearInProgressKeysLocked(appContext.filesDir, keys)
+            } finally {
+                pendingWrites.decrementAndGet()
+            }
+        }
+    }
+
+    private fun clearInProgressKeysLocked(filesDir: File, keys: List<String>) = synchronized(lock) {
+        val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
+        var changed = false
+        val now = System.currentTimeMillis()
+        for (key in keys) {
+            val existing = current[key]
+            if (existing != null && existing.isWatched()) continue
+            if (key.startsWith("net:")) {
+                current[key] = WatchedStatus(0L, 0L, false, now)
+                changed = true
+            } else if (current.remove(key) != null) {
+                changed = true
+            }
+        }
+        if (changed) {
+            val updated = trimMap(current)
+            if (writeEntriesLocked(filesDir, updated)) {
+                snapshot = updated
+                snapshotVersion.incrementAndGet()
+                loadedOnce = true
+            }
+        }
+    }
+
     private fun resetNetworkStatus(filesDir: File, key: String): Boolean = synchronized(lock) {
         val current = LinkedHashMap(if (loadedOnce) snapshot else readEntriesLocked(filesDir))
         // An explicit zero overrides any watched flag supplied by the server.

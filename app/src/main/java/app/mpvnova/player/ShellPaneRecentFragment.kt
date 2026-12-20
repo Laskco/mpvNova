@@ -254,7 +254,7 @@ internal class ShellPaneRecentFragment :
     private fun removeItem(item: RecentHistoryItem) {
         val context = context ?: return
         val removedIndex = items.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
-        RecentHistoryStore.removeAsync(context, item.id) { remaining ->
+        RecentHistoryStore.removeAsync(context, item.id, clearWatchProgress = true) { remaining ->
             if (!isAdded || _binding == null) return@removeAsync
             val hadPaneFocus = (activity as? MainActivity)?.isSettingsPaneFocused == true
             val currentIndex = items.indexOfFirst { it.id == item.id }
@@ -296,7 +296,7 @@ internal class ShellPaneRecentFragment :
             confirmText = getString(R.string.dialog_clear_all),
         ) {
             val context = context ?: return@showSettingsConfirmationDialog
-            RecentHistoryStore.clearAllAsync(context) {
+            RecentHistoryStore.clearAllAsync(context, clearWatchProgress = true) {
                 if (!isAdded || _binding == null) return@clearAllAsync
                 items = emptyList()
                 renderItems()
