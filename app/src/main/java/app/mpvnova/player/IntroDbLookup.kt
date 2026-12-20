@@ -80,8 +80,14 @@ internal data class IntroDbMediaQuery(
 
 internal data class IntroDbImdbCacheKey(
     val normalizedTitle: String,
+    val normalizedParentTitle: String,
     val year: Int?,
     val isEpisode: Boolean,
+)
+
+private data class IntroDbFetchResult<out T>(
+    val value: T,
+    val cacheable: Boolean,
 )
 
 private data class TmdbExternalIdKey(
@@ -213,8 +219,10 @@ internal class IntroDbClient(
         if (cache.isRateLimited()) return emptyList()
 
         val fetched = fetchSegmentsFromApi(imdbId, season, episode, isMovie)
-        cache.putSegments(imdbId, season, episode, isMovie, fetched)
-        return fetched
+        if (fetched.cacheable && !Thread.currentThread().isInterrupted) {
+            cache.putSegments(imdbId, season, episode, isMovie, fetched.value)
+        }
+        return fetched.value
     }
 
     @Suppress("ReturnCount")
@@ -228,54 +236,79 @@ internal class IntroDbClient(
 
         val cacheKey = IntroDbImdbCacheKey(
             normalizedTitle = normalizedTmdbTitle(titleQuery.title),
+            normalizedParentTitle = query.parentFolderTitle?.let(::normalizedTmdbTitle).orEmpty(),
             year = titleQuery.year,
             isEpisode = titleQuery.isEpisode,
         )
         cache.getImdb(cacheKey)?.let { return it.value }
 
-        val fromTmdb = if (tmdbEnabled && tmdbToken.isNotBlank()) {
-            resolveImdbViaTmdb(titleQuery, tmdbToken)
-        } else {
-            null
-        }
-        val resolved = fromTmdb
-            ?: resolveImdbViaCinemeta(titleQuery)
-            ?: resolveImdbViaParentFolder(query, titleQuery)
+        val result = resolveImdbUncached(query, titleQuery, tmdbEnabled, tmdbToken)
+        if (Thread.currentThread().isInterrupted) return null
         Log.d(
             INTRODB_TAG,
-            "Resolved imdbId=$resolved for title='${titleQuery.title}' " +
+            "Resolved imdbId=${result.value} for title='${titleQuery.title}' " +
                 "parent='${query.parentFolderTitle.orEmpty()}' s=${titleQuery.season} e=${titleQuery.episode}",
         )
-        cache.putImdb(cacheKey, resolved)
-        return resolved
+        if (result.value != null || result.cacheable) {
+            cache.putImdb(cacheKey, result.value)
+        }
+        return result.value
+    }
+
+    @Suppress("ReturnCount")
+    private fun resolveImdbUncached(
+        query: IntroDbMediaQuery,
+        titleQuery: TmdbTitleQuery,
+        tmdbEnabled: Boolean,
+        tmdbToken: String,
+    ): IntroDbFetchResult<String?> {
+        val tmdbResult = if (tmdbEnabled && tmdbToken.isNotBlank()) {
+            resolveImdbViaTmdb(titleQuery, tmdbToken)
+        } else {
+            IntroDbFetchResult(null, cacheable = true)
+        }
+        if (Thread.currentThread().isInterrupted) return IntroDbFetchResult(null, cacheable = false)
+        if (tmdbResult.value != null) return tmdbResult
+
+        val cinemetaResult = resolveImdbViaCinemeta(titleQuery)
+        if (Thread.currentThread().isInterrupted) return IntroDbFetchResult(null, cacheable = false)
+        if (cinemetaResult.value != null) return cinemetaResult
+
+        val parentResult = resolveImdbViaParentFolder(query, titleQuery)
+        val cacheable = tmdbResult.cacheable && cinemetaResult.cacheable && parentResult.cacheable
+        return IntroDbFetchResult(parentResult.value, cacheable = cacheable)
     }
 
     private fun resolveImdbViaParentFolder(
         query: IntroDbMediaQuery,
         titleQuery: TmdbTitleQuery,
-    ): String? {
+    ): IntroDbFetchResult<String?> {
         val folderTitle = query.parentFolderTitle?.takeIf {
             it.isNotBlank() && normalizedTmdbTitle(it) != normalizedTmdbTitle(titleQuery.title)
-        } ?: return null
+        } ?: return IntroDbFetchResult(null, cacheable = true)
         return resolveImdbViaCinemeta(titleQuery.copy(title = folderTitle))
     }
 
-    private fun resolveImdbViaTmdb(titleQuery: TmdbTitleQuery, token: String): String? {
-        val tmdbId = resolveTmdbId(titleQuery, token) ?: return null
-        cache.getTmdbImdb(tmdbId, titleQuery.isEpisode)?.let { return it.value }
+    private fun resolveImdbViaTmdb(titleQuery: TmdbTitleQuery, token: String): IntroDbFetchResult<String?> {
+        val tmdbId = resolveTmdbId(titleQuery, token) ?: return IntroDbFetchResult(
+            value = null,
+            cacheable = !Thread.currentThread().isInterrupted,
+        )
+        cache.getTmdbImdb(tmdbId, titleQuery.isEpisode)?.let { return IntroDbFetchResult(it.value, cacheable = true) }
         val mediaType = if (titleQuery.isEpisode) "tv" else "movie"
-        val imdbId = try {
+        return try {
             val json = requestTmdbJson("$mediaType/$tmdbId/external_ids", token)
-            json.optString("imdb_id", "").trim().lowercase(Locale.US).takeIf { STRICT_IMDB_REGEX.matches(it) }
+            val imdbId = json.nonNullString("imdb_id").lowercase(Locale.US)
+                .takeIf { STRICT_IMDB_REGEX.matches(it) }
+            cache.putTmdbImdb(tmdbId, titleQuery.isEpisode, imdbId)
+            IntroDbFetchResult(imdbId, cacheable = true)
         } catch (error: IOException) {
             Log.d(INTRODB_TAG, "TMDB external_ids lookup failed: ${error.message}")
-            null
+            IntroDbFetchResult(null, cacheable = false)
         } catch (error: JSONException) {
             Log.d(INTRODB_TAG, "TMDB external_ids parse failed: ${error.message}")
-            null
+            IntroDbFetchResult(null, cacheable = false)
         }
-        cache.putTmdbImdb(tmdbId, titleQuery.isEpisode, imdbId)
-        return imdbId
     }
 
     private fun resolveTmdbId(titleQuery: TmdbTitleQuery, token: String): Int? {
@@ -297,7 +330,7 @@ internal class IntroDbClient(
     }
 
     @Suppress("ReturnCount")
-    private fun resolveImdbViaCinemeta(titleQuery: TmdbTitleQuery): String? {
+    private fun resolveImdbViaCinemeta(titleQuery: TmdbTitleQuery): IntroDbFetchResult<String?> {
         val catalogType = if (titleQuery.isEpisode) "series" else "movie"
         val encoded = URLEncoder.encode(titleQuery.title.trim(), "UTF-8").replace("+", "%20")
         val url = "$CINEMETA_API_BASE/catalog/$catalogType/top/search=$encoded.json"
@@ -305,14 +338,14 @@ internal class IntroDbClient(
             requestJson(url, MAX_RESPONSE_BYTES)
         } catch (error: IOException) {
             Log.d(INTRODB_TAG, "Cinemeta search failed: ${error.message}")
-            return null
+            return IntroDbFetchResult(null, cacheable = false)
         } catch (error: JSONException) {
             Log.d(INTRODB_TAG, "Cinemeta search parse failed: ${error.message}")
-            return null
+            return IntroDbFetchResult(null, cacheable = false)
         }
         val candidates = parseCinemetaCandidates(json)
-        if (candidates.isEmpty()) return null
-        return selectCinemetaCandidate(candidates, titleQuery)
+        if (candidates.isEmpty()) return IntroDbFetchResult(null, cacheable = true)
+        return IntroDbFetchResult(selectCinemetaCandidate(candidates, titleQuery), cacheable = true)
     }
 
     private fun parseCinemetaCandidates(json: JSONObject): List<CinemetaCandidate> {
@@ -326,12 +359,11 @@ internal class IntroDbClient(
 
     private fun parseSingleCinemetaCandidate(obj: JSONObject?): CinemetaCandidate? {
         if (obj == null) return null
-        val rawId = obj.optString("imdb_id", "").ifBlank { obj.optString("id", "") }
-            .trim().lowercase(Locale.US)
+        val rawId = obj.nonNullString("imdb_id").ifBlank { obj.nonNullString("id") }.lowercase(Locale.US)
         if (!STRICT_IMDB_REGEX.matches(rawId)) return null
-        val name = obj.optString("name", "").trim()
+        val name = obj.nonNullString("name")
         if (name.isEmpty()) return null
-        val releaseInfo = obj.optString("releaseInfo", "")
+        val releaseInfo = obj.nonNullString("releaseInfo")
         val year = RELEASE_YEAR_REGEX.find(releaseInfo)?.groupValues?.getOrNull(1)?.toIntOrNull()
         return CinemetaCandidate(
             imdbId = rawId,
@@ -404,7 +436,7 @@ internal class IntroDbClient(
         for (i in 0 until videos.length()) {
             val v = videos.optJSONObject(i) ?: continue
             if (v.optInt("season", -1) == season && v.optInt("episode", -1) == episode) {
-                val raw = v.optString("name", "").ifBlank { v.optString("title", "") }
+                val raw = v.nonNullString("name").ifBlank { v.nonNullString("title") }
                 if (normalizedTmdbTitle(raw) == normalizedEpisodeTitle) return true
             }
         }
@@ -451,12 +483,13 @@ internal class IntroDbClient(
         return false
     }
 
+    @Suppress("ReturnCount")
     private fun fetchSegmentsFromApi(
         imdbId: String,
         season: Int,
         episode: Int,
         isMovie: Boolean,
-    ): List<SkipSegment> {
+    ): IntroDbFetchResult<List<SkipSegment>> {
         val url = if (isMovie) {
             "$INTRODB_API_BASE/segments?imdb_id=$imdbId&is_movie=true"
         } else {
@@ -468,18 +501,21 @@ internal class IntroDbClient(
             if (error.status == HTTP_TOO_MANY_REQUESTS) {
                 cache.recordRateLimit(error.retryAfterSeconds)
                 Log.w(INTRODB_TAG, "IntroDB rate limited (429); backing off")
-            } else if (error.status != HttpURLConnection.HTTP_NOT_FOUND) {
-                Log.d(INTRODB_TAG, "IntroDB request failed: HTTP ${error.status}")
+                return IntroDbFetchResult(emptyList(), cacheable = false)
             }
-            return emptyList()
+            if (error.status == HttpURLConnection.HTTP_NOT_FOUND) {
+                return IntroDbFetchResult(emptyList(), cacheable = true)
+            }
+            Log.d(INTRODB_TAG, "IntroDB request failed: HTTP ${error.status}")
+            return IntroDbFetchResult(emptyList(), cacheable = false)
         } catch (error: IOException) {
             Log.d(INTRODB_TAG, "IntroDB request failed: ${error.message}")
-            return emptyList()
+            return IntroDbFetchResult(emptyList(), cacheable = false)
         } catch (error: JSONException) {
             Log.d(INTRODB_TAG, "IntroDB response parse failed: ${error.message}")
-            return emptyList()
+            return IntroDbFetchResult(emptyList(), cacheable = false)
         }
-        return parseIntroDbSegments(json, isMovie)
+        return IntroDbFetchResult(parseIntroDbSegments(json, isMovie), cacheable = true)
     }
 
     private fun requestJson(urlString: String, maxBytes: Int): JSONObject {
@@ -503,6 +539,9 @@ internal class IntroDbClient(
         }
     }
 }
+
+private fun JSONObject.nonNullString(key: String): String =
+    (opt(key) as? String)?.trim().orEmpty()
 
 internal fun extractEmbeddedImdbId(vararg sources: String?): String? {
     for (source in sources) {
