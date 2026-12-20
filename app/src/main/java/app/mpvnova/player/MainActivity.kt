@@ -188,21 +188,17 @@ class MainActivity :
 
     override fun returnFocusToRail() {
         cancelPendingPaneMount()
-        clearSettingsSubBackstackIfAny()
-        val hadActiveCategory = shellState.activeSettingsCategory != null
         shellState = ShellNavigationState.returnToRail(shellState)
         syncRailFocusability()
+        if (!isCompact) {
+            focusActiveRailItem()
+        }
         updatePaneHeaders()
         updatePaneContainerPadding()
         updateRailSelection()
-        if (hadActiveCategory) {
-            mountCurrentPane(focusFirstInPane = false)
-        }
         if (isCompact) {
             updateCompactRail()
-            return
         }
-        focusActiveRailItem()
     }
 
     override fun navigateSettingsBack(): Boolean {
@@ -285,7 +281,7 @@ class MainActivity :
     }
 
     override fun onMainFocused(section: MainSection) {
-        if (shellState.focusZone != FocusZone.RAIL || shellState.activeSettingsCategory != null) return
+        if (shellState.focusZone != FocusZone.RAIL) return
         if (shellState.mainSection == section) return
         val transition = ShellNavigationState.selectMainSection(shellState, section, enter = false)
         shellState = transition.state
@@ -423,6 +419,7 @@ class MainActivity :
             root = binding.root,
             onBack = { navigateSettingsBack() },
             onFocusPane = ::focusCurrentPane,
+            onLeftToRail = ::returnFocusToRail,
         )
     }
 

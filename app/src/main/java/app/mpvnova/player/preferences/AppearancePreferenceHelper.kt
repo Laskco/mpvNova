@@ -64,7 +64,12 @@ internal fun Fragment.bindAppearancePreferences(view: View) {
     populateColorThemeSettingsRows(view.findViewById(R.id.colorThemeSettingsRows), preferences)
     val fontRow = view.findViewById<View>(R.id.fontRow)
     bindFontRow(fontRow, view.findViewById(R.id.fontValue), preferences)
-    fontRow.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = true)
+    fontRow.bindAppearanceEdgeClamp(
+        clampLeft = true,
+        clampRight = true,
+        clampDown = true,
+        onLeftToRail = { (activity as? SettingsHostNavigator)?.returnFocusToRail() },
+    )
     val scrollView = view.findViewById<ScrollView>(R.id.appearanceScroll)
     val scrollbarThumb = requireActivity().findViewById<View>(R.id.settingsScrollbarThumb)
     if (scrollView != null && scrollbarThumb != null) {
@@ -308,7 +313,12 @@ private fun Fragment.addChoiceRow(
     row.findViewById<TextView>(R.id.appearanceChoiceSummary).setText(summaryRes)
     row.findViewById<TextView>(R.id.appearanceChoiceValue).text = valueText
     row.setOnClickListener { onClick() }
-    row.bindAppearanceEdgeClamp(clampLeft = true, clampRight = true, clampDown = false)
+    row.bindAppearanceEdgeClamp(
+        clampLeft = true,
+        clampRight = true,
+        clampDown = false,
+        onLeftToRail = { (activity as? SettingsHostNavigator)?.returnFocusToRail() },
+    )
     container.addView(row)
 }
 
@@ -316,11 +326,17 @@ private fun View.bindAppearanceEdgeClamp(
     clampLeft: Boolean,
     clampRight: Boolean,
     clampDown: Boolean,
+    onLeftToRail: (() -> Unit)? = null,
 ) {
     setOnKeyListener { _, keyCode, event ->
         if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> clampLeft
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (clampLeft) {
+                onLeftToRail?.invoke()
+                true
+            } else {
+                false
+            }
             KeyEvent.KEYCODE_DPAD_RIGHT -> clampRight
             KeyEvent.KEYCODE_DPAD_DOWN -> clampDown
             else -> false
@@ -435,7 +451,12 @@ internal fun Fragment.populateColorThemes(
         val isSelected = !hasCustomAccent && style.accentId == choice.value
         row.addView(createThemeTile(choice, isSelected, preferences, tileBgState).apply {
             if (index == 0) {
-                bindAppearanceEdgeClamp(clampLeft = true, clampRight = false, clampDown = false)
+                bindAppearanceEdgeClamp(
+                    clampLeft = true,
+                    clampRight = false,
+                    clampDown = false,
+                    onLeftToRail = { (activity as? SettingsHostNavigator)?.returnFocusToRail() },
+                )
             }
         })
     }
@@ -444,6 +465,7 @@ internal fun Fragment.populateColorThemes(
             clampLeft = appearanceColorChoices.isEmpty(),
             clampRight = true,
             clampDown = false,
+            onLeftToRail = { (activity as? SettingsHostNavigator)?.returnFocusToRail() },
         )
     })
 }

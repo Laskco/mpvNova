@@ -63,7 +63,10 @@ internal class ShellSettingsAppUpdatesFragment :
         binding.shellUpdatesCheckBtn.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> true
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    (activity as? MainActivity)?.returnFocusToRail()
+                    true
+                }
                 KeyEvent.KEYCODE_DPAD_DOWN -> scrollUpdatesDown()
                 KeyEvent.KEYCODE_DPAD_RIGHT -> !binding.shellUpdatesInstallBtn.isVisible
                 KeyEvent.KEYCODE_DPAD_UP -> scrollUpdatesUpOrFocusBack()
@@ -198,6 +201,7 @@ internal class ShellSettingsReleaseNotesFragment :
         _binding = ShellSettingsReleaseNotesBinding.bind(view)
         adapter = ReleaseNotesAdapter(
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
+            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
             onScrollFocusedCard = ::scrollFocusedReleaseCard,
             onFocusBackTarget = {
                 val rv = _binding?.shellReleaseNotesList
@@ -227,10 +231,17 @@ internal class ShellSettingsReleaseNotesFragment :
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
         }
         binding.shellReleaseNotesCheckBtn.setOnKeyListener { _, keyCode, event ->
-            event.action == KeyEvent.ACTION_DOWN &&
-                (keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
-                    keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
-                    keyCode == KeyEvent.KEYCODE_DPAD_DOWN)
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    (activity as? MainActivity)?.returnFocusToRail()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                -> true
+                else -> false
+            }
         }
         activity?.findViewById<View>(R.id.settingsScrollbarThumb)?.let { thumb ->
             TvScrollbars.bind(binding.shellReleaseNotesList, thumb)
@@ -338,6 +349,7 @@ internal class ShellSettingsReleaseNotesFragment :
 
     private class ReleaseNotesAdapter(
         private val onFocused: () -> Unit,
+        private val onLeftToRail: () -> Unit,
         private val onScrollFocusedCard: (View, Int) -> Boolean,
         private val onFocusBackTarget: () -> Boolean,
     ) : RecyclerView.Adapter<ReleaseNotesAdapter.ViewHolder>() {
@@ -393,9 +405,11 @@ internal class ShellSettingsReleaseNotesFragment :
                 itemView.setOnKeyListener { view, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                     when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT,
-                        KeyEvent.KEYCODE_DPAD_RIGHT,
-                        -> true
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            onLeftToRail()
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> true
                         KeyEvent.KEYCODE_DPAD_UP -> when {
                             onScrollFocusedCard(view, -1) -> true
                             position == 0 -> onFocusBackTarget()
@@ -664,6 +678,8 @@ internal class ShellSettingsSupportMpvNovaFragment :
             KeyEvent.KEYCODE_DPAD_LEFT -> {
                 if (!isCompactLayout && colIndex > 0) {
                     tiles.getOrNull(index - 1)?.requestFocus()
+                } else {
+                    (activity as? MainActivity)?.returnFocusToRail()
                 }
                 true
             }
@@ -858,7 +874,12 @@ internal class ShellSettingsAboutFragment :
         binding.shellAboutHorizontalScroll.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> !binding.shellAboutHorizontalScroll.canScrollHorizontally(-1)
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (!binding.shellAboutHorizontalScroll.canScrollHorizontally(-1)) {
+                    (activity as? MainActivity)?.returnFocusToRail()
+                    true
+                } else {
+                    false
+                }
                 KeyEvent.KEYCODE_DPAD_UP -> {
                     if (!binding.shellAboutVerticalScroll.canScrollVertically(-1)) {
                         activity?.findViewById<View>(R.id.settings_back_focus_target)

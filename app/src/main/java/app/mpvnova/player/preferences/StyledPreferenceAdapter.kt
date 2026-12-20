@@ -182,29 +182,40 @@ internal fun PreferenceFragmentCompat.createStyledPreferenceAdapter(
         val navigator = activity as? SettingsHostNavigator
         navigator == null || navigator.hasSettingsBackTarget
     }
+    val handleLeftToRail: () -> Boolean = {
+        (activity as? SettingsHostNavigator)?.returnFocusToRail()
+        true
+    }
     val handleUpFromFirst: () -> Boolean = { handleUpFromFirstRow(canFocusBackTarget) }
     val middleRowKeyListener = View.OnKeyListener { _, keyCode, event ->
-        event.action == KeyEvent.ACTION_DOWN &&
-            (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+        if (event.action != KeyEvent.ACTION_DOWN) return@OnKeyListener false
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> handleLeftToRail()
+            KeyEvent.KEYCODE_DPAD_RIGHT -> true
+            else -> false
+        }
     }
     val firstRowKeyListener = View.OnKeyListener { _, keyCode, event ->
         if (event.action != KeyEvent.ACTION_DOWN) return@OnKeyListener false
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> true
+            KeyEvent.KEYCODE_DPAD_LEFT -> handleLeftToRail()
+            KeyEvent.KEYCODE_DPAD_RIGHT -> true
             KeyEvent.KEYCODE_DPAD_UP -> handleUpFromFirst()
             else -> false
         }
     }
     val lastRowKeyListener = View.OnKeyListener { _, keyCode, event ->
-        event.action == KeyEvent.ACTION_DOWN &&
-            (keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
-                keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
-                keyCode == KeyEvent.KEYCODE_DPAD_DOWN)
+        if (event.action != KeyEvent.ACTION_DOWN) return@OnKeyListener false
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> handleLeftToRail()
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN -> true
+            else -> false
+        }
     }
     val singleRowKeyListener = View.OnKeyListener { _, keyCode, event ->
         if (event.action != KeyEvent.ACTION_DOWN) return@OnKeyListener false
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_LEFT -> handleLeftToRail()
             KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_DOWN,
             -> true

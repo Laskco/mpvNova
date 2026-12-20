@@ -405,8 +405,7 @@ internal object ShellSettingsHost {
         isCompact: Boolean,
         state: ShellUiState,
     ) {
-        val blockRail = !isCompact &&
-            (state.focusZone == FocusZone.PANE || state.activeSettingsCategory != null)
+        val blockRail = !isCompact && state.focusZone == FocusZone.PANE
         val desired = if (blockRail) {
             ViewGroup.FOCUS_BLOCK_DESCENDANTS
         } else {
@@ -513,6 +512,7 @@ internal object ShellSettingsHost {
         root: View,
         onBack: () -> Unit,
         onFocusPane: () -> Unit,
+        onLeftToRail: () -> Unit,
     ) {
         root.findViewById<View>(R.id.settings_back_focus_target)?.apply {
             setOnClickListener { onBack() }
@@ -523,7 +523,10 @@ internal object ShellSettingsHost {
                         onFocusPane()
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        onLeftToRail()
+                        true
+                    }
                     android.view.KeyEvent.KEYCODE_DPAD_UP,
                     android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
                     -> true

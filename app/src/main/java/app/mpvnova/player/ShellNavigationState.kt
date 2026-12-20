@@ -181,9 +181,9 @@ object ShellNavigationState {
         }
         val nextState = state.copy(
             mainSection = section,
-            activeSettingsCategory = null,
+            activeSettingsCategory = if (sectionChanged) null else state.activeSettingsCategory,
             focusZone = if (enter) FocusZone.PANE else FocusZone.RAIL,
-            settingsSubFragmentDepth = 0,
+            settingsSubFragmentDepth = if (sectionChanged) 0 else state.settingsSubFragmentDepth,
             storageDirectoryDepth = if (sectionChanged) 0 else state.storageDirectoryDepth,
             networkServerActive = if (sectionChanged) false else state.networkServerActive,
             networkDirectoryDepth = if (sectionChanged) 0 else state.networkDirectoryDepth,
@@ -219,8 +219,6 @@ object ShellNavigationState {
 
     fun returnToRail(state: ShellUiState): ShellUiState = state.copy(
         focusZone = FocusZone.RAIL,
-        activeSettingsCategory = null,
-        settingsSubFragmentDepth = 0,
     )
 
     fun pushSettingsSubScreen(state: ShellUiState): ShellUiState = state.copy(
@@ -305,11 +303,6 @@ object ShellNavigationState {
         if (!atPaneLeftEdge) {
             return ShellTransition(state, ShellEffect.None, consumed = false)
         }
-        return when {
-            state.mainSection == MainSection.SETTINGS &&
-                (state.settingsSubFragmentDepth > 0 || state.activeSettingsCategory != null) ->
-                ShellTransition(state, ShellEffect.None, consumed = true)
-            else -> ShellTransition(returnToRail(state))
-        }
+        return ShellTransition(returnToRail(state))
     }
 }
