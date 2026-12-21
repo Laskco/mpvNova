@@ -61,7 +61,15 @@ internal fun MPVActivity.activateOrHideControlsFromVerticalDpad(
 ): Boolean {
     if (ev.action != KeyEvent.ACTION_DOWN) return true
     if (ev.keyCode == KeyEvent.KEYCODE_DPAD_UP && binding.playbackSeekbar !in controls) {
-        hideControlsFade()
+        val topIndex = topControlJumpIndex(controls)
+        if (topIndex >= 0) {
+            btnSelected = topIndex
+            updateSelectedDpadButton()
+            requestFirstControlFocusIfNeeded()
+            showControls()
+        } else {
+            hideControlsFade()
+        }
     } else {
         activateDpadSelection(ev, controls)
         requestFirstControlFocusIfNeeded()

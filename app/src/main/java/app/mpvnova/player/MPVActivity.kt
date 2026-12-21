@@ -186,7 +186,9 @@ open class MPVActivity : AppCompatActivity() {
     }
 
     internal var statsFPS = false
+    @Volatile
     internal var statsLuaMode = 0
+    @Volatile
     internal var activeStatsPage = 0
 
     internal var backgroundPlayMode = ""

@@ -197,8 +197,9 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         decoderState.configuredSoftwareFallback = getOptionString("hwdec-software-fallback").ifBlank { "3" }
         decoderState.configuredHrSeek = getOptionString("hr-seek").ifBlank { "default" }
-        decoderState.configuredAudioBuffer = getOptionString("audio-buffer").ifBlank { "default" }
+        decoderState.configuredAudioBuffer = getOptionString("audio-buffer").ifBlank { "0.2" }
         decoderState.configuredScale = getOptionString("scale").ifBlank { "bilinear" }
+        decoderState.configuredSkipLoopFilter = getOptionString("vd-lavc-skiploopfilter").ifBlank { "default" }
         applySeekPreferenceOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {

@@ -4,8 +4,9 @@ internal class MPVViewDecoderState {
     var configuredHwdecCodecs: String = MPV_VIEW_HWDEC_CODECS
     var configuredSoftwareFallback: String = "3"
     var configuredHrSeek: String = "default"
-    var configuredAudioBuffer: String = "default"
+    var configuredAudioBuffer: String = "0.2"
     var configuredScale: String = "bilinear"
+    var configuredSkipLoopFilter: String = "default"
     @Volatile
     var hi10pCopyTuningApplied: Boolean = false
     @Volatile

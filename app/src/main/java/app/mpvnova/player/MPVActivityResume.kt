@@ -127,6 +127,7 @@ internal fun MPVActivity.applyPreLoadResumePlaybackPolicy() =
 
 internal fun MPVActivity.restoreWatchLaterResumeAfterLoad() =
     synchronized(playbackSession.fileReplacementLock) {
+        if (!playbackSession.shouldSavePosition) return@synchronized
         val saved = playbackSession.savedResumePlaybackOption ?: return@synchronized
         playbackSession.savedResumePlaybackOption = null
         mpvSetPropertyBoolean("resume-playback", saved)

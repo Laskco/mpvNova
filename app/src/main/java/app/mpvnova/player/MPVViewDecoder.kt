@@ -118,6 +118,7 @@ internal fun MPVView.fallbackGpuNextToGpu() {
     invalidateHi10pH264Cache()
     decoderState.implicitHi10pDefaultSoftwareActive = false
     decoderState.interlacedSoftwareFallbackActive = false
+    restoreHi10pCopyTuningIfNeeded(PreferenceManager.getDefaultSharedPreferences(context))
     setRuntimeVo(MPV_VIEW_VO_GPU)
 }
 
@@ -175,9 +176,15 @@ internal fun MPVView.applyMpvConfDecoderOptions() {
 private fun MPVView.restoreHi10pCopyTuningIfNeeded(sharedPreferences: SharedPreferences) {
     if (!decoderState.hi10pCopyTuningApplied) return
     decoderState.hi10pCopyTuningApplied = false
-    setRuntimeOption("audio-buffer", decoderState.configuredAudioBuffer.ifBlank { "default" })
+    setRuntimeOption("audio-buffer", decoderState.configuredAudioBuffer.ifBlank { "0.2" })
     val preferredScale = sharedPreferences.getString("video_scale", "").orEmpty()
     setRuntimeOption("scale", preferredScale.ifBlank { decoderState.configuredScale.ifBlank { "bilinear" } })
+    val skipLoopFilter = if (sharedPreferences.getBoolean("video_fastdecode", false)) {
+        "nonkey"
+    } else {
+        decoderState.configuredSkipLoopFilter.ifBlank { "default" }
+    }
+    setRuntimeOption("vd-lavc-skiploopfilter", skipLoopFilter)
 }
 
 private fun String.primaryVideoOutput(): String {

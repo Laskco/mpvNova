@@ -182,7 +182,10 @@ private fun MPVActivity.handleDrawerPlaybackPreference(
     newValue: Boolean,
 ) {
     when (preference) {
-        PlayerDrawerPreference.SAVE_POSITION -> playbackSession.shouldSavePosition = newValue
+        PlayerDrawerPreference.SAVE_POSITION -> {
+            playbackSession.shouldSavePosition = newValue
+            applyPreLoadResumePlaybackPolicy()
+        }
         PlayerDrawerPreference.FAST_SEEK -> applyFastSeek(newValue)
         PlayerDrawerPreference.SEEK_KEYS_INPUTCONF -> seekKeysUseInputConf = newValue
         PlayerDrawerPreference.PLAYLIST_EXIT_WARNING -> playbackSession.playlistExitWarning = newValue

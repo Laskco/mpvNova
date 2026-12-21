@@ -101,7 +101,7 @@ private fun persistClampedBufferOverrides(prefs: android.content.SharedPreferenc
     val editor = prefs.edit()
     var changed = false
     for (target in listOf(NetworkSetting.FORWARD, NetworkSetting.BACKWARD)) {
-        val raw = prefs.getString(target.key, null)
+        val raw = prefs.getStringIfTyped(target.key)
         val clampedValue = clamped[target]
         if (raw != null && clampedValue != null && raw != clampedValue) {
             editor.putString(target.key, clampedValue)

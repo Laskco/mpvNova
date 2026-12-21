@@ -66,7 +66,7 @@ private fun MPVActivity.showPlaylistExitConfirmation(notYetPlayed: Int) {
             dialog.dismiss()
             restoreOnce()
         }
-        setOnCancelListener { restoreOnce() }
+        setOnDismissListener { restoreOnce() }
         create()
     }
     showPlayerDialog(dialog)

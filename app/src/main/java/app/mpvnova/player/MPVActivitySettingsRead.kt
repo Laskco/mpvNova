@@ -17,7 +17,12 @@ internal fun MPVActivity.readPlaybackSettings(
     }
     backgroundPlayMode = getString("background_play", R.string.pref_background_play_default)
     noUIPauseMode = getString("no_ui_pause", R.string.pref_no_ui_pause_default)
-    playbackSession.shouldSavePosition = prefs.getBoolean("save_position", true)
+    val nextSavePosition = prefs.getBoolean("save_position", true)
+    val savePositionChanged = nextSavePosition != playbackSession.shouldSavePosition
+    playbackSession.shouldSavePosition = nextSavePosition
+    if (savePositionChanged && MpvRuntimeOwnership.isOwnedBy(player)) {
+        applyPreLoadResumePlaybackPolicy()
+    }
     skipSegments.modes = readSegmentSkipModes(values)
     skipSegments.introDbEnabled = prefs.getBoolean(PREF_INTRODB_LOCAL_NETWORK, true)
     skipSegments.syncHasActiveSegments()
