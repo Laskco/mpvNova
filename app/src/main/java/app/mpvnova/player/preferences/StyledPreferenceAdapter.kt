@@ -302,7 +302,11 @@ internal fun PreferenceFragmentCompat.showStyledListPreferenceDialog(preference:
             }
         }
     }
-    showSettingsChoiceDialog(preference.title ?: "", items)
+    showSettingsChoiceDialog(
+        title = preference.dialogTitle ?: preference.title ?: "",
+        items = items,
+        message = preference.dialogMessage,
+    )
 }
 
 internal fun PreferenceFragmentCompat.showStyledEditTextPreferenceDialog(preference: EditTextPreference) {

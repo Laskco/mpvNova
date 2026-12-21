@@ -69,6 +69,12 @@ abstract class StyledPreferenceFragment(
         onPreferencesLoaded()
     }
 
+    protected fun reloadPreferences() {
+        setPreferencesFromResource(preferencesRes, null)
+        styleCategoryHeaders()
+        onPreferencesLoaded()
+    }
+
     override fun onCreateLayoutManager(): RecyclerView.LayoutManager =
         TvWeightedLinearLayoutManager(requireContext()).apply {
             revealNonFocusableTopHeader = true
@@ -171,19 +177,45 @@ class GeneralPreference : StyledPreferenceFragment(R.xml.pref_general) {
         pref.summary = SubtitleProviderSettings.configuredSummary(requireContext())
     }
 
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        val listPref = preference as? ListPreference
+        if (listPref?.key == "seek_step_seconds") {
+            showSeekStepChoiceDialog(listPref)
+            return
+        }
+        super.onDisplayPreferenceDialog(preference)
+    }
+
     private fun bindSeekStepPreference() {
         val seekStepPref = findPreference<ListPreference>("seek_step_seconds") ?: return
         seekStepPref.summaryProvider = SummaryProvider<ListPreference> { pref ->
             seekStepSummary(pref.value)
         }
-        seekStepPref.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue == "custom") {
-                showCustomSeekStepDialog(seekStepPref)
-                false
+    }
+
+    private fun showSeekStepChoiceDialog(pref: ListPreference) {
+        val entries = pref.entries ?: return
+        val values = pref.entryValues ?: return
+        val presetValues = values.map { it.toString() }.filter { it != "custom" }
+        val items = entries.indices.map { index ->
+            val value = values[index].toString()
+            if (value == "custom") {
+                SettingsChoiceItem(title = entries[index], checked = pref.value !in presetValues) {
+                    showCustomSeekStepDialog(pref)
+                }
             } else {
-                true
+                SettingsChoiceItem(title = entries[index], checked = pref.value == value) {
+                    if (pref.callChangeListener(value)) {
+                        pref.value = value
+                    }
+                }
             }
         }
+        showSettingsChoiceDialog(
+            title = pref.dialogTitle ?: pref.title ?: "",
+            items = items,
+            message = pref.dialogMessage,
+        )
     }
 
     private fun seekStepSummary(value: String?): String {
@@ -256,8 +288,7 @@ class UIPreference : StyledPreferenceFragment(R.xml.pref_ui) {
                     val previousScale = UiScale.currentScalePercent(host)
                     SupportActions.resetPlayerUiSettings(host)
                     if (isAdded && previousScale == UiScale.DEFAULT_SCALE_PERCENT) {
-                        setPreferencesFromResource(R.xml.pref_ui, null)
-                        onPreferencesLoaded()
+                        reloadPreferences()
                         restorePreferenceRowFocus("reset_player_ui_settings")
                     }
                 }

@@ -16,8 +16,8 @@
     <string name="subtitle_width_decrease">Wrap subtitles narrower</string>
     <string name="subtitle_width_increase">Wrap subtitles wider</string>
     <string name="remember_subtitle_adjustment_summary">Use these subtitle settings for future playback.</string>
-    <string name="pref_local_auto_next_title">Auto-next local files</string>
-    <string name="pref_local_auto_next_summary">Automatically queue media from the same local folder. Requires folder access and does not apply to playback managed by another app. Changes apply when opening a file.</string>
+    <string name="pref_local_auto_next_title">Auto-next folder files</string>
+    <string name="pref_local_auto_next_summary">Automatically queue media from the same local or network folder. Does not apply to playback managed by another app. Changes apply when opening a file.</string>
     <string name="mpv_activity">mpvNova</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_cancel">Cancel</string>
@@ -412,7 +412,7 @@
     <string name="pref_preferred_decoder_mode_summary">Choose the decoder mode to use by default when automatic decoder fallback is off.</string>
 
     <string name="pref_background_play_title">Background playback</string>
-    <string name="pref_background_play_summary">Decide when playback should be automatically resumed background.</string>
+    <string name="pref_background_play_summary">Decide when playback should be automatically resumed in the background.</string>
     <string name="pref_background_play_default" translatable="false">never</string>
 
     <string name="pref_save_position_title">Save position on quit</string>
@@ -679,7 +679,7 @@
     <string name="support_reset_player_ui_done">Player UI settings reset</string>
     <string name="pref_full_backup_header">Backup and restore</string>
     <string name="pref_export_full_backup_title">Export full backup</string>
-    <string name="pref_export_full_backup_summary">Back up every setting, mpv.conf, input.conf, imported font, and custom screensaver image.</string>
+    <string name="pref_export_full_backup_summary">Back up settings, mpv.conf, input.conf, imported fonts, shaders, and custom screensaver image. API keys and network credentials are excluded.</string>
     <string name="pref_import_full_backup_title">Import full backup</string>
     <string name="pref_import_full_backup_summary">Replace this installation’s settings and user files with an mpvNova backup.</string>
     <string name="full_backup_exporting">Creating full backup…</string>
@@ -690,7 +690,7 @@
     <string name="full_backup_export_share_failed">Couldn’t share the full backup</string>
     <string name="full_backup_export_failed">Couldn’t export the full backup</string>
     <string name="full_backup_import_confirm_title">Import full backup?</string>
-    <string name="full_backup_import_confirm_message">This replaces all current settings, imported fonts, config files, and the custom screensaver image. The backup is checked before anything is changed.</string>
+    <string name="full_backup_import_confirm_message">This replaces current settings, imported fonts, shaders, config files, and the custom screensaver image. API keys and network credentials are not included. The backup is checked before anything is changed.</string>
     <string name="full_backup_import_action">Import</string>
     <string name="full_backup_importing">Checking and restoring backup…</string>
     <string name="full_backup_imported">Full backup restored</string>

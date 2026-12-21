@@ -39,9 +39,10 @@ private const val DISABLED_CHOICE_ALPHA = 0.58f
 internal fun Fragment.showSettingsChoiceDialog(
     title: CharSequence,
     items: List<SettingsChoiceItem>,
+    message: CharSequence? = null,
     eyebrow: CharSequence? = null,
 ) {
-    showSettingsChoiceDialog(requireActivity(), layoutInflater, title, items, eyebrow = eyebrow)
+    showSettingsChoiceDialog(requireActivity(), layoutInflater, title, items, message = message, eyebrow = eyebrow)
 }
 
 internal fun Context.showSettingsChoiceDialog(

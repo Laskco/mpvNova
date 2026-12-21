@@ -33,6 +33,11 @@ class InterpolationDialogPreference(
         styledAttrs.recycle()
     }
 
+    override fun onAttached() {
+        super.onAttached()
+        refreshSummary()
+    }
+
     override fun onClick() {
         super.onClick()
         binding = InterpolationPrefBinding.inflate(LayoutInflater.from(context))
@@ -68,5 +73,18 @@ class InterpolationDialogPreference(
         e?.putBoolean("${key}_interpolation", binding.switch1.isChecked)
         e?.putString("${key}_sync", binding.videoSync.text.toString())
         e?.apply()
+        refreshSummary()
+    }
+
+    private fun refreshSummary() {
+        val enabled = sharedPreferences?.getBoolean("${key}_interpolation", false) ?: false
+        val sync = sharedPreferences?.getString("${key}_sync", entryDefault)
+            ?.takeIf { it in entries } ?: entryDefault
+        summary = when {
+            enabled -> sync
+            sync != entryDefault && sync.isNotBlank() ->
+                "${context.getString(R.string.video_processing_disabled)} ($sync)"
+            else -> context.getString(R.string.video_processing_disabled)
+        }
     }
 }

@@ -25,6 +25,11 @@ class ScalerDialogPreference(
         styledAttrs.recycle()
     }
 
+    override fun onAttached() {
+        super.onAttached()
+        refreshSummary()
+    }
+
     override fun onClick() {
         super.onClick()
         binding = ScalerPrefBinding.inflate(LayoutInflater.from(context))
@@ -58,6 +63,7 @@ class ScalerDialogPreference(
         e?.putString("${key}_param1", binding.param1.text.toString())
         e?.putString("${key}_param2", binding.param2.text.toString())
         e?.apply()
+        refreshSummary()
     }
 
     private fun clear() {
@@ -66,5 +72,21 @@ class ScalerDialogPreference(
             ?.remove("${key}_param1")
             ?.remove("${key}_param2")
             ?.apply()
+        refreshSummary()
+    }
+
+    private fun refreshSummary() {
+        val scaler = sharedPreferences?.getString(key, "").orEmpty().trim()
+        val param1 = sharedPreferences?.getString("${key}_param1", "").orEmpty().trim()
+        val param2 = sharedPreferences?.getString("${key}_param2", "").orEmpty().trim()
+        summary = if (scaler.isBlank()) {
+            context.getString(R.string.video_processing_default)
+        } else {
+            val params = listOfNotNull(
+                param1.takeIf { it.isNotEmpty() }?.let { "param1=$it" },
+                param2.takeIf { it.isNotEmpty() }?.let { "param2=$it" },
+            )
+            if (params.isEmpty()) scaler else "$scaler (${params.joinToString(", ")})"
+        }
     }
 }
