@@ -14,7 +14,9 @@ private const val FOCUS_WASH_OFF_ALPHA = 0x00
 private const val FOCUS_WASH_SUBTLE_ALPHA = 0x1C
 private const val FOCUS_WASH_STANDARD_ALPHA = 0x2E
 private const val FOCUS_WASH_VIVID_ALPHA = 0x4A
-private const val FOCUS_WASH_SOFT_ALPHA = 0x16
+private const val FOCUS_WASH_SOFT_SUBTLE_ALPHA = 0x0C
+private const val FOCUS_WASH_SOFT_STANDARD_ALPHA = 0x16
+private const val FOCUS_WASH_SOFT_VIVID_ALPHA = 0x24
 private const val BORDER_ACCENT_ALPHA = 0x80
 private const val HOT_LIGHTEN_BLEND = 0.22f
 private const val DEEP_DARKEN_BLEND = 0.28f
@@ -71,12 +73,18 @@ internal fun deriveCustomAccentPalette(
         ColorFocusWashStrength.STANDARD -> FOCUS_WASH_STANDARD_ALPHA
         ColorFocusWashStrength.VIVID -> FOCUS_WASH_VIVID_ALPHA
     }
+    val washSoftAlpha = when (focusWashStrength) {
+        ColorFocusWashStrength.OFF -> FOCUS_WASH_OFF_ALPHA
+        ColorFocusWashStrength.SUBTLE -> FOCUS_WASH_SOFT_SUBTLE_ALPHA
+        ColorFocusWashStrength.STANDARD -> FOCUS_WASH_SOFT_STANDARD_ALPHA
+        ColorFocusWashStrength.VIVID -> FOCUS_WASH_SOFT_VIVID_ALPHA
+    }
     return CustomAccentPalette(
         accent = opaque,
         accentHot = hot,
         accentDeep = deep,
         focusWash = ColorUtils.setAlphaComponent(opaque, washAlpha),
-        focusWashSoft = ColorUtils.setAlphaComponent(opaque, FOCUS_WASH_SOFT_ALPHA),
+        focusWashSoft = ColorUtils.setAlphaComponent(opaque, washSoftAlpha),
         borderAccent = ColorUtils.setAlphaComponent(hot, BORDER_ACCENT_ALPHA),
     )
 }

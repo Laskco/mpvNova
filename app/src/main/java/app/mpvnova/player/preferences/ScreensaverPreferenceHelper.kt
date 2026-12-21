@@ -81,6 +81,10 @@ private fun PreferenceFragmentCompat.setEntrySummary(key: String, fallbackRes: I
 private fun PreferenceFragmentCompat.bindScreensaverLogoPreference(onChooseLogo: () -> Unit) {
     val pref = findPreference<Preference>("screensaver_logo") ?: return
     updateScreensaverLogoSummary()
+    val prefs = preferenceManager.sharedPreferences
+    if (prefs != null && !prefs.contains(PREF_SCREENSAVER_TINT) && hasCustomScreensaverLogo()) {
+        findPreference<SwitchPreferenceCompat>(PREF_SCREENSAVER_TINT)?.isChecked = false
+    }
     pref.setOnPreferenceClickListener {
         showScreensaverLogoDialog(
             hasCustom = hasCustomScreensaverLogo(),

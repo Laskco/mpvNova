@@ -252,7 +252,15 @@ class UIPreference : StyledPreferenceFragment(R.xml.pref_ui) {
                 message = getString(R.string.pref_reset_player_ui_confirm_message),
                 confirmText = getString(R.string.pref_reset_player_ui_confirm_action),
             ) {
-                activity?.let(SupportActions::resetPlayerUiSettings)
+                activity?.let { host ->
+                    val previousScale = UiScale.currentScalePercent(host)
+                    SupportActions.resetPlayerUiSettings(host)
+                    if (isAdded && previousScale == UiScale.DEFAULT_SCALE_PERCENT) {
+                        setPreferencesFromResource(R.xml.pref_ui, null)
+                        onPreferencesLoaded()
+                        restorePreferenceRowFocus("reset_player_ui_settings")
+                    }
+                }
             }
             true
         }

@@ -67,7 +67,7 @@ private fun MPVActivity.hasDismissiblePlayerControls(): Boolean =
     binding.controls.visibility == View.VISIBLE ||
         binding.topControls.visibility == View.VISIBLE ||
         binding.controlsScrim.visibility == View.VISIBLE ||
-        binding.playerTitleOverlay.visibility == View.VISIBLE ||
+        (binding.playerTitleOverlay.visibility == View.VISIBLE && !shouldShowTitleWhileControlsHidden()) ||
         binding.statsTextView.visibility == View.VISIBLE
 
 internal enum class PlayerBackAction { HIDE_CONTROLS, SHOW_EXIT_HINT, CONTINUE_EXIT }

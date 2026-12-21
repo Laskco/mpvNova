@@ -116,7 +116,7 @@ internal fun MPVActivity.updatePlaybackStatus(paused: Boolean) {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (keepControlsVisibleWhilePaused && binding.controls.visibility == View.VISIBLE)
             fadeHandler.removeCallbacks(fadeRunnable)
-        else if (keepControlsVisibleWhilePaused)
+        else if (keepControlsVisibleWhilePaused && !screensaver.active)
             showControls()
     } else {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

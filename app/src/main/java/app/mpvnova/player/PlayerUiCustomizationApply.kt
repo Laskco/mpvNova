@@ -539,10 +539,11 @@ private fun MPVActivity.applyPlayerPanelSurface(style: PlayerUiCustomization) {
             intArrayOf(start, center, end)
         } else {
             intArrayOf(center, center)
-        }
+        }.map { color -> color.withOpacity(style.panelOpacityPercent) }.toIntArray()
         PlayerPanelSurface.FLAT -> intArrayOf(flat, flat)
+            .map { color -> color.withOpacity(style.panelOpacityPercent) }.toIntArray()
         PlayerPanelSurface.TRANSPARENT -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-    }.map { color -> color.withOpacity(style.panelOpacityPercent) }.toIntArray()
+    }
     val stroke = themedColor(R.attr.mpvStrokeStrong, R.color.tv_stroke_strong)
     binding.controls.background = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,

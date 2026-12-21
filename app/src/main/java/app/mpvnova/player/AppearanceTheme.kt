@@ -260,7 +260,11 @@ object AppearanceTheme {
             } else {
                 null
             }
-            R.attr.mpvFocusWashSoft -> palette.focusWashSoft
+            R.attr.mpvFocusWashSoft -> if (style.focusWash != ColorFocusWashStrength.OFF) {
+                palette.focusWashSoft
+            } else {
+                null
+            }
             R.attr.mpvFilterActiveIcon -> if (style.activeIndicator == ColorActiveIndicatorMode.FOLLOW_ACCENT) {
                 palette.accentHot
             } else {

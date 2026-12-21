@@ -42,7 +42,12 @@ internal fun MPVActivity.startDimScreensaver() {
 
 // Lift the clock panel above the scrim and keep it ticking, if the user shows the clock on pause.
 private fun MPVActivity.raiseDimClock() {
-    if (!shouldShowClockWhileControlsHidden()) return
+    val canShowDimClock = !playbackSession.playbackEnded &&
+        !isStatsOverlayVisible() &&
+        showClockOnPause &&
+        (psc.pause || screensaver.active) &&
+        !decoderFallback.hi10pFallbackResumeAfter
+    if (!canShowDimClock) return
     val panel = binding.timeInfoPanel
     panel.translationZ = Utils.convertDp(this, SCREENSAVER_CLOCK_Z_DP).toFloat()
     panel.animate().cancel()
@@ -70,6 +75,6 @@ internal fun MPVActivity.setScreensaverMode(mode: ScreensaverMode) {
     screensaver.mode = mode
     androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString("screensaver_mode", mode.pref).apply()
-    refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
+    refreshDrawerRowsIfVisible(DrawerTab.INTERFACE)
     if (screensaver.active) wakeFromScreensaver() else noteScreensaverActivity()
 }

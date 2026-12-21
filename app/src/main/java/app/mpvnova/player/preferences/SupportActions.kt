@@ -18,10 +18,10 @@ import app.mpvnova.player.BuildConfig
 import app.mpvnova.player.MPVView
 import app.mpvnova.player.MpvLogRingBuffer
 import app.mpvnova.player.NativeLibraryVersion
-import app.mpvnova.player.PREF_AUTOPAUSE_HI10P
 import app.mpvnova.player.PlayerTitleStyleStore
 import app.mpvnova.player.PlayerUiCustomizationStore
 import app.mpvnova.player.R
+import app.mpvnova.player.UiScale
 import app.mpvnova.player.Utils
 import app.mpvnova.player.autoPauseHi10pEnabled
 import app.mpvnova.player.hi10pFallbackEnabled
@@ -42,6 +42,7 @@ import java.util.zip.ZipOutputStream
 
 object SupportActions {
     private val PLAYER_UI_KEYS = arrayOf(
+        UiScale.PREF_KEY,
         "tmdb_title_lookup",
         "display_media_title",
         "display_clock_overlay",
@@ -55,27 +56,9 @@ object SupportActions {
         "top_actions_in_playerbar",
         "dpad_up_jumps_to_top_controls",
         "autopause_controls_overlay",
-        PREF_AUTOPAUSE_HI10P,
-        "autopause_shield_hi10p",
         "back_hides_controls_first",
         "exit_with_double_back",
         "remote_next_chapter_button",
-        "remember_player_screen_brightness",
-        "player_screen_brightness_percent",
-        "player_screen_brightness_initialized",
-        "remember_video_brightness",
-        "video_brightness",
-        "remember_video_contrast",
-        "video_contrast",
-        "remember_video_gamma",
-        "video_gamma",
-        "remember_video_saturation",
-        "video_saturation",
-        "remember_video_hue",
-        "video_hue",
-        "video_filter_preset",
-        "no_ui_pause",
-        "playlist_exit_warning",
         "use_time_remaining",
         "hide_controls_while_seeking",
         "minimal_seekbar_while_seeking",

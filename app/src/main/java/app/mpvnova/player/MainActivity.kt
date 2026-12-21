@@ -415,6 +415,13 @@ class MainActivity :
                 }
             },
             onDpadRight = { onRailDpadRight(shellState.mainSection) },
+            onToggled = { enabled ->
+                lastPersistedMainSection = if (enabled) {
+                    shellState.mainSection.takeUnless { it == MainSection.SETTINGS }
+                } else {
+                    null
+                }
+            },
         )
         ShellSettingsHost.bindSettingsBackButton(
             root = binding.root,

@@ -564,6 +564,7 @@ internal object ShellSettingsHost {
             .show()
     }
 
+    @Suppress("LongParameterList")
     fun bindRememberTabToggle(
         binding: ActivityMainBinding,
         preferences: android.content.SharedPreferences,
@@ -571,6 +572,7 @@ internal object ShellSettingsHost {
         onFocusChanged: (Boolean) -> Unit,
         onFocusRailEnd: () -> Unit,
         onDpadRight: () -> Unit,
+        onToggled: (Boolean) -> Unit = {},
     ) {
         val row = binding.shellRememberTabRow
         val label = binding.shellRememberTabLabel
@@ -596,6 +598,7 @@ internal object ShellSettingsHost {
                 enabled = next,
                 currentSectionValue = currentSection().prefValue,
             )
+            onToggled(next)
             renderState(next)
         }
         row.setOnKeyListener { _, keyCode, event ->

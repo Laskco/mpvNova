@@ -125,7 +125,7 @@ private fun MPVActivity.nextSelectionForVerticalDpad(
         return if (isUp) topControlJumpIndex(controls) else -1
     }
     val seekbarIndex = controls.indexOf(binding.playbackSeekbar)
-    if (seekbarIndex < 0) return -1
+    if (seekbarIndex < 0) return if (isUp) topControlJumpIndex(controls) else -1
     if (isUp != seekbarBelow) return seekbarIndex
     return if (isUp) topControlJumpIndex(controls) else -1
 }

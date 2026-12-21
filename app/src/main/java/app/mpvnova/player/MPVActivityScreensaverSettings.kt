@@ -152,6 +152,6 @@ internal fun MPVActivity.setScreensaverTimeoutSeconds(seconds: Int) {
     screensaver.timeoutMs = clamped.toLong() * MILLIS_PER_SECOND_LONG
     PreferenceManager.getDefaultSharedPreferences(applicationContext).edit()
         .putString("screensaver_timeout", clamped.toString()).apply()
-    refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
+    refreshDrawerRowsIfVisible(DrawerTab.INTERFACE)
     if (screensaver.active) wakeFromScreensaver() else noteScreensaverActivity()
 }
