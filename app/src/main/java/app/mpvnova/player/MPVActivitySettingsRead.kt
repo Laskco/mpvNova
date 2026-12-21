@@ -27,7 +27,12 @@ internal fun MPVActivity.readPlaybackSettings(
     playbackSession.preferExternalForwardedSubtitles =
         prefs.getBoolean(PREF_PREFER_EXTERNAL_FORWARDED_SUBTITLES, false)
     readDelayDefaults(prefs)
-    fastSeekEnabled = prefs.getBoolean("fast_seek_enabled", false)
+    val nextFastSeek = prefs.getBoolean("fast_seek_enabled", false)
+    if (MpvRuntimeOwnership.isOwnedBy(player) && nextFastSeek != fastSeekEnabled) {
+        applyFastSeek(nextFastSeek)
+    } else {
+        fastSeekEnabled = nextFastSeek
+    }
     readScreensaverSettings(prefs)
     readPlayerUiSettings(prefs, values)
     remoteNextChapterKeyCode = remoteButtonKeyCode(prefs.getString(

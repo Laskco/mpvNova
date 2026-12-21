@@ -126,6 +126,7 @@ internal fun MPVActivity.videoInterpolationDrawerValue(): String {
 
 internal fun MPVActivity.setVideoScaler(setting: VideoScalerSetting, value: String) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    val previousValue = prefs.getString(setting.preferenceKey, "").orEmpty()
     prefs.edit().apply {
         if (value.isBlank()) {
             remove(setting.preferenceKey)
@@ -133,6 +134,10 @@ internal fun MPVActivity.setVideoScaler(setting: VideoScalerSetting, value: Stri
             remove("${setting.preferenceKey}_param2")
         } else {
             putString(setting.preferenceKey, value)
+            if (value != previousValue) {
+                remove("${setting.preferenceKey}_param1")
+                remove("${setting.preferenceKey}_param2")
+            }
         }
     }.apply()
 
@@ -224,8 +229,8 @@ internal fun MPVView.applyFastDecodePreference(enabled: Boolean) {
     setRuntimeOption(
         "vd-lavc-skiploopfilter",
         when {
-            preservesShieldCopyTuning -> "nonref"
             enabled -> "nonkey"
+            preservesShieldCopyTuning -> "nonref"
             else -> "default"
         },
     )

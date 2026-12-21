@@ -37,6 +37,11 @@ internal fun MPVActivity.toggleStatsPage(page: Int) {
 
 internal fun MPVActivity.showConfiguredStatsPage() {
     val statsPage = statsLuaMode.takeIf { it in STATS_PAGE_FIRST..STATS_PAGE_LAST } ?: return
+    if (activeStatsPage == statsPage) return
+    val previousPage = activeStatsPage.takeIf { it in STATS_PAGE_FIRST..STATS_PAGE_LAST }
+    if (previousPage != null) {
+        mpvCommand(arrayOf("script-binding", "stats/display-page-$previousPage-toggle"))
+    }
     mpvCommand(arrayOf("script-binding", "stats/display-page-$statsPage-toggle"))
     activeStatsPage = statsPage
     if (Looper.myLooper() == Looper.getMainLooper()) {

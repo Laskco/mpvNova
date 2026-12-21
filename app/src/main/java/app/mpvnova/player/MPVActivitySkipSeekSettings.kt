@@ -188,7 +188,7 @@ internal fun MPVActivity.applyFastSeek(enabled: Boolean) {
         if (!wasEnabled) fastSeekRestoreValue = mpvGetPropertyString("hr-seek")
         mpvSetPropertyString("hr-seek", "no")
     } else {
-        mpvSetPropertyString("hr-seek", fastSeekRestoreValue ?: "default")
+        mpvSetPropertyString("hr-seek", fastSeekRestoreValue ?: player.decoderState.configuredHrSeek)
         fastSeekRestoreValue = null
     }
 }

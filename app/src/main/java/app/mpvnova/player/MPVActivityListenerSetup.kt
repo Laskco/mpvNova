@@ -39,7 +39,7 @@ private fun MPVActivity.bindOptionalQuickButtonListeners() = with(binding) {
     TooltipCompat.setTooltipText(aspectRatioBtn, getString(R.string.aspect_ratio))
     subDelayBtn.setOnClickListener { showSubDelayPicker(keepPlaybackForDialog()) }
     TooltipCompat.setTooltipText(subDelayBtn, getString(R.string.sub_delay))
-    audioDelayBtn.setOnClickListener { showAudioDelayPicker(keepPlaybackForDialog()) }
+    audioDelayBtn.setOnClickListener { showAudioDelayPicker(pauseForDialog()) }
     TooltipCompat.setTooltipText(audioDelayBtn, getString(R.string.audio_delay))
     screenshotBtn.setOnClickListener { takeScreenshot() }
     TooltipCompat.setTooltipText(screenshotBtn, getString(R.string.btn_screenshot))

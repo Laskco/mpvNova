@@ -38,10 +38,12 @@ private fun MPVView.applyHi10pDefaultFallback(sharedPreferences: SharedPreferenc
 private fun MPVView.applyHi10pCopyFallback(sharedPreferences: SharedPreferences) {
     setRuntimeOption("hwdec", MPV_VIEW_HWDEC_NONE)
     applyStandardDecoderTuning(sharedPreferences, MPV_VIEW_VO_GPU_NEXT)
-    setRuntimeOption("vd-lavc-skiploopfilter", "nonref")
+    val fastDecode = sharedPreferences.getBoolean("video_fastdecode", false)
+    setRuntimeOption("vd-lavc-skiploopfilter", if (fastDecode) "nonkey" else "nonref")
     setRuntimeOption("audio-buffer", "1.0")
     // Sharp upscale for gpu-next software decode.
     setRuntimeOption("scale", "ewa_lanczossharp")
+    decoderState.hi10pCopyTuningApplied = true
 }
 
 internal fun MPVView.isAlreadyRunningHi10pDefaultSoftwareFallback(fallback: String): Boolean {

@@ -161,6 +161,9 @@ internal fun MPVActivity.releaseMediaSession() {
 
 internal fun MPVActivity.handleNewIntent(intent: Intent) {
     playbackSession.pendingResumeToastMs = 0L
+    playbackSession.newIntentReplace = androidx.preference.PreferenceManager
+        .getDefaultSharedPreferences(applicationContext)
+        .getBoolean("new_intent_replace", false)
     val filepath = parsePathFromIntent(intent) ?: return
     resetPlaybackResultState()
     val nextResumeSource = resumeSourceFromIntent(intent, filepath)

@@ -110,7 +110,7 @@ internal fun MPVActivity.pickAudio(
     impl.onDelayClick = {
         overlayChrome.trackPanelChildTransition = true
         dialog.dismiss()
-        showAudioDelayPicker(keepPlaybackForDialog()) {
+        showAudioDelayPicker(pauseForDialog()) {
             if (canReopenTrackPicker()) pickAudio(TrackPanelReturnFocus.DELAY)
             overlayChrome.trackPanelChildTransition = false
         }

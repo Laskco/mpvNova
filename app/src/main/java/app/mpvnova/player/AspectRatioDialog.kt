@@ -13,6 +13,7 @@ import kotlin.math.abs
 private const val ASPECT_RATIO_MATCH_TOLERANCE = 0.01
 
 internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boolean {
+    val restore = pauseForDialog()
     val ratios = resources.getStringArray(R.array.aspect_ratios)
     val names = resources.getStringArray(R.array.aspect_ratio_names)
     val currentRatio = currentAspectRatioChoice()
@@ -59,7 +60,11 @@ internal fun MPVActivity.openAspectMenu(restoreState: StateRestoreCallback): Boo
     handleInsetsAsPadding(binding.root)
     dialog = with(AlertDialog.Builder(this)) {
         setView(binding.root)
-        setOnDismissListener { restoreState(); reopenDrawerIfPending() }
+        setOnDismissListener {
+            restore()
+            restoreState()
+            reopenDrawerIfPending()
+        }
         create()
     }
     showWidePlayerDialog(dialog, aspectRatioDialogLayout())

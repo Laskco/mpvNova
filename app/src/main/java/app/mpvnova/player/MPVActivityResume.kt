@@ -112,7 +112,7 @@ internal fun MPVActivity.loadResumePosition(): Long? {
 
 internal fun MPVActivity.applyPreLoadResumePlaybackPolicy() =
     synchronized(playbackSession.fileReplacementLock) {
-        val suppress = playbackSession.suppressWatchLaterResumeForNextLoad
+        val suppress = playbackSession.suppressWatchLaterResumeForNextLoad || !playbackSession.shouldSavePosition
         playbackSession.suppressWatchLaterResumeForNextLoad = false
         if (suppress) {
             if (playbackSession.savedResumePlaybackOption == null) {

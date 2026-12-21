@@ -47,17 +47,26 @@ private fun MPVActivity.continuePlayerExit(notYetPlayed: Int, playlistConfirmsEx
 
 private fun MPVActivity.showPlaylistExitConfirmation(notYetPlayed: Int) {
     val restore = pauseForDialog()
+    var restored = false
+    val restoreOnce = {
+        if (!restored) {
+            restored = true
+            restore()
+        }
+    }
     val dialog = with(AlertDialog.Builder(this)) {
         setMessage(getString(R.string.exit_warning_playlist, notYetPlayed))
         setPositiveButton(R.string.dialog_yes) { dialog, _ ->
+            restored = true
             dialog.dismiss()
             recordPlaybackDiagnostic("quit-request source=playlist-confirmation")
             finishWithResult(RESULT_OK, true)
         }
         setNegativeButton(R.string.dialog_no) { dialog, _ ->
             dialog.dismiss()
-            restore()
+            restoreOnce()
         }
+        setOnCancelListener { restoreOnce() }
         create()
     }
     showPlayerDialog(dialog)

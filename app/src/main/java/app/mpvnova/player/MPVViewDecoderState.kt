@@ -3,6 +3,11 @@ package app.mpvnova.player
 internal class MPVViewDecoderState {
     var configuredHwdecCodecs: String = MPV_VIEW_HWDEC_CODECS
     var configuredSoftwareFallback: String = "3"
+    var configuredHrSeek: String = "default"
+    var configuredAudioBuffer: String = "default"
+    var configuredScale: String = "bilinear"
+    @Volatile
+    var hi10pCopyTuningApplied: Boolean = false
     @Volatile
     var cachedHi10pH264Video: Boolean? = null
     @Volatile

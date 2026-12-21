@@ -75,7 +75,6 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         applyDisplayRefreshRate()
         applyPreferredOptions(sharedPreferences)
         applyVideoPreferenceOptions(sharedPreferences)
-        applySeekPreferenceOptions(sharedPreferences)
         applyCorePlaybackOptions(hwdec)
         applyScreenshotOptions()
     }
@@ -197,6 +196,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         decoderState.configuredHwdecCodecs = getOptionString("hwdec-codecs").ifBlank { MPV_VIEW_HWDEC_CODECS }
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         decoderState.configuredSoftwareFallback = getOptionString("hwdec-software-fallback").ifBlank { "3" }
+        decoderState.configuredHrSeek = getOptionString("hr-seek").ifBlank { "default" }
+        decoderState.configuredAudioBuffer = getOptionString("audio-buffer").ifBlank { "default" }
+        decoderState.configuredScale = getOptionString("scale").ifBlank { "bilinear" }
+        applySeekPreferenceOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)
