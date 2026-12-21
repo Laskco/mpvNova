@@ -745,7 +745,7 @@ private fun commitMainTabFragment(
     val existingMain = fragmentManager.findFragmentByTag(targetKey)
     hideVisiblePaneFragments(fragmentManager, tx, excludeA = existingMain, excludeB = null)
     return if (existingMain != null) {
-        if (focusSettingsCategory != null && existingMain is ShellPaneSettingsOverviewFragment) {
+        if (existingMain is ShellPaneSettingsOverviewFragment) {
             existingMain.setTargetCategory(focusSettingsCategory)
         }
         showPaneFragment(tx, existingMain)

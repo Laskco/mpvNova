@@ -66,8 +66,19 @@ internal class ShellPaneSettingsOverviewFragment :
         super.onDestroyView()
     }
 
-    fun setTargetCategory(category: SettingsCategory) {
-        initialFocusIndex = category.index.coerceIn(0, ShellSettingsCatalog.entries.lastIndex)
+    fun setTargetCategory(category: SettingsCategory?) {
+        if (category == null) {
+            initialFocusIndex = 0
+            returnAnchor = null
+            _binding?.shellSettingsOverviewGrid?.let { grid ->
+                grid.stopScroll()
+                if (::gridLayoutManager.isInitialized) {
+                    gridLayoutManager.scrollToPositionWithOffset(0, 0)
+                }
+            }
+        } else {
+            initialFocusIndex = category.index.coerceIn(0, ShellSettingsCatalog.entries.lastIndex)
+        }
     }
 
     override fun focusFirstPaneTarget(): Boolean {
@@ -75,6 +86,7 @@ internal class ShellPaneSettingsOverviewFragment :
         val targetPos = initialFocusIndex.coerceIn(0, ShellSettingsCatalog.entries.lastIndex)
         val offset = returnAnchor?.takeIf { it.first == targetPos }?.second
         returnAnchor = null
+        initialFocusIndex = 0
         if (offset != null) {
             // Showing the pane can start a scroll toward the first card before focus returns.
             grid.stopScroll()
