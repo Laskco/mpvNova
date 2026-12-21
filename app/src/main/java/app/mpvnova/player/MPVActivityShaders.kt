@@ -22,7 +22,7 @@ internal fun MPVActivity.openShaderManagerPanel() {
     ).show()
 }
 
-private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
+private fun MPVActivity.showShaderImportChoices(callback: (ShaderImportRequest) -> Unit) {
     val choices = listOf(
         SettingsChoiceItem(title = getString(R.string.action_pick_file_old)) {
             openFilePickerFor(
@@ -30,24 +30,24 @@ private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
                 FilePickerDialogFragment.MODE_SHADER_FILE_PICKER,
                 useCurrentMediaPath = false,
             ) { resultCode, data ->
-                callback(shaderImportUrisFromResult(resultCode, data))
+                callback(ShaderImportRequest(shaderImportUrisFromResult(resultCode, data), standalone = true))
             }
         },
         SettingsChoiceItem(title = getString(R.string.action_open_url)) {
             openUrlDialogForResult { resultCode, data ->
-                callback(shaderImportUrisFromResult(resultCode, data))
+                callback(ShaderImportRequest(shaderImportUrisFromResult(resultCode, data), standalone = true))
             }
         },
         SettingsChoiceItem(title = getString(R.string.action_open_doc)) {
             pendingActivityResultCallback = { resultCode, data ->
-                callback(shaderImportUrisFromResult(resultCode, data))
+                callback(ShaderImportRequest(shaderImportUrisFromResult(resultCode, data), standalone = true))
             }
             try {
                 documentResultLauncher.launch(arrayOf("*/*"))
             } catch (_: ActivityNotFoundException) {
                 pendingActivityResultCallback = null
                 Toast.makeText(this, R.string.storage_browser_unavailable, Toast.LENGTH_LONG).show()
-                callback(emptyList())
+                callback(ShaderImportRequest(emptyList(), standalone = true))
             }
         },
         SettingsChoiceItem(title = getString(R.string.shader_import_folder)) {
@@ -64,7 +64,7 @@ private fun MPVActivity.showShaderImportChoices(callback: (List<Uri>) -> Unit) {
                     UserShaderManager.rememberFolder(this, Uri.fromFile(selected))
                     UserShaderManager.shaderUrisInDirectory(selected)
                 }.orEmpty()
-                callback(uris)
+                callback(ShaderImportRequest(uris, standalone = false))
             }
         },
     )

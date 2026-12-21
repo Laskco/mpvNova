@@ -1,6 +1,5 @@
 package app.mpvnova.player
 
-import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -18,7 +17,7 @@ import kotlin.math.roundToInt
 
 internal class ShaderManagerDialog(
     private val activity: AppCompatActivity,
-    private val requestImport: ((List<Uri>) -> Unit) -> Unit,
+    private val requestImport: ((ShaderImportRequest) -> Unit) -> Unit,
     private val onChanged: () -> Unit,
     private val onDismiss: () -> Unit = {},
 ) {
@@ -61,8 +60,12 @@ internal class ShaderManagerDialog(
             renderStatus()
         }
         binding.shaderManagerAdd.setOnClickListener {
-            requestImport { uris ->
-                if (uris.isNotEmpty()) importShaders(uris)
+            requestImport { request ->
+                if (request.uris.isNotEmpty()) {
+                    importShaders(request)
+                } else if (dialog.isShowing) {
+                    render()
+                }
             }
         }
         binding.shaderManagerRefresh.setOnClickListener { refreshFolders() }
@@ -247,38 +250,49 @@ internal class ShaderManagerDialog(
         }
     }
 
-    private fun importShaders(uris: List<Uri>) {
+    private fun importShaders(request: ShaderImportRequest) {
         setBusy(true, refreshing = false)
         SHADER_IO_EXECUTOR.execute {
-            val result = runCatching { UserShaderManager.import(activity.applicationContext, uris) }
+            val result = runCatching {
+                UserShaderManager.import(
+                    context = activity.applicationContext,
+                    uris = request.uris,
+                    standalone = request.standalone,
+                )
+            }
             activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed || !dialog.isShowing) return@runOnUiThread
-                setBusy(false, refreshing = false)
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 result.onSuccess { imported ->
-                    val message = when {
-                        imported.errors.isNotEmpty() -> imported.errors.first()
-                        imported.imported > 0 && imported.skipped > 0 -> activity.resources.getQuantityString(
-                            R.plurals.shader_import_result_with_skipped,
-                            imported.skipped,
-                            imported.imported,
-                            imported.skipped,
-                        )
-                        imported.imported > 0 -> activity.resources.getQuantityString(
-                            R.plurals.shader_import_result,
-                            imported.imported,
-                            imported.imported,
-                        )
-                        imported.skipped > 0 -> activity.getString(R.string.shader_import_duplicates)
-                        else -> activity.getString(R.string.shader_import_none)
-                    }
-                    showFeedback(message)
-                    notifyChanged()
+                    if (imported.changed) notifyChanged()
+                    if (!dialog.isShowing) return@onSuccess
+                    setBusy(false, refreshing = false)
+                    showFeedback(formatImportFeedback(imported))
                     render()
                 }.onFailure { error ->
+                    if (!dialog.isShowing) return@onFailure
+                    setBusy(false, refreshing = false)
                     showFeedback(error.message ?: activity.getString(R.string.shader_import_failed))
                 }
             }
         }
+    }
+
+    private fun formatImportFeedback(imported: ShaderImportResult): String = when {
+        imported.errors.isNotEmpty() -> imported.errors.first()
+        imported.updated > 0 -> formatSyncSummary(imported.imported, imported.updated, removed = 0)
+        imported.imported > 0 && imported.skipped > 0 -> activity.resources.getQuantityString(
+            R.plurals.shader_import_result_with_skipped,
+            imported.skipped,
+            imported.imported,
+            imported.skipped,
+        )
+        imported.imported > 0 -> activity.resources.getQuantityString(
+            R.plurals.shader_import_result,
+            imported.imported,
+            imported.imported,
+        )
+        imported.skipped > 0 -> activity.getString(R.string.shader_import_duplicates)
+        else -> activity.getString(R.string.shader_import_none)
     }
 
     private fun refreshFolders() {
@@ -288,44 +302,58 @@ internal class ShaderManagerDialog(
                 UserShaderManager.refreshFolders(activity.applicationContext)
             }
             activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed || !dialog.isShowing) return@runOnUiThread
-                setBusy(false, refreshing = true)
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 result.onSuccess { refreshed ->
-                    val message = when {
-                        refreshed.imported > 0 && refreshed.errors.isNotEmpty() ->
-                            activity.getString(
-                                R.string.shader_refresh_partial,
-                                activity.resources.getQuantityString(
-                                    R.plurals.shader_refresh_imported_count,
-                                    refreshed.imported,
-                                    refreshed.imported,
-                                ),
-                                activity.resources.getQuantityString(
-                                    R.plurals.shader_refresh_unreadable_count,
-                                    refreshed.errors.size,
-                                    refreshed.errors.size,
-                                ),
-                            )
-                        refreshed.imported > 0 -> activity.resources.getQuantityString(
-                            R.plurals.shader_refresh_result,
-                            refreshed.imported,
-                            refreshed.imported,
-                        )
-                        refreshed.errors.isNotEmpty() -> activity.resources.getQuantityString(
-                            R.plurals.shader_refresh_unavailable,
-                            refreshed.errors.size,
-                            refreshed.errors.size,
-                        )
-                        else -> activity.getString(R.string.shader_refresh_none)
-                    }
-                    showFeedback(message)
-                    if (refreshed.imported > 0) notifyChanged()
+                    if (refreshed.changed) notifyChanged()
+                    if (!dialog.isShowing) return@onSuccess
+                    setBusy(false, refreshing = true)
+                    showFeedback(formatRefreshFeedback(refreshed))
+                    val rowsHadFocus = binding.shaderManagerRows.hasFocus()
                     render()
+                    if (rowsHadFocus && !binding.shaderManagerRows.hasFocus()) {
+                        binding.shaderManagerDone.requestFocus()
+                    }
                 }.onFailure { error ->
+                    if (!dialog.isShowing) return@onFailure
+                    setBusy(false, refreshing = true)
                     showFeedback(error.message ?: activity.getString(R.string.shader_refresh_failed))
                 }
             }
         }
+    }
+
+    private fun formatRefreshFeedback(refreshed: ShaderFolderRefreshResult): String = when {
+        refreshed.changed && refreshed.foldersUnavailable > 0 -> activity.getString(
+            R.string.shader_refresh_partial,
+            formatSyncSummary(refreshed.imported, refreshed.updated, refreshed.removed),
+            activity.resources.getQuantityString(
+                R.plurals.shader_refresh_unreadable_count,
+                refreshed.foldersUnavailable,
+                refreshed.foldersUnavailable,
+            ),
+        )
+        refreshed.changed && refreshed.errors.isNotEmpty() -> activity.getString(
+            R.string.shader_refresh_partial,
+            formatSyncSummary(refreshed.imported, refreshed.updated, refreshed.removed),
+            refreshed.errors.first(),
+        )
+        refreshed.changed -> formatSyncSummary(refreshed.imported, refreshed.updated, refreshed.removed)
+        refreshed.foldersUnavailable > 0 -> activity.resources.getQuantityString(
+            R.plurals.shader_refresh_unavailable,
+            refreshed.foldersUnavailable,
+            refreshed.foldersUnavailable,
+        )
+        refreshed.errors.isNotEmpty() -> refreshed.errors.first()
+        else -> activity.getString(R.string.shader_refresh_none)
+    }
+
+    private fun formatSyncSummary(added: Int, updated: Int, removed: Int): String {
+        val parts = buildList {
+            if (added > 0) add(activity.getString(R.string.shader_sync_added, added))
+            if (updated > 0) add(activity.getString(R.string.shader_sync_updated, updated))
+            if (removed > 0) add(activity.getString(R.string.shader_sync_removed, removed))
+        }
+        return activity.getString(R.string.shader_sync_summary, parts.joinToString(", "))
     }
 
     private fun showFeedback(message: String) {

@@ -8,10 +8,10 @@
     <string name="player_ui_preset_text_format" translatable="false">%1$s\n%2$s</string>
     <string name="shader_manager_status_text_format" translatable="false">%1$s\n%2$s</string>
     <!-- New English shader messages, pending translations like the existing shader resources. -->
-    <plurals name="shader_refresh_imported_count" tools:ignore="MissingTranslation">
-        <item quantity="one">Imported %1$d shader.</item>
-        <item quantity="other">Imported %1$d shaders.</item>
-    </plurals>
+    <string name="shader_sync_summary" tools:ignore="MissingTranslation">Synced shaders: %1$s.</string>
+    <string name="shader_sync_added" tools:ignore="MissingTranslation,PluralsCandidate">%1$d added</string>
+    <string name="shader_sync_updated" tools:ignore="MissingTranslation,PluralsCandidate">%1$d updated</string>
+    <string name="shader_sync_removed" tools:ignore="MissingTranslation,PluralsCandidate">%1$d removed</string>
     <plurals name="shader_refresh_unreadable_count" tools:ignore="MissingTranslation">
         <item quantity="one">%1$d file or folder could not be read.</item>
         <item quantity="other">%1$d files or folders could not be read.</item>

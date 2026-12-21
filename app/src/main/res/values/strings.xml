@@ -613,14 +613,10 @@
     <string name="shader_add">Add shaders</string>
     <string name="shader_refresh">Refresh</string>
     <string name="shader_refreshing">Refreshing</string>
-    <string name="shader_refresh_none">No new shaders found</string>
+    <string name="shader_refresh_none">Shaders are up to date</string>
     <string name="shader_refresh_failed">Could not refresh shader folders</string>
     <!-- Each sentence is independently pluralized before formatting. -->
     <string name="shader_refresh_partial">%1$s %2$s</string>
-    <plurals name="shader_refresh_result">
-        <item quantity="one">Imported %1$d new shader. It starts disabled.</item>
-        <item quantity="other">Imported %1$d new shaders. They start disabled.</item>
-    </plurals>
     <plurals name="shader_refresh_unavailable">
         <item quantity="one">A saved shader file or folder could not be read. Import the folder again if access was lost.</item>
         <item quantity="other">%1$d saved shader files or folders could not be read. Import folders again if access was lost.</item>

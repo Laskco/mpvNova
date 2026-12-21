@@ -15,28 +15,40 @@ import java.net.URL
 import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.UUID
 
 internal data class UserShader(
     val id: String,
     val displayName: String,
     val fileName: String,
     val enabled: Boolean,
+    val standalone: Boolean = false,
+)
+
+internal data class ShaderImportRequest(
+    val uris: List<Uri>,
+    val standalone: Boolean = true,
 )
 
 internal data class ShaderImportResult(
     val imported: Int,
+    val updated: Int = 0,
     val skipped: Int,
     val errors: List<String>,
-)
+) {
+    val changed: Boolean get() = imported > 0 || updated > 0
+}
 
 internal data class ShaderFolderRefreshResult(
     val imported: Int,
+    val updated: Int,
+    val removed: Int,
     val skipped: Int,
     val foldersScanned: Int,
     val foldersUnavailable: Int,
     val errors: List<String>,
-)
+) {
+    val changed: Boolean get() = imported > 0 || updated > 0 || removed > 0
+}
 
 @Suppress("TooManyFunctions")
 internal object UserShaderManager {
@@ -110,6 +122,7 @@ internal object UserShaderManager {
         val folders = PreferenceManager.getDefaultSharedPreferences(context)
             .getStringSet(PREF_FOLDER_URIS, emptySet())
             .orEmpty()
+            .sorted()
             .mapNotNull { raw -> runCatching { Uri.parse(raw) }.getOrNull() }
         val uris = mutableListOf<Uri>()
         val errors = mutableListOf<String>()
@@ -133,13 +146,20 @@ internal object UserShaderManager {
                     errors += error.message ?: folder.toString()
                 }
         }
-        val imported = import(context, uris)
+        val synced = UserShaderSync.sync(
+            context = context,
+            uris = uris,
+            standalone = false,
+            pruneMissing = scanned > 0 && unavailable == 0,
+        )
         return ShaderFolderRefreshResult(
-            imported = imported.imported,
-            skipped = imported.skipped,
+            imported = synced.imported,
+            updated = synced.updated,
+            removed = synced.removed,
+            skipped = synced.skipped,
             foldersScanned = scanned,
             foldersUnavailable = unavailable,
-            errors = (errors + imported.errors).distinct(),
+            errors = (errors + synced.errors).distinct(),
         )
     }
 
@@ -151,23 +171,24 @@ internal object UserShaderManager {
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
         )
-        return buildList {
-            val cursor = context.contentResolver.query(childrenUri, columns, null, null, null)
-                ?: throw IOException("Could not read shader folder")
-            cursor.use {
-                val idColumn = cursor.getColumnIndexOrThrow(columns[0])
-                val nameColumn = cursor.getColumnIndexOrThrow(columns[1])
-                val mimeColumn = cursor.getColumnIndexOrThrow(columns[2])
-                while (cursor.moveToNext()) {
-                    val mimeType = cursor.getString(mimeColumn)
-                    val displayName = cursor.getString(nameColumn).orEmpty()
-                    val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                    if (mimeType != DocumentsContract.Document.MIME_TYPE_DIR && extension in extensions) {
-                        add(DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idColumn)))
-                    }
+        val found = mutableListOf<Pair<String, Uri>>()
+        val cursor = context.contentResolver.query(childrenUri, columns, null, null, null)
+            ?: throw IOException("Could not read shader folder")
+        cursor.use {
+            val idColumn = cursor.getColumnIndexOrThrow(columns[0])
+            val nameColumn = cursor.getColumnIndexOrThrow(columns[1])
+            val mimeColumn = cursor.getColumnIndexOrThrow(columns[2])
+            while (cursor.moveToNext()) {
+                val mimeType = cursor.getString(mimeColumn)
+                val displayName = cursor.getString(nameColumn).orEmpty()
+                val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                if (mimeType != DocumentsContract.Document.MIME_TYPE_DIR && extension in extensions) {
+                    found += displayName.lowercase(Locale.ROOT) to
+                        DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idColumn))
                 }
             }
         }
+        return found.sortedBy { it.first }.map { it.second }
     }
 
     fun normalize(context: Context) = synchronized(lock) {
@@ -243,62 +264,51 @@ internal object UserShaderManager {
     }
 
     @Throws(IOException::class)
-    fun import(context: Context, uris: List<Uri>): ShaderImportResult = synchronized(lock) {
-        val entries = load(context).toMutableList()
-        val root = directory(context)
-        val hashBuffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        val existingHashes = entries.mapNotNull { shaderHash(root, it, hashBuffer) }.toMutableSet()
-        val errors = mutableListOf<String>()
-        var imported = 0
-        var skipped = 0
-        var totalBytes = entries.sumOf { shader ->
-            File(root, shader.fileName).takeIf { it.isFile }?.length() ?: 0L
-        }
-
-        uris.distinct().forEach { uri ->
-            if (entries.size >= MAX_SHADER_COUNT) {
-                errors += context.getString(R.string.shader_import_limit_reached, MAX_SHADER_COUNT)
-                return@forEach
-            }
-            runCatching {
-                val displayName = displayName(context, uri)
-                    ?.takeIf { it.isNotBlank() }
-                    ?: context.getString(R.string.shader_unnamed)
-                val extension = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                if (extension !in extensions) {
-                    errors += context.getString(R.string.shader_import_unsupported, displayName)
-                    return@runCatching
-                }
-                val bytes = readShader(context, uri)
-                if (totalBytes + bytes.size > MAX_TOTAL_SHADER_BYTES) {
-                    throw IOException(context.getString(R.string.shader_import_total_too_large))
-                }
-                val hash = bytes.sha256()
-                if (hash in existingHashes) {
-                    skipped++
-                    return@runCatching
-                }
-                validateText(bytes, displayName)
-                val id = UUID.randomUUID().toString()
-                val fileName = "$id.$extension"
-                val target = File(root, fileName)
-                writeAtomically(target, bytes)
-                entries += UserShader(
-                    id = id,
-                    displayName = displayName.take(MAX_DISPLAY_NAME_LENGTH),
-                    fileName = fileName,
-                    enabled = false,
-                )
-                existingHashes += hash
-                totalBytes += bytes.size
-                imported++
-            }.onFailure { error ->
-                errors += error.message ?: context.getString(R.string.shader_import_failed)
-            }
-        }
-        save(context, entries)
-        ShaderImportResult(imported, skipped, errors.distinct())
+    fun import(
+        context: Context,
+        uris: List<Uri>,
+        standalone: Boolean = true,
+    ): ShaderImportResult {
+        val synced = UserShaderSync.sync(
+            context = context,
+            uris = uris,
+            standalone = standalone,
+            pruneMissing = false,
+        )
+        return ShaderImportResult(
+            imported = synced.imported,
+            updated = synced.updated,
+            skipped = synced.skipped,
+            errors = synced.errors,
+        )
     }
+
+    internal fun <T> withLock(block: () -> T): T = synchronized(lock, block)
+
+    internal fun snapshotExactEntries(
+        context: Context,
+        includeStandalone: Boolean,
+    ): Set<Pair<String, String>> = synchronized(lock) {
+        val entries = load(context)
+        val root = directory(context)
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        entries.mapNotNullTo(HashSet(entries.size)) { entry ->
+            if (!includeStandalone && entry.standalone) return@mapNotNullTo null
+            val hash = shaderHash(root, entry, buffer) ?: return@mapNotNullTo null
+            entry.displayName.lowercase(Locale.ROOT) to hash
+        }
+    }
+
+    internal fun loadLocked(context: Context): List<UserShader> = load(context)
+
+    internal fun saveLocked(context: Context, entries: List<UserShader>, sync: Boolean) {
+        save(context, entries, sync)
+    }
+
+    internal fun isSupportedExtension(extension: String): Boolean = extension in extensions
+
+    internal fun shaderSize(root: File, shader: UserShader): Long =
+        File(root, shader.fileName).takeIf { it.isFile }?.length() ?: 0L
 
     fun validateManagedFile(file: File): Boolean {
         val validFile = file.isFile && file.length() in 1..MAX_SHADER_BYTES
@@ -347,7 +357,7 @@ internal object UserShaderManager {
         }
     }
 
-    private fun save(context: Context, entries: List<UserShader>) {
+    private fun save(context: Context, entries: List<UserShader>, sync: Boolean = false) {
         val array = JSONArray()
         entries.forEach { shader ->
             array.put(
@@ -356,19 +366,27 @@ internal object UserShaderManager {
                     .put("displayName", shader.displayName)
                     .put("fileName", shader.fileName)
                     .put("enabled", shader.enabled)
+                    .apply { if (shader.standalone) put("standalone", true) }
             )
         }
         val raw = JSONObject().put("schema", SCHEMA).put("entries", array).toString()
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (raw != prefs.getString(PREF_ENTRIES, null)) {
-            prefs.edit().putString(PREF_ENTRIES, raw).apply()
+            val editor = prefs.edit().putString(PREF_ENTRIES, raw)
+            if (sync) {
+                if (!editor.commit()) {
+                    throw IOException("Could not save shader list")
+                }
+            } else {
+                editor.apply()
+            }
         }
         cachedRaw = raw
         cachedEntries = entries.toList()
         cacheInitialized = true
     }
 
-    private fun shaderHash(root: File, shader: UserShader, buffer: ByteArray): String? =
+    internal fun shaderHash(root: File, shader: UserShader, buffer: ByteArray): String? =
         runCatching {
             val digest = MessageDigest.getInstance("SHA-256")
             File(root, shader.fileName).inputStream().use { input ->
@@ -381,7 +399,7 @@ internal object UserShaderManager {
             digest.digest().toHexString()
         }.getOrNull()
 
-    private fun readShader(context: Context, uri: Uri): ByteArray {
+    internal fun readShader(context: Context, uri: Uri): ByteArray {
         return when (uri.scheme?.lowercase(Locale.ROOT)) {
             "file" -> {
                 val path = uri.path ?: throw IOException(
@@ -439,7 +457,7 @@ internal object UserShaderManager {
         }
     }
 
-    private fun validateText(bytes: ByteArray, name: String) {
+    internal fun validateText(bytes: ByteArray, name: String) {
         if (bytes.any { it == 0.toByte() }) throw IOException("$name is not a text shader")
         Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
@@ -447,10 +465,15 @@ internal object UserShaderManager {
             .decode(java.nio.ByteBuffer.wrap(bytes))
     }
 
-    private fun writeAtomically(target: File, bytes: ByteArray) {
+    internal fun writeAtomically(target: File, bytes: ByteArray) {
         target.parentFile?.mkdirs()
         val temporary = File(target.parentFile, ".${target.name}.import")
-        temporary.outputStream().use { it.write(bytes) }
+        try {
+            temporary.outputStream().use { it.write(bytes) }
+        } catch (error: IOException) {
+            temporary.delete()
+            throw error
+        }
         if (target.exists()) target.delete()
         if (!temporary.renameTo(target)) {
             temporary.delete()
@@ -458,7 +481,7 @@ internal object UserShaderManager {
         }
     }
 
-    private fun displayName(context: Context, uri: Uri): String? {
+    internal fun displayName(context: Context, uri: Uri): String? {
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
         return when (scheme) {
             "file" -> uri.path?.let(::File)?.name
@@ -494,7 +517,13 @@ internal object UserShaderManager {
             if (id.isBlank() || !isSafeManagedFile(canonicalRoot, file, fileName) || !file.isFile) {
                 null
             } else {
-                UserShader(id, displayName, fileName, entry.optBoolean("enabled", false))
+                UserShader(
+                    id = id,
+                    displayName = displayName,
+                    fileName = fileName,
+                    enabled = entry.optBoolean("enabled", false),
+                    standalone = entry.optBoolean("standalone", false),
+                )
             }
         }
     }
@@ -504,8 +533,8 @@ internal object UserShaderManager {
             fileName == File(fileName).name &&
             File(fileName).extension.lowercase(Locale.ROOT) in extensions
 
-    private fun ByteArray.sha256(): String = MessageDigest.getInstance("SHA-256")
-        .digest(this).toHexString()
+    internal fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).toHexString()
 
-    private const val MAX_DISPLAY_NAME_LENGTH = 160
+    internal const val MAX_DISPLAY_NAME_LENGTH = 160
 }
