@@ -109,11 +109,17 @@ internal fun AppUpdateManager.showGlassDialog(
         busyDialog = null
         existingBusy.onDismiss = onDismiss
         existingBusy.dialog.setCancelable(true)
+        existingBusy.dialog.setCanceledOnTouchOutside(true)
         bindGlassDialog(existingBusy.dialog, existingBusy.binding, options)
         existingBusy.binding.dialogFocusTarget()?.requestFocus()
+        existingBusy.binding.root.post {
+            if (existingBusy.dialog.isShowing) {
+                existingBusy.binding.dialogFocusTarget()?.requestFocus()
+            }
+        }
         return existingBusy.dialog
     }
-    busyDialog = null
+    hideBusy()
     return createAndShowGlassDialog(options, cancelable = true, onDismiss = onDismiss).dialog
 }
 
@@ -223,7 +229,9 @@ private fun AppUpdateManager.showHostedDialog(
 private fun configurePrimaryButton(binding: DialogAppUpdateBinding, options: GlassDialogOptions, dismiss: () -> Unit) {
     if (options.primaryText == null || options.onPrimary == null) {
         binding.updatePrimaryButton.visibility = View.GONE
+        binding.updatePrimaryButton.setOnClickListener(null)
     } else {
+        binding.updatePrimaryButton.visibility = View.VISIBLE
         binding.updatePrimaryButton.text = options.primaryText
         binding.updatePrimaryButton.setOnClickListener {
             dismiss()
@@ -235,7 +243,9 @@ private fun configurePrimaryButton(binding: DialogAppUpdateBinding, options: Gla
 private fun configureIgnoreButton(binding: DialogAppUpdateBinding, options: GlassDialogOptions, dismiss: () -> Unit) {
     if (options.ignoreText == null || options.onIgnore == null) {
         binding.updateIgnoreButton.visibility = View.GONE
+        binding.updateIgnoreButton.setOnClickListener(null)
     } else {
+        binding.updateIgnoreButton.visibility = View.VISIBLE
         binding.updateIgnoreButton.text = options.ignoreText
         binding.updateIgnoreButton.setOnClickListener {
             options.onIgnore()
