@@ -550,7 +550,7 @@ object FullBackupActions {
 
     private fun encodePreferences(prefs: SharedPreferences): JSONObject {
         val values = snapshotPreferences(prefs)
-        values.remove(UserShaderManager.PREF_FOLDER_URIS)
+        sanitizeNonPortablePreferences(values)
         values.migrateRetiredPreferences()
         return encodePreferences(values.mapValues { (key, value) -> BackupPreferenceCompatibility.migrate(key, value) })
     }
@@ -587,7 +587,18 @@ object FullBackupActions {
             val value = decodePreferenceValue(entry)
             result[key] = BackupPreferenceCompatibility.migrate(key, value)
         }
+        sanitizeNonPortablePreferences(result)
         return result.apply { migrateRetiredPreferences() }
+    }
+
+    private fun sanitizeNonPortablePreferences(values: MutableMap<String, Any>) {
+        values.remove(UserShaderManager.PREF_FOLDER_URIS)
+        values.remove("pending_update_tag")
+        values.remove("pending_update_apk_path")
+        val shaderEntries = values[UserShaderManager.PREF_ENTRIES] as? String
+        if (shaderEntries != null) {
+            values[UserShaderManager.PREF_ENTRIES] = UserShaderManager.markEntriesStandalone(shaderEntries)
+        }
     }
 
     private fun decodePreferenceValue(entry: JSONObject): Any {

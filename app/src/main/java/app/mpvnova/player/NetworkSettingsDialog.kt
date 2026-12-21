@@ -86,10 +86,29 @@ private fun Activity.showNetworkPresets(onChanged: () -> Unit) {
 
 private fun Activity.saveNetworkValue(setting: NetworkSetting, value: String, onChanged: () -> Unit) {
     saveNetworkChange(onChanged) {
-        val editor = PreferenceManager.getDefaultSharedPreferences(this).edit()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val editor = prefs.edit()
         if (value == NETWORK_DEFAULT) editor.remove(setting.key) else editor.putString(setting.key, value)
         editor.apply()
+        if (setting == NetworkSetting.FORWARD || setting == NetworkSetting.BACKWARD) {
+            persistClampedBufferOverrides(prefs, networkMemoryBudgetMiB(this))
+        }
     }
+}
+
+private fun persistClampedBufferOverrides(prefs: android.content.SharedPreferences, budgetMiB: Int) {
+    val clamped = readNetworkOverrides(prefs, budgetMiB)
+    val editor = prefs.edit()
+    var changed = false
+    for (target in listOf(NetworkSetting.FORWARD, NetworkSetting.BACKWARD)) {
+        val raw = prefs.getString(target.key, null)
+        val clampedValue = clamped[target]
+        if (raw != null && clampedValue != null && raw != clampedValue) {
+            editor.putString(target.key, clampedValue)
+            changed = true
+        }
+    }
+    if (changed) editor.apply()
 }
 
 private fun Activity.saveNetworkChange(onChanged: () -> Unit, save: () -> Unit) {

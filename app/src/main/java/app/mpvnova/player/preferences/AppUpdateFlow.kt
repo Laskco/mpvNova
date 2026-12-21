@@ -25,7 +25,7 @@ internal fun AppUpdateManager.showUpdateResult(
     if (remoteNewer) {
         val ignoredTag = PreferenceManager.getDefaultSharedPreferences(activity)
             .getString(IGNORED_UPDATE_TAG_KEY, null)
-        if (!respectIgnored || ignoredTag != release.tagName)
+        if (!respectIgnored || ignoredTag == null || !versionsMatch(ignoredTag, release.tagName))
             showAvailableUpdateDialog(release)
     } else if (showIfCurrent) {
         showGlassDialog(

@@ -71,6 +71,7 @@ internal object BackupPreferenceCompatibility {
             "last_user_sub_lang", "last_user_sub_series", "last_user_audio_title", "last_user_audio_lang",
             "MainScreenFragment_remember", "MainScreenFragment_remember_data",
             "startup_tab", PREF_LAST_USED_MAIN_TAB, "storage_sort_mode", "storage_file_filter_mode",
+            "network_file_sort_mode", "network_file_filter_mode", "vertical_scale",
             "ignored_update_tag", "pending_update_tag", "pending_update_apk_path", "release_history",
         )
         keys(Type.BOOLEAN,
@@ -87,7 +88,8 @@ internal object BackupPreferenceCompatibility {
             "exit_with_double_back", "display_clock_overlay", "display_clock_date", "display_clock_on_pause",
             "display_title_on_pause", "display_clock_24_hour", "tmdb_title_lookup", "hide_controls_while_seeking",
             "minimal_seekbar_while_seeking", "video_fastdecode", "video_interpolation", "material_you_theming",
-            "ui_amoled_mode", "ui_pure_black_surfaces", "remember_series_aspect_ratio", "shader_manager_enabled",
+            "ui_amoled_mode", "ui_pure_black_surfaces", "remember_series_aspect_ratio", "remember_vertical_scale",
+            "shader_manager_enabled",
             "remember_player_screen_brightness", "use_time_remaining", "persist_audio_filters", "persist_sub_filters",
             "custom_sub_style_enabled", "last_user_sub_off", "last_user_sub_forced", "MainActivity_filter_state",
             "preferred_subtitles_opt_in_reset_v1", "display_media_title", "bottom_controls",
@@ -97,12 +99,15 @@ internal object BackupPreferenceCompatibility {
             PREF_REMEMBER_LAST_TAB,
         )
         keys(Type.INT,
-            "player_screen_brightness_percent", "volume_boost_db", "sub_scale_level", "sub_scale_steps_version",
+            "player_screen_brightness_percent", "volume_boost_db", "audio_filters_schema_version",
+            "sub_scale_level", "sub_scale_steps_version",
             "sub_pos_pct", "secondary_sub_pos_pct", "sub_width_pct",
             "last_user_sub_duplicate_index", "last_user_sub_duplicate_count",
         )
         keys(Type.LONG, "audio_delay_ms", "sub_delay_ms", "secondary_sub_delay_ms", "bluetooth_audio_delay_ms")
-        keys(Type.STRING_SET, "shader_manager_folder_uris", "player_ui_custom_hidden_controls")
+        keys(Type.STRING_SET,
+            "shader_manager_folder_uris", "player_ui_custom_hidden_controls", "storage_hidden_preset_places",
+        )
         listOf("brightness", "contrast", "gamma", "saturation", "hue").forEach {
             put("remember_video_$it", Type.BOOLEAN)
             put("video_$it", Type.INT)

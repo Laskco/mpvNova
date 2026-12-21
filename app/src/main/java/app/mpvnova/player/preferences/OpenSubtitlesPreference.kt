@@ -120,6 +120,9 @@ private class OpenSubtitlesPreferenceController(
                 else -> R.string.os_settings_key_unverified
             },
         )
+        if (credentials == null && enabledPreference.isChecked) {
+            enabledPreference.isChecked = false
+        }
         enabledPreference.isEnabled = credentials != null && !busy
         accountPreference.isEnabled = credentials != null && !busy
         signOutPreference.isVisible = credentials?.token?.isNotBlank() == true
@@ -159,6 +162,7 @@ private class OpenSubtitlesPreferenceController(
             operation = { client.verifyApiKey(key); key },
             success = {
                 OpenSubtitlesSettings.saveVerifiedKey(context, it)
+                enabledPreference.isChecked = true
                 toast(R.string.os_settings_key_saved)
             },
             failure = {

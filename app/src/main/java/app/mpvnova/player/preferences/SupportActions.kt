@@ -25,8 +25,10 @@ import app.mpvnova.player.UiScale
 import app.mpvnova.player.Utils
 import app.mpvnova.player.autoPauseHi10pEnabled
 import app.mpvnova.player.hi10pFallbackEnabled
+import app.mpvnova.player.interlacedSoftwareFallbackEnabled
 import app.mpvnova.player.isNvidiaShieldDevice
 import app.mpvnova.player.mpeg2SoftwareFallbackEnabled
+import app.mpvnova.player.mpeg4SoftwareFallbackEnabled
 import app.mpvnova.player.toHi10pFallbackTuning
 import app.mpvnova.player.sanitizeMpvLogText
 import java.io.File
@@ -167,6 +169,8 @@ object SupportActions {
             MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
         ).toHi10pFallbackTuning()
         val mpeg2Fallback = prefs.mpeg2SoftwareFallbackEnabled()
+        val mpeg4Fallback = prefs.mpeg4SoftwareFallbackEnabled()
+        val interlacedFallback = prefs.interlacedSoftwareFallbackEnabled()
         val autoPauseHi10p = prefs.autoPauseHi10pEnabled()
         val preferredDecoder = prefs.getString("preferred_decoder_mode", null)
             ?.takeIf { it.isNotBlank() }
@@ -199,7 +203,9 @@ object SupportActions {
                     if (hi10pFallback) "enabled" else "disabled"
             )
             appendLine("Hi10P fallback tuning: $hi10pTuning")
-            appendLine("MPEG2 / Xvid software fallback: ${if (mpeg2Fallback) "enabled" else "disabled"}")
+            appendLine("MPEG-2 software fallback: ${if (mpeg2Fallback) "enabled" else "disabled"}")
+            appendLine("MPEG-4 / Xvid software fallback: ${if (mpeg4Fallback) "enabled" else "disabled"}")
+            appendLine("1080i / Interlaced software fallback: ${if (interlacedFallback) "enabled" else "disabled"}")
             appendLine("Pause Hi10P while controls are open: ${if (autoPauseHi10p) "enabled" else "disabled"}")
             appendLine("mpv: ${nativeVersion(context, "libmpv.so", "mpv v")}")
             appendLine("FFmpeg: ${nativeVersion(context, "libavcodec.so", "FFmpeg version ")}")

@@ -176,13 +176,21 @@ class AppUpdateManager(internal val activity: Activity) {
         }
     }
 
-    internal fun hasPendingInstall(): Boolean =
-        pendingInstallApk?.isFile == true || activity.cachedPendingUpdateApk() != null
+    internal fun hasPendingInstall(tagName: String? = null): Boolean {
+        val inMemoryMatch = pendingInstallApk?.isFile == true &&
+            (tagName == null || pendingInstallTag?.let { versionsMatch(it, tagName) } == true)
+        if (inMemoryMatch) return true
+        val cached = activity.cachedPendingUpdateApk() ?: return false
+        return tagName == null || versionsMatch(cached.first, tagName)
+    }
 
     internal fun installPendingOrDownload(release: ReleaseInfo) {
         if (pendingInstallApk?.isFile == true) {
-            resumePendingInstallIfAllowed()
-            return
+            if (pendingInstallTag?.let { versionsMatch(it, release.tagName) } == true) {
+                resumePendingInstallIfAllowed()
+                return
+            }
+            cancelPendingInstall()
         }
         val cached = activity.cachedPendingUpdateApk()
         if (cached != null && versionsMatch(cached.first, release.tagName)) {

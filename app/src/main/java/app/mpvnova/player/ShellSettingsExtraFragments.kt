@@ -154,7 +154,7 @@ internal class ShellSettingsAppUpdatesFragment :
             b.shellUpdatesNotes.text = renderedNotes
             b.shellUpdatesNotes.isVisible = renderedNotes.isNotBlank()
             b.shellUpdatesInstallBtn.isVisible = true
-            val hasPending = manager.hasPendingInstall()
+            val hasPending = manager.hasPendingInstall(available.tagName)
             b.shellUpdatesInstallBtn.setText(
                 if (hasPending) R.string.shell_updates_install_button else R.string.shell_updates_download_button,
             )

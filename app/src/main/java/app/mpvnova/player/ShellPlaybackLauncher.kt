@@ -228,7 +228,7 @@ private fun buildRecentNetworkQueues(
     } ?: return NetworkPlaylistQueues()
     val browserPrefs = appContext.getSharedPreferences("network_browser", Context.MODE_PRIVATE)
     val legacySort = PreferenceManager.getDefaultSharedPreferences(appContext)
-        .getString("shell_network_sort", StorageSortMode.NAME_ASC.prefValue)
+        .getString("network_file_sort_mode", StorageSortMode.NAME_ASC.prefValue)
     val sortMode = StorageSortMode.fromPrefValue(browserPrefs.getString("sort:${resolved.server.id}", legacySort))
     val subtitleIndex = NetworkRepository.buildSidecarSubtitleIndex(rawEntries)
     return buildNetworkPlaylistQueues(

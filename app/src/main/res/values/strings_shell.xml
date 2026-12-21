@@ -77,7 +77,7 @@
     <string name="shell_updates_check_button">Check for updates</string>
     <string name="shell_updates_download_button">Download update</string>
     <string name="shell_updates_install_button">Install update</string>
-    <string name="shell_release_notes_installed_badge">Latest</string>
+    <string name="shell_release_notes_installed_badge">Installed</string>
     <string name="shell_about_version_format">mpvNova %1$s / %2$d (%3$s)</string>
     <string name="shell_about_features_heading">Enabled playback-core features</string>
     <string name="shell_about_loading_features">Reading bundled playback-core features…</string>

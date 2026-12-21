@@ -224,6 +224,16 @@ internal object UserShaderManager {
         }.getOrNull()
     }
 
+    fun markEntriesStandalone(raw: String): String = runCatching {
+        val json = JSONObject(raw)
+        if (json.optInt("schema", -1) != SCHEMA) return@runCatching raw
+        val entries = json.optJSONArray("entries") ?: return@runCatching raw
+        for (index in 0 until entries.length()) {
+            entries.optJSONObject(index)?.put("standalone", true)
+        }
+        json.toString()
+    }.getOrDefault(raw)
+
     fun enabledPaths(context: Context): List<String> = synchronized(lock) {
         if (!isEnabled(context)) return@synchronized emptyList()
         val enabled = load(context).filter { it.enabled }
