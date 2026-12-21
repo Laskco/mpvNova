@@ -231,7 +231,7 @@ class MainActivity :
         updatePaneHeaders()
         updatePaneContainerPadding()
         val parentFrag = currentPaneFragment()
-        ShellSettingsHost.restorePreferenceRowFocus(parentFrag, popped?.prefKey) {
+        ShellSettingsHost.restorePreferenceRowFocus(parentFrag, popped?.prefKey, popped?.rowOffset) {
             binding.shellSubHeader.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
         return true
@@ -252,6 +252,7 @@ class MainActivity :
         subScreenStack.addLast(
             SubScreenHeaderEntry(
                 prefKey = pref.key ?: pref.fragment,
+                rowOffset = preferenceRowOffset(caller, pref),
                 title = pref.title,
                 subtitle = pref.summary,
                 backLabel = backLabel,

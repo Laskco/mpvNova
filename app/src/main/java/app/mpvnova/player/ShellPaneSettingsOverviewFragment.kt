@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.marginTop
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,6 +25,7 @@ internal class ShellPaneSettingsOverviewFragment :
     private var spanCount = LANDSCAPE_COLUMNS
     private lateinit var gridLayoutManager: GridLayoutManager
     private var initialFocusIndex = 0
+    private var returnAnchor: Pair<Int, Int>? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = ShellPaneSettingsOverviewBinding.bind(view)
@@ -42,7 +44,9 @@ internal class ShellPaneSettingsOverviewFragment :
         )
         binding.shellSettingsOverviewGrid.adapter = OverviewAdapter(
             iconTintList = iconTintList,
-            onCardClicked = { category ->
+            onCardClicked = { category, card ->
+                val offset = card.top - card.marginTop - binding.shellSettingsOverviewGrid.paddingTop
+                returnAnchor = category.index to offset
                 (activity as? MainActivity)?.openSettingsCategory(category)
             },
             spanCountProvider = { spanCount },
@@ -56,6 +60,7 @@ internal class ShellPaneSettingsOverviewFragment :
     }
 
     override fun onDestroyView() {
+        returnAnchor = null
         resetSettingsScrollbarThumb()
         _binding = null
         super.onDestroyView()
@@ -68,9 +73,17 @@ internal class ShellPaneSettingsOverviewFragment :
     override fun focusFirstPaneTarget(): Boolean {
         val grid = _binding?.shellSettingsOverviewGrid ?: return false
         val targetPos = initialFocusIndex.coerceIn(0, ShellSettingsCatalog.entries.lastIndex)
-        val existing = grid.findViewHolderForAdapterPosition(targetPos)?.itemView
-        if (existing != null && existing.requestFocus()) return true
-        grid.scrollToPosition(targetPos)
+        val offset = returnAnchor?.takeIf { it.first == targetPos }?.second
+        returnAnchor = null
+        if (offset != null) {
+            // Showing the pane can start a scroll toward the first card before focus returns.
+            grid.stopScroll()
+            gridLayoutManager.scrollToPositionWithOffset(targetPos, offset)
+        } else {
+            val existing = grid.findViewHolderForAdapterPosition(targetPos)?.itemView
+            if (existing != null && existing.requestFocus()) return true
+            grid.scrollToPosition(targetPos)
+        }
         grid.doOnPreDraw {
             val holder = _binding?.shellSettingsOverviewGrid?.findViewHolderForAdapterPosition(targetPos)
             if (holder?.itemView?.requestFocus() != true) {
@@ -88,6 +101,7 @@ internal class ShellPaneSettingsOverviewFragment :
     override fun onCompactModeChanged(compact: Boolean) {
         val nextSpan = if (compact) COMPACT_COLUMNS else LANDSCAPE_COLUMNS
         if (nextSpan != spanCount && ::gridLayoutManager.isInitialized) {
+            returnAnchor = null
             spanCount = nextSpan
             gridLayoutManager.spanCount = nextSpan
         }
@@ -104,7 +118,7 @@ internal class ShellPaneSettingsOverviewFragment :
 
     private class OverviewAdapter(
         private val iconTintList: ColorStateList,
-        private val onCardClicked: (SettingsCategory) -> Unit,
+        private val onCardClicked: (SettingsCategory, View) -> Unit,
         private val spanCountProvider: () -> Int,
         private val onReturnToRail: () -> Unit,
         private val onCardFocused: () -> Unit,
@@ -142,7 +156,7 @@ internal class ShellPaneSettingsOverviewFragment :
                 icon.setImageResource(descriptor.iconRes)
                 title.setText(descriptor.titleRes)
                 summary.setText(descriptor.summaryRes)
-                itemView.setOnClickListener { onCardClicked(descriptor.category) }
+                itemView.setOnClickListener { onCardClicked(descriptor.category, it) }
                 itemView.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onCardFocused() }
                 itemView.setOnKeyListener { _, keyCode, event ->
                     if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false

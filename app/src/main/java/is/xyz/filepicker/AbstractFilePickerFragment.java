@@ -18,6 +18,7 @@ import android.util.SparseArray;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.Loader;
@@ -58,7 +59,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     // Keep track if we are currently loading a directory, in case it takes a long time
     protected boolean isLoading = false;
 
-    private HashMap<String, Integer> mPositionMap;
+    private HashMap<String, Integer> mFolderOffsets;
     private HashMap<String, String> mLastFocusedItemMap;
     private String mLastLoadedPath = null;
     private final SparseArray<Drawable.ConstantState> mIconStateCache = new SparseArray<>(4);
@@ -96,7 +97,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
                              Bundle savedInstanceState) {
         final View view = inflateRootView(inflater, container);
 
-        mPositionMap = new HashMap<>();
+        mFolderOffsets = new HashMap<>();
         mLastFocusedItemMap = new HashMap<>();
         mLastLoadedPath = null;
 
@@ -135,8 +136,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
     }
 
     public void clearNavigationHistory() {
-        if (mPositionMap != null) {
-            mPositionMap.clear();
+        if (mFolderOffsets != null) {
+            mFolderOffsets.clear();
         }
         if (mLastFocusedItemMap != null) {
             mLastFocusedItemMap.clear();
@@ -324,6 +325,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         final boolean sameDir = key != null && key.equals(mLastLoadedPath);
         final boolean hadRecyclerFocus = recyclerView != null && recyclerView.hasFocus();
         final int prevFirstVisible = sameDir ? layoutManager.findFirstVisibleItemPosition() : 0;
+        final View firstRow = sameDir && prevFirstVisible >= 0 ? layoutManager.findViewByPosition(prevFirstVisible) : null;
+        final int prevOffset = firstRow != null ? rowOffset(firstRow) : 0;
         final int prevFocusedPos;
         if (sameDir && hadRecyclerFocus) {
             View focusedChild = recyclerView.getFocusedChild();
@@ -349,8 +352,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         final int itemCount = mAdapter.getItemCount();
         final int targetFocusPos;
         if (sameDir) {
-            if (prevFirstVisible > 0 && prevFirstVisible < itemCount) {
-                layoutManager.scrollToPositionWithOffset(prevFirstVisible, 0);
+            if (prevFirstVisible >= 0 && prevFirstVisible < itemCount) {
+                layoutManager.scrollToPositionWithOffset(prevFirstVisible, prevOffset);
             }
             if (prevFocusedPos != RecyclerView.NO_POSITION && itemCount > 0) {
                 targetFocusPos = Math.min(prevFocusedPos, itemCount - 1);
@@ -370,10 +373,9 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
                     }
                 }
             }
-            if (key != null && mPositionMap != null && mPositionMap.containsKey(key)) {
-                Integer savedScroll = mPositionMap.get(key);
-                int scrollPos = savedScroll != null ? Math.max(0, savedScroll) : 0;
-                layoutManager.scrollToPositionWithOffset(scrollPos, 0);
+            Integer offset = key != null && mFolderOffsets != null ? mFolderOffsets.remove(key) : null;
+            if (matchedPos != RecyclerView.NO_POSITION && offset != null) {
+                layoutManager.scrollToPositionWithOffset(matchedPos, offset);
             } else {
                 layoutManager.scrollToPositionWithOffset(0, 0);
             }
@@ -390,7 +392,7 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
 
         if (recyclerView != null) {
             final RecyclerView rv = recyclerView;
-            rv.post(() -> {
+            OneShotPreDrawListener.add(rv, () -> {
                 if (rv != recyclerView || !isAdded()) {
                     return;
                 }
@@ -563,8 +565,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
             return;
         }
         String key = pathToString(mCurrentPath);
-        if (mPositionMap != null) {
-            mPositionMap.remove(key);
+        if (mFolderOffsets != null) {
+            mFolderOffsets.remove(key);
         }
         if (mLastFocusedItemMap != null) {
             mLastFocusedItemMap.remove(key);
@@ -582,8 +584,8 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
         if (viewHolder.file != null && isDir(viewHolder.file)) {
             if (mCurrentPath != null) {
                 String key = pathToString(mCurrentPath);
-                if (layoutManager != null && mPositionMap != null) {
-                    mPositionMap.put(key, Math.max(0, layoutManager.findFirstVisibleItemPosition()));
+                if (layoutManager != null && mFolderOffsets != null) {
+                    mFolderOffsets.put(key, rowOffset(viewHolder.itemView));
                 }
                 if (mLastFocusedItemMap != null) {
                     mLastFocusedItemMap.put(key, pathToString(viewHolder.file));
@@ -591,6 +593,11 @@ public abstract class AbstractFilePickerFragment<T> extends Fragment
             }
             goToDir(viewHolder.file, true);
         }
+    }
+
+    private int rowOffset(View row) {
+        RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) row.getLayoutParams();
+        return layoutManager.getDecoratedTop(row) - params.topMargin - layoutManager.getPaddingTop();
     }
 
     /**

@@ -11,6 +11,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
+import androidx.core.view.marginTop
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.preference.Preference
@@ -33,7 +34,17 @@ internal data class SubScreenHeaderEntry(
     val title: CharSequence?,
     val subtitle: CharSequence?,
     val backLabel: CharSequence?,
+    val rowOffset: Int? = null,
 )
+
+internal fun preferenceRowOffset(fragment: PreferenceFragmentCompat, pref: Preference): Int? {
+    val list = fragment.listView ?: return null
+    val adapter = list.adapter as? PreferenceGroup.PreferencePositionCallback ?: return null
+    val position = adapter.getPreferenceAdapterPosition(pref)
+    val manager = list.layoutManager as? LinearLayoutManager ?: return null
+    val row = manager.findViewByPosition(position) ?: return null
+    return manager.getDecoratedTop(row) - row.marginTop - list.paddingTop
+}
 
 @Suppress("TooManyFunctions")
 internal object ShellSettingsHost {
@@ -225,6 +236,7 @@ internal object ShellSettingsHost {
     fun restorePreferenceRowFocus(
         fragment: Fragment?,
         prefKey: String?,
+        rowOffset: Int? = null,
         onDone: () -> Unit = {},
     ) {
         val prefFragment = fragment as? PreferenceFragmentCompat ?: run {
@@ -235,6 +247,7 @@ internal object ShellSettingsHost {
             fragment = prefFragment,
             prefKey = prefKey,
             attemptsLeft = FOCUS_RETRY_MAX_ATTEMPTS,
+            rowOffset = rowOffset,
             onDone = onDone,
         )
     }
@@ -282,6 +295,7 @@ internal object ShellSettingsHost {
         prefKey: String?,
         attemptsLeft: Int,
         onDone: () -> Unit,
+        rowOffset: Int? = null,
     ) {
         val recycler = fragment.listView
         val screen = fragment.preferenceScreen
@@ -296,13 +310,14 @@ internal object ShellSettingsHost {
             return
         }
         val existing = recycler.findViewHolderForAdapterPosition(targetIndex)?.itemView
-        if (existing != null && existing.isFocusable && existing.requestFocus()) {
+        if (rowOffset == null && existing != null && existing.isFocusable && existing.requestFocus()) {
             onDone()
             return
         }
         val layoutManager = recycler.layoutManager as? LinearLayoutManager
         if (layoutManager != null) {
-            layoutManager.scrollToPositionWithOffset(targetIndex, 0)
+            recycler.stopScroll()
+            layoutManager.scrollToPositionWithOffset(targetIndex, rowOffset ?: 0)
         } else {
             recycler.scrollToPosition(targetIndex)
         }
@@ -474,7 +489,7 @@ internal object ShellSettingsHost {
                 if (frag.view?.findFocus() != null) {
                     unblock()
                 } else {
-                    restorePreferenceRowFocus(frag, null, unblock)
+                    restorePreferenceRowFocus(frag, null, onDone = unblock)
                 }
             } else {
                 focusFirstInPaneWhenReady(frag, unblock)
