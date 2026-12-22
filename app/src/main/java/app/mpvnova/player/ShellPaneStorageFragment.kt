@@ -810,7 +810,7 @@ internal class ShellPaneStorageFragment :
             }
             keyCode == KeyEvent.KEYCODE_DPAD_UP -> {
                 if (!isTopControlRow) {
-                    focusFirstToolbarButton()
+                    focusToolbarSearchOrFirst()
                 } else {
                     (activity as? MainActivity)?.isCompactLayout() != true
                 }
@@ -831,6 +831,16 @@ internal class ShellPaneStorageFragment :
     private fun focusFirstToolbarButton(): Boolean {
         val b = _binding ?: return false
         return firstVisibleStorageToolbarButton(b).requestFocus()
+    }
+
+    private fun focusToolbarSearchOrFirst(): Boolean {
+        val b = _binding ?: return false
+        val target = if (b.shellStorageSearchBtn.isVisible) {
+            b.shellStorageSearchBtn
+        } else {
+            firstVisibleStorageToolbarButton(b)
+        }
+        return target.requestFocus()
     }
 
     private fun focusBelowToolbar(): Boolean {
@@ -886,7 +896,11 @@ internal class ShellPaneStorageFragment :
 
     private fun focusFirstChip(): Boolean {
         val b = _binding ?: return false
-        val target = findActiveOrFirstPlaceChip() ?: firstVisibleStorageToolbarButton(b)
+        val target = findActiveOrFirstPlaceChip() ?: if (b.shellStorageSearchBtn.isVisible) {
+            b.shellStorageSearchBtn
+        } else {
+            firstVisibleStorageToolbarButton(b)
+        }
         return target.requestFocus()
     }
 
