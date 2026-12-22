@@ -114,6 +114,9 @@ internal class PlayerUiCustomizationPresets(
                 row.addView(button)
                 builtInPresetButtons += preset to button
             }
+            repeat(PRESETS_PER_ROW - presetRow.size) {
+                row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+            }
         }
     }
 
@@ -229,6 +232,16 @@ private val BUILT_IN_PRESETS = listOf(
     PlayerUiPreset.COMPACT,
     PlayerUiPreset.FLOATING,
     PlayerUiPreset.EDGE_TO_EDGE,
+    PlayerUiPreset.TRANSPARENT,
+    PlayerUiPreset.FLOATING_PILL,
+    PlayerUiPreset.THEATER,
+    PlayerUiPreset.STUDIO,
+    PlayerUiPreset.COUCH,
+    PlayerUiPreset.ANIME,
+    PlayerUiPreset.SLIM_GLASS,
+    PlayerUiPreset.OLED_STEALTH,
+    PlayerUiPreset.BROADCAST,
+    PlayerUiPreset.ZEN,
 )
 
 private const val PRESET_BUTTON_HEIGHT_DP = 70

@@ -7,6 +7,16 @@ internal fun PlayerUiPreset.labelRes() = when (this) {
     PlayerUiPreset.COMPACT -> R.string.player_ui_preset_compact
     PlayerUiPreset.FLOATING -> R.string.player_ui_preset_floating
     PlayerUiPreset.EDGE_TO_EDGE -> R.string.player_ui_preset_edge_to_edge
+    PlayerUiPreset.TRANSPARENT -> R.string.player_ui_preset_transparent
+    PlayerUiPreset.FLOATING_PILL -> R.string.player_ui_preset_floating_pill
+    PlayerUiPreset.THEATER -> R.string.player_ui_preset_theater
+    PlayerUiPreset.STUDIO -> R.string.player_ui_preset_studio
+    PlayerUiPreset.COUCH -> R.string.player_ui_preset_couch
+    PlayerUiPreset.ANIME -> R.string.player_ui_preset_anime
+    PlayerUiPreset.SLIM_GLASS -> R.string.player_ui_preset_slim_glass
+    PlayerUiPreset.OLED_STEALTH -> R.string.player_ui_preset_oled_stealth
+    PlayerUiPreset.BROADCAST -> R.string.player_ui_preset_broadcast
+    PlayerUiPreset.ZEN -> R.string.player_ui_preset_zen
     PlayerUiPreset.CUSTOM -> R.string.player_ui_preset_custom
 }
 
@@ -17,6 +27,16 @@ internal fun PlayerUiPreset.summaryRes() = when (this) {
     PlayerUiPreset.COMPACT -> R.string.player_ui_preset_compact_summary
     PlayerUiPreset.FLOATING -> R.string.player_ui_preset_floating_summary
     PlayerUiPreset.EDGE_TO_EDGE -> R.string.player_ui_preset_edge_to_edge_summary
+    PlayerUiPreset.TRANSPARENT -> R.string.player_ui_preset_transparent_summary
+    PlayerUiPreset.FLOATING_PILL -> R.string.player_ui_preset_floating_pill_summary
+    PlayerUiPreset.THEATER -> R.string.player_ui_preset_theater_summary
+    PlayerUiPreset.STUDIO -> R.string.player_ui_preset_studio_summary
+    PlayerUiPreset.COUCH -> R.string.player_ui_preset_couch_summary
+    PlayerUiPreset.ANIME -> R.string.player_ui_preset_anime_summary
+    PlayerUiPreset.SLIM_GLASS -> R.string.player_ui_preset_slim_glass_summary
+    PlayerUiPreset.OLED_STEALTH -> R.string.player_ui_preset_oled_stealth_summary
+    PlayerUiPreset.BROADCAST -> R.string.player_ui_preset_broadcast_summary
+    PlayerUiPreset.ZEN -> R.string.player_ui_preset_zen_summary
     PlayerUiPreset.CUSTOM -> R.string.player_ui_preset_default_summary
 }
 

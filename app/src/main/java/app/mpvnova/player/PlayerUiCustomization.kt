@@ -337,6 +337,16 @@ internal enum class PlayerUiPreset {
     COMPACT,
     FLOATING,
     EDGE_TO_EDGE,
+    TRANSPARENT,
+    FLOATING_PILL,
+    THEATER,
+    STUDIO,
+    COUCH,
+    ANIME,
+    SLIM_GLASS,
+    OLED_STEALTH,
+    BROADCAST,
+    ZEN,
     CUSTOM,
 }
 
@@ -490,6 +500,16 @@ internal fun playerUiPresetStyle(preset: PlayerUiPreset): PlayerUiCustomization 
     PlayerUiPreset.COMPACT -> COMPACT_PLAYER_UI_PRESET
     PlayerUiPreset.FLOATING -> DOCK_PLAYER_UI_PRESET
     PlayerUiPreset.EDGE_TO_EDGE -> EDGE_TO_EDGE_PLAYER_UI_PRESET
+    PlayerUiPreset.TRANSPARENT -> TRANSPARENT_PLAYER_UI_PRESET
+    PlayerUiPreset.FLOATING_PILL -> FLOATING_PILL_PLAYER_UI_PRESET
+    PlayerUiPreset.THEATER -> THEATER_PLAYER_UI_PRESET
+    PlayerUiPreset.STUDIO -> STUDIO_PLAYER_UI_PRESET
+    PlayerUiPreset.COUCH -> COUCH_PLAYER_UI_PRESET
+    PlayerUiPreset.ANIME -> ANIME_PLAYER_UI_PRESET
+    PlayerUiPreset.SLIM_GLASS -> SLIM_GLASS_PLAYER_UI_PRESET
+    PlayerUiPreset.OLED_STEALTH -> OLED_STEALTH_PLAYER_UI_PRESET
+    PlayerUiPreset.BROADCAST -> BROADCAST_PLAYER_UI_PRESET
+    PlayerUiPreset.ZEN -> ZEN_PLAYER_UI_PRESET
     PlayerUiPreset.CUSTOM -> PlayerUiCustomization.DEFAULT
 }
 
