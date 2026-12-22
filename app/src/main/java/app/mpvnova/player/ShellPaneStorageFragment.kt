@@ -669,7 +669,7 @@ internal class ShellPaneStorageFragment :
                 }
                 override fun onUp(): Boolean =
                     findActiveOrFirstPlaceChip()?.requestFocus() == true ||
-                        binding.shellStorageSearchBtn.requestFocus()
+                        focusToolbarSearchOrFirst()
                 override fun onDown(): Boolean = focusListOrGrantButton() || true
                 override fun onFocused() {
                     (activity as? MainActivity)?.notifyPaneFocused()
@@ -895,13 +895,8 @@ internal class ShellPaneStorageFragment :
     }
 
     private fun focusFirstChip(): Boolean {
-        val b = _binding ?: return false
-        val target = findActiveOrFirstPlaceChip() ?: if (b.shellStorageSearchBtn.isVisible) {
-            b.shellStorageSearchBtn
-        } else {
-            firstVisibleStorageToolbarButton(b)
-        }
-        return target.requestFocus()
+        return findActiveOrFirstPlaceChip()?.requestFocus() == true ||
+            focusToolbarSearchOrFirst()
     }
 
     private fun findActiveOrFirstPlaceChip(): View? {

@@ -147,7 +147,7 @@ internal fun MPVActivity.highlightDecoderLabel(
     isCurrentMode: Boolean
 ): CharSequence {
     val word = activeWord.orEmpty()
-    val start = label.indexOf(word, ignoreCase = true)
+    val start = label.lastIndexOf(word, ignoreCase = true)
     return if (!isCurrentMode || word.isBlank() || start < 0) {
         label
     } else SpannableString(label).apply {
