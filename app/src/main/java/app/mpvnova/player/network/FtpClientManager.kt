@@ -56,7 +56,7 @@ internal object FtpClientManager {
     fun openStreamHandle(server: NetworkServer, relativePath: String): RandomAccessStreamHandle =
         FtpStreamHandle(server, relativePath)
 
-    private fun connectAndLogin(server: NetworkServer): FTPClient {
+    private fun connectAndLogin(server: NetworkServer, timeoutMs: Int? = null): FTPClient {
         val client = if (server.useHttps) {
             FTPSClient("TLS", false).apply {
                 trustManager = TrustManagerUtils.getDefaultTrustManager(null)
@@ -65,15 +65,21 @@ internal object FtpClientManager {
         } else {
             FTPClient()
         }
-        client.connectTimeout = FTP_CONNECT_TIMEOUT_MS
+        client.connectTimeout = timeoutMs ?: FTP_CONNECT_TIMEOUT_MS
         client.controlEncoding = "UTF-8"
         client.bufferSize = FTP_BUFFER_SIZE
         var connected = false
         try {
             client.connect(server.host.trim(), server.effectivePort())
             connected = true
-            client.soTimeout = FTP_SO_TIMEOUT_MS
-            client.setDataTimeout(Duration.ofSeconds(FTP_DATA_TIMEOUT_SEC))
+            client.soTimeout = timeoutMs ?: FTP_SO_TIMEOUT_MS
+            client.setDataTimeout(
+                if (timeoutMs != null) {
+                    Duration.ofMillis(timeoutMs.toLong())
+                } else {
+                    Duration.ofSeconds(FTP_DATA_TIMEOUT_SEC)
+                },
+            )
             authenticateFtp(client, server)
             return client
         } catch (e: IOException) {
@@ -217,7 +223,7 @@ internal object FtpClientManager {
             if (closed) throw IOException("FTP stream handle closed")
             val existing = client
             if (existing != null && existing.isConnected) return existing
-            return connectAndLogin(server).also { client = it }
+            return connectAndLogin(server, NetworkStreamProxy.configuredStreamTimeoutMsOrNull()).also { client = it }
         }
 
         private fun closeActiveStreamLocked(completeCommand: Boolean) {

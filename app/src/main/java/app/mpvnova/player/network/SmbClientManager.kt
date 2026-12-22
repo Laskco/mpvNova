@@ -26,23 +26,44 @@ private const val SMB_TAG = "SmbClientManager"
 private const val SMB_BUFFER_BYTES = 1024 * 1024
 private const val SMB_TIMEOUT_SECONDS = 15L
 private const val SMB_SO_TIMEOUT_SECONDS = 30L
+private const val MILLIS_PER_SECOND_LONG = 1_000L
 
 internal object SmbClientManager {
     private val clientLock = Any()
     private var sharedClient: SMBClient? = null
+    private var streamingClient: SMBClient? = null
+    private var streamingClientTimeoutSec: Long = -1L
+
+    private fun buildSmbClient(timeoutSeconds: Long, soTimeoutSeconds: Long): SMBClient = SMBClient(
+        SmbConfig.builder()
+            .withSecurityProvider(BCSecurityProvider())
+            .withReadBufferSize(SMB_BUFFER_BYTES)
+            .withTransactBufferSize(SMB_BUFFER_BYTES)
+            .withWriteBufferSize(SMB_BUFFER_BYTES)
+            .withDfsEnabled(true)
+            .withTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .withSoTimeout(soTimeoutSeconds, TimeUnit.SECONDS)
+            .build(),
+    )
 
     private fun smbClient(): SMBClient = synchronized(clientLock) {
-        sharedClient ?: SMBClient(
-            SmbConfig.builder()
-                .withSecurityProvider(BCSecurityProvider())
-                .withReadBufferSize(SMB_BUFFER_BYTES)
-                .withTransactBufferSize(SMB_BUFFER_BYTES)
-                .withWriteBufferSize(SMB_BUFFER_BYTES)
-                .withDfsEnabled(true)
-                .withTimeout(SMB_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .withSoTimeout(SMB_SO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .build(),
-        ).also { sharedClient = it }
+        sharedClient ?: buildSmbClient(SMB_TIMEOUT_SECONDS, SMB_SO_TIMEOUT_SECONDS).also { sharedClient = it }
+    }
+
+    private fun smbClientForStream(): SMBClient {
+        val customMs = NetworkStreamProxy.configuredStreamTimeoutMsOrNull()
+            ?: return smbClient()
+        val timeoutSec = (customMs / MILLIS_PER_SECOND_LONG).coerceAtLeast(1L)
+        return synchronized(clientLock) {
+            if (streamingClient != null && streamingClientTimeoutSec == timeoutSec) {
+                streamingClient!!
+            } else {
+                buildSmbClient(timeoutSec, timeoutSec).also {
+                    streamingClient = it
+                    streamingClientTimeoutSec = timeoutSec
+                }
+            }
+        }
     }
 
     fun listDirectory(server: NetworkServer, relativePath: String): List<NetworkEntry> {
@@ -155,8 +176,8 @@ internal object SmbClientManager {
         session.connectShare(shareName) as? DiskShare
             ?: throw IOException("SMB share '$shareName' is not a file share")
 
-    internal fun connect(server: NetworkServer): Connection =
-        smbClient().connect(server.host, server.effectivePort())
+    internal fun connect(server: NetworkServer, client: SMBClient = smbClient()): Connection =
+        client.connect(server.host, server.effectivePort())
 
     internal fun authenticate(connection: Connection, server: NetworkServer): Session {
         if (!server.guest && server.username.isNotBlank()) {
@@ -266,7 +287,7 @@ internal object SmbClientManager {
             if (closed) throw IOException("SMB stream handle is closed")
             if (smbFile != null && connection?.isConnected == true) return
             resetLocked()
-            val conn = connect(server)
+            val conn = connect(server, smbClientForStream())
             var sess: Session? = null
             var share: DiskShare? = null
             var file: SmbFile? = null

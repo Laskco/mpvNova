@@ -95,6 +95,9 @@ internal object ShellPlaybackLauncher {
         playFromStart: Boolean = false,
         launch: (Intent) -> Unit,
     ) {
+        NetworkStreamProxy.setStreamTimeoutSeconds(
+            context.networkOverrides()[NetworkSetting.TIMEOUT]?.toIntOrNull(),
+        )
         val sidecarUrls = sidecarSubtitles.map { sub ->
             NetworkStreamProxy.registerFile(server, sub.path, sub.name)
         } + extraSubtitleUrls

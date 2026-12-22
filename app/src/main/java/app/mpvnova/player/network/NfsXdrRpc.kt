@@ -136,6 +136,8 @@ internal class XdrReader(private val buf: ByteBuffer) {
 internal class OncRpcTcpClient(
     host: String,
     port: Int,
+    connectTimeoutMs: Int = RPC_CONNECT_TIMEOUT_MS,
+    readTimeoutMs: Int = RPC_READ_TIMEOUT_MS,
 ) : Closeable {
     private val socket = Socket()
     private val input: DataInputStream
@@ -144,8 +146,8 @@ internal class OncRpcTcpClient(
     init {
         try {
             socket.tcpNoDelay = true
-            socket.soTimeout = RPC_READ_TIMEOUT_MS
-            socket.connect(InetSocketAddress(host, port), RPC_CONNECT_TIMEOUT_MS)
+            socket.soTimeout = readTimeoutMs
+            socket.connect(InetSocketAddress(host, port), connectTimeoutMs)
             input = DataInputStream(BufferedInputStream(socket.getInputStream()))
             output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
         } catch (e: IOException) {

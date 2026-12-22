@@ -22,6 +22,9 @@ import java.util.zip.GZIPInputStream
 private const val PROXY_TAG = "NetworkStreamProxy"
 private const val PROXY_BACKLOG = 32
 private const val SOCKET_READ_TIMEOUT_MS = 30_000
+private const val MIN_STREAM_TIMEOUT_SECONDS = 5
+private const val MAX_STREAM_TIMEOUT_SECONDS = 300
+private const val MILLIS_PER_SECOND = 1_000
 private const val SMB_IDLE_TIMEOUT_MS = 90_000L
 private const val SMB_SWEEP_INTERVAL_SECONDS = 60L
 private const val SMB_CHUNK_BYTES = 512 * 1024
@@ -216,6 +219,19 @@ internal object NetworkStreamProxy {
     private var idleSweeper: ScheduledExecutorService? = null
     @Volatile
     private var hasRegisteredSmbStreams = false
+    @Volatile
+    private var configuredStreamTimeoutMs: Int? = null
+
+    fun setStreamTimeoutSeconds(seconds: Int?) {
+        configuredStreamTimeoutMs = seconds
+            ?.takeIf { it in MIN_STREAM_TIMEOUT_SECONDS..MAX_STREAM_TIMEOUT_SECONDS }
+            ?.let { it * MILLIS_PER_SECOND }
+    }
+
+    fun configuredStreamTimeoutMsOrNull(): Int? = configuredStreamTimeoutMs
+
+    fun currentStreamTimeoutMs(defaultMs: Int = SOCKET_READ_TIMEOUT_MS): Int =
+        configuredStreamTimeoutMs ?: defaultMs
     private val workerPool = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "mpvNova-net-proxy-worker").apply { isDaemon = true }
     }
@@ -396,7 +412,7 @@ internal object NetworkStreamProxy {
     private fun handleClient(socket: Socket) {
         socket.use { client ->
             try {
-                client.soTimeout = SOCKET_READ_TIMEOUT_MS
+                client.soTimeout = currentStreamTimeoutMs()
                 client.tcpNoDelay = true
                 val input = BufferedInputStream(client.getInputStream())
                 val output = client.getOutputStream()
@@ -543,6 +559,7 @@ internal object NetworkStreamProxy {
                 urlString = remoteUrl,
                 method = req.method,
                 headers = forwardHeaders,
+                timeoutMs = configuredStreamTimeoutMsOrNull(),
             )
         } catch (e: IOException) {
             Log.w(PROXY_TAG, "Failed connecting remote HTTP/WebDAV stream: ${e.javaClass.simpleName}")
@@ -960,10 +977,11 @@ private fun openDirectHttpWithRedirects(
     val originUri = runCatching { java.net.URI(initialUrl) }.getOrNull()
     for (hop in 0..MAX_DIRECT_REDIRECTS) {
         val sameOrigin = isSameOrigin(originUri, currentUrl)
+        val timeoutMs = NetworkStreamProxy.currentStreamTimeoutMs()
         val conn = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = SOCKET_READ_TIMEOUT_MS
-            readTimeout = SOCKET_READ_TIMEOUT_MS
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
             instanceFollowRedirects = false
             setRequestProperty("Accept-Encoding", "identity")
             extraHeaders.forEach { (k, v) ->

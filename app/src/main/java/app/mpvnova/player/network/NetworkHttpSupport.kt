@@ -36,12 +36,14 @@ private val DIGEST_PARAM_REGEX = Regex("""([a-zA-Z0-9_-]+)\s*=\s*(?:"([^"]*)"|([
 internal object NetworkHttpSupport {
     private val secureRandom = SecureRandom()
 
+    @Suppress("LongParameterList")
     fun openAuthenticatedConnection(
         server: NetworkServer,
         urlString: String,
         method: String,
         headers: Map<String, String> = emptyMap(),
         requestBody: ByteArray? = null,
+        timeoutMs: Int? = null,
     ): HttpURLConnection {
         val initial = executeWithRedirects(
             server = server,
@@ -50,6 +52,7 @@ internal object NetworkHttpSupport {
             headers = headers,
             requestBody = requestBody,
             authHeader = buildInitialBasicAuthHeader(server),
+            timeoutMs = timeoutMs,
         )
         if (initial.responseCode != HTTP_UNAUTHORIZED || server.guest || server.username.isBlank()) {
             return initial
@@ -68,6 +71,7 @@ internal object NetworkHttpSupport {
                 headers = headers,
                 requestBody = requestBody,
                 authHeader = digestAuth,
+                timeoutMs = timeoutMs,
             )
         }
         if (challenges.any { it.startsWith("Basic", ignoreCase = true) } &&
@@ -83,6 +87,7 @@ internal object NetworkHttpSupport {
                 headers = headers,
                 requestBody = requestBody,
                 authHeader = basicAuth,
+                timeoutMs = timeoutMs,
             )
         }
         return initial
@@ -106,6 +111,7 @@ internal object NetworkHttpSupport {
         return headerVal?.takeIf { it >= 0L } ?: -1L
     }
 
+    @Suppress("LongParameterList")
     private fun executeWithRedirects(
         server: NetworkServer,
         urlString: String,
@@ -113,6 +119,7 @@ internal object NetworkHttpSupport {
         headers: Map<String, String>,
         requestBody: ByteArray?,
         authHeader: String?,
+        timeoutMs: Int? = null,
     ): HttpURLConnection {
         var currentUrl = urlString
         val originUri = runCatching { URI(urlString) }.getOrNull()
@@ -125,6 +132,7 @@ internal object NetworkHttpSupport {
                 headers = headers,
                 requestBody = requestBody,
                 authHeader = if (sendAuth) authHeader else null,
+                timeoutMs = timeoutMs,
             )
             val code = conn.responseCode
             val location = conn.getHeaderField("Location")
@@ -138,6 +146,7 @@ internal object NetworkHttpSupport {
         throw IOException("Too many HTTP redirects")
     }
 
+    @Suppress("LongParameterList")
     private fun openSingleConnection(
         server: NetworkServer,
         urlString: String,
@@ -145,10 +154,11 @@ internal object NetworkHttpSupport {
         headers: Map<String, String>,
         requestBody: ByteArray?,
         authHeader: String?,
+        timeoutMs: Int? = null,
     ): HttpURLConnection {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
+            connectTimeout = timeoutMs ?: CONNECT_TIMEOUT_MS
+            readTimeout = timeoutMs ?: READ_TIMEOUT_MS
             instanceFollowRedirects = false
             useCaches = false
             setRequestProperty("User-Agent", "mpvNova")

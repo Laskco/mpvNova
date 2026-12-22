@@ -81,11 +81,11 @@ internal object SftpClientManager {
     fun openStreamHandle(server: NetworkServer, relativePath: String): RandomAccessStreamHandle =
         SftpStreamHandle(server, relativePath)
 
-    private fun connectAndAuthenticate(server: NetworkServer): SSHClient {
+    private fun connectAndAuthenticate(server: NetworkServer, timeoutMs: Int? = null): SSHClient {
         ensureBouncyCastleProvider()
         val ssh = SSHClient(DefaultConfig())
-        ssh.connectTimeout = SFTP_CONNECT_TIMEOUT_MS
-        ssh.timeout = SFTP_SO_TIMEOUT_MS
+        ssh.connectTimeout = timeoutMs ?: SFTP_CONNECT_TIMEOUT_MS
+        ssh.timeout = timeoutMs ?: SFTP_SO_TIMEOUT_MS
         ssh.addHostKeyVerifier(SshHostKeyStore.createVerifier())
         try {
             ssh.connect(server.host.trim(), server.effectivePort())
@@ -199,7 +199,7 @@ internal object SftpClientManager {
             val existing = remoteFile
             if (existing != null && ssh?.isConnected == true) return existing
             closeInternalLocked()
-            val openedSsh = connectAndAuthenticate(server)
+            val openedSsh = connectAndAuthenticate(server, NetworkStreamProxy.configuredStreamTimeoutMsOrNull())
             var openedSftp: SFTPClient? = null
             try {
                 openedSftp = openedSsh.newSFTPClient()

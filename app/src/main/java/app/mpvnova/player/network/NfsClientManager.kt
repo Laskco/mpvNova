@@ -351,7 +351,17 @@ internal object NfsClientManager {
             val target = resolveTarget(exportSpec, server.basePath, cleanRel)
             val rootFh = mountExport(host, target.exportPath)
             val nfsPort = resolveNfsPort(host, server)
-            val client = OncRpcTcpClient(host, nfsPort)
+            val customTimeoutMs = NetworkStreamProxy.configuredStreamTimeoutMsOrNull()
+            val client = if (customTimeoutMs != null) {
+                OncRpcTcpClient(
+                    host = host,
+                    port = nfsPort,
+                    connectTimeoutMs = customTimeoutMs,
+                    readTimeoutMs = customTimeoutMs,
+                )
+            } else {
+                OncRpcTcpClient(host, nfsPort)
+            }
             try {
                 fileHandle = walkPath(client, rootFh, target.innerSegments)
                 rpc = client

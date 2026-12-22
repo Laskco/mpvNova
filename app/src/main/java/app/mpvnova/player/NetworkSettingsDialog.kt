@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.databinding.DialogSettingsInputBinding
+import app.mpvnova.player.network.NetworkStreamProxy
 import app.mpvnova.player.preferences.SettingsChoiceItem
 import app.mpvnova.player.preferences.showSettingsChoiceDialog
 import app.mpvnova.player.preferences.styleAsTvPanel
@@ -114,10 +115,11 @@ private fun persistClampedBufferOverrides(prefs: android.content.SharedPreferenc
 private fun Activity.saveNetworkChange(onChanged: () -> Unit, save: () -> Unit) {
     val before = networkOverrides()
     save()
+    val updated = networkOverrides()
+    NetworkStreamProxy.setStreamTimeoutSeconds(updated[NetworkSetting.TIMEOUT]?.toIntOrNull())
     if (this is MPVActivity) {
         player.applyNetworkSettings(verify = true)
-        val after = networkOverrides()
-        if (NetworkSetting.entries.any { it.nextStream && before[it] != after[it] }) {
+        if (NetworkSetting.entries.any { it.nextStream && before[it] != updated[it] }) {
             Toast.makeText(this, R.string.network_next_stream_notice, Toast.LENGTH_LONG).show()
         }
     }

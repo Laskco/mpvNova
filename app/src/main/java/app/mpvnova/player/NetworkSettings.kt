@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.os.Process
 import android.util.Log
 import androidx.preference.PreferenceManager
+import app.mpvnova.player.network.NetworkStreamProxy
 
 internal const val NETWORK_DEFAULT = "default"
 private const val NETWORK_MIB = 1024L * 1024L
@@ -194,8 +195,9 @@ internal class NetworkOptionSession {
 // Read preferences under the same lock as writes so a waiting decoder callback
 // cannot apply a stale snapshot after a newer drawer selection.
 internal fun MPVView.applyNetworkSettings(verify: Boolean = false) = synchronized(networkOptionSession) {
-    if (!MpvRuntimeOwnership.isOwnedBy(this)) return@synchronized
     val values = context.networkOverrides()
+    NetworkStreamProxy.setStreamTimeoutSeconds(values[NetworkSetting.TIMEOUT]?.toIntOrNull())
+    if (!MpvRuntimeOwnership.isOwnedBy(this)) return@synchronized
     networkOptionSession.apply(values, ::mpvSetPropertyString)
     if (verify) {
         val preset = NetworkPreset.entries.firstOrNull { it.values == values }?.name ?: "CUSTOM"

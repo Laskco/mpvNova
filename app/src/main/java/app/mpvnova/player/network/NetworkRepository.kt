@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import app.mpvnova.player.NetworkSetting
 import app.mpvnova.player.StorageFilterMode
 import app.mpvnova.player.StorageSortMode
 import app.mpvnova.player.Utils
+import app.mpvnova.player.networkOverrides
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -178,6 +180,9 @@ internal object NetworkRepository {
         val ref = NetworkModels.parseNetworkRef(networkRef) ?: return null
         val server = NetworkServerStore.findById(context, ref.serverId) ?: return null
         val fileName = ref.path.substringAfterLast('/').ifEmpty { server.displayTitle() }
+        NetworkStreamProxy.setStreamTimeoutSeconds(
+            context.networkOverrides()[NetworkSetting.TIMEOUT]?.toIntOrNull(),
+        )
         val proxyUrl = NetworkStreamProxy.registerFile(server, ref.path, fileName)
         return ResolvedNetworkPlayback(
             server = server,
