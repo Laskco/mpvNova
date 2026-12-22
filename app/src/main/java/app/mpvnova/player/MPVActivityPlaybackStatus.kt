@@ -241,14 +241,11 @@ internal fun MPVActivity.handleHi10pFallbackResync() {
     }
 }
 
-private fun MPVActivity.shieldSoftwareFallbackWillReinitVideo(interlaced: Boolean): Boolean {
+private fun MPVActivity.shieldSoftwareFallbackWillReinitVideo(): Boolean {
     val requestedHwdec = normalizedHwdecOption()
     val requestedVo = player.requestedVideoOutput.trim().lowercase()
-    val applyCopyTuning = !interlaced &&
-        decoderFallback.hi10pFallbackTuning.toHi10pFallbackTuning() == MPVView.SHIELD_DECODER_FALLBACK_COPY
     return requestedHwdec != MPV_VIEW_HWDEC_NONE ||
-        requestedVo != MPV_VIEW_VO_GPU_NEXT ||
-        applyCopyTuning
+        requestedVo != MPV_VIEW_VO_GPU_NEXT
 }
 
 internal fun MPVActivity.maybeApplyHi10pFallback() {
@@ -274,7 +271,7 @@ internal fun MPVActivity.maybeApplyHi10pFallback() {
     // If libmpv already fell back to software decode on gpu-next and default
     // tuning is active, writing hwdec=no mid-playback only triggers UPDATE_HWDEC
     // (VDCTRL_REINIT) mid-GOP without seeking when video_pts is still unset.
-    if (player.isAlreadyRunningHi10pDefaultSoftwareFallback(decoderFallback.hi10pFallbackTuning)) {
+    if (player.isAlreadyRunningHi10pDefaultSoftwareFallback()) {
         player.decoderState.implicitHi10pDefaultSoftwareActive = true
         player.applyNativeDecoderFallbackPolicy(MPVView.DECODER_MODE_SHIELD_H10P)
         decoderFallback.sessionDecoderMode = null
@@ -317,7 +314,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
         if (interlaced) {
             player.applyInterlacedFallback()
         } else {
-            player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+            player.applyHi10pFallback()
         }
         decoderFallback.sessionDecoderMode = null
         decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
@@ -325,7 +322,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
         updateDecoderButton()
         return
     }
-    val willReinitVideo = shieldSoftwareFallbackWillReinitVideo(interlaced)
+    val willReinitVideo = shieldSoftwareFallbackWillReinitVideo()
     val canSeek = willReinitVideo && mpvGetPropertyBoolean("seekable") != false
     // seeking == false iff playback_initialized && restart_complete (real frame rendered).
     val hasRenderedFrame = canSeek && mpvGetPropertyBoolean("seeking") == false
@@ -348,7 +345,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
     if (interlaced) {
         player.applyInterlacedFallback()
     } else {
-        player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+        player.applyHi10pFallback()
     }
     decoderFallback.sessionDecoderMode = null
     decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""

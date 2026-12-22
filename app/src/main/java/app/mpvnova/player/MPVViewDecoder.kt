@@ -118,7 +118,6 @@ internal fun MPVView.fallbackGpuNextToGpu() {
     invalidateHi10pH264Cache()
     decoderState.implicitHi10pDefaultSoftwareActive = false
     decoderState.interlacedSoftwareFallbackActive = false
-    restoreHi10pCopyTuningIfNeeded(PreferenceManager.getDefaultSharedPreferences(context))
     setRuntimeVo(MPV_VIEW_VO_GPU)
 }
 
@@ -133,7 +132,6 @@ internal fun MPVView.fallbackGpuNextToCopyHwdec() {
 
 internal fun MPVView.applyStandardDecoderTuning(sharedPreferences: SharedPreferences, vo: String) {
     setRuntimeVo(vo)
-    restoreHi10pCopyTuningIfNeeded(sharedPreferences)
     setRuntimeOption("video-sync", defaultVideoSync(sharedPreferences))
     if (sharedPreferences.getBoolean("video_fastdecode", false)) {
         setRuntimeOption("vd-lavc-fast", "yes")
@@ -166,25 +164,10 @@ internal fun MPVView.applyMpvConfDecoderOptions() {
     invalidateHi10pH264Cache()
     decoderState.implicitHi10pDefaultSoftwareActive = false
     decoderState.interlacedSoftwareFallbackActive = false
-    restoreHi10pCopyTuningIfNeeded(PreferenceManager.getDefaultSharedPreferences(context))
     applyNativeDecoderFallbackPolicy(MPVView.DECODER_MODE_MPV_CONF)
     setVo(null)
     context.mpvConfOption("vo")?.let(::setRuntimeVo)
     context.mpvConfOption("hwdec")?.let { setRuntimeOption("hwdec", it) }
-}
-
-private fun MPVView.restoreHi10pCopyTuningIfNeeded(sharedPreferences: SharedPreferences) {
-    if (!decoderState.hi10pCopyTuningApplied) return
-    decoderState.hi10pCopyTuningApplied = false
-    setRuntimeOption("audio-buffer", decoderState.configuredAudioBuffer.ifBlank { "0.2" })
-    val preferredScale = sharedPreferences.getString("video_scale", "").orEmpty()
-    setRuntimeOption("scale", preferredScale.ifBlank { decoderState.configuredScale.ifBlank { "bilinear" } })
-    val skipLoopFilter = if (sharedPreferences.getBoolean("video_fastdecode", false)) {
-        "nonkey"
-    } else {
-        decoderState.configuredSkipLoopFilter.ifBlank { "default" }
-    }
-    setRuntimeOption("vd-lavc-skiploopfilter", skipLoopFilter)
 }
 
 private fun String.primaryVideoOutput(): String {

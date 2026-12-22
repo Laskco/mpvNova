@@ -19,6 +19,7 @@ private val retiredKeys = setOf(
     "gesture_horiz", "gesture_tap_center", "gesture_tap_left", "gesture_tap_right",
     "gesture_vert_left", "gesture_vert_right", "seek_gesture_smooth",
     "dolby_vision_fel", "dolby_vision_processing",
+    "shield_decoder_fallback",
     LEGACY_PREF_EXPERIMENTAL_ASS_EDGES,
     OLD_MEDIA_TITLE, OLD_BOTTOM_CONTROLS, OLD_SKIP_MODE, OLD_AUTO_SKIP,
     OLD_REMEMBER_TAB, OLD_REMEMBER_DATA, OLD_STARTUP_TAB, "material_you_theming",

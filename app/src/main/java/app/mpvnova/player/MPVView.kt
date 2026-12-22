@@ -198,9 +198,6 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         decoderState.configuredSoftwareFallback = getOptionString("hwdec-software-fallback").ifBlank { "3" }
         decoderState.configuredHrSeek = getOptionString("hr-seek").ifBlank { "default" }
-        decoderState.configuredAudioBuffer = getOptionString("audio-buffer").ifBlank { "0.2" }
-        decoderState.configuredScale = getOptionString("scale").ifBlank { "bilinear" }
-        decoderState.configuredSkipLoopFilter = getOptionString("vd-lavc-skiploopfilter").ifBlank { "default" }
         decoderState.configuredVideoAdjustments = VIDEO_FILTER_ADJUSTMENTS.associate { spec ->
             spec.property to (
                 getOptionString(spec.property)
@@ -338,8 +335,5 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         const val DECODER_MODE_GNEXT_DIRECT = "g_next_direct"
         const val DECODER_MODE_SHIELD_H10P = "shield_h10p"
         const val DECODER_MODE_MPV_CONF = "mpv_conf"
-        const val SHIELD_DECODER_FALLBACK_DEFAULT = "g_next_default"
-        const val SHIELD_DECODER_FALLBACK_COPY = "g_next_copy"
-        const val SHIELD_DECODER_FALLBACK_FRAMEDROP = "g_next_framedrop"
     }
 }

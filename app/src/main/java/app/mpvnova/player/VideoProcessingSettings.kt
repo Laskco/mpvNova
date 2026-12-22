@@ -216,22 +216,6 @@ internal fun MPVActivity.setVideoInterpolation(value: String) {
 }
 
 internal fun MPVView.applyFastDecodePreference(enabled: Boolean) {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-    val shieldFallback = prefs.getString(
-        "shield_decoder_fallback",
-        MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
-    ).toHi10pFallbackTuning()
-    val preservesShieldCopyTuning = isHi10pH264Video() &&
-        isHi10pFallbackModeActive() &&
-        shieldFallback != MPVView.SHIELD_DECODER_FALLBACK_DEFAULT
-
     setRuntimeOption("vd-lavc-fast", if (enabled) "yes" else "no")
-    setRuntimeOption(
-        "vd-lavc-skiploopfilter",
-        when {
-            enabled -> "nonkey"
-            preservesShieldCopyTuning -> "nonref"
-            else -> "default"
-        },
-    )
+    setRuntimeOption("vd-lavc-skiploopfilter", if (enabled) "nonkey" else "default")
 }

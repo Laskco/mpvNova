@@ -14,17 +14,17 @@ internal data class PreferredDecoderModeOption(
 
 internal fun preferredDecoderModeOptions(): List<PreferredDecoderModeOption> = buildList {
     add(preferredDecoderModeOption(MPVView.DECODER_MODE_AUTO_SAFE))
+    if (supportsGpuNextDirect()) {
+        add(preferredDecoderModeOption(MPVView.DECODER_MODE_GNEXT_DIRECT))
+    }
+    add(preferredDecoderModeOption(MPVView.DECODER_MODE_GNEXT))
+    add(preferredDecoderModeOption(MPVView.DECODER_MODE_SHIELD_H10P))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         add(preferredDecoderModeOption(MPVView.DECODER_MODE_HW_PLUS))
     }
     add(preferredDecoderModeOption(MPVView.DECODER_MODE_HW))
     add(preferredDecoderModeOption(MPVView.DECODER_MODE_SW))
-    add(preferredDecoderModeOption(MPVView.DECODER_MODE_GNEXT))
-    if (supportsGpuNextDirect()) {
-        add(preferredDecoderModeOption(MPVView.DECODER_MODE_GNEXT_DIRECT))
-    }
     add(preferredDecoderModeOption(MPVView.DECODER_MODE_MPV_CONF))
-    add(preferredDecoderModeOption(MPVView.DECODER_MODE_SHIELD_H10P))
 }
 
 private fun preferredDecoderModeOption(mode: String): PreferredDecoderModeOption =

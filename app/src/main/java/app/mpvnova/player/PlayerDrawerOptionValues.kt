@@ -7,7 +7,6 @@ internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String =
         val mode = normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
         decoderModeCompactLabel(mode)
     }
-    PlayerDrawerOption.HI10P_FALLBACK -> hi10pFallbackOption(decoderFallback.hi10pFallbackTuning).compactLabel
     PlayerDrawerOption.SOFTWARE_FALLBACKS -> softwareFallbackCompactValue(
         this,
         SoftwareFallbackState(

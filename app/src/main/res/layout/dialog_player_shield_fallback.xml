@@ -22,18 +22,18 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="@string/pref_shield_decoder_fallback_title"
+        android:text="@string/pref_software_fallbacks_title"
         android:textColor="@color/tv_text"
         android:textSize="24sp"
         android:textStyle="bold"
-        tools:text="Hi10P fallback tuning" />
+        tools:text="Software decode fallbacks" />
 
     <TextView
         android:id="@+id/fallbackHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="@string/pref_shield_decoder_fallback_summary"
+        android:text="@string/pref_software_fallbacks_dialog_summary"
         android:textColor="@color/tv_text_dim"
         android:textSize="12sp" />
 

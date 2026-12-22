@@ -35,7 +35,7 @@ internal fun MPVActivity.prepareDecoderForFileLoad(filepath: String) {
         player.applyInterlacedFallback()
     } else {
         Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for ${match.source} H.264 Hi10P")
-        player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+        player.applyHi10pFallback()
     }
     decoderFallback.automaticHi10pFallbackPath = filepath
     updateDecoderButton()
@@ -123,7 +123,7 @@ private fun MPVActivity.applyPreloadedH264Characteristics(
         }
         canHi10p && info.isTenBit -> {
             Log.v(MPV_ACTIVITY_TAG, "shield fallback: preloading software decode for $source H.264 Hi10P")
-            player.applyHi10pFallback(decoderFallback.hi10pFallbackTuning)
+            player.applyHi10pFallback()
             decoderFallback.automaticHi10pFallbackPath = path
             updateDecoderButton()
         }

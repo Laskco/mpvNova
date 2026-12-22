@@ -93,7 +93,7 @@
     <string name="decoder_mode_hw_plus">HW+ (direct)</string>
     <string name="decoder_mode_hw">HW (copy)</string>
     <string name="decoder_mode_sw">SW (software)</string>
-    <string name="decoder_mode_gnext_paths">G-NEXT Copy (copy/software)</string>
+    <string name="decoder_mode_gnext_paths">G-NEXT Copy (copy)</string>
     <string name="decoder_mode_gnext_direct">G-NEXT Direct (direct)</string>
     <string name="decoder_mode_shield_h10p">G-NEXT SW (software)</string>
     <string name="decoder_mode_mpv_conf">Custom mpv.conf</string>
@@ -111,7 +111,7 @@
     <string name="decoder_mode_sw_description">Turns hardware decode off and uses ffmpeg software decoding. Most compatible, but much heavier on the CPU.</string>
     <string name="decoder_mode_gnext_description">Uses the gpu-next renderer with mediacodec-copy. This keeps libplacebo rendering while avoiding the fragile direct hardware path.</string>
     <string name="decoder_mode_gnext_direct_description">Uses the gpu-next renderer with the direct MediaCodec path. This can reduce frame-copy overhead on compatible devices, but it is less reliable on some hardware.</string>
-    <string name="decoder_mode_shield_h10p_description">Software decoding through G-NEXT for Hi10P H.264 files. Uses the selected Hi10P fallback tuning.</string>
+    <string name="decoder_mode_shield_h10p_description">Software decoding through G-NEXT for Hi10P H.264 and fallback playback.</string>
     <string name="decoder_mode_mpv_conf_description">Leaves vo and hwdec to mpv.conf at startup. Turn off automatic decoder fallback and choose this to stop mpvNova from applying a decoder preset.</string>
     <string name="pref_preferred_decoder_mode_summary_format">Current: %1$s\n%2$s</string>
     <string name="ui_fps">%.3f FPS</string>
@@ -398,12 +398,6 @@
     <string name="software_fallback_interlaced_desc">Interlaced video (1080i, 576i, 480i) using G-NEXT SW to avoid hardware tearing and freezing.</string>
     <string name="software_fallback_all_on">All on</string>
     <string name="software_fallback_count">%1$d / %2$d</string>
-    <string name="pref_shield_decoder_fallback_title">Hi10P fallback tuning</string>
-    <string name="pref_shield_decoder_fallback_summary">All options software-decode Hi10P H.264 through G-NEXT. They differ only in the tuning applied.</string>
-    <string name="shield_fallback_default_title">G-NEXT SW - no tuning</string>
-    <string name="shield_fallback_default_desc">Software decode through standard G-NEXT without changing deblocking, upscaling, or audio buffering.</string>
-    <string name="shield_fallback_light_title">G-NEXT SW - light tuning</string>
-    <string name="shield_fallback_light_desc">Skips the deblocking filter on non reference frames (big CPU saving, minor quality cost), uses a 1 second audio buffer, and upscales with Lanczos sharp. Not always recommended. Some Hi10P streams get major AV sync or framedrop issues with this. If that happens, switch back to no tuning and/or restart your device.</string>
     <string name="pref_autopause_controls_overlay_title">Pause when controls show</string>
     <string name="pref_autopause_controls_overlay_summary">Automatically pause playback while the controls overlay is visible, so navigating doesn\'t fight the decoder for CPU. Applies to every file.</string>
     <string name="pref_autopause_shield_hi10p_title">Pause Hi10P while controls are open</string>

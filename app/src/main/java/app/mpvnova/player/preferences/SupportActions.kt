@@ -29,7 +29,6 @@ import app.mpvnova.player.interlacedSoftwareFallbackEnabled
 import app.mpvnova.player.isNvidiaShieldDevice
 import app.mpvnova.player.mpeg2SoftwareFallbackEnabled
 import app.mpvnova.player.mpeg4SoftwareFallbackEnabled
-import app.mpvnova.player.toHi10pFallbackTuning
 import app.mpvnova.player.sanitizeMpvLogText
 import java.io.File
 import java.io.FileNotFoundException
@@ -164,10 +163,6 @@ object SupportActions {
         val hasFakeTouch = packageManager.hasSystemFeature(PackageManager.FEATURE_FAKETOUCH)
         val autoDecoder = prefs.getBoolean("decoder_auto_fallback", true)
         val hi10pFallback = prefs.hi10pFallbackEnabled()
-        val hi10pTuning = prefs.getString(
-            "shield_decoder_fallback",
-            MPVView.SHIELD_DECODER_FALLBACK_DEFAULT,
-        ).toHi10pFallbackTuning()
         val mpeg2Fallback = prefs.mpeg2SoftwareFallbackEnabled()
         val mpeg4Fallback = prefs.mpeg4SoftwareFallbackEnabled()
         val interlacedFallback = prefs.interlacedSoftwareFallbackEnabled()
@@ -202,7 +197,6 @@ object SupportActions {
                 "Hi10P fallback on this device: " +
                     if (hi10pFallback) "enabled" else "disabled"
             )
-            appendLine("Hi10P fallback tuning: $hi10pTuning")
             appendLine("MPEG-2 software fallback: ${if (mpeg2Fallback) "enabled" else "disabled"}")
             appendLine("MPEG-4 / Xvid software fallback: ${if (mpeg4Fallback) "enabled" else "disabled"}")
             appendLine("1080i / Interlaced software fallback: ${if (interlacedFallback) "enabled" else "disabled"}")
