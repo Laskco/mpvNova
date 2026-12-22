@@ -94,10 +94,6 @@ For phones and tablets, see [mpvEx](https://github.com/marlboro-advance/mpvEx), 
 </div>
 
 <div align="center">
-  <img src="docs/screenshots/settings-appearance.png" alt="Settings appearance color theme picker" width="96%" />
-</div>
-
-<div align="center">
   <img src="docs/screenshots/player-stats-overlay.png" alt="Playback stats overlay" width="96%" />
 </div>
 
