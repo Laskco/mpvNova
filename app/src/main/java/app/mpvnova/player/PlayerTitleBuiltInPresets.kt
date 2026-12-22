@@ -9,6 +9,16 @@ internal enum class PlayerTitleBuiltInPreset {
     BROADCAST,
     NEON,
     ACCESSIBLE,
+    TRANSPARENT,
+    UNIFIED_BAR,
+    EPISODE_CARD,
+    EDITORIAL,
+    CORNER_BADGES,
+    OLED_STEALTH,
+    THEATER_GLASS,
+    STUDIO_HUD,
+    SOFT_PILL,
+    POSTER,
 }
 
 internal fun playerTitleBuiltInStyle(preset: PlayerTitleBuiltInPreset): PlayerTitleStyle = when (preset) {
@@ -18,6 +28,16 @@ internal fun playerTitleBuiltInStyle(preset: PlayerTitleBuiltInPreset): PlayerTi
     PlayerTitleBuiltInPreset.BROADCAST -> broadcastTitleStyle()
     PlayerTitleBuiltInPreset.NEON -> neonTitleStyle()
     PlayerTitleBuiltInPreset.ACCESSIBLE -> accessibleTitleStyle()
+    PlayerTitleBuiltInPreset.TRANSPARENT -> transparentTitleStyle()
+    PlayerTitleBuiltInPreset.UNIFIED_BAR -> unifiedBarTitleStyle()
+    PlayerTitleBuiltInPreset.EPISODE_CARD -> episodeCardTitleStyle()
+    PlayerTitleBuiltInPreset.EDITORIAL -> editorialTitleStyle()
+    PlayerTitleBuiltInPreset.CORNER_BADGES -> cornerBadgesTitleStyle()
+    PlayerTitleBuiltInPreset.OLED_STEALTH -> oledStealthTitleStyle()
+    PlayerTitleBuiltInPreset.THEATER_GLASS -> theaterGlassTitleStyle()
+    PlayerTitleBuiltInPreset.STUDIO_HUD -> studioHudTitleStyle()
+    PlayerTitleBuiltInPreset.SOFT_PILL -> softPillTitleStyle()
+    PlayerTitleBuiltInPreset.POSTER -> posterTitleStyle()
 }
 
 private fun cinemaTitleStyle(): PlayerTitleStyle {
@@ -216,7 +236,7 @@ private fun accessibleTitleStyle(): PlayerTitleStyle {
     ).useFont("atkinson_hyperlegible")
 }
 
-private fun PlayerTitleStyle.useFont(value: String): PlayerTitleStyle = copy(
+internal fun PlayerTitleStyle.useFont(value: String): PlayerTitleStyle = copy(
     season = season.copy(font = value),
     episodeNumber = episodeNumber.copy(font = value),
     title = title.copy(font = value),
@@ -226,7 +246,7 @@ private fun PlayerTitleStyle.useFont(value: String): PlayerTitleStyle = copy(
     endsAt = endsAt.copy(font = value),
 )
 
-private fun PlayerTitleTextStyle.readable(): PlayerTitleTextStyle = copy(
+internal fun PlayerTitleTextStyle.readable(): PlayerTitleTextStyle = copy(
     color = PlayerTitleColor.WHITE,
     opacityPercent = 100,
     shadow = PlayerTitleShadow.SOFT,

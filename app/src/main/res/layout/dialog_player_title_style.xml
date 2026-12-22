@@ -49,6 +49,21 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/titleStylePresetsBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_player_title_style_tab"
+            android:minWidth="86dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/player_ui_tab_presets"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_text"
+            android:textStyle="bold" />
+
         <ImageButton
             android:id="@+id/titleStyleMoreBtn"
             android:layout_width="40dp"
@@ -221,12 +236,27 @@
             android:scrollbars="vertical">
 
             <LinearLayout
-                android:id="@+id/titleStyleControlsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="0dp"
-                android:paddingEnd="8dp" />
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/titleStyleControlsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="8dp" />
+
+                <LinearLayout
+                    android:id="@+id/titleStylePresetsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="8dp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </app.mpvnova.player.TvSmoothScrollView>
     </FrameLayout>
 

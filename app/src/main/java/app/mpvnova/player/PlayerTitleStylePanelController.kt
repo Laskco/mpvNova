@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
 import android.content.SharedPreferences
+import android.view.View
 import androidx.appcompat.widget.TooltipCompat
 import app.mpvnova.player.databinding.DialogPlayerTitleStyleBinding
 import app.mpvnova.player.preferences.SettingsChoiceItem
@@ -13,6 +14,7 @@ internal class PlayerTitleStylePanelController(
     private val onMovePanel: (PlayerTitlePart, () -> Unit) -> Unit,
 ) {
     private var selectedPart = PlayerTitlePart.TITLE
+    private var showingPresets = false
     private val history = PlayerAppearanceEditHistory(activity.playerTitleStyle.normalized())
     private val presetController = PlayerTitlePresetController(
         activity,
@@ -34,6 +36,7 @@ internal class PlayerTitleStylePanelController(
     }
 
     fun bind() {
+        panel.titleStylePresetsBtn.setOnClickListener { togglePresetsView() }
         TooltipCompat.setTooltipText(panel.titleStyleMoreBtn, activity.getString(R.string.appearance_editor_actions))
         panel.titleStyleMoreBtn.setOnClickListener { showEditorActions() }
         panel.root.setTag(R.id.player_title_style_controls, controls)
@@ -62,21 +65,24 @@ internal class PlayerTitleStylePanelController(
         val toTitle = selectedPart.isTitlePart()
         activity.showAppearanceEditorActions(
             history = history,
-            applyStyle = ::applyPreset,
+            applyStyle = { applyPreset(it, null) },
             copyActions = listOf(
                 SettingsChoiceItem(
                     activity.getString(if (toTitle) R.string.appearance_copy_clock else R.string.appearance_copy_title),
                     detail = activity.getString(R.string.appearance_copy_detail),
-                ) { applyPreset(activity.playerTitleStyle.copyOtherPanelAppearance(toTitle)) },
+                ) { applyPreset(activity.playerTitleStyle.copyOtherPanelAppearance(toTitle), null) },
                 SettingsChoiceItem(
                     activity.getString(R.string.appearance_copy_player_surface),
                     detail = activity.getString(R.string.appearance_copy_surface_detail),
                 ) {
                     val style = activity.playerTitleStyle
-                    applyPreset(style.withPanelStyle(
-                        selectedPart,
-                        style.panelStyleFor(selectedPart).withSurfaceFrom(activity.playerUiCustomization),
-                    ))
+                    applyPreset(
+                        style.withPanelStyle(
+                            selectedPart,
+                            style.panelStyleFor(selectedPart).withSurfaceFrom(activity.playerUiCustomization),
+                        ),
+                        null,
+                    )
                 },
             ),
             exportPreset = {
@@ -86,8 +92,33 @@ internal class PlayerTitleStylePanelController(
         )
     }
 
+    private fun togglePresetsView() {
+        if (showingPresets) {
+            select(selectedPart)
+            return
+        }
+        showingPresets = true
+        presetController.ensurePresetsBuilt(panel.titleStylePresetsContainer)
+        panel.titleStyleControlsContainer.setVisibilityIfChanged(View.GONE)
+        panel.titleStylePresetsContainer.setVisibilityIfChanged(View.VISIBLE)
+        panel.titleStylePresetsBtn.isActivated = true
+        panel.titleStylePresetsBtn.isSelected = true
+        tabs.values.forEach { button ->
+            button.isActivated = false
+            button.isSelected = false
+        }
+        presetController.render()
+        panel.titleStyleScroll.scrollTo(0, 0)
+        presetController.focusActivePreset()
+    }
+
     fun select(part: PlayerTitlePart) {
+        showingPresets = false
         selectedPart = part
+        panel.titleStylePresetsContainer.setVisibilityIfChanged(View.GONE)
+        panel.titleStyleControlsContainer.setVisibilityIfChanged(View.VISIBLE)
+        panel.titleStylePresetsBtn.isActivated = false
+        panel.titleStylePresetsBtn.isSelected = false
         tabs.forEach { (candidate, button) ->
             button.isActivated = candidate == part
             button.isSelected = candidate == part
@@ -232,10 +263,19 @@ internal class PlayerTitleStylePanelController(
         refreshPreview()
     }
 
-    private fun refreshPreview() {
+    private fun refreshPreview(focusTag: String? = null) {
         history.record(activity.playerTitleStyle.normalized())
         activity.showPlayerTitleStylePreview()
-        select(selectedPart)
+        if (showingPresets) {
+            refreshControls()
+            if (focusTag != null) {
+                panel.titleStylePresetsContainer.findViewWithTag<View>(focusTag)
+                    ?.takeIf { it.isEnabled && it.isFocusable }
+                    ?.requestFocus()
+            }
+        } else {
+            select(selectedPart)
+        }
         onPreviewChanged()
     }
 
@@ -245,10 +285,10 @@ internal class PlayerTitleStylePanelController(
         presetController.render()
     }
 
-    private fun applyPreset(style: PlayerTitleStyle) {
+    private fun applyPreset(style: PlayerTitleStyle, focusTag: String? = null) {
         activity.playerTitleStyle = style.normalized()
         PlayerTitleStyleStore.write(preferences, activity.playerTitleStyle)
-        refreshPreview()
+        refreshPreview(focusTag)
     }
 }
 
