@@ -825,8 +825,8 @@
     <string name="video_filter_ewa_ginseng_detail">Sharp radial scaling with controlled edge ringing.</string>
     <string name="video_filter_ewa_lanczossharp_detail">Sharper EWA Lanczos with higher GPU load.</string>
     <string name="video_filter_ewa_lanczos4sharpest_detail">Maximum EWA sharpness. Uses more GPU and can create halos.</string>
-    <string name="video_filter_ewa_lanczossoft_detail">Softer EWA Lanczos that favors clean edges over sharpness.</string>
-    <string name="video_filter_haasnsoft_detail">Soft radial scaling tuned to reduce aliasing and edge halos.</string>
+    <string name="video_filter_ewa_lanczossoft_detail">Softer EWA Lanczos that favors clean edges over sharpness (gpu renderer only).</string>
+    <string name="video_filter_haasnsoft_detail">Soft radial scaling tuned to reduce aliasing and edge halos (gpu renderer only).</string>
     <string name="video_filter_bicubic_detail">Smooth cubic scaling with a slightly soft image.</string>
     <string name="video_filter_hermite_detail">Fast cubic scaling with crisp pixels and possible blockiness.</string>
     <string name="video_filter_catmull_rom_detail">Sharp cubic scaling with some risk of edge halos.</string>
@@ -839,9 +839,9 @@
     <string name="video_filter_nearest_detail">Copy the closest pixel. Best for pixel art, jagged for video.</string>
     <string name="video_filter_triangle_detail">Fast linear scaling with a soft image.</string>
     <string name="video_filter_gaussian_detail">Very smooth scaling with little ringing and more blur.</string>
-    <string name="video_filter_bartlett_detail">Soft windowed scaling with low edge ringing.</string>
+    <string name="video_filter_bartlett_detail">Soft windowed scaling with low edge ringing (gpu renderer only).</string>
     <string name="video_filter_cosine_detail">Smooth windowed scaling with moderate softness.</string>
-    <string name="video_filter_tukey_detail">Balance edge sharpness against ringing.</string>
+    <string name="video_filter_tukey_detail">Balance edge sharpness against ringing (gpu renderer only).</string>
     <string name="video_filter_hamming_detail">Reduce edge ringing while keeping moderate detail.</string>
     <string name="video_filter_quadric_detail">Smooth quadratic scaling with visible softness.</string>
     <string name="video_filter_welch_detail">Soft windowed scaling that keeps ringing low.</string>

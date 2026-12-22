@@ -3,6 +3,15 @@ package app.mpvnova.player
 private const val SHIELD_MPEG2_FALLBACK_PROPERTY = "user-data/mpvnova/shield-mpeg2-fallback"
 private const val SHIELD_MPEG4_FALLBACK_PROPERTY = "user-data/mpvnova/shield-mpeg4-fallback"
 
+internal fun MPVActivity.syncSoftwareFallbackCodecSettings() {
+    val allowAutomaticCodecs =
+        decoderFallback.autoDecoderFallback && decoderFallback.sessionDecoderMode == null
+    player.applySoftwareFallbackCodecSettings(
+        mpeg2Enabled = allowAutomaticCodecs && decoderFallback.mpeg2SoftwareFallbackEnabled,
+        mpeg4Enabled = allowAutomaticCodecs && decoderFallback.mpeg4SoftwareFallbackEnabled,
+    )
+}
+
 internal fun MPVView.applySoftwareFallbackCodecSettings(
     mpeg2Enabled: Boolean,
     mpeg4Enabled: Boolean,

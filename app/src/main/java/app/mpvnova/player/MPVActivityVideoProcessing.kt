@@ -14,6 +14,13 @@ private const val VIDEO_PROCESSING_ROW_TITLE_LINES = 2
 private const val VIDEO_PROCESSING_ROW_DETAIL_LINES = 3
 private const val VIDEO_PROCESSING_LIST_VIEW_CACHE_SIZE = 10
 
+private val GPU_NEXT_UNSUPPORTED_SPATIAL_SCALERS = setOf(
+    "ewa_lanczossoft",
+    "haasnsoft",
+    "bartlett",
+    "tukey",
+)
+
 private val TEMPORAL_FILTER_DETAIL_RES = mapOf(
     "oversample" to R.string.video_filter_temporal_oversample_detail,
     "linear" to R.string.video_filter_temporal_linear_detail,
@@ -74,6 +81,10 @@ internal fun MPVActivity.pickVideoScaler(setting: VideoScalerSetting) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val selected = prefs.getString(setting.preferenceKey, VIDEO_PROCESSING_DEFAULT_VALUE)
         .orEmpty()
+    val usingGpuNext = (mpvGetPropertyString("current-vo") ?: player.requestedVideoOutput)
+        .trim()
+        .lowercase()
+        .startsWith(MPV_VIEW_VO_GPU_NEXT)
     val choices = buildList {
         add(
             PlayerPanelChoice(
@@ -83,13 +94,19 @@ internal fun MPVActivity.pickVideoScaler(setting: VideoScalerSetting) {
             )
         )
         resources.getStringArray(setting.entriesRes).forEach { value ->
-            add(
-                PlayerPanelChoice(
-                    value,
-                    value.videoFilterDisplayName(),
-                    getString(value.videoFilterDetailRes(setting)),
+            val unsupportedOnGpuNext = setting != VideoScalerSetting.TEMPORAL &&
+                usingGpuNext &&
+                value in GPU_NEXT_UNSUPPORTED_SPATIAL_SCALERS &&
+                value != selected
+            if (!unsupportedOnGpuNext) {
+                add(
+                    PlayerPanelChoice(
+                        value,
+                        value.videoFilterDisplayName(),
+                        getString(value.videoFilterDetailRes(setting)),
+                    )
                 )
-            )
+            }
         }
     }
     openPlayerChoicePanel(

@@ -34,6 +34,7 @@ internal fun MPVActivity.pickPreferredDecoderMode() {
                 decoderFallback.sessionDecoderMode = mode
                 decoderFallback.gpuNextFallbackState.reset()
                 player.applyDecoderMode(mode)
+                syncSoftwareFallbackCodecSettings()
                 updateDecoderButton()
             }
             refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
@@ -121,10 +122,7 @@ internal fun MPVActivity.pickSoftwareDecodeFallbacks() {
             decoderFallback.mpeg2SoftwareFallbackEnabled = state.mpeg2
             decoderFallback.mpeg4SoftwareFallbackEnabled = state.mpeg4
             decoderFallback.interlacedSoftwareFallbackEnabled = state.interlaced
-            player.applySoftwareFallbackCodecSettings(
-                mpeg2Enabled = state.mpeg2,
-                mpeg4Enabled = state.mpeg4,
-            )
+            syncSoftwareFallbackCodecSettings()
             if (interlacedChanged) {
                 if (state.interlaced && decoderFallback.sessionDecoderMode == null) {
                     maybeApplyInterlacedFallback()

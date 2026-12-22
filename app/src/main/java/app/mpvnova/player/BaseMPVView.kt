@@ -133,6 +133,10 @@ abstract class BaseMPVView(
             mpvSetOptionString("vo", vo)
     }
 
+    protected fun syncVoInUse(vo: String?) {
+        voInUse = vo?.takeIf { it.isValidVoForRestore() }
+    }
+
     // Surface callbacks
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -160,7 +164,9 @@ abstract class BaseMPVView(
             queuePlaylistNeighbors(preceding, following)
         } else {
             // We disable video output when the context disappears, enable it back
-            (voInUse ?: detachedVoInUse)?.let { mpvSetPropertyString("vo", it) }
+            val restoreVo = detachedVoInUse ?: voInUse
+            detachedVoInUse = null
+            restoreVo?.let { mpvSetPropertyString("vo", it) }
         }
     }
 
@@ -168,8 +174,7 @@ abstract class BaseMPVView(
         Log.w(TAG, "detaching surface")
         lastSurfaceWidth = -1
         lastSurfaceHeight = -1
-        if (voInUse == null)
-            detachedVoInUse = currentVoForSurfaceRestore()
+        currentVoForSurfaceRestore()?.let { detachedVoInUse = it }
         mpvSetPropertyString("vo", "null")
         mpvSetPropertyString("force-window", "no")
         // detachSurface() assumes libmpv is done using the surface; setting

@@ -65,6 +65,9 @@ private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
     decoderFallback.mpeg4SoftwareFallbackEnabled = prefs.mpeg4SoftwareFallbackEnabled()
     decoderFallback.interlacedSoftwareFallbackEnabled = prefs.interlacedSoftwareFallbackEnabled()
     decoderFallback.preferredDecoderMode = prefs.getString("preferred_decoder_mode", "") ?: ""
+    if (MpvRuntimeOwnership.isOwnedBy(player)) {
+        syncSoftwareFallbackCodecSettings()
+    }
 }
 
 private fun MPVActivity.readDelayDefaults(prefs: SharedPreferences) {

@@ -149,7 +149,12 @@ private fun MPVActivity.handleDrawerVideoPreference(
 private fun MPVActivity.handleDrawerAutoFallbackChange(enabled: Boolean) {
     decoderFallback.autoDecoderFallback = enabled
     if (enabled) {
-        player.applyNativeDecoderFallbackPolicy(decoderFallback.sessionDecoderMode ?: player.currentDecoderMode)
+        decoderFallback.sessionDecoderMode = null
+        syncSoftwareFallbackCodecSettings()
+        player.applyNativeDecoderFallbackPolicy(player.currentDecoderMode)
+        maybeApplyHi10pFallback()
+        maybeApplyInterlacedFallback()
+        updateDecoderButton()
         return
     }
     player.decoderState.implicitHi10pDefaultSoftwareActive = false
@@ -161,6 +166,7 @@ private fun MPVActivity.handleDrawerAutoFallbackChange(enabled: Boolean) {
     decoderFallback.sessionDecoderMode = decoderFallback.preferredDecoderMode
     decoderFallback.gpuNextFallbackState.reset()
     player.applyDecoderMode(decoderFallback.preferredDecoderMode)
+    syncSoftwareFallbackCodecSettings()
     updateDecoderButton()
 }
 

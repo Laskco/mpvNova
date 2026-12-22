@@ -205,11 +205,14 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)
             startupHwdec(preferences, startupMode)?.let { mpvSetOptionString("hwdec", it) }
+        } else if (startupMode == null) {
+            syncVoInUse(getOptionString("vo"))
         }
         applyNativeDecoderFallbackPolicy(startupMode)
+        val autoFallbackEnabled = preferences.getBoolean("decoder_auto_fallback", true)
         applySoftwareFallbackCodecSettings(
-            mpeg2Enabled = preferences.mpeg2SoftwareFallbackEnabled(),
-            mpeg4Enabled = preferences.mpeg4SoftwareFallbackEnabled(),
+            mpeg2Enabled = autoFallbackEnabled && preferences.mpeg2SoftwareFallbackEnabled(),
+            mpeg4Enabled = autoFallbackEnabled && preferences.mpeg4SoftwareFallbackEnabled(),
         )
         mpvSetOptionString("save-position-on-quit", "no")
         reconcileManagedShaders()

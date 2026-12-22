@@ -31,6 +31,7 @@ internal fun MPVActivity.pickDecoder() {
             decoderFallback.sessionDecoderMode = selectedMode
             decoderFallback.gpuNextFallbackState.reset()
             player.applyDecoderMode(selectedMode)
+            syncSoftwareFallbackCodecSettings()
             updateDecoderButton()
             dialog.dismiss()
         }
@@ -87,6 +88,7 @@ internal fun MPVActivity.cycleDecoderMode() {
     decoderFallback.sessionDecoderMode = nextMode
     decoderFallback.gpuNextFallbackState.reset()
     player.applyDecoderMode(nextMode)
+    syncSoftwareFallbackCodecSettings()
     updateDecoderButton()
 }
 
