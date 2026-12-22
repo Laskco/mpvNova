@@ -585,7 +585,11 @@ internal class ShellPaneNetworkFragment :
             return true
         }
         if (focusPinnedChip(b)) return true
-        val target = if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn
+        val target = when {
+            activeServer == null -> b.shellNetworkAddBtn
+            b.shellNetworkSearchBtn.isVisible -> b.shellNetworkSearchBtn
+            else -> b.shellNetworkServersBtn
+        }
         return target.requestFocus()
     }
 
