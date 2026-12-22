@@ -52,7 +52,6 @@ The live **Color Theme Studio** organizes controls into **Presets**, **Accent & 
 | Text tone | Interface text palette: Crisp White (default, neutral white and gray), Warm White, Cool Ice, or Soft Paper. |
 | Secondary contrast | Brightness of secondary labels and muted hints: Soft, Balanced (default), or High. |
 | Interface font | The typeface used by the app interface, independently of subtitle fonts and title/clock styling. Also available directly in the player drawer's **Interface** tab. |
-| Material You | Uses system dynamic colors on Android 12 and newer (Settings > Appearance only). |
 | UI scale | Overall interface sizing. Default is 100%. Large values, especially 125% or above, can make panels too large for the screen. |
 
 ## Player Controls And Remote Navigation
@@ -66,7 +65,6 @@ Open **Settings > Player UI**, or the interface controls in the player drawer.
 | Pause when controls show | Pauses while the controls overlay is open. Default off. This is separate from the Hi10P-only option below. |
 | Place Settings and PiP in player bar | Moves the top-right actions into the bar. This placement setting defaults off. When moved into the bar, PiP is hidden by default; enable it under Player UI customization > Controls to show it. |
 | D-pad up jumps to top controls | Up from the seekbar reaches the top-right actions. Default off; unavailable when those actions are in the bar. |
-| Bottom controls | Places the player controls at the bottom. Available in the player drawer. |
 | Back hides player UI first | The first Back press hides visible controls instead of starting the exit sequence. Default off. |
 | Exit with double back press | Requires two Back presses within two seconds to exit. Default on. |
 | Hide controls while seeking | Left/Right seeks without opening the normal controls. Default off. |
@@ -78,13 +76,13 @@ The chapter button skips on a short press; holding it with the remote opens the 
 
 ## Player Bar Customization
 
-Open **Player UI customization** during playback. The tabs are **Presets**, **Surface**, **Layout**, and **Controls**. These settings change the bar, not the video's resolution or subtitle appearance.
+Open **Player UI customization** during playback. The tabs are **Presets**, **Player bar style**, **Seekbar and layout**, and **Button order**. These settings change the bar, not the video's resolution or subtitle appearance.
 
 ### Presets And Surface
 
 | Setting | What it changes |
 | --- | --- |
-| Built-in presets | Default, Minimal, Cinema, Compact, Floating, and Edge to edge provide starting layouts. |
+| Built-in presets | 17 built-in presets (including Default, Minimal, Cinema, Compact, Dock, Edge to edge, Sleek, and more) provide starting layouts. |
 | Saved presets | Save and reuse your customized bar. The editor shows when you have modified a saved preset. |
 | Surface style | Glass, Flat, or Transparent panel treatment. |
 | Panel opacity | How opaque the bar background is. |
@@ -141,13 +139,11 @@ Editor actions include copying the title or clock panel's surface to the bar, un
 
 ## Clock And Title Customization
 
-The visibility switches are in Player UI settings and the drawer. The live editor styles the season/episode line, show/movie title, episode title, and clock elements separately.
+The overlay visibility switches are in Player UI settings and the drawer. Individual element visibility (Season, Episode number, Show title, Episode title, Date, Clock, and Ends at) and styling are controlled inside the live **Clock and title customization** editor.
 
 | Visibility setting | Behavior |
 | --- | --- |
-| Show media title | Displays the title overlay. Default on. |
 | Show clock overlay | Displays the clock and end-time estimate with the controls. Default on. |
-| Show date with clock | Adds a date line. Default off. |
 | Show clock while paused | Keeps the clock visible after controls hide while paused. Default off. |
 | Show title while paused | Keeps the title visible after controls hide while paused. Default off. |
 | Use 24-hour time | Forces 24-hour formatting. When off, the device time format is used; off does not force 12-hour time. |
@@ -184,7 +180,7 @@ Select the part to edit before adjusting the following controls. Part-specific c
 | Move panel / Reset position | Positions the title, clock, or combined panel with the remote, or restores its default position. |
 | Reset selected part / Reset all | Restores one element's styling or the whole title/clock style. |
 
-Built-in and saved presets can be applied from the editor. Editor actions also copy title appearance to clock or clock appearance to title, copy the player bar surface, and import/export presets. Appearance copying does not copy visibility or positions.
+17 built-in presets (including **Split glass**) and your saved custom presets can be applied from the top-right **Presets** button or the bottom preset stepper. Editor actions also copy title appearance to clock or clock appearance to title, copy the player bar surface, and import/export presets. Appearance copying does not copy visibility or positions.
 
 ## Title Lookup
 
@@ -214,7 +210,7 @@ Open the player's **Subtitles** panel for tracks, **Open external subtitle**, an
 | Primary / secondary track | Selects the main subtitle and an optional second subtitle. |
 | Swap primary and secondary | Exchanges the selected tracks. |
 | Size, position, and delay / auto-sync | Adjusts subtitle scale, vertical placement, and synchronization. **Subtitle delay / auto-sync** opens a live unpaused HUD with `-500 ms`/`-50 ms`/`+50 ms`/`+500 ms` nudges, live Play/Pause, **Sync line now** (1-tap sync to the visible line), **Voice heard** / **Text seen** 2-tap sync, **Auto-sync** (matches external text subtitles against an embedded text subtitle track in local or HTTP MKV/MP4 containers, applying offset or drift retiming), and **Save global** or **Save for series** delay memory. Secondary controls are separate where offered. |
-| Auto-sync downloaded subtitles | Automatically runs embedded-reference subtitle auto-sync when an external subtitle is downloaded from OpenSubtitles.com. Default off (**Settings > General**). |
+| Auto-sync downloaded subtitles | Automatically runs embedded-reference subtitle auto-sync when an external subtitle is downloaded from online subtitle search. Default off (**Settings > General**). |
 | Subtitle wrap | Wraps long subtitle lines sooner using a narrower centered width from 40% to 90% (or Default), placed above Secondary track. Works on plain text and native ASS subtitles while respecting preserved Signs & Songs / forced styling, and is also available inside the optional Subtitle Adjust player bar dialog. |
 | Persist subtitle settings | Keeps subtitle tweaks and remembered manual track choices for following files. Matching uses language and track identity/title information rather than assuming track numbers stay the same. |
 
@@ -222,11 +218,9 @@ In **Settings > Advanced > Remembered tracks**, clear all saved audio or subtitl
 
 A manual choice can override automatic selection. Remembered choices depend on matching available tracks; missing or inconsistently labeled tracks cannot always be matched. Forced flags and Signs & Songs labels are hints, not an analysis of the subtitle dialogue.
 
-### OpenSubtitles.com
+### Online Subtitle Search (OpenSubtitles.com, SubDL, And Wyzie)
 
-Open **Settings > General > OpenSubtitles.com**, enter your API key from the
-[API Consumers page](https://www.opensubtitles.com/en/consumers), and turn on **Online subtitle search**.
-The setting defaults off. **Search subtitles** stays hidden in the player until a key is verified and search is enabled.
+Open **Settings > General > Online subtitles** to configure one or more providers (**OpenSubtitles.com**, **Wyzie**, and **SubDL**). Enter an API key for the providers you want to use and enable them. Search defaults off; **Search subtitles** stays hidden in the player until at least one provider is configured and enabled.
 
 During playback, open **Subtitles > Search subtitles**. Check the title and language, then select **Search**.
 **Movie** hides the season and episode fields; **Episode** includes them. The initial mode follows the
@@ -351,13 +345,13 @@ Open **Settings > Advanced** for startup preferences, or the player decoder pick
 | Automatic decoder fallback | Allows mpvNova's known-problem fallback rules to override the selected path temporarily. Default on. This is different from mpv's Auto mode. |
 | Preferred decoder mode | Startup choice used when automatic decoder fallback is off. |
 | Auto (safe) | Uses mpv's safe automatic hardware-decoding selection and software fallback. |
-| HW+ | MediaCodec direct hardware path, available on supported Android versions. |
-| HW | MediaCodec copy hardware path. |
-| SW | Software decoding on the normal renderer. |
-| G-NEXT Copy | gpu-next rendering with MediaCodec copy decoding. |
-| G-NEXT Direct | gpu-next with direct MediaCodec decoding. Available on Android 8.0 and later. |
-| G-NEXT SW (software) | Manually selects gpu-next software decoding with the selected Hi10P tuning. |
-| Custom / mpv.conf | Uses the decoder options from your configuration. |
+| HW+ (direct) | MediaCodec direct hardware path, available on supported Android versions. |
+| HW (copy) | MediaCodec copy hardware path. |
+| SW (software) | Software decoding on the normal renderer. |
+| G-NEXT Direct (direct) | gpu-next with direct MediaCodec decoding. Available on Android 8.0 and later. |
+| G-NEXT Copy (copy) | gpu-next rendering with MediaCodec copy decoding. |
+| G-NEXT SW (software) | Manually selects gpu-next software decoding. |
+| Custom mpv.conf | Uses the decoder options from your configuration. |
 | Use gpu-next | Chooses the libplacebo-based rendering backend where the active decoder mode does not override it. |
 | Hardware decoding | Enables the ordinary hardware-decoding preference; explicit modes can override it. |
 
@@ -368,8 +362,7 @@ The bar badge follows the active path, for example G+SW when gpu-next is softwar
 | Setting | Behavior |
 | --- | --- |
 | Hi10P fallback on this device | Automatically uses G-NEXT SW for 10-bit H.264 when mpvNova's automatic fallback is enabled. Defaults on for Shield, off elsewhere; saved choices persist. Does not mean all 10-bit codecs use this rule. |
-| Hi10P fallback tuning | No tuning or Light tuning. No tuning is the default. Light tuning skips the non-reference deblocking filter, adds a 1-second audio buffer, and uses Lanczos-sharp upscaling. Revert to no tuning if synchronization or frame delivery worsens. |
-| MPEG2 / Xvid software fallback on this device | Uses G-NEXT software decoding for MPEG2 and MPEG4 (Xvid/DivX). Defaults on for Shield, off elsewhere. |
+| Software decode fallbacks | Selects which formats (such as MPEG2, MPEG4/Xvid/DivX, or interlaced 1080i) automatically switch to G-NEXT software decoding on this device. Defaults on for Shield, off elsewhere. |
 | Pause Hi10P while controls are open | Pauses Hi10P while the controls are visible to reduce contention. Defaults on for Shield, off elsewhere. Independent of the general Pause when controls show toggle. |
 | Bottom-edge artifact cleanup | Default Off. Automatic uses the Fire TV workaround; manual 8/16/24/32-row choices crop the bottom on this device across videos. This hides an edge artifact, not its decoder cause. Existing independent custom crops are left alone. |
 
@@ -468,7 +461,6 @@ Any remote button wakes the screensaver.
 | Privacy summary | Summary of what data stays on-device and when optional online services are contacted (**Settings > Support**). |
 | Show stats | Selects the playback-statistics display. This is useful for checking the actual codec/decoder and dropped frames. |
 | Enable OpenGL debugging | Extra graphics diagnostics; normally leave off. |
-| Ignore audio focus | Prevents normal pausing/ducking when another app requests audio. Normally leave off. |
 | Edit mpv.conf / Edit input.conf | Advanced native playback options and key bindings. Incorrect options can override or conflict with UI settings. |
 
 Update prompts are kept out of active playback. A missing compatible APK is reported rather than silently selecting an incompatible build; that does not ask you to uninstall the app.
