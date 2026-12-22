@@ -209,8 +209,11 @@ internal fun MPVActivity.restoreDecoderAfterAutomaticHi10pFallback() {
     decoderFallback.automaticHi10pFallbackPath = null
     player.decoderState.interlacedSoftwareFallbackActive = false
 
-    val mode = decoderFallback.sessionDecoderMode
-        ?: decoderFallback.preferredDecoderMode.takeIf { !decoderFallback.autoDecoderFallback && it.isNotBlank() }
+    val mode = decoderFallback.sessionDecoderMode ?: if (!decoderFallback.autoDecoderFallback) {
+        normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
+    } else {
+        null
+    }
     when {
         mode == null -> player.applyDefaultDecoderForFileLoad()
         mode == MPVView.DECODER_MODE_MPV_CONF -> player.applyMpvConfDecoderOptions()

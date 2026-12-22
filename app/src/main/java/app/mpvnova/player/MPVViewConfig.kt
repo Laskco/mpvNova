@@ -24,8 +24,7 @@ private var cachedMpvConf: MpvConfCacheEntry? = null
 internal fun startupPreferredDecoderMode(sharedPreferences: SharedPreferences): String? {
     if (sharedPreferences.getBoolean("decoder_auto_fallback", true))
         return null
-    return sharedPreferences.getString("preferred_decoder_mode", "")
-        ?.takeIf { it.isNotBlank() }
+    return normalizedPreferredDecoderMode(sharedPreferences.getString("preferred_decoder_mode", ""))
 }
 
 internal fun MPVView.startupVo(

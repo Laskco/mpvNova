@@ -22,6 +22,7 @@ import app.mpvnova.player.UserShaderManager
 import app.mpvnova.player.Utils
 import app.mpvnova.player.VideoDeinterlaceMode
 import app.mpvnova.player.VideoFilterPreset
+import app.mpvnova.player.effectiveVideoFilterPresetId
 import app.mpvnova.player.shaderImportUrisFromResult
 import app.mpvnova.player.videoDeinterlaceMode
 import app.mpvnova.player.writeVideoFilterPreset
@@ -72,7 +73,7 @@ internal class VideoPreferenceHelper(
         val preference = fragment.findPreference<Preference>(PREF_VIDEO_FILTER_PRESET) ?: return
         val prefs = PreferenceManager.getDefaultSharedPreferences(fragment.requireContext())
         fun selectedPreset(): VideoFilterPreset? = VideoFilterPreset.fromPref(
-            prefs.getString(PREF_VIDEO_FILTER_PRESET, VideoFilterPreset.NONE.prefValue),
+            effectiveVideoFilterPresetId(prefs),
         )
         fun updateSummary() {
             val preset = selectedPreset()

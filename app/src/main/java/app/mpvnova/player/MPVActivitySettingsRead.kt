@@ -55,7 +55,11 @@ internal fun MPVActivity.readPlaybackSettings(
 }
 
 private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
+    val wasAutoFallback = decoderFallback.autoDecoderFallback
     decoderFallback.autoDecoderFallback = prefs.getBoolean("decoder_auto_fallback", true)
+    if (!wasAutoFallback && decoderFallback.autoDecoderFallback) {
+        decoderFallback.sessionDecoderMode = null
+    }
     decoderFallback.hi10pFallbackEnabled = prefs.hi10pFallbackEnabled()
     decoderFallback.hi10pFallbackTuning = prefs.getString(
         "shield_decoder_fallback",
@@ -103,18 +107,7 @@ private fun MPVActivity.readVideoAdjustmentAndBrightnessSettings(prefs: SharedPr
         getRemember = { key -> prefs.getBoolean(key, false) },
         getValue = { key -> prefs.getInt(key, VIDEO_ADJUSTMENT_DEFAULT_INT) },
     )
-    val storedVideoFilterPreset = prefs.getString(
-        PREF_VIDEO_FILTER_PRESET,
-        VideoFilterPreset.NONE.prefValue,
-    ) ?: VideoFilterPreset.NONE.prefValue
-    videoAdjustments.videoFilterPresetId = when {
-        !prefs.contains(PREF_VIDEO_FILTER_PRESET) &&
-            VIDEO_FILTER_ADJUSTMENTS.any { prefs.getBoolean(it.rememberKey, false) } ->
-            VIDEO_FILTER_PRESET_CUSTOM
-        VideoFilterPreset.fromPref(storedVideoFilterPreset) != null -> storedVideoFilterPreset
-        storedVideoFilterPreset == VIDEO_FILTER_PRESET_CUSTOM -> VIDEO_FILTER_PRESET_CUSTOM
-        else -> VideoFilterPreset.NONE.prefValue
-    }
+    videoAdjustments.videoFilterPresetId = effectiveVideoFilterPresetId(prefs)
 }
 
 private fun MPVActivity.readScreensaverSettings(prefs: SharedPreferences) {

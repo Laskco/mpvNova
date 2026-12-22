@@ -265,6 +265,7 @@ internal fun MPVActivity.maybeApplyHi10pFallback() {
     }
     if (player.isHi10pFallbackModeActive()) {
         decoderFallback.sessionDecoderMode = null
+        syncSoftwareFallbackCodecSettings()
         updateDecoderButton()
         return
     }
@@ -277,6 +278,7 @@ internal fun MPVActivity.maybeApplyHi10pFallback() {
         player.decoderState.implicitHi10pDefaultSoftwareActive = true
         player.applyNativeDecoderFallbackPolicy(MPVView.DECODER_MODE_SHIELD_H10P)
         decoderFallback.sessionDecoderMode = null
+        syncSoftwareFallbackCodecSettings()
         updateDecoderButton()
         return
     }
@@ -319,6 +321,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
         }
         decoderFallback.sessionDecoderMode = null
         decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
+        syncSoftwareFallbackCodecSettings()
         updateDecoderButton()
         return
     }
@@ -349,6 +352,7 @@ private fun MPVActivity.applyShieldSoftwareFallbackWithResync(interlaced: Boolea
     }
     decoderFallback.sessionDecoderMode = null
     decoderFallback.automaticHi10pFallbackPath = currentMpvPath() ?: ""
+    syncSoftwareFallbackCodecSettings()
     updateDecoderButton()
     if (!canSeek) return
 
@@ -382,8 +386,10 @@ private fun MPVActivity.scheduleHi10pFallbackResyncAfterSwap(
 
 internal fun MPVActivity.applySessionDecoderModeIfNeeded() {
     val sessionMode = decoderFallback.sessionDecoderMode
-    val mode = sessionMode ?: decoderFallback.preferredDecoderMode.takeIf {
-        !decoderFallback.autoDecoderFallback && it.isNotBlank()
+    val mode = sessionMode ?: if (!decoderFallback.autoDecoderFallback) {
+        normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
+    } else {
+        null
     }
     if (mode == null) {
         return

@@ -66,6 +66,7 @@ internal object FtpClientManager {
             FTPClient()
         }
         client.connectTimeout = timeoutMs ?: FTP_CONNECT_TIMEOUT_MS
+        client.defaultTimeout = timeoutMs ?: FTP_SO_TIMEOUT_MS
         client.controlEncoding = "UTF-8"
         client.bufferSize = FTP_BUFFER_SIZE
         var connected = false

@@ -119,8 +119,12 @@ abstract class BaseMPVView(
         queuedFollowingPaths = emptyList()
     }
 
+    @Volatile
     private var voInUse: String? = null
+    @Volatile
     private var detachedVoInUse: String? = null
+    @Volatile
+    private var detachedFileLocalVoActive = false
 
     /**
      * Sets the VO to use.
@@ -129,12 +133,24 @@ abstract class BaseMPVView(
     fun setVo(vo: String?) {
         voInUse = vo
         detachedVoInUse = null
+        detachedFileLocalVoActive = false
         if (vo != null)
             mpvSetOptionString("vo", vo)
     }
 
     protected fun syncVoInUse(vo: String?) {
         voInUse = vo?.takeIf { it.isValidVoForRestore() }
+    }
+
+    internal fun onStartFileSurfaceVoReset() {
+        detachedVoInUse = null
+        if (detachedFileLocalVoActive) {
+            detachedFileLocalVoActive = false
+            voInUse?.let { vo ->
+                mpvSetOptionString("vo", vo)
+                mpvSetPropertyString("vo", vo)
+            }
+        }
     }
 
     // Surface callbacks
@@ -164,7 +180,12 @@ abstract class BaseMPVView(
             queuePlaylistNeighbors(preceding, following)
         } else {
             // We disable video output when the context disappears, enable it back
-            val restoreVo = detachedVoInUse ?: voInUse
+            val detachedVo = detachedVoInUse
+            val configuredVo = voInUse
+            if (detachedVo != null && configuredVo != null && detachedVo != configuredVo) {
+                detachedFileLocalVoActive = true
+            }
+            val restoreVo = detachedVo ?: configuredVo
             detachedVoInUse = null
             restoreVo?.let { mpvSetPropertyString("vo", it) }
         }

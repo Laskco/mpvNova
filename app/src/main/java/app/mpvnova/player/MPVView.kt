@@ -215,7 +215,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)
             startupHwdec(preferences, startupMode)?.let { mpvSetOptionString("hwdec", it) }
-        } else if (startupMode == null) {
+        } else {
             syncVoInUse(getOptionString("vo"))
         }
         applyNativeDecoderFallbackPolicy(startupMode)

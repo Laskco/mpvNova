@@ -82,8 +82,12 @@ private fun PreferenceFragmentCompat.bindPreferredDecoderPreference() {
         preferredMode = preferredDecoderPref?.value,
     )
     autoFallbackPref?.setOnPreferenceChangeListener { _, newValue ->
+        val autoFallback = (newValue as? Boolean) != false
+        if (!autoFallback && preferredDecoderPref != null && preferredDecoderPref.value.isNullOrBlank()) {
+            preferredDecoderPref.value = normalizedPreferredDecoderMode(preferredDecoderPref.value)
+        }
         syncDecoderDependencyStates(
-            autoFallback = (newValue as? Boolean) != false,
+            autoFallback = autoFallback,
             preferredMode = preferredDecoderPref?.value,
         )
         true

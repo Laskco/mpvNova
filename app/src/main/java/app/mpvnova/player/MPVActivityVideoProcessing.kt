@@ -81,7 +81,7 @@ internal fun MPVActivity.pickVideoScaler(setting: VideoScalerSetting) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val selected = prefs.getString(setting.preferenceKey, VIDEO_PROCESSING_DEFAULT_VALUE)
         .orEmpty()
-    val usingGpuNext = (mpvGetPropertyString("current-vo") ?: player.requestedVideoOutput)
+    val usingGpuNext = (mpvGetPropertyString("current-vo")?.takeIf { it.isNotBlank() } ?: player.requestedVideoOutput)
         .trim()
         .lowercase()
         .startsWith(MPV_VIEW_VO_GPU_NEXT)

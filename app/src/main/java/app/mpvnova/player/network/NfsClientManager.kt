@@ -102,10 +102,22 @@ internal object NfsClientManager {
         }
     }
 
-    private fun mountExport(host: String, exportPath: String): ByteArray {
-        val mountPort = lookupPort(host, MOUNT_PROGRAM, MOUNT_VERSION_3)
+    private fun openRpcClient(host: String, port: Int, timeoutMs: Int?): OncRpcTcpClient =
+        if (timeoutMs != null) {
+            OncRpcTcpClient(
+                host = host,
+                port = port,
+                connectTimeoutMs = timeoutMs,
+                readTimeoutMs = timeoutMs,
+            )
+        } else {
+            OncRpcTcpClient(host, port)
+        }
+
+    private fun mountExport(host: String, exportPath: String, timeoutMs: Int? = null): ByteArray {
+        val mountPort = lookupPort(host, MOUNT_PROGRAM, MOUNT_VERSION_3, timeoutMs)
             ?: throw IOException("NFS mount service not found on $host:111")
-        OncRpcTcpClient(host, mountPort).use { rpc ->
+        openRpcClient(host, mountPort, timeoutMs).use { rpc ->
             val reply = rpc.call(MOUNT_PROGRAM, MOUNT_VERSION_3, MOUNTPROC3_MNT, useAuthUnix = true) { w ->
                 w.writeString(exportPath)
             }
@@ -117,14 +129,14 @@ internal object NfsClientManager {
         }
     }
 
-    private fun resolveNfsPort(host: String, server: NetworkServer): Int {
+    private fun resolveNfsPort(host: String, server: NetworkServer, timeoutMs: Int? = null): Int {
         val explicit = server.port
         if (explicit != null && explicit > 0) return explicit
-        return lookupPort(host, NFS_PROGRAM, NFS_VERSION_3) ?: NFS_DEFAULT_PORT
+        return lookupPort(host, NFS_PROGRAM, NFS_VERSION_3, timeoutMs) ?: NFS_DEFAULT_PORT
     }
 
-    private fun lookupPort(host: String, program: Int, version: Int): Int? = runCatching {
-        OncRpcTcpClient(host, PORTMAP_PORT).use { rpc ->
+    private fun lookupPort(host: String, program: Int, version: Int, timeoutMs: Int? = null): Int? = runCatching {
+        openRpcClient(host, PORTMAP_PORT, timeoutMs).use { rpc ->
             val reply = rpc.call(PORTMAP_PROGRAM, PORTMAP_VERSION, PMAPPROC_GETPORT, useAuthUnix = false) { w ->
                 w.writeInt(program)
                 w.writeInt(version)
@@ -349,19 +361,10 @@ internal object NfsClientManager {
             val exportSpec = normalizeExportPath(server.share)
             val cleanRel = NetworkModels.normalizeRelativePath(relativePath)
             val target = resolveTarget(exportSpec, server.basePath, cleanRel)
-            val rootFh = mountExport(host, target.exportPath)
-            val nfsPort = resolveNfsPort(host, server)
             val customTimeoutMs = NetworkStreamProxy.configuredStreamTimeoutMsOrNull()
-            val client = if (customTimeoutMs != null) {
-                OncRpcTcpClient(
-                    host = host,
-                    port = nfsPort,
-                    connectTimeoutMs = customTimeoutMs,
-                    readTimeoutMs = customTimeoutMs,
-                )
-            } else {
-                OncRpcTcpClient(host, nfsPort)
-            }
+            val rootFh = mountExport(host, target.exportPath, customTimeoutMs)
+            val nfsPort = resolveNfsPort(host, server, customTimeoutMs)
+            val client = openRpcClient(host, nfsPort, customTimeoutMs)
             try {
                 fileHandle = walkPath(client, rootFh, target.innerSegments)
                 rpc = client

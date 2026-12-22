@@ -137,6 +137,18 @@ private fun MPVActivity.handleMpvStartFile() {
         updateMetadataDisplay()
         refreshTimeInfoPanelVisibility()
     }
+    reconcileDecoderStateForStartFile(path, restoreDecoderAfterFailure)
+    addAutomaticSubtitleOptions(path)
+    runOnloadCommands()
+    applyRememberedVideoAdjustments()
+    playbackSession.playbackHasStarted = true
+}
+
+private fun MPVActivity.reconcileDecoderStateForStartFile(
+    path: String?,
+    restoreDecoderAfterFailure: Boolean,
+) {
+    player.onStartFileSurfaceVoReset()
     if (decoderFallback.automaticHi10pFallbackPath != null &&
         decoderFallback.automaticHi10pFallbackPath != path
     ) {
@@ -145,10 +157,7 @@ private fun MPVActivity.handleMpvStartFile() {
         player.applyDefaultDecoderForFileLoad()
     }
     applySessionDecoderModeIfNeeded()
-    addAutomaticSubtitleOptions(path)
-    runOnloadCommands()
-    applyRememberedVideoAdjustments()
-    playbackSession.playbackHasStarted = true
+    syncSoftwareFallbackCodecSettings()
 }
 
 private fun MPVActivity.consumePendingStartFileTitles(path: String?) {

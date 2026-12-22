@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
@@ -94,7 +95,23 @@ internal fun resolveVideoFilterPresetId(state: VideoAdjustmentState): String {
         return VideoFilterPreset.NONE.prefValue
     }
     val matched = VideoFilterPreset.entries.firstOrNull { preset ->
-        VIDEO_FILTER_ADJUSTMENTS.all { spec -> state.effectiveValue(spec) == preset.valueFor(spec) }
+        preset != VideoFilterPreset.NONE &&
+            VIDEO_FILTER_ADJUSTMENTS.all { spec ->
+                state.isRemembered(spec) && state.rememberedValue(spec) == preset.valueFor(spec)
+            }
     }
     return matched?.prefValue ?: VIDEO_FILTER_PRESET_CUSTOM
+}
+
+internal fun effectiveVideoFilterPresetId(prefs: SharedPreferences): String {
+    val anyRemembered = VIDEO_FILTER_ADJUSTMENTS.any { prefs.getBoolean(it.rememberKey, false) }
+    val stored = prefs.getString(PREF_VIDEO_FILTER_PRESET, VideoFilterPreset.NONE.prefValue)
+        ?: VideoFilterPreset.NONE.prefValue
+    return when {
+        !prefs.contains(PREF_VIDEO_FILTER_PRESET) && anyRemembered -> VIDEO_FILTER_PRESET_CUSTOM
+        VideoFilterPreset.fromPref(stored) != null -> stored
+        stored == VIDEO_FILTER_PRESET_CUSTOM ->
+            if (anyRemembered) VIDEO_FILTER_PRESET_CUSTOM else VideoFilterPreset.NONE.prefValue
+        else -> VideoFilterPreset.NONE.prefValue
+    }
 }
