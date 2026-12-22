@@ -179,6 +179,12 @@ internal class PlayerTitlePresetController(
             marginStart = activity.playerUiDp(TITLE_PRESET_BUTTON_MARGIN_DP)
             marginEnd = activity.playerUiDp(TITLE_PRESET_BUTTON_MARGIN_DP)
         }
+        setPadding(
+            activity.playerUiDp(TITLE_PRESET_BUTTON_H_PADDING_DP),
+            0,
+            activity.playerUiDp(TITLE_PRESET_BUTTON_H_PADDING_DP),
+            0,
+        )
         background = AppCompatResources.getDrawable(activity, R.drawable.bg_player_title_style_tab)
         isAllCaps = false
         setTextColor(activity.getColor(R.color.tv_text))
@@ -293,5 +299,6 @@ private fun PlayerTitleBuiltInPreset.summaryRes() = when (this) {
 private const val TITLE_PRESETS_PER_ROW = 3
 private const val TITLE_PRESET_BUTTON_HEIGHT_DP = 70
 private const val TITLE_PRESET_BUTTON_MARGIN_DP = 5
+private const val TITLE_PRESET_BUTTON_H_PADDING_DP = 10
 private const val TITLE_PRESET_BUTTON_TEXT_SIZE_SP = 11f
 private const val DISABLED_ACTION_ALPHA = 0.45f
