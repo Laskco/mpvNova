@@ -24,10 +24,17 @@ internal fun MPVActivity.pickVideoFilterPreset() {
 
 internal fun MPVActivity.setVideoFilterPreset(preset: VideoFilterPreset) {
     videoAdjustments.videoFilterPresetId = preset.prefValue
-    VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
-        val value = preset.valueFor(spec)
-        videoAdjustments.setRemembered(spec, remember = true, value = value)
-        mpvSetPropertyInt(spec.property, value)
+    if (preset == VideoFilterPreset.NONE) {
+        VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
+            videoAdjustments.setRemembered(spec, remember = false, value = VIDEO_ADJUSTMENT_DEFAULT_INT)
+            mpvSetPropertyInt(spec.property, player.decoderState.configuredVideoAdjustment(spec.property))
+        }
+    } else {
+        VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
+            val value = preset.valueFor(spec)
+            videoAdjustments.setRemembered(spec, remember = true, value = value)
+            mpvSetPropertyInt(spec.property, value)
+        }
     }
     writeVideoFilterPreset(
         PreferenceManager.getDefaultSharedPreferences(applicationContext),
@@ -39,9 +46,16 @@ internal fun MPVActivity.setVideoFilterPreset(preset: VideoFilterPreset) {
 internal fun writeVideoFilterPreset(prefs: SharedPreferences, preset: VideoFilterPreset) {
     prefs.edit().apply {
         putString(PREF_VIDEO_FILTER_PRESET, preset.prefValue)
-        VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
-            putBoolean(spec.rememberKey, true)
-            putInt(spec.valueKey, preset.valueFor(spec))
+        if (preset == VideoFilterPreset.NONE) {
+            VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
+                putBoolean(spec.rememberKey, false)
+                remove(spec.valueKey)
+            }
+        } else {
+            VIDEO_FILTER_ADJUSTMENTS.forEach { spec ->
+                putBoolean(spec.rememberKey, true)
+                putInt(spec.valueKey, preset.valueFor(spec))
+            }
         }
     }.apply()
 }

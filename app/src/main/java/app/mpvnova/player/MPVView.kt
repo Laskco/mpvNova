@@ -12,6 +12,7 @@ import app.mpvnova.player.MpvFormat.MPV_FORMAT_FLAG
 import app.mpvnova.player.MpvFormat.MPV_FORMAT_INT64
 import app.mpvnova.player.MpvFormat.MPV_FORMAT_NONE
 import app.mpvnova.player.MpvFormat.MPV_FORMAT_STRING
+import kotlin.math.roundToInt
 import kotlin.reflect.KProperty
 
 private data class PreferredOption(val preferenceName: String, val mpvOption: String, val default: String = "")
@@ -200,6 +201,15 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         decoderState.configuredAudioBuffer = getOptionString("audio-buffer").ifBlank { "0.2" }
         decoderState.configuredScale = getOptionString("scale").ifBlank { "bilinear" }
         decoderState.configuredSkipLoopFilter = getOptionString("vd-lavc-skiploopfilter").ifBlank { "default" }
+        decoderState.configuredVideoAdjustments = VIDEO_FILTER_ADJUSTMENTS.associate { spec ->
+            spec.property to (
+                getOptionString(spec.property)
+                    .toDoubleOrNull()
+                    ?.roundToInt()
+                    ?.coerceIn(VIDEO_ADJUSTMENT_MIN_INT, VIDEO_ADJUSTMENT_MAX_INT)
+                    ?: VIDEO_ADJUSTMENT_DEFAULT_INT
+                )
+        }
         applySeekPreferenceOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {

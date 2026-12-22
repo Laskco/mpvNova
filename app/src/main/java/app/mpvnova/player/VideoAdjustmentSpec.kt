@@ -55,7 +55,12 @@ internal val VIDEO_FILTER_ADJUSTMENTS = arrayOf(
 
 internal fun MPVActivity.applyRememberedVideoAdjustments() {
     for (spec in VIDEO_FILTER_ADJUSTMENTS) {
-        mpvSetPropertyInt(spec.property, videoAdjustments.effectiveValue(spec))
+        val value = if (videoAdjustments.isRemembered(spec)) {
+            videoAdjustments.rememberedValue(spec)
+        } else {
+            player.decoderState.configuredVideoAdjustment(spec.property)
+        }
+        mpvSetPropertyInt(spec.property, value)
     }
 }
 
@@ -65,16 +70,31 @@ internal fun MPVActivity.saveVideoAdjustmentChoice(
     remember: Boolean
 ) {
     val normalizedValue = value.coerceIn(VIDEO_ADJUSTMENT_MIN_INT, VIDEO_ADJUSTMENT_MAX_INT)
+    val wasRemembered = videoAdjustments.isRemembered(spec)
     videoAdjustments.setRemembered(spec, remember, normalizedValue)
 
-    videoAdjustments.videoFilterPresetId = VIDEO_FILTER_PRESET_CUSTOM
-    getDefaultSharedPreferences(applicationContext).edit().apply {
+    val editor = getDefaultSharedPreferences(applicationContext).edit().apply {
         putBoolean(spec.rememberKey, remember)
         if (remember) {
             putInt(spec.valueKey, normalizedValue)
         } else {
             remove(spec.valueKey)
         }
-        putString(PREF_VIDEO_FILTER_PRESET, VIDEO_FILTER_PRESET_CUSTOM)
-    }.apply()
+    }
+    if (remember || wasRemembered) {
+        val resolvedPreset = resolveVideoFilterPresetId(videoAdjustments)
+        videoAdjustments.videoFilterPresetId = resolvedPreset
+        editor.putString(PREF_VIDEO_FILTER_PRESET, resolvedPreset)
+    }
+    editor.apply()
+}
+
+internal fun resolveVideoFilterPresetId(state: VideoAdjustmentState): String {
+    if (VIDEO_FILTER_ADJUSTMENTS.none(state::isRemembered)) {
+        return VideoFilterPreset.NONE.prefValue
+    }
+    val matched = VideoFilterPreset.entries.firstOrNull { preset ->
+        VIDEO_FILTER_ADJUSTMENTS.all { spec -> state.effectiveValue(spec) == preset.valueFor(spec) }
+    }
+    return matched?.prefValue ?: VIDEO_FILTER_PRESET_CUSTOM
 }

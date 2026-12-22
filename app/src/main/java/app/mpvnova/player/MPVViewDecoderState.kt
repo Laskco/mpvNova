@@ -7,6 +7,10 @@ internal class MPVViewDecoderState {
     var configuredAudioBuffer: String = "0.2"
     var configuredScale: String = "bilinear"
     var configuredSkipLoopFilter: String = "default"
+    var configuredVideoAdjustments: Map<String, Int> = emptyMap()
+
+    fun configuredVideoAdjustment(property: String): Int =
+        configuredVideoAdjustments[property] ?: VIDEO_ADJUSTMENT_DEFAULT_INT
     @Volatile
     var hi10pCopyTuningApplied: Boolean = false
     @Volatile
