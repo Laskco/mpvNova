@@ -347,6 +347,7 @@ internal enum class PlayerUiPreset {
     OLED_STEALTH,
     BROADCAST,
     ZEN,
+    SLEEK,
     CUSTOM,
 }
 
@@ -510,6 +511,7 @@ internal fun playerUiPresetStyle(preset: PlayerUiPreset): PlayerUiCustomization 
     PlayerUiPreset.OLED_STEALTH -> OLED_STEALTH_PLAYER_UI_PRESET
     PlayerUiPreset.BROADCAST -> BROADCAST_PLAYER_UI_PRESET
     PlayerUiPreset.ZEN -> ZEN_PLAYER_UI_PRESET
+    PlayerUiPreset.SLEEK -> SLEEK_PLAYER_UI_PRESET
     PlayerUiPreset.CUSTOM -> PlayerUiCustomization.DEFAULT
 }
 

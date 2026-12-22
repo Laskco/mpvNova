@@ -253,6 +253,7 @@ private val BUILT_IN_PRESETS = listOf(
     PlayerUiPreset.OLED_STEALTH,
     PlayerUiPreset.BROADCAST,
     PlayerUiPreset.ZEN,
+    PlayerUiPreset.SLEEK,
 )
 
 private const val PRESET_BUTTON_HEIGHT_DP = 70

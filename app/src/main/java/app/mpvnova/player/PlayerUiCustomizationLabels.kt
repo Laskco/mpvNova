@@ -17,6 +17,7 @@ internal fun PlayerUiPreset.labelRes() = when (this) {
     PlayerUiPreset.OLED_STEALTH -> R.string.player_ui_preset_oled_stealth
     PlayerUiPreset.BROADCAST -> R.string.player_ui_preset_broadcast
     PlayerUiPreset.ZEN -> R.string.player_ui_preset_zen
+    PlayerUiPreset.SLEEK -> R.string.player_ui_preset_sleek
     PlayerUiPreset.CUSTOM -> R.string.player_ui_preset_custom
 }
 
@@ -37,6 +38,7 @@ internal fun PlayerUiPreset.summaryRes() = when (this) {
     PlayerUiPreset.OLED_STEALTH -> R.string.player_ui_preset_oled_stealth_summary
     PlayerUiPreset.BROADCAST -> R.string.player_ui_preset_broadcast_summary
     PlayerUiPreset.ZEN -> R.string.player_ui_preset_zen_summary
+    PlayerUiPreset.SLEEK -> R.string.player_ui_preset_sleek_summary
     PlayerUiPreset.CUSTOM -> R.string.player_ui_preset_default_summary
 }
 

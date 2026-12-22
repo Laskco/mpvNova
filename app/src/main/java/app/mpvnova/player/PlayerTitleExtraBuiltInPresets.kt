@@ -465,3 +465,62 @@ internal fun posterTitleStyle(): PlayerTitleStyle {
         ),
     ).useFont("archivo")
 }
+
+internal fun splitGlassTitleStyle(): PlayerTitleStyle {
+    val defaults = PlayerTitleStyle.DEFAULT
+    val panel = defaults.titlePanel.copy(
+        surface = PlayerPanelSurface.GLASS,
+        opacityPercent = 90,
+        accentStrengthPercent = 0,
+        gradientEnabled = false,
+        outlineEnabled = true,
+        outlineWidthDp = 1,
+        cornerRadiusDp = 18,
+        elevationDp = 2,
+        horizontalPaddingDp = 18,
+        verticalPaddingDp = 10,
+        contentSpacingDp = 4,
+        widthPercent = PLAYER_TITLE_PANEL_AUTO_WIDTH_PERCENT,
+        verticalOffsetDp = 20,
+    )
+    val metaLine = defaults.season.readable().copy(
+        sizeSp = 18f,
+        weight = PlayerTitleWeight.SEMIBOLD,
+        letterSpacing = 0.06f,
+        textCase = PlayerTitleTextCase.UPPERCASE,
+    )
+    val clockMetaLine = defaults.date.readable().copy(
+        sizeSp = 17f,
+        weight = PlayerTitleWeight.SEMIBOLD,
+    )
+    return defaults.copy(
+        season = metaLine,
+        episodeNumber = metaLine,
+        title = defaults.title.readable().copy(
+            sizeSp = 20f,
+            weight = PlayerTitleWeight.EXTRABOLD,
+            textCase = PlayerTitleTextCase.UPPERCASE,
+            outlineWidthDp = 1f,
+        ),
+        episodeTitle = defaults.episodeTitle.readable().copy(
+            sizeSp = 16.25f,
+            weight = PlayerTitleWeight.MEDIUM,
+        ),
+        date = clockMetaLine,
+        clock = defaults.clock.readable().copy(
+            sizeSp = 20.75f,
+            weight = PlayerTitleWeight.EXTRABOLD,
+            outlineWidthDp = 1f,
+        ),
+        endsAt = clockMetaLine,
+        titlePanel = panel.copy(
+            alignment = PlayerTitlePanelAlignment.START,
+            contentAlignment = PlayerTitlePanelAlignment.START,
+        ),
+        clockPanel = panel.copy(
+            alignment = PlayerTitlePanelAlignment.END,
+            contentAlignment = PlayerTitlePanelAlignment.END,
+            horizontalPaddingDp = 16,
+        ),
+    ).useFont("barlow")
+}

@@ -275,6 +275,7 @@ private fun PlayerTitleBuiltInPreset.labelRes() = when (this) {
     PlayerTitleBuiltInPreset.STUDIO_HUD -> R.string.player_title_preset_studio_hud
     PlayerTitleBuiltInPreset.SOFT_PILL -> R.string.player_title_preset_soft_pill
     PlayerTitleBuiltInPreset.POSTER -> R.string.player_title_preset_poster
+    PlayerTitleBuiltInPreset.SPLIT_GLASS -> R.string.player_title_preset_split_glass
 }
 
 private fun PlayerTitleBuiltInPreset.summaryRes() = when (this) {
@@ -294,6 +295,7 @@ private fun PlayerTitleBuiltInPreset.summaryRes() = when (this) {
     PlayerTitleBuiltInPreset.STUDIO_HUD -> R.string.player_title_preset_studio_hud_summary
     PlayerTitleBuiltInPreset.SOFT_PILL -> R.string.player_title_preset_soft_pill_summary
     PlayerTitleBuiltInPreset.POSTER -> R.string.player_title_preset_poster_summary
+    PlayerTitleBuiltInPreset.SPLIT_GLASS -> R.string.player_title_preset_split_glass_summary
 }
 
 private const val TITLE_PRESETS_PER_ROW = 3

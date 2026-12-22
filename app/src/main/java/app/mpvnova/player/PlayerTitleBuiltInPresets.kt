@@ -19,6 +19,7 @@ internal enum class PlayerTitleBuiltInPreset {
     STUDIO_HUD,
     SOFT_PILL,
     POSTER,
+    SPLIT_GLASS,
 }
 
 internal fun playerTitleBuiltInStyle(preset: PlayerTitleBuiltInPreset): PlayerTitleStyle = when (preset) {
@@ -38,6 +39,7 @@ internal fun playerTitleBuiltInStyle(preset: PlayerTitleBuiltInPreset): PlayerTi
     PlayerTitleBuiltInPreset.STUDIO_HUD -> studioHudTitleStyle()
     PlayerTitleBuiltInPreset.SOFT_PILL -> softPillTitleStyle()
     PlayerTitleBuiltInPreset.POSTER -> posterTitleStyle()
+    PlayerTitleBuiltInPreset.SPLIT_GLASS -> splitGlassTitleStyle()
 }
 
 private fun cinemaTitleStyle(): PlayerTitleStyle {

@@ -1006,6 +1006,7 @@
     <string name="player_ui_preset_oled_stealth">OLED stealth</string>
     <string name="player_ui_preset_broadcast">Broadcast</string>
     <string name="player_ui_preset_zen">Zen</string>
+    <string name="player_ui_preset_sleek">Sleek</string>
     <string name="player_ui_preset_custom">Custom</string>
     <string name="player_ui_preset_default_summary">Full mpvNova player bar.</string>
     <string name="player_ui_preset_minimal_summary">Only core playback controls.</string>
@@ -1023,6 +1024,7 @@
     <string name="player_ui_preset_oled_stealth_summary">Dark borderless low-glare bar.</string>
     <string name="player_ui_preset_broadcast_summary">Solid deck with leading timecode.</string>
     <string name="player_ui_preset_zen_summary">Clear centered deck, no seekbar.</string>
+    <string name="player_ui_preset_sleek_summary">Rounded glass deck with ring thumb.</string>
     <string name="player_ui_control_shown">Shown</string>
     <string name="player_ui_control_hidden">Hidden</string>
     <string name="player_ui_control_protected">Always shown</string>
@@ -1059,6 +1061,7 @@
     <string name="player_title_preset_studio_hud">Studio HUD</string>
     <string name="player_title_preset_soft_pill">Soft pill</string>
     <string name="player_title_preset_poster">Poster</string>
+    <string name="player_title_preset_split_glass">Split glass</string>
     <string name="player_title_preset_default_summary">Standard glass title and clock.</string>
     <string name="player_title_preset_cinema_summary">Clean Lato banner, quiet clock.</string>
     <string name="player_title_preset_minimal_summary">Compact flat title and clock only.</string>
@@ -1075,6 +1078,7 @@
     <string name="player_title_preset_studio_hud_summary">Sharp uppercase HUD with date.</string>
     <string name="player_title_preset_soft_pill_summary">Rounded pills with glacier tint.</string>
     <string name="player_title_preset_poster_summary">Bold uppercase title, gold accents.</string>
+    <string name="player_title_preset_split_glass_summary">Left/right Barlow glass, accented text.</string>
     <string name="player_title_style_season">Season</string>
     <string name="player_title_style_episode_number">Episode number</string>
     <string name="player_title_style_show_title">Show title</string>
