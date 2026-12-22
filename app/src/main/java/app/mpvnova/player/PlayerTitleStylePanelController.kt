@@ -3,6 +3,7 @@ package app.mpvnova.player
 import android.content.SharedPreferences
 import android.view.View
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.doOnNextLayout
 import app.mpvnova.player.databinding.DialogPlayerTitleStyleBinding
 import app.mpvnova.player.preferences.SettingsChoiceItem
 
@@ -36,6 +37,8 @@ internal class PlayerTitleStylePanelController(
     }
 
     fun bind() {
+        panel.titleStyleScroll.isFocusable = false
+        panel.titleStyleScroll.isFocusableInTouchMode = false
         panel.titleStylePresetsBtn.setOnClickListener { togglePresetsView() }
         TooltipCompat.setTooltipText(panel.titleStyleMoreBtn, activity.getString(R.string.appearance_editor_actions))
         panel.titleStyleMoreBtn.setOnClickListener { showEditorActions() }
@@ -109,10 +112,19 @@ internal class PlayerTitleStylePanelController(
         }
         presetController.render()
         panel.titleStyleScroll.scrollTo(0, 0)
-        presetController.focusActivePreset()
+        panel.titleStyleScroll.doOnNextLayout {
+            if (showingPresets) {
+                panel.titleStyleScroll.post {
+                    if (showingPresets) {
+                        presetController.focusActivePreset()
+                    }
+                }
+            }
+        }
     }
 
     fun select(part: PlayerTitlePart) {
+        val wasShowingPresets = showingPresets
         showingPresets = false
         selectedPart = part
         panel.titleStylePresetsContainer.setVisibilityIfChanged(View.GONE)
@@ -127,6 +139,9 @@ internal class PlayerTitleStylePanelController(
             R.string.player_title_style_reset_part_named,
             activity.playerTitlePartLabel(part),
         )
+        if (wasShowingPresets) {
+            panel.titleStyleScroll.scrollTo(0, 0)
+        }
         refreshControls()
     }
 

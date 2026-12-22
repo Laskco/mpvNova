@@ -70,6 +70,8 @@ private class PlayerUiCustomizationPanelController(
     private val presets = PlayerUiCustomizationPresets(activity, panel, preferences, ::applyStyle)
 
     fun bind() {
+        panel.playerUiScroll.isFocusable = false
+        panel.playerUiScroll.isFocusableInTouchMode = false
         TooltipCompat.setTooltipText(panel.playerUiMoreBtn, activity.getString(R.string.appearance_editor_actions))
         panel.playerUiMoreBtn.setOnClickListener { showEditorActions() }
         panel.playerUiPresetTab.setOnClickListener { select(PlayerUiEditorTab.PRESETS) }
