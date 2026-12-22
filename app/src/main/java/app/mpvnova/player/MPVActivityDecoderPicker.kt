@@ -61,16 +61,16 @@ internal fun MPVActivity.pickDecoder() {
 
 internal fun MPVActivity.cycleDecoderMode() {
     val modes = mutableListOf(MPVView.DECODER_MODE_AUTO_SAFE)
-    if (canSelectGpuNextDirect()) {
-        modes.add(MPVView.DECODER_MODE_GNEXT_DIRECT)
-    }
-    modes.add(MPVView.DECODER_MODE_GNEXT)
-    modes.add(MPVView.DECODER_MODE_SHIELD_H10P)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         modes.add(MPVView.DECODER_MODE_HW_PLUS)
     }
     modes.add(MPVView.DECODER_MODE_HW)
     modes.add(MPVView.DECODER_MODE_SW)
+    if (canSelectGpuNextDirect()) {
+        modes.add(MPVView.DECODER_MODE_GNEXT_DIRECT)
+    }
+    modes.add(MPVView.DECODER_MODE_GNEXT)
+    modes.add(MPVView.DECODER_MODE_SHIELD_H10P)
     modes.add(MPVView.DECODER_MODE_MPV_CONF)
     val currentMode = currentDecoderUiMode()
     val currentIndex = modes.indexOf(currentMode).takeIf { it >= 0 } ?: 0
