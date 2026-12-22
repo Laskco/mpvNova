@@ -72,9 +72,9 @@
     <string name="pref_header_about_mpv">دربارهٔ ام‌پی‌وی</string>
     <string name="pref_header_about_mpv_summary"></string>
 
+
+
     <string name="pref_default_file_manager_path_title">مسیر پیش‌گزیدهٔ مدیر پرونده</string>
-
-
     <string name="pref_default_audio_language_title">زبان پیش‌گزیدهٔ صدا</string>
     <string name="pref_default_audio_language_message">زبان صدایی که هنگام پخش یک ویدیو با چندین جریان صوتی به طور پیش‌گزیده انتخاب می‌شود./nکدهای زبان دو یا سه حرفی کار می‌کنند. می‌توان چند مقدار را توسط کاما تعیین است.</string>
 
@@ -116,8 +116,6 @@
     <string name="pref_video_fastdecode_title">کدگشایی ویدیویی با کیفیت پایین</string>
     <string name="pref_video_fastdecode_summary">کیفیت بازپخش را برای عملکرد بهتر و در نتیجه مسلط‌تر معامله می‌کند.\n<b>کیفیت را به شدت کاهش می‌دهد</b></string>
 
-    <string name="pref_ignore_audio_focus_title">نادیده گرفتن صداهای دیگر</string>
-    <string name="pref_ignore_audio_focus_summary">هنگامی که برنامه‌های دیگر همزمان صدا پخش می‌کنند، پخش را متوقف یا صدا را کم نمی‌کند.</string>
 
     <string name="pref_stats_mode_title">نمایش آمار</string>
     <string name="pref_stats_mode_summary">انتخاب کنید کدام آمار نمایش داده شود</string>

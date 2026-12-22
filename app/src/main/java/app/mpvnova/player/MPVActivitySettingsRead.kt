@@ -46,7 +46,6 @@ internal fun MPVActivity.readPlaybackSettings(
     ))
     readVideoAdjustmentAndBrightnessSettings(prefs)
     useTimeRemaining = prefs.getBoolean("use_time_remaining", false)
-    audioSession.ignoreAudioFocus = prefs.getBoolean("ignore_audio_focus", false)
     playbackSession.playlistExitWarning = prefs.getBoolean("playlist_exit_warning", true)
     playbackSession.newIntentReplace = prefs.getBoolean("new_intent_replace", false)
     readDecoderSettings(prefs)

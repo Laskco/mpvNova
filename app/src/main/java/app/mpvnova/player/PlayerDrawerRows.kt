@@ -128,13 +128,6 @@ internal enum class PlayerDrawerPreference(
         "display_clock_overlay",
         true,
     ),
-    SHOW_CLOCK_DATE(
-        PlayerDrawerPreferenceGroup.INTERFACE,
-        R.string.pref_display_clock_date_title,
-        R.string.pref_display_clock_date_summary,
-        "display_clock_date",
-        false,
-    ),
     SHOW_CLOCK_ON_PAUSE(
         PlayerDrawerPreferenceGroup.INTERFACE,
         R.string.pref_display_clock_on_pause_title,
@@ -496,7 +489,6 @@ private fun addInterfaceRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addPref(PlayerDrawerPreference.KEEP_CONTROLS_VISIBLE)
     rows.addOption(PlayerDrawerOption.SCREENSAVER)
     rows.addPref(PlayerDrawerPreference.SHOW_CLOCK)
-    rows.addPref(PlayerDrawerPreference.SHOW_CLOCK_DATE)
     rows.addPref(PlayerDrawerPreference.SHOW_CLOCK_ON_PAUSE)
     rows.addPref(PlayerDrawerPreference.SHOW_TITLE_ON_PAUSE)
     rows.addPref(PlayerDrawerPreference.CLOCK_24_HOUR)

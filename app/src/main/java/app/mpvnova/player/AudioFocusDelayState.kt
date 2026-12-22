@@ -40,8 +40,6 @@ internal class AudioFocusDelayState(
         }
     }
 
-    var ignoreAudioFocus = false
-
     /**
      * Synchronized: handleAudioFocus toggles this from the mpv event thread while
      * onDestroy unregisters from the UI thread; an unguarded flag can double-unregister

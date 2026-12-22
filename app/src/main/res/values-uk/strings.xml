@@ -58,8 +58,8 @@
     <string name="pref_header_developer">Для розробника</string>
     <string name="pref_header_advanced">Розширені</string>
 
-    <string name="pref_default_file_manager_path_title">Типовий шлях для менеджера файлів</string>
 
+    <string name="pref_default_file_manager_path_title">Типовий шлях для менеджера файлів</string>
     <string name="pref_default_audio_language_title">Типова мова аудіо</string>
     <string name="pref_default_audio_language_message">Бажана до вибору мова (чи перелік мов) аудіо при відтворенні відео з декількома аудіопотоками.\nПрацюють дво- та трилітерні мовні коди. Значення можна розділяти комами.</string>
 
@@ -101,8 +101,6 @@
     <string name="pref_video_fastdecode_title">Низькоякісне декодування відео</string>
     <string name="pref_video_fastdecode_summary">Покращує продуктивність, а отже і плавність відтворення, за рахунок погіршення якості.\n<b>ЗНАЧНО ПОГІРШУЄ ЯКІСТЬ</b></string>
 
-    <string name="pref_ignore_audio_focus_title">Ігнорувати аудіофокус</string>
-    <string name="pref_ignore_audio_focus_summary">Не призупиняти відтворення та не зменшувати гучність при паралельному відтворенні аудіо іншими застосунками.</string>
 
     <string name="pref_stats_mode_title">Показ статистики</string>
     <string name="pref_stats_mode_summary">Виберіть, яку статистику показувати</string>

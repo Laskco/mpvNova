@@ -57,8 +57,8 @@
     <string name="pref_header_developer">Sviluppatore</string>
     <string name="pref_header_advanced">Avanzate</string>
 
-    <string name="pref_default_file_manager_path_title">Percorso predefinito gestore file</string>
 
+    <string name="pref_default_file_manager_path_title">Percorso predefinito gestore file</string>
     <string name="pref_default_audio_language_title">Lingua predefinita audio</string>
     <string name="pref_default_audio_language_message">Scegli le lingue predefinite da selezionare in caso di video con più flussi audio.\nI codici lingua da due o tre lettere solitamente funzionano. Valori multipli possono essere separati da virgole.</string>
 
@@ -97,8 +97,6 @@
     <string name="pref_video_fastdecode_title">Decodifica video a bassa qualità</string>
     <string name="pref_video_fastdecode_summary">Migliora le prestazioni a discapito della qualità e ottieni una riproduzione fluida.\n<b>RIDUCE LA QUALITÀ DI MOLTO</b></string>
 
-    <string name="pref_ignore_audio_focus_title">Ignora focus audio</string>
-    <string name="pref_ignore_audio_focus_summary">Non mettere in pausa o ridurre il volume quando altre app riproducono audio nello stesso momento.</string>
 
     <string name="pref_stats_mode_title">Mostra statistiche</string>
     <string name="pref_stats_mode_summary">Seleziona quali statistiche mostrare</string>

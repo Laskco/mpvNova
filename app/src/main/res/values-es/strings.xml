@@ -73,8 +73,6 @@
     <string name="pref_video_fastdecode_title">Descodificación de vídeo de baja calidad</string>
     <string name="pref_video_fastdecode_summary">Cambia la calidad por el rendimiento y, por lo tanto, una reproducción fluida.\n<b>REDUCE MUCHO LA CALIDAD</b>
     </string>
-    <string name="pref_ignore_audio_focus_title">Ignorar enfoque de audio</string>
-    <string name="pref_ignore_audio_focus_summary">No pausa la reproducción ni reduce el volumen cuando otras aplicaciones reproducen audio al mismo tiempo.</string>
     <string name="pref_stats_mode_title">Mostrar estadísticas</string>
     <string name="pref_stats_mode_summary">Seleccione qué estadísticas se muestran</string>
     <string name="pref_gpu_debug_title">Activar depuración OpenGL</string>

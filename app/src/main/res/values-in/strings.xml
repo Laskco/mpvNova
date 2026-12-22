@@ -89,8 +89,6 @@
     <string name="pref_video_fastdecode_title">Dekode video kualitas rendah</string>
     <string name="pref_video_fastdecode_summary">Menukar kualitas demi performa dan pemutaran yang lancar.\n<b>SANGAT MENGURANGI KUALITAS</b>
     </string>
-    <string name="pref_ignore_audio_focus_title">Abaikan fokus audio</string>
-    <string name="pref_ignore_audio_focus_summary">Jangan jeda pemutaran atau kurangi volume ketika aplikasi lain memutar audio secara bersamaan.</string>
     <string name="pref_stats_mode_title">Tampilkan statistik</string>
     <string name="pref_stats_mode_summary">Pilih statistik mana yang ditampilkan</string>
     <string name="pref_gpu_debug_title">Aktifkan debug OpenGL</string>

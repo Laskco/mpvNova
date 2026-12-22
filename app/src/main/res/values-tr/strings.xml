@@ -54,8 +54,8 @@
     <string name="pref_header_developer">Geliştirici</string>
     <string name="pref_header_advanced">Gelişmiş</string>
 
-    <string name="pref_default_file_manager_path_title">Öntanımlı Dosya Yönetici Yolu</string>
 
+    <string name="pref_default_file_manager_path_title">Öntanımlı Dosya Yönetici Yolu</string>
     <string name="pref_default_audio_language_title">Öntanımlı Ses Dili</string>
     <string name="pref_default_audio_language_message">Birden fazla ses akışı olan bir video oynatılırken öntanımlı olarak seçilecek ses dil(ler)ini seçin.\nİki veya üç harfli dil kodları genellikle işe yarar. Birden fazla değer virgülle ayrılabilir.</string>
 
@@ -94,8 +94,6 @@
     <string name="pref_video_fastdecode_title">Düşük kaliteli video kod çözümü</string>
     <string name="pref_video_fastdecode_summary">Performans ve dolayısıyla akıcı oynatma için kaliteyi düşür.\n<b>KALİTEYİ ÇOK AZALTIR</b></string>
 
-    <string name="pref_ignore_audio_focus_title">Ses odağını yoksay</string>
-    <string name="pref_ignore_audio_focus_summary">Diğer uygulamalar aynı anda ses çalarken oynatmayı duraklatmayın veya sesi azaltmayın.</string>
 
     <string name="pref_stats_mode_title">İstatistikleri göster</string>
     <string name="pref_stats_mode_summary">Hangi istatistiklerin görüntüleneceğini seçin</string>

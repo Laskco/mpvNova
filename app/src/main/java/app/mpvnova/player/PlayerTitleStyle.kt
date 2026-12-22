@@ -667,9 +667,7 @@ private fun MPVActivity.applyPlayerTitleVisibility() {
     binding.playerTitleContextRow.setVisibilityIfChanged((seasonVisible || episodeVisible).toVisibility())
     binding.playerTitlePrimary.applyTitleVisibility(playerTitleStyle.title.visible)
     binding.playerTitleSecondary.applyTitleVisibility(playerTitleStyle.episodeTitle.visible)
-    binding.dateTextView.applyTitleVisibility(
-        playerTitleStyle.date.visible && (playerTextStylePreviewActive || showClockDate),
-    )
+    binding.dateTextView.applyTitleVisibility(playerTitleStyle.date.visible)
     binding.clockTextView.applyTitleVisibility(playerTitleStyle.clock.visible)
     val endsAtAvailable = playerTextStylePreviewActive || binding.endsAtTextView.visibility == View.VISIBLE
     binding.endsAtTextView.applyTitleVisibility(playerTitleStyle.endsAt.visible && endsAtAvailable)

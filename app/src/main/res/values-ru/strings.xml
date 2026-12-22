@@ -54,9 +54,9 @@
     <string name="pref_header_advanced">Дополнительные</string>
     <string name="pref_header_about_mpv">О приложении mpvNova</string>
 
+
+
     <string name="pref_default_file_manager_path_title">Путь файлового менеджера по умолчанию</string>
-
-
     <string name="pref_default_audio_language_title">Язык аудио по умолчанию</string>
     <string name="pref_default_audio_language_message">Выбор языка аудио, который будет использоваться по умолчанию при воспроизведении видео с несколькими аудиопотоками.\nКонтейнеры обычно используют двух- или трёхбуквенные коды языков. Несколько значений можно указать через запятую.</string>
 
@@ -101,8 +101,6 @@
     <string name="pref_video_fastdecode_title">Декодирование видео низкого качества</string>
     <string name="pref_video_fastdecode_summary">Заменяет качество на скорость и, следовательно, плавное воспроизведение.\n<b>НАМНОГО СНИЖАЕТ КАЧЕСТВО</b>.</string>
 
-    <string name="pref_ignore_audio_focus_title">Игнорировать фокус аудио</string>
-    <string name="pref_ignore_audio_focus_summary">Если выбрано, воспроизведение не будет приостанавливаться или уменьшаться громкость, когда другие приложения воспроизводят звук.</string>
 
     <string name="pref_stats_mode_title">Показывать статистику</string>
     <string name="pref_stats_mode_summary">Выбор отображаемой статистики.</string>

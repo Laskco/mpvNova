@@ -72,9 +72,9 @@
     <string name="pref_header_about_mpv">Informacje o mpvNova</string>
     <string name="pref_header_about_mpv_summary"></string>
 
+
+
     <string name="pref_default_file_manager_path_title">Domyślna ścieżka menedżera plików</string>
-
-
     <string name="pref_default_audio_language_title">Domyślny język dźwięku</string>
     <string name="pref_default_audio_language_message">Język(i) dźwięku do domyślnego wybierania podczas odtwarzania wideo z wieloma strumieniami audio.\nDziałają dwu- lub trzyliterowe kody języków. Wiele wartości można oddzielić przecinkami.</string>
 
@@ -119,8 +119,6 @@
     <string name="pref_video_fastdecode_title">Dekodowanie wideo niskiej jakości</string>
     <string name="pref_video_fastdecode_summary">Zamienia jakość na wydajność, a tym samym płynne odtwarzanie.\n<b>ZNACZNIE OBNIŻA JAKOŚĆ</b></string>
 
-    <string name="pref_ignore_audio_focus_title">Ignoruj fokus dźwięku</string>
-    <string name="pref_ignore_audio_focus_summary">Nie wstrzymuj odtwarzania ani nie zmniejszaj głośności, gdy inne aplikacje odtwarzają dźwięk w tym samym czasie.</string>
 
     <string name="pref_stats_mode_title">Pokaż statystyki</string>
     <string name="pref_stats_mode_summary">Wybierz, które statystyki mają być wyświetlane.</string>

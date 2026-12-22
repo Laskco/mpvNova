@@ -208,7 +208,6 @@ open class MPVActivity : AppCompatActivity() {
     internal var appliedControlsAtBottom = true
     internal var showMediaTitle = false
     internal var showClockOverlay = true
-    internal var showClockDate = false
     internal var showClockOnPause = false
     internal var showTitleOnPause = false
     internal var force24HourClock = false

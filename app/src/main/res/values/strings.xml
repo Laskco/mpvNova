@@ -338,7 +338,6 @@
     <string name="drawer_tab_update">Update</string>
     <string name="update_prompt_eyebrow">New version</string>
 
-    <string name="pref_default_file_manager_path_title">Default file manager path</string>
 
     <string name="appearance_color_theme_title">Color Theme</string>
     <string name="appearance_color_theme_summary">Pick the accent color used across the app</string>
@@ -363,6 +362,7 @@
     <string name="appearance_theme_oyster">Oyster</string>
     <string name="appearance_theme_ivory">Ivory</string>
 
+    <string name="pref_default_file_manager_path_title">Default file manager path</string>
     <string name="pref_default_audio_language_title">Default audio language</string>
     <string name="pref_default_audio_language_message">Audio language(s) to be selected by default when playing a video with multiple audio streams.\nTwo- or three-letter languages codes work. Multiple values can be delimited by comma.</string>
 
@@ -646,8 +646,6 @@
     <string name="shader_import_none">No shaders were imported</string>
     <string name="shader_unnamed">Unnamed shader</string>
 
-    <string name="pref_ignore_audio_focus_title">Ignore audio focus</string>
-    <string name="pref_ignore_audio_focus_summary">Do not pause playback or reduce volume when other applications play audio at the same time.</string>
 
     <string name="pref_stats_mode_title">Show stats</string>
     <string name="pref_stats_mode_summary">Choose which statistics are displayed</string>
@@ -877,8 +875,6 @@
 
     <string name="pref_display_clock_overlay_title">Show clock overlay</string>
     <string name="pref_display_clock_overlay_summary">Display the current time and \"ends at\" estimate at the top-left when the player controls are visible.</string>
-    <string name="pref_display_clock_date_title">Show date with clock</string>
-    <string name="pref_display_clock_date_summary">Add the current date above the clock whenever the clock panel is visible.</string>
     <string name="pref_display_clock_on_pause_title">Show clock while paused</string>
     <string name="pref_display_clock_on_pause_summary">Keep the clock visible while playback is paused, even after the player controls hide.</string>
     <string name="pref_display_title_on_pause_title">Show title while paused</string>
@@ -1241,7 +1237,6 @@
     <string name="pref_ass_rendering_mode_performance_desc">Faster rendering for complex ASS drawings and animations with minimal visual difference. Recommended for most devices.</string>
     <string name="pref_ass_rendering_mode_ultra">Ultra Performance</string>
     <string name="pref_ass_rendering_mode_ultra_desc">Maximum speed for lower end Android TV boxes. Uses coarser blur scaling, faster small blurs, integer positioning, and stronger curve simplification to prevent frame drops on heavy signs. Fine edges and blur may look softer.</string>
-    <string name="settings_category_system_behavior">Android behavior</string>
     <string name="document_picker_choose_app">Choose file manager</string>
     <string name="error_hardware_decoder_rejected">The selected hardware decoder could not decode this video. Software fallback is off.</string>
     <string name="shell_nav_network">Network</string>

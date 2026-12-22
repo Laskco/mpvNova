@@ -26,7 +26,7 @@ internal fun MPVActivity.handleAudioFocus() {
 
 internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
     Log.v(MPV_ACTIVITY_TAG, "Audio focus changed: $type ($source)")
-    if (activityIsDestroying || audioSession.ignoreAudioFocus || isFinishing)
+    if (activityIsDestroying || isFinishing)
         return
     when (type) {
         AudioManager.AUDIOFOCUS_LOSS,

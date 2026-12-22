@@ -5,6 +5,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 private const val OLD_MEDIA_TITLE = "display_media_title"
+private const val OLD_CLOCK_DATE = "display_clock_date"
 private const val OLD_BOTTOM_CONTROLS = "bottom_controls"
 private const val OLD_SKIP_MODE = "skip_segments_mode"
 private const val OLD_AUTO_SKIP = "auto_skip_segments"
@@ -19,9 +20,9 @@ private val retiredKeys = setOf(
     "gesture_horiz", "gesture_tap_center", "gesture_tap_left", "gesture_tap_right",
     "gesture_vert_left", "gesture_vert_right", "seek_gesture_smooth",
     "dolby_vision_fel", "dolby_vision_processing",
-    "shield_decoder_fallback",
+    "shield_decoder_fallback", "ignore_audio_focus",
     LEGACY_PREF_EXPERIMENTAL_ASS_EDGES,
-    OLD_MEDIA_TITLE, OLD_BOTTOM_CONTROLS, OLD_SKIP_MODE, OLD_AUTO_SKIP,
+    OLD_MEDIA_TITLE, OLD_CLOCK_DATE, OLD_BOTTOM_CONTROLS, OLD_SKIP_MODE, OLD_AUTO_SKIP,
     OLD_REMEMBER_TAB, OLD_REMEMBER_DATA, OLD_STARTUP_TAB, "material_you_theming",
 ) + legacyDeviceCompatibilityKeys
 
@@ -92,6 +93,9 @@ private fun retiredPreferenceReplacements(values: Map<String, *>, isShield: Bool
                 val key = "player_title_style_${part}_visible"
                 if (!values.containsKey(key)) put(key, false)
             }
+        }
+        if (values[OLD_CLOCK_DATE] == false && !values.containsKey("player_title_style_date_visible")) {
+            put("player_title_style_date_visible", false)
         }
         if (values[OLD_BOTTOM_CONTROLS] == false && !values.containsKey(BAR_VERTICAL_OFFSET)) {
             put(BAR_VERTICAL_OFFSET, FLOATING_CONTROLS_BOTTOM_MARGIN_DP.toInt())

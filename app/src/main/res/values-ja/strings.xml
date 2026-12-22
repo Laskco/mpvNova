@@ -45,8 +45,8 @@
     <string name="pref_header_general">一般</string>
     <string name="pref_header_ui">ユーザーインターフェース</string>
 
-    <string name="pref_default_file_manager_path_title">デフォルトのファイルマネージャのパス</string>
 
+    <string name="pref_default_file_manager_path_title">デフォルトのファイルマネージャのパス</string>
     <string name="pref_default_audio_language_title">デフォルトのオーディオ言語</string>
     <string name="pref_default_audio_language_message">多言語のオーディオを含む場合に使用されるデフォルトのオーディオ言語を選択。\n2文字か3文字の言語コードを使用します。コンマ(,)で区切って複数の言語を指定できます。</string>
 
@@ -107,6 +107,4 @@
     <string name="nnf_permission_external_write_denied">外部ストレージに書き込み権限がありません</string>
     <string name="aspect_ratio">アスペクト比</string>
     <string name="pref_bottom_controls_title">コントロールを画面の一番下に表示</string>
-    <string name="pref_ignore_audio_focus_summary">ほかのアプリが音声出力した際に再生を一時停止または音量を下げることをしない</string>
-    <string name="pref_ignore_audio_focus_title">音声フォーカスを無視</string>
 </resources>

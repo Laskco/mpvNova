@@ -65,7 +65,6 @@ private fun MPVActivity.handleDrawerInterfacePreference(
         PlayerDrawerPreference.SHOW_MEDIA_TITLE,
         PlayerDrawerPreference.SHOW_TITLE_ON_PAUSE,
         PlayerDrawerPreference.SHOW_CLOCK,
-        PlayerDrawerPreference.SHOW_CLOCK_DATE,
         PlayerDrawerPreference.SHOW_CLOCK_ON_PAUSE,
         PlayerDrawerPreference.CLOCK_24_HOUR ->
             handleDrawerTitleAndClockPreference(preference, newValue)
@@ -101,10 +100,6 @@ private fun MPVActivity.handleDrawerTitleAndClockPreference(
         PlayerDrawerPreference.SHOW_CLOCK -> {
             showClockOverlay = newValue
             refreshUi()
-        }
-        PlayerDrawerPreference.SHOW_CLOCK_DATE -> {
-            showClockDate = newValue
-            refreshTimeInfoPanelVisibility()
         }
         PlayerDrawerPreference.SHOW_CLOCK_ON_PAUSE -> {
             showClockOnPause = newValue

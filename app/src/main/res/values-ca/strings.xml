@@ -59,9 +59,9 @@
     <string name="pref_header_advanced">Avançat</string>
     <string name="pref_header_about_mpv">Quant a mpvNova</string>
 
-    <string name="pref_default_file_manager_path_title">Camí per defecte del gestor de fitxers</string>
 	
     
+    <string name="pref_default_file_manager_path_title">Camí per defecte del gestor de fitxers</string>
     <string name="pref_default_audio_language_title">Idioma d\'àudio per defecte</string>
     <string name="pref_default_audio_language_message">Idioma(-es) d\'àudio escollit(s) per defecte en reproduir un vídeo amb diversos fluxos d\'àudio.\nFunciona amb les dues o tres lletres del codi d\'idioma. Si hi ha més d\'un valor separa\'ls amb comes.</string>
     
@@ -103,8 +103,6 @@
     <string name="pref_video_fastdecode_title">Descodificació de vídeo de baixa qualitat</string>
     <string name="pref_video_fastdecode_summary">Bescanvia qualitat per rendiment per tal de fer la reproducció més fluïda.\n<b>MINVA MOLT LA QUALITAT</b></string>
 
-    <string name="pref_ignore_audio_focus_title">Ignora la focalització de l\'àudio</string>
-    <string name="pref_ignore_audio_focus_summary">No pausa la reproducció ni redueix el volum quan d\'altres aplicacions reprodueixen àudio al mateix temps.</string>
 
     <string name="pref_stats_mode_title">Mostra les estadístiques en pantalla</string>
     <string name="pref_stats_mode_summary">Tria les estadístiques que s\'hi mostraran</string>

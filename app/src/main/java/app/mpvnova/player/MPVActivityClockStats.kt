@@ -152,8 +152,7 @@ private fun MPVActivity.updateEndsAtText(labels: ClockLabels, formatter: SimpleD
 }
 
 private fun MPVActivity.updateClockDate(labels: ClockLabels, now: Long) {
-    val showDate = playerTitleStyle.date.visible && (playerTextStylePreviewActive || showClockDate)
-    if (!showDate) {
+    if (!playerTitleStyle.date.visible) {
         binding.dateTextView.setVisibilityIfChanged(View.GONE)
         return
     }

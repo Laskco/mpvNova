@@ -8,7 +8,6 @@ internal fun MPVActivity.readPlayerUiSettings(prefs: SharedPreferences, values: 
     showMediaTitle = true
     playerTitleStyle = PlayerTitleStyleStore.read(values)
     showClockOverlay = prefs.getBoolean("display_clock_overlay", true)
-    showClockDate = prefs.getBoolean("display_clock_date", false)
     showClockOnPause = prefs.getBoolean("display_clock_on_pause", false)
     showTitleOnPause = prefs.getBoolean("display_title_on_pause", false)
     force24HourClock = prefs.getBoolean("display_clock_24_hour", false)
