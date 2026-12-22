@@ -133,7 +133,7 @@ internal class PlayerTitlePresetController(
                 builtInPresetButtons += preset to button
             }
             repeat(TITLE_PRESETS_PER_ROW - presetRow.size) {
-                row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+                row.addView(View(activity), createPresetSpacerParams())
             }
         }
     }
@@ -164,9 +164,14 @@ internal class PlayerTitlePresetController(
                 customPresetButtons += preset to button
             }
             repeat(TITLE_PRESETS_PER_ROW - presetRow.size) {
-                row.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+                row.addView(View(activity), createPresetSpacerParams())
             }
         }
+    }
+
+    private fun createPresetSpacerParams() = LinearLayout.LayoutParams(0, 1, 1f).apply {
+        marginStart = activity.playerUiDp(TITLE_PRESET_BUTTON_MARGIN_DP)
+        marginEnd = activity.playerUiDp(TITLE_PRESET_BUTTON_MARGIN_DP)
     }
 
     private fun createPresetButton(label: String, viewTag: String, onClick: (View) -> Unit) = Button(activity).apply {

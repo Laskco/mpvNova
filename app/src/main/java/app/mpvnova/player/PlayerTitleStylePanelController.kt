@@ -127,24 +127,6 @@ internal class PlayerTitleStylePanelController(
             R.string.player_title_style_reset_part_named,
             activity.playerTitlePartLabel(part),
         )
-        panel.titleStyleMoveBtn.text = activity.getString(
-            if (activity.playerTitleStyle.combinedPanels) {
-                R.string.player_title_extra_move_shared
-            } else if (part.isTitlePart()) {
-                R.string.player_title_style_move_title_panel
-            } else {
-                R.string.player_title_style_move_clock_panel
-            },
-        )
-        panel.titleStyleResetPositionBtn.text = activity.getString(
-            if (activity.playerTitleStyle.combinedPanels) {
-                R.string.player_title_extra_reset_shared
-            } else if (part.isTitlePart()) {
-                R.string.player_title_style_reset_title_position
-            } else {
-                R.string.player_title_style_reset_clock_position
-            },
-        )
         refreshControls()
     }
 
@@ -282,6 +264,24 @@ internal class PlayerTitleStylePanelController(
     private fun refreshControls() {
         activity.renderPlayerTitleStyleControls(controls, selectedPart)
         activity.renderPlayerTitleFooterActions(panel, selectedPart)
+        panel.titleStyleMoveBtn.text = activity.getString(
+            if (activity.playerTitleStyle.combinedPanels) {
+                R.string.player_title_extra_move_shared
+            } else if (selectedPart.isTitlePart()) {
+                R.string.player_title_style_move_title_panel
+            } else {
+                R.string.player_title_style_move_clock_panel
+            },
+        )
+        panel.titleStyleResetPositionBtn.text = activity.getString(
+            if (activity.playerTitleStyle.combinedPanels) {
+                R.string.player_title_extra_reset_shared
+            } else if (selectedPart.isTitlePart()) {
+                R.string.player_title_style_reset_title_position
+            } else {
+                R.string.player_title_style_reset_clock_position
+            },
+        )
         presetController.render()
     }
 
