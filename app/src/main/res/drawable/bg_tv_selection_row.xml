@@ -14,7 +14,7 @@
         <shape android:shape="rectangle">
             <solid android:color="?attr/mpvFocusWash" />
             <stroke
-                android:width="1dp"
+                android:width="2dp"
                 android:color="?attr/mpvStrokeFocus" />
             <corners android:radius="?attr/mpvCornerRow" />
         </shape>
@@ -22,13 +22,9 @@
 
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:endColor="?attr/mpvSurfaceAltEnd"
-                android:startColor="?attr/mpvSurfaceAltStart"
-                android:type="linear" />
+            <solid android:color="?attr/mpvFocusWash" />
             <stroke
-                android:width="1dp"
+                android:width="2dp"
                 android:color="?attr/mpvStrokeFocus" />
             <corners android:radius="?attr/mpvCornerRow" />
         </shape>
