@@ -63,7 +63,7 @@ Open **Settings > Player UI**, or the interface controls in the player drawer.
 | Auto-hide player controls | How long the controls remain visible after interaction. |
 | Keep controls visible while paused | Keeps controls visible when paused until you hide them or resume. Default off. |
 | Pause when controls show | Pauses while the controls overlay is open. Default off. This is separate from the Hi10P-only option below. |
-| Place Settings and PiP in player bar | Moves the top-right actions into the bar. This placement setting defaults off. When moved into the bar, PiP is hidden by default; enable it under Player UI customization > Controls to show it. |
+| Place Settings and PiP in player bar | Moves the top-right actions into the bar. This placement setting defaults off. When moved into the bar, PiP is hidden by default; enable it under Player UI customization > Button order to show it. |
 | D-pad up jumps to top controls | Up from the seekbar reaches the top-right actions. Default off; unavailable when those actions are in the bar. |
 | Back hides player UI first | The first Back press hides visible controls instead of starting the exit sequence. Default off. |
 | Exit with double back press | Requires two Back presses within two seconds to exit. Default on. |
@@ -125,15 +125,15 @@ Open **Player UI customization** during playback. The tabs are **Presets**, **Pl
 | Focus highlight opacity | Strength of the focused button's background. |
 | Focus enlargement | Additional focused-button scaling. |
 
-### Controls And Editor Actions
+### Button Order And Editor Actions
 
 Reorder the controls and hide optional ones: Previous, Next, Speed, Decoder, Color filters, Vertical Scale, Subtitle Adjust, Stats, Voice Boost, Volume Boost, DRC, and PiP. Play, Chapters, Audio, Subtitles, and Settings are protected. Settings/PiP placement also depends on **Place Settings and PiP in player bar**.
 
-Vertical Scale is hidden by default. Enable it in the Controls tab to adjust picture height in 0.01 steps, or Reset to 1.00x. Changes apply to the current file; enable **Remember choice** to use the chosen scale for future playback too.
+Vertical Scale is hidden by default. Enable it in the Button order tab to adjust picture height in 0.01 steps, or Reset to 1.00x. Changes apply to the current file; enable **Remember choice** to use the chosen scale for future playback too.
 
-Subtitle Adjust is hidden by default. Enable it in the Controls tab for quick live adjustments to subtitle vertical position (1% steps), subtitle size (0.05x steps), and subtitle wrap (40% to 90% or Default) without leaving playback, or Reset all three to Default. Enable **Remember choice** to persist your subtitle settings for future playback.
+Subtitle Adjust is hidden by default. Enable it in the Button order tab for quick live adjustments to subtitle vertical position (1% steps), subtitle size (0.05x steps), and subtitle wrap (40% to 90% or Default) without leaving playback, or Reset all three to Default. Enable **Remember choice** to persist your subtitle settings for future playback.
 
-PiP is hidden by default in the player bar. Moving the actions into the bar does not automatically enable PiP; turn it on in the Controls tab.
+PiP is hidden by default in the player bar. Moving the actions into the bar does not automatically enable PiP; turn it on in the Button order tab.
 
 Editor actions include copying the title or clock panel's surface to the bar, undo/redo, reverting this editing session, and preset import/export. Surface copying leaves geometry and control order alone.
 
