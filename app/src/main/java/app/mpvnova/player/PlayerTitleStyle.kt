@@ -318,6 +318,7 @@ internal data class PlayerTitleStyle(
                 sizeSp = 12f,
                 weight = PlayerTitleWeight.SEMIBOLD,
                 color = PlayerTitleColor.CHROME,
+                visible = false,
             ),
             clock = clockTextDefault(
                 sizeSp = PLAYER_TITLE_MAX_TEXT_SIZE_SP,
@@ -342,6 +343,7 @@ internal data class PlayerTitleStyle(
             sizeSp: Float,
             weight: PlayerTitleWeight,
             color: PlayerTitleColor,
+            visible: Boolean = true,
         ) = PlayerTitleTextStyle(
             font = INHERIT_FONT,
             sizeSp = sizeSp,
@@ -351,7 +353,7 @@ internal data class PlayerTitleStyle(
             shadow = PlayerTitleShadow.SOFT,
             italic = false,
             opacityPercent = 100,
-            visible = true,
+            visible = visible,
             textCase = PlayerTitleTextCase.ORIGINAL,
             outlineWidthDp = PLAYER_TITLE_DEFAULT_OUTLINE_WIDTH_DP,
             outlineColor = PlayerTitleColor.APP_COLOR,

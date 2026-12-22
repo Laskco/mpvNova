@@ -94,8 +94,8 @@ private fun retiredPreferenceReplacements(values: Map<String, *>, isShield: Bool
                 if (!values.containsKey(key)) put(key, false)
             }
         }
-        if (values[OLD_CLOCK_DATE] == false && !values.containsKey("player_title_style_date_visible")) {
-            put("player_title_style_date_visible", false)
+        if (values[OLD_CLOCK_DATE] == true && !values.containsKey("player_title_style_date_visible")) {
+            put("player_title_style_date_visible", true)
         }
         if (values[OLD_BOTTOM_CONTROLS] == false && !values.containsKey(BAR_VERTICAL_OFFSET)) {
             put(BAR_VERTICAL_OFFSET, FLOATING_CONTROLS_BOTTOM_MARGIN_DP.toInt())

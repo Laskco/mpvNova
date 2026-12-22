@@ -355,6 +355,7 @@ internal fun studioHudTitleStyle(): PlayerTitleStyle {
             color = PlayerTitleColor.CYAN,
             textCase = PlayerTitleTextCase.UPPERCASE,
             letterSpacing = 0.06f,
+            visible = true,
         ),
         clock = defaults.clock.readable().copy(sizeSp = 19f, weight = PlayerTitleWeight.EXTRABOLD),
         endsAt = defaults.endsAt.readable().copy(
@@ -489,7 +490,7 @@ internal fun splitGlassTitleStyle(): PlayerTitleStyle {
         letterSpacing = 0.06f,
         textCase = PlayerTitleTextCase.UPPERCASE,
     )
-    val clockMetaLine = defaults.date.readable().copy(
+    val clockMetaLine = defaults.endsAt.readable().copy(
         sizeSp = 17f,
         weight = PlayerTitleWeight.SEMIBOLD,
     )
@@ -506,7 +507,7 @@ internal fun splitGlassTitleStyle(): PlayerTitleStyle {
             sizeSp = 16.25f,
             weight = PlayerTitleWeight.MEDIUM,
         ),
-        date = clockMetaLine,
+        date = clockMetaLine.copy(visible = false),
         clock = defaults.clock.readable().copy(
             sizeSp = 20.75f,
             weight = PlayerTitleWeight.EXTRABOLD,
