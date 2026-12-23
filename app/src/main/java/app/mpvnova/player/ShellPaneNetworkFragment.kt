@@ -24,6 +24,7 @@ import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
 import app.mpvnova.player.network.NetworkServerDialog
+import app.mpvnova.player.network.NetworkServerReorderDialog
 import app.mpvnova.player.network.NetworkServerStore
 import app.mpvnova.player.network.NetworkStreamProxy
 import app.mpvnova.player.network.SshHostKeyStore
@@ -71,6 +72,7 @@ internal class ShellPaneNetworkFragment :
     private var headerReturnPath: String? = null
     private var lastFocusedPinnedIndex: Int = 0
     private var loadGeneration: Int = 0
+    private var reorderGeneration: Int = 0
     private var isLoading: Boolean = false
     private var showLoadingSpinner: Boolean = false
     private var isLaunching: Boolean = false
@@ -224,8 +226,9 @@ internal class ShellPaneNetworkFragment :
         searchBar?.hideKeyboard()
         searchBar = null
         _binding?.root?.removeCallbacks(showLoadingRunnable)
-        activeServerDialog?.dismiss()
+        val dialogToDismiss = activeServerDialog
         activeServerDialog = null
+        dialogToDismiss?.dismiss()
         discoveryManager?.release()
         discoveryManager = null
         resetSettingsScrollbarThumb()
@@ -652,6 +655,7 @@ internal class ShellPaneNetworkFragment :
             binding = binding,
             onAdd = ::openAddServerDialog,
             onScan = ::toggleLanScan,
+            onReorder = ::openReorderServersDialog,
             onServers = ::closeActiveServer,
             onUp = {
                 activeServer?.let { srv ->
@@ -803,6 +807,46 @@ internal class ShellPaneNetworkFragment :
                 if (canFocusPane()) focusListOrPaneDeferred()
             }
         }
+    }
+
+    private fun openReorderServersDialog() {
+        val ctx = context ?: return
+        if (savedServers.size < 2) return
+        activeServerDialog?.dismiss()
+        var reorderDialog: AlertDialog? = null
+        reorderDialog = NetworkServerReorderDialog.show(
+            context = ctx,
+            servers = savedServers,
+            onOrderChanged = { reordered ->
+                if (!isAdded || _binding == null) return@show
+                savedServers = reordered
+                renderCurrentView()
+                val gen = ++reorderGeneration
+                NetworkServerStore.reorderAsync(ctx, reordered.map(NetworkServer::id)) { persisted ->
+                    if (!isAdded || _binding == null || gen != reorderGeneration) return@reorderAsync
+                    if (persisted == null) {
+                        showServerSaveError()
+                        reloadServers()
+                    } else {
+                        savedServers = persisted
+                        if (activeServer == null) renderCurrentView()
+                    }
+                }
+            },
+            onDismissed = {
+                if (activeServerDialog !== reorderDialog) return@show
+                activeServerDialog = null
+                val b = _binding ?: return@show
+                if (canFocusPane()) {
+                    if (b.shellNetworkReorderBtn.isVisible) {
+                        b.shellNetworkReorderBtn.requestFocus()
+                    } else {
+                        focusFirstPaneTarget()
+                    }
+                }
+            },
+        )
+        activeServerDialog = reorderDialog
     }
 
     private fun toggleLanScan() {
@@ -1123,6 +1167,7 @@ private fun renderNetworkPane(
     binding.shellNetworkItemCount.isVisible = browsing && !state.isLoading && state.lastError == null
     binding.shellNetworkAddBtn.isVisible = !browsing
     binding.shellNetworkScanBtn.isVisible = !browsing
+    binding.shellNetworkReorderBtn.isVisible = !browsing && state.savedServers.size > 1
     binding.shellNetworkServersBtn.isVisible = browsing
     binding.shellNetworkUpBtn.isVisible = browsing && state.currentPath.isNotEmpty()
     binding.shellNetworkTitleGroup.isVisible = !browsing
@@ -1406,10 +1451,12 @@ private fun showLanScanToast(ctx: android.content.Context, count: Int) {
     Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 }
 
+@Suppress("LongParameterList")
 private fun bindNetworkControlClicks(
     binding: ShellPaneNetworkBinding,
     onAdd: () -> Unit,
     onScan: () -> Unit,
+    onReorder: () -> Unit,
     onServers: () -> Unit,
     onUp: () -> Unit,
     onSort: () -> Unit,
@@ -1419,6 +1466,7 @@ private fun bindNetworkControlClicks(
 ) {
     binding.shellNetworkAddBtn.setOnClickListener { onAdd() }
     binding.shellNetworkScanBtn.setOnClickListener { onScan() }
+    binding.shellNetworkReorderBtn.setOnClickListener { onReorder() }
     binding.shellNetworkServersBtn.setOnClickListener { onServers() }
     binding.shellNetworkUpBtn.setOnClickListener { onUp() }
     binding.shellNetworkSortBtn.setOnClickListener { onSort() }
@@ -1777,6 +1825,7 @@ private enum class NetworkRailReturnTarget { LIST, HEADER, PIN }
 private fun networkHeaderChips(binding: ShellPaneNetworkBinding): List<View> = listOf(
     binding.shellNetworkAddBtn,
     binding.shellNetworkScanBtn,
+    binding.shellNetworkReorderBtn,
     binding.shellNetworkServersBtn,
     binding.shellNetworkUpBtn,
     binding.shellNetworkTopBtn,

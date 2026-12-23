@@ -177,6 +177,47 @@ object NetworkServerStore {
         }
     }
 
+    fun reorder(context: Context, orderedIds: List<String>): List<NetworkServer>? = synchronized(lock) {
+        migrateLegacyLocked(context)
+        reorderLocked(context.noBackupFilesDir, orderedIds)
+    }
+
+    fun reorder(filesDir: File, orderedIds: List<String>): List<NetworkServer>? = synchronized(lock) {
+        reorderLocked(filesDir, orderedIds)
+    }
+
+    private fun reorderLocked(filesDir: File, orderedIds: List<String>): List<NetworkServer>? {
+        val current = readLockedOrNull(filesDir) ?: return null
+        val byId = current.associateBy { it.id }
+        val seen = HashSet<String>(current.size)
+        val reordered = ArrayList<NetworkServer>(current.size)
+        orderedIds.forEach { id ->
+            val server = byId[id]
+            if (server != null && seen.add(id)) {
+                reordered.add(server)
+            }
+        }
+        current.forEach { server ->
+            if (seen.add(server.id)) {
+                reordered.add(server)
+            }
+        }
+        if (reordered == current) return current
+        return if (writeLocked(filesDir, reordered)) reordered else null
+    }
+
+    fun reorderAsync(
+        context: Context,
+        orderedIds: List<String>,
+        onResult: (List<NetworkServer>?) -> Unit = {},
+    ) {
+        val appContext = context.applicationContext
+        ioExecutor.execute {
+            val updated = reorder(appContext, orderedIds)
+            mainHandler.post { onResult(updated) }
+        }
+    }
+
     private fun readLocked(filesDir: File): List<NetworkServer> =
         readLockedOrNull(filesDir) ?: emptyList()
 

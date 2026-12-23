@@ -1249,6 +1249,11 @@
     <string name="network_delete_confirm_message">Remove %1$s from saved network servers?</string>
     <string name="network_scan_lan">Scan LAN</string>
     <string name="network_scanning_lan">Scanning...</string>
+    <string name="network_reorder_chip">Reorder</string>
+    <string name="network_reorder_servers">Reorder servers</string>
+    <string name="network_reorder_servers_subtitle">Move servers up or down to change their order.</string>
+    <string name="network_move_server_up">Move server up</string>
+    <string name="network_move_server_down">Move server down</string>
     <string name="network_scan_none_found">No media or file servers found on LAN. Add one manually by IP or URL.</string>
     <string name="network_scan_found_count">Found %1$d server(s) on LAN</string>
     <string name="network_servers_back">All servers</string>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="7dp"
+    android:background="@drawable/bg_player_title_style_control"
+    android:gravity="center_vertical"
+    android:minHeight="58dp"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/networkReorderBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_network_badge"
+        android:gravity="center"
+        android:minWidth="58dp"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="4dp"
+        android:textColor="?attr/mpvAccentHot"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        tools:text="SMB" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/networkReorderName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/tv_text"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="Living Room NAS" />
+
+        <TextView
+            android:id="@+id/networkReorderDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:textColor="@color/tv_text_dim"
+            android:textSize="11sp"
+            tools:text="smb://192.168.1.10/Media" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/networkReorderUpBtn"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/bg_player_title_style_step"
+        android:contentDescription="@string/network_move_server_up"
+        android:padding="7dp"
+        app:srcCompat="@drawable/ic_chevron_up_24"
+        app:tint="?attr/mpvTextPrimary" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/networkReorderDownBtn"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/bg_player_title_style_step"
+        android:contentDescription="@string/network_move_server_down"
+        android:padding="7dp"
+        app:srcCompat="@drawable/ic_chevron_down_24"
+        app:tint="?attr/mpvTextPrimary" />
+</LinearLayout>
