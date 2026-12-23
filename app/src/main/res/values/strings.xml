@@ -275,7 +275,7 @@
     <string name="pref_header_ui_summary">UI scale, player controls, titles, popups, and remote behavior.</string>
 
     <string name="pref_header_developer">Developer</string>
-    <string name="pref_header_developer_summary">Stats overlays, audio focus handling, and debugging tools.</string>
+    <string name="pref_header_developer_summary">Stats overlays and graphics debugging tools.</string>
 
     <string name="pref_header_advanced">Advanced</string>
     <string name="pref_header_advanced_summary">Renderer switches and direct access to config files.</string>
