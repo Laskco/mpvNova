@@ -24,6 +24,10 @@ HPLapp/mpvnova/player/ShellSettingsAboutFragment;->**(**)**
 HPLapp/mpvnova/player/preferences/StyledPreferenceFragment;->**(**)**
 HPLapp/mpvnova/player/preferences/SettingsFragmentsKt;->**(**)**
 HPLapp/mpvnova/player/preferences/SettingsChoiceDialogKt;->**(**)**
+HPLapp/mpvnova/player/preferences/AppearancePreferenceHelperKt;->**(**)**
+HPLapp/mpvnova/player/network/NetworkServerStore;->**(**)**
+HPLapp/mpvnova/player/network/NetworkRepository;->**(**)**
+HPLapp/mpvnova/player/network/NetworkStreamProxy;->**(**)**
 HPLis/xyz/filepicker/AbstractFilePickerFragment;->**(**)**
 HPLis/xyz/filepicker/FilePickerFragment;->**(**)**
 Lapp/mpvnova/player/ExternalPlayerActivity;
@@ -61,8 +65,14 @@ HPLapp/mpvnova/player/OptionPickerDialog;->**(**)**
 HPLapp/mpvnova/player/ChapterPickerDialog;->**(**)**
 HPLapp/mpvnova/player/PlaylistDialog;->**(**)**
 HPLapp/mpvnova/player/PlayerUiCustomizationApplyKt;->**(**)**
+HPLapp/mpvnova/player/PlayerUiCustomizationPresets;->**(**)**
 HPLapp/mpvnova/player/PlayerTitleStyleKt;->**(**)**
+HPLapp/mpvnova/player/PlayerTitlePresetController;->**(**)**
 HPLapp/mpvnova/player/PlayerTitleCombinedPanel;->**(**)**
+HPLapp/mpvnova/player/ColorThemeStudioPanelKt;->**(**)**
+HPLapp/mpvnova/player/ColorThemeStudioControls;->**(**)**
+HPLapp/mpvnova/player/ColorThemeStudioPresets;->**(**)**
 HPLapp/mpvnova/player/SubtitleEditorGrid;->**(**)**
 HPLapp/mpvnova/player/SubtitleStylePreviewView;->**(**)**
 HPLapp/mpvnova/player/OpenSubtitlesResultsAdapter;->**(**)**
+HPLapp/mpvnova/player/MultiProviderSubtitleService;->**(**)**
