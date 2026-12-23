@@ -151,6 +151,9 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         if (sharedPreferences.getBoolean("gpudebug", false))
             mpvSetOptionString("gpu-debug", "yes")
 
+        if (sharedPreferences.getBoolean(PREF_DOVI_FEL_DECODING, false))
+            mpvSetOptionString("vd-lavc-dovi-fel", "yes")
+
         if (sharedPreferences.getBoolean("video_fastdecode", false)) {
             mpvSetOptionString("vd-lavc-fast", "yes")
             mpvSetOptionString("vd-lavc-skiploopfilter", "nonkey")
@@ -335,5 +338,6 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         const val DECODER_MODE_GNEXT_DIRECT = "g_next_direct"
         const val DECODER_MODE_SHIELD_H10P = "shield_h10p"
         const val DECODER_MODE_MPV_CONF = "mpv_conf"
+        const val PREF_DOVI_FEL_DECODING = "dovi_fel_decoding"
     }
 }

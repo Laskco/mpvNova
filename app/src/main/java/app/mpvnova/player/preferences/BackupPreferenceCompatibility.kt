@@ -77,7 +77,7 @@ internal object BackupPreferenceCompatibility {
         keys(Type.BOOLEAN,
             "gpu_next", "hardware_decoding", "decoder_auto_fallback", "hi10p_fallback",
             "mpeg2_software_fallback", "mpeg4_software_fallback", "interlaced_software_fallback",
-            "autopause_hi10p", "experimental_ass_edges", "gpudebug",
+            "autopause_hi10p", "dovi_fel_decoding", "experimental_ass_edges", "gpudebug",
             "ignore_audio_focus", "prefer_external_forwarded_subtitles", "limit_preferred_language_subtitles",
             "preserve_companion_subtitle_style", "auto_sync_external_subtitles",
             "local_auto_next", "save_position", "new_intent_replace",

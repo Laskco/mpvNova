@@ -402,6 +402,8 @@
     <string name="pref_autopause_controls_overlay_summary">Automatically pause playback while the controls overlay is visible, so navigating doesn\'t fight the decoder for CPU. Applies to every file.</string>
     <string name="pref_autopause_shield_hi10p_title">Pause Hi10P while controls are open</string>
     <string name="pref_autopause_shield_hi10p_summary">Pause Hi10P H.264 playback while the controls overlay is visible to reduce CPU contention with software decoding. Independent of Pause when controls show. Defaults on for NVIDIA Shield and off for other devices.</string>
+    <string name="pref_dovi_fel_decoding_title">Dolby Vision FEL decoding</string>
+    <string name="pref_dovi_fel_decoding_summary">Decode Profile 7 enhancement layers instead of base layer and RPU only. Reopen playback to apply. Leave off if Profile 7 videos fail to play.</string>
     <string name="pref_preferred_decoder_mode_title">Preferred decoder mode</string>
     <string name="pref_preferred_decoder_mode_summary">Choose the decoder mode to use by default when automatic decoder fallback is off.</string>
 

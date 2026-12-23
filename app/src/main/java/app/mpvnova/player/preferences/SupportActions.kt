@@ -166,6 +166,7 @@ object SupportActions {
         val mpeg4Fallback = prefs.mpeg4SoftwareFallbackEnabled()
         val interlacedFallback = prefs.interlacedSoftwareFallbackEnabled()
         val autoPauseHi10p = prefs.autoPauseHi10pEnabled()
+        val doviFelDecoding = prefs.getBoolean(MPVView.PREF_DOVI_FEL_DECODING, false)
         val preferredDecoder = prefs.getString("preferred_decoder_mode", null)
             ?.takeIf { it.isNotBlank() }
             ?: "default"
@@ -200,6 +201,7 @@ object SupportActions {
             appendLine("MPEG-4 / Xvid software fallback: ${if (mpeg4Fallback) "enabled" else "disabled"}")
             appendLine("1080i / Interlaced software fallback: ${if (interlacedFallback) "enabled" else "disabled"}")
             appendLine("Pause Hi10P while controls are open: ${if (autoPauseHi10p) "enabled" else "disabled"}")
+            appendLine("Dolby Vision FEL decoding: ${if (doviFelDecoding) "enabled" else "disabled"}")
             appendLine("mpv: ${nativeVersion(context, "libmpv.so", "mpv v")}")
             appendLine("FFmpeg: ${nativeVersion(context, "libavcodec.so", "FFmpeg version ")}")
         }
