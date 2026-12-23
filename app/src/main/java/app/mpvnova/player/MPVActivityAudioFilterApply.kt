@@ -20,7 +20,7 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
         val useDrcVoiceEq = audioFilters.nightModeLevel >= NIGHT_MODE_DRC_LEVEL
         val voicePresets = activeVoiceBoostPresets(audioFilters.betaAudioFilters, useDrcVoiceEq)
         filters += voicePresets[audioFilters.voiceBoostLevel]
-        if (audioFilters.betaAudioFilters && isNightModeOn() && !isVolumeBoostOn()) {
+        if (audioFilters.betaAudioFilters && !isVolumeBoostOn()) {
             filters += "@betavoicepeak:lavfi=[$betaSafetyLimiterFilterBody]"
         } else if (
             !audioFilters.betaAudioFilters &&
@@ -37,31 +37,61 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
 }
 
 internal fun MPVActivity.applyInitialAudioFilterDefaults() {
+    // Only configure decoder DRC before mpvInit so mpv.conf's user af= stays intact.
     applyNightModeDecoderDrcScale(preInit = true)
-    val filterChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain(preInit = true) else ""
-    val result = mpvSetOptionString("af", filterChain)
-    if (result < 0) {
-        Log.w(MPV_ACTIVITY_TAG, "Failed to configure initial audio filters: $result")
+}
+
+internal fun MPVActivity.captureUserBaseAudioFiltersAndApplyInitial() {
+    audioFilters.userConfiguredAudioFilters = mpvGetPropertyString("af")?.trim().orEmpty()
+    audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
+    audioFilters.lastAppliedManagedChain = ""
+    if (audioFilters.persistAudioFilters) {
+        applyManagedAudioFilterChain(buildAudioFilterChain(preInit = true), force = false)
     }
-    // Track metadata is unavailable before initialization; recording the pre-init
-    // chain lets post-load reconciliation skip redundant writes when unchanged
-    // while still applying codec- or channel-dependent updates.
-    audioFilters.lastAppliedAudioFilterChain = if (result >= 0) filterChain else null
 }
 
 internal fun MPVActivity.applySavedAudioFilterDefaults() {
-    applyNightModeDecoderDrcScale()
-    val filterChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain() else ""
-    mpvSetPropertyString("af", filterChain)
-    audioFilters.lastAppliedAudioFilterChain = filterChain
+    applyNightModeDecoderDrcScale(preInit = true)
+    val managedChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain(preInit = true) else ""
+    applyManagedAudioFilterChain(managedChain, force = true)
 }
 
 internal fun MPVActivity.applyAudioFilterState(force: Boolean = false) {
-    applyNightModeDecoderDrcScale()
-    val filterChain = buildAudioFilterChain()
-    if (!force && filterChain == audioFilters.lastAppliedAudioFilterChain) return
-    mpvSetPropertyString("af", filterChain)
-    audioFilters.lastAppliedAudioFilterChain = filterChain
+    val needsDecoderReinit = applyNightModeDecoderDrcScale()
+    applyManagedAudioFilterChain(buildAudioFilterChain(), force = force)
+    if (needsDecoderReinit) {
+        reinitActiveAudioTrackForDecoderChange()
+    }
+}
+
+internal fun MPVActivity.applyManagedAudioFilterChain(managedChain: String, force: Boolean = false) {
+    val fullChain = listOf(audioFilters.userConfiguredAudioFilters, managedChain)
+        .filter { it.isNotBlank() }
+        .joinToString(",")
+    if (!force && fullChain == audioFilters.lastAppliedAudioFilterChain) return
+    val result = mpvSetOptionString("af", fullChain)
+    if (result < 0) {
+        Log.w(MPV_ACTIVITY_TAG, "Failed to apply audio filters (code=$result); keeping base af")
+        mpvSetPropertyString("af", audioFilters.userConfiguredAudioFilters)
+        audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
+        audioFilters.lastAppliedManagedChain = ""
+        return
+    }
+    audioFilters.lastAppliedAudioFilterChain = fullChain
+    audioFilters.lastAppliedManagedChain = managedChain
+    audioFilters.audioFilterRecoveryAttemptedForChain = null
+}
+
+internal fun MPVActivity.recoverFromAudioFilterInitFailure() {
+    val failedChain = audioFilters.lastAppliedAudioFilterChain
+    if (audioFilters.lastAppliedManagedChain.isBlank()) return
+    if (audioFilters.audioFilterRecoveryAttemptedForChain == failedChain) return
+    audioFilters.audioFilterRecoveryAttemptedForChain = failedChain
+    Log.w(MPV_ACTIVITY_TAG, "Audio filter init failed; clearing managed filters to restore audio")
+    mpvSetPropertyString("af", audioFilters.userConfiguredAudioFilters)
+    audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
+    audioFilters.lastAppliedManagedChain = ""
+    reinitActiveAudioTrackForDecoderChange()
 }
 
 internal fun MPVActivity.rebuildAudioFilters(force: Boolean = false) {

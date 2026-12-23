@@ -10,10 +10,14 @@ internal class AudioFilterState {
     var nightModeLevel = 0
     var downmixLevel = 0
 
-    var lastAppliedAudioFilterChain: String? = null
-    var lastAppliedDecoderDrcScale: String? = null
-    var audioFiltersAwaitingPostLoadReconcile = false
-    var dynamicsUnderrunHintShown = false
+    @Volatile var userConfiguredAudioFilters = ""
+    @Volatile var lastAppliedAudioFilterChain: String? = null
+    @Volatile var lastAppliedManagedChain = ""
+    @Volatile var lastAppliedDecoderDrcScale: String? = null
+    @Volatile var drcDecoderReloadTargetAid: Int? = null
+    @Volatile var audioFilterRecoveryAttemptedForChain: String? = null
+    @Volatile var audioFiltersAwaitingPostLoadReconcile = false
+    @Volatile var dynamicsUnderrunHintShown = false
 
     val isVoiceBoostOn: Boolean get() = voiceBoostLevel > 0
     val isVolumeBoostOn: Boolean get() = volumeBoostDb > 0
@@ -32,6 +36,8 @@ internal class AudioFilterState {
 
     fun onStartFile() {
         dynamicsUnderrunHintShown = false
+        drcDecoderReloadTargetAid = null
+        audioFilterRecoveryAttemptedForChain = null
         audioFiltersAwaitingPostLoadReconcile = true
     }
 

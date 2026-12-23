@@ -142,11 +142,22 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             "current-tracks/audio/selected" -> {
                 updateDiagnosticAudioTrack()
                 updateAudioPresence()
-                val shouldRebuildAudioFilters =
-                    audioFilters.persistAudioFilters || audioFilters.hasAnyActive()
-                if (shouldRebuildAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
-                    rebuildAudioFilters()
-                    eventUiHandler.post { refreshAllFilterTints() }
+                val reloadTarget = audioFilters.drcDecoderReloadTargetAid
+                if (reloadTarget != null) {
+                    val activeAid = mpvGetPropertyInt("current-tracks/audio/id")
+                        ?: mpvGetPropertyInt("aid")
+                    if (activeAid == reloadTarget) {
+                        audioFilters.drcDecoderReloadTargetAid = null
+                    } else {
+                        return
+                    }
+                } else {
+                    val shouldRebuildAudioFilters =
+                        audioFilters.persistAudioFilters || audioFilters.hasAnyActive()
+                    if (shouldRebuildAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
+                        rebuildAudioFilters()
+                        eventUiHandler.post { refreshAllFilterTints() }
+                    }
                 }
             }
         }
@@ -168,6 +179,13 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
         maybeReportHardwareDecoderFailure(prefix, text)
         maybeApplyGpuNextRenderFallback(prefix, level, text)
         maybeShowDynamicsUnderrunHint(prefix, text)
+        maybeRecoverFromAudioFilterFailure(prefix, text)
+    }
+
+    private fun MPVActivity.maybeRecoverFromAudioFilterFailure(prefix: String, text: String) {
+        if (prefix != "cplayer") return
+        if (!text.contains("Audio filter initialized failed", ignoreCase = true)) return
+        recoverFromAudioFilterInitFailure()
     }
 
     private fun MPVActivity.maybeReportHardwareDecoderFailure(prefix: String, text: String) {

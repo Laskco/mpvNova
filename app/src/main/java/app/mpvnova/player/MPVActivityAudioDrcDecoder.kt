@@ -1,20 +1,31 @@
 package app.mpvnova.player
 
-internal fun MPVActivity.applyNightModeDecoderDrcScale(preInit: Boolean = false) {
+internal fun MPVActivity.applyNightModeDecoderDrcScale(preInit: Boolean = false): Boolean {
+    val isEac3 = !preInit && currentAudioCodecName().isEac3CodecName()
     val decoderScale = if (
-        !preInit &&
-        audioFilters.nightModeLevel == NIGHT_MODE_DRC_PLUS_LEVEL &&
-        currentAudioCodecName().isEac3CodecName()
+        isEac3 && audioFilters.nightModeLevel == NIGHT_MODE_DRC_PLUS_LEVEL
     ) {
         drcPlusEac3DecoderScale
     } else {
         drcDecoderScaleOff
     }
-    if (decoderScale == audioFilters.lastAppliedDecoderDrcScale) return
+    val previousScale = audioFilters.lastAppliedDecoderDrcScale
+    if (decoderScale == previousScale) return false
     if (preInit) {
         mpvSetOptionString("ad-lavc-ac3drc", decoderScale)
     } else {
         setRuntimeOption("ad-lavc-ac3drc", decoderScale)
     }
     audioFilters.lastAppliedDecoderDrcScale = decoderScale
+    return !preInit && isEac3 && previousScale != null
+}
+
+internal fun MPVActivity.reinitActiveAudioTrackForDecoderChange() {
+    val activeAid = mpvGetPropertyInt("current-tracks/audio/id")
+        ?: mpvGetPropertyInt("aid")
+        ?: return
+    if (activeAid <= 0) return
+    audioFilters.drcDecoderReloadTargetAid = activeAid
+    mpvSetPropertyString("aid", "no")
+    mpvSetPropertyString("aid", activeAid.toString())
 }
