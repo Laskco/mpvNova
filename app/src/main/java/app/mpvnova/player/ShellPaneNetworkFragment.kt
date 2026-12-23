@@ -1516,6 +1516,13 @@ private fun prefillFromDiscovered(discovered: DiscoveredLanServer): NetworkServe
 }
 
 
+private fun findNetworkRowFocusTarget(list: TvNativeScrollbarRecyclerView, position: Int): View? {
+    val itemView = list.findViewHolderForAdapterPosition(position)?.itemView
+        ?: if (position == 0) list.getChildAt(0) else null
+    return itemView?.findViewById<View>(R.id.networkServerPrimary)
+        ?: itemView?.findViewById<View>(R.id.networkEntryRow)
+}
+
 private fun focusNetworkListRowAt(
     list: TvNativeScrollbarRecyclerView,
     adapterCount: () -> Int,
@@ -1524,36 +1531,31 @@ private fun focusNetworkListRowAt(
     canFocus: () -> Boolean,
     releaseBodyFocus: () -> Unit,
 ): Boolean {
-    val targetPos = position.coerceAtLeast(0)
-    if (!deferAfterLayout && targetPos == 0) {
+    val count = adapterCount()
+    if (count <= 0) return false
+    val clamped = position.coerceIn(0, count - 1)
+    if (!deferAfterLayout) {
         releaseBodyFocus()
-        val firstChild = list.getChildAt(0)
-        val target = firstChild?.findViewById<View>(R.id.networkServerPrimary)
-            ?: firstChild?.findViewById<View>(R.id.networkEntryRow)
-        if (target != null && target.requestFocus()) return true
+        if (findNetworkRowFocusTarget(list, clamped)?.requestFocus() == true) return true
+        list.scrollToPosition(clamped)
     }
     // Wait until pending scroll offsets and adapter changes have been applied.
     list.doOnPreDraw {
         releaseBodyFocus()
-        val count = adapterCount()
-        if (!canFocus() || !list.isVisible || count == 0) return@doOnPreDraw
-        val clamped = targetPos.coerceAtMost(count - 1)
-        val vh = list.findViewHolderForAdapterPosition(clamped)?.itemView
-            ?: if (clamped == 0) list.getChildAt(0) else null
-        val rowFocusTarget = vh?.findViewById<View>(R.id.networkServerPrimary)
-            ?: vh?.findViewById<View>(R.id.networkEntryRow)
+        val liveCount = adapterCount()
+        if (!canFocus() || !list.isVisible || liveCount == 0) return@doOnPreDraw
+        val liveClamped = position.coerceIn(0, liveCount - 1)
+        val rowFocusTarget = findNetworkRowFocusTarget(list, liveClamped)
         if (rowFocusTarget != null) {
             rowFocusTarget.requestFocus()
         } else {
-            list.scrollToPosition(clamped)
+            list.scrollToPosition(liveClamped)
             list.post {
-                if (!canFocus()) return@post
-                val vh2 = list.findViewHolderForAdapterPosition(clamped)?.itemView
-                (vh2?.findViewById<View>(R.id.networkServerPrimary)
-                    ?: vh2?.findViewById<View>(R.id.networkEntryRow))?.requestFocus()
+                if (canFocus()) findNetworkRowFocusTarget(list, liveClamped)?.requestFocus()
             }
         }
     }
+    list.invalidate()
     return true
 }
 private const val PREF_NETWORK_FILTER_MODE = "network_file_filter_mode"
