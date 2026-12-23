@@ -142,7 +142,9 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             "current-tracks/audio/selected" -> {
                 updateDiagnosticAudioTrack()
                 updateAudioPresence()
-                if (audioFilters.persistAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
+                val shouldRebuildAudioFilters =
+                    audioFilters.persistAudioFilters || audioFilters.hasAnyActive()
+                if (shouldRebuildAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
                     rebuildAudioFilters()
                     eventUiHandler.post { refreshAllFilterTints() }
                 }
