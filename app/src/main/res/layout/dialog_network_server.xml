@@ -17,10 +17,12 @@
         android:textStyle="bold" />
 
     <ScrollView
+        android:id="@+id/networkDialogScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:scrollbarDefaultDelayBeforeFade="1200"
         android:scrollbarFadeDuration="240"
         android:scrollbarSize="3dp"
@@ -36,7 +38,9 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="0dp"
-            android:paddingEnd="8dp">
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -396,19 +400,21 @@
                     android:textColorHint="@color/tv_text_dim"
                     android:textSize="13sp" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/networkTestStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/tv_text_dim"
-                android:textSize="12sp"
-                android:visibility="gone"
-                tools:text="Connected (12 items, 42ms)"
-                tools:visibility="visible" />
         </LinearLayout>
     </ScrollView>
+
+    <TextView
+        android:id="@+id/networkTestStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:textColor="@color/tv_text_dim"
+        android:textSize="12sp"
+        android:visibility="gone"
+        tools:text="Connected (12 items, 42ms)"
+        tools:visibility="visible" />
 
     <LinearLayout
         android:layout_width="match_parent"

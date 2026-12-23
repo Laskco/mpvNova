@@ -3,11 +3,14 @@ package app.mpvnova.player.network
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.widget.ScrollView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import app.mpvnova.player.AppearanceTheme
@@ -78,6 +81,7 @@ internal object NetworkServerDialog {
         UiFont.applyToViewTree(binding.root)
         AppearanceTheme.applyTextPaletteToViewTree(binding.root)
         applySwitchThemeTints(context, binding)
+        bindScrollIntoView(binding)
         dialog.show()
         configureDialogWindow(context, dialog, selectedProtocol, binding)
         return dialog
@@ -567,6 +571,60 @@ internal object NetworkServerDialog {
         return { callback -> onDone = callback }
     }
 
+    private fun bindScrollIntoView(binding: DialogNetworkServerBinding) {
+        val scroll = binding.networkDialogScroll
+        scroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if ((bottom - top) != (oldBottom - oldTop)) {
+                scroll.post { ensureFocusedFieldVisible(scroll, immediate = true) }
+            }
+        }
+        val focusTargets = listOf(
+            binding.networkProtoSmb,
+            binding.networkProtoWebDav,
+            binding.networkProtoHttp,
+            binding.networkProtoFtp,
+            binding.networkProtoSftp,
+            binding.networkProtoNfs,
+            binding.networkProtoDlna,
+            binding.networkProtoJellyfin,
+            binding.networkProtoS3,
+            binding.networkInputName,
+            binding.networkInputHost,
+            binding.networkInputPort,
+            binding.networkInputShare,
+            binding.networkInputPath,
+            binding.networkSwitchHttps,
+            binding.networkSwitchGuest,
+            binding.networkInputUsername,
+            binding.networkInputPassword,
+            binding.networkInputDomain,
+        )
+        focusTargets.forEach { target ->
+            target.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) {
+                    scroll.post { ensureFocusedFieldVisible(scroll, immediate = false) }
+                }
+            }
+        }
+    }
+
+    private fun ensureFocusedFieldVisible(scroll: ScrollView, immediate: Boolean) {
+        val content = scroll.getChildAt(0) as? ViewGroup ?: return
+        val focused = scroll.findFocus() ?: return
+        if (focused === scroll || focused === content) return
+        val rect = Rect(0, 0, focused.width, focused.height)
+        val extraPadPx = (SCROLL_FOCUS_MARGIN_DP * scroll.resources.displayMetrics.density).toInt()
+        try {
+            content.offsetDescendantRectToMyCoords(focused, rect)
+        } catch (_: IllegalArgumentException) {
+            return
+        }
+        rect.top = (rect.top - extraPadPx).coerceAtLeast(0)
+        rect.bottom = (rect.bottom + extraPadPx).coerceAtMost(content.height)
+        scroll.requestChildRectangleOnScreen(content, rect, immediate)
+    }
+
+    private const val SCROLL_FOCUS_MARGIN_DP = 10
     private const val SWITCH_TRACK_ALPHA = 110
     private const val SWITCH_DISABLED_ON_TRACK_ALPHA = 76
     private const val SWITCH_DISABLED_OFF_TRACK_ALPHA = 26
