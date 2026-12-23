@@ -112,6 +112,7 @@ private fun MPVActivity.readScreensaverSettings(prefs: SharedPreferences) {
 
 internal fun MPVActivity.readAudioFilterSettings(prefs: SharedPreferences) {
     audioFilters.persistAudioFilters = prefs.getBoolean("persist_audio_filters", false)
+    audioFilters.betaAudioFilters = prefs.getBoolean("beta_audio_filters", false)
     val storedSchema = prefs.getInt("audio_filters_schema_version", 1)
     if (storedSchema < AUDIO_FILTERS_SCHEMA_VERSION) {
         migrateLegacyAudioFilterSettings(prefs)

@@ -78,6 +78,7 @@ internal fun MPVActivity.writeSettingsNow(force: Boolean = false) {
     with (prefs.edit()) {
         putBoolean("use_time_remaining", useTimeRemaining)
         putBoolean("persist_audio_filters", audioFilters.persistAudioFilters)
+        putBoolean("beta_audio_filters", audioFilters.betaAudioFilters)
         putInt("audio_filters_schema_version", AUDIO_FILTERS_SCHEMA_VERSION)
         putBoolean("voice_boost_on", persistedAudioFilterEnabled(isVoiceBoostOn()))
         putInt("voice_boost_level", persistedAudioFilterLevel(audioFilters.voiceBoostLevel))

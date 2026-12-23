@@ -136,6 +136,12 @@
     <string name="night_mode_preset_drc">DRC</string>
     <string name="night_mode_preset_drc_plus" translatable="false">DRC+</string>
     <string name="night_mode_preset_drc_voice">DRC Voice</string>
+    <string name="night_mode_preset_dialogue">Dialogue</string>
+    <string name="night_mode_preset_anime">Anime</string>
+    <string name="pref_beta_audio_filters_title">Beta audio filters</string>
+    <string name="dialog_beta_audio_filters_summary">Multiband DRC, cleaner Voice Boost, and Anime preset. Resets filters.</string>
+    <string name="beta_audio_filters_toast_on">On · Filters reset</string>
+    <string name="beta_audio_filters_toast_off">Off · Filters reset</string>
 
     <!-- Less simple strings -->
     <string name="title_speed_dialog">Playback speed</string>

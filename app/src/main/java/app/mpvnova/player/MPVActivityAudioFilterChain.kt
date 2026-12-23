@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.volumeBoostFilter(): String {
+    if (audioFilters.betaAudioFilters) return betaVolumeBoostFilter()
     val boostDb = audioFilters.volumeBoostDb
     if (isNightModeOn()) {
         val limit = when {
@@ -30,6 +31,7 @@ internal fun MPVActivity.volumeBoostFilter(): String {
 }
 
 internal fun MPVActivity.buildNightModeAudioStageFilter(preInit: Boolean = false): String {
+    if (audioFilters.betaAudioFilters) return buildBetaNightModeAudioStageFilter(preInit)
     return when (audioFilters.nightModeLevel) {
         NIGHT_MODE_LEVELER_LEVEL -> "$drcAudioStageFilterLabel:lavfi=[$levelerFilterBody]"
         NIGHT_MODE_DRC_PLUS_LEVEL -> buildDrcPlusAudioStageFilter(preInit)

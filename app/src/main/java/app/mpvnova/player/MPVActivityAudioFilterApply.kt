@@ -18,12 +18,15 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
     }
     if (isVoiceBoostOn()) {
         val useDrcVoiceEq = audioFilters.nightModeLevel >= NIGHT_MODE_DRC_LEVEL
-        filters += if (useDrcVoiceEq) {
-            drcVoiceBoostPresets[audioFilters.voiceBoostLevel]
-        } else {
-            voiceBoostPresets[audioFilters.voiceBoostLevel]
-        }
-        if (audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL && !isVolumeBoostOn()) {
+        val voicePresets = activeVoiceBoostPresets(audioFilters.betaAudioFilters, useDrcVoiceEq)
+        filters += voicePresets[audioFilters.voiceBoostLevel]
+        if (audioFilters.betaAudioFilters && isNightModeOn() && !isVolumeBoostOn()) {
+            filters += "@betavoicepeak:lavfi=[$betaSafetyLimiterFilterBody]"
+        } else if (
+            !audioFilters.betaAudioFilters &&
+            audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL &&
+            !isVolumeBoostOn()
+        ) {
             filters += "@drcvoicepeak:lavfi=[$drcVoiceLimiterFilterBody]"
         }
     }
@@ -63,6 +66,21 @@ internal fun MPVActivity.applyAudioFilterState(force: Boolean = false) {
 
 internal fun MPVActivity.rebuildAudioFilters(force: Boolean = false) {
     applyAudioFilterState(force)
+}
+
+internal fun MPVActivity.toggleBetaAudioFilters(): Boolean {
+    audioFilters.betaAudioFilters = !audioFilters.betaAudioFilters
+    audioFilters.resetLevelsToOff()
+    rebuildAudioFilters(force = true)
+    refreshAllFilterTints()
+    writeSettings()
+    val statusRes = if (audioFilters.betaAudioFilters) {
+        R.string.beta_audio_filters_toast_on
+    } else {
+        R.string.beta_audio_filters_toast_off
+    }
+    showToast(getString(R.string.pref_beta_audio_filters_title), getString(statusRes))
+    return audioFilters.betaAudioFilters
 }
 
 internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {

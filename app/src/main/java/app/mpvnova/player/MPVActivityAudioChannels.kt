@@ -52,6 +52,7 @@ internal fun MPVActivity.currentAudioChannelCount(): Int {
 }
 
 internal fun MPVActivity.surroundDialogueDownmixFilter(preInit: Boolean = false): String? {
+    if (audioFilters.betaAudioFilters) return betaSurroundDialogueDownmixFilter(preInit)
     if (preInit || currentAudioChannelCount() < MIN_SURROUND_CHANNELS) return null
     val filterBody = when (audioFilters.downmixLevel) {
         DOWNMIX_BALANCED_LEVEL -> "pan=stereo|" +

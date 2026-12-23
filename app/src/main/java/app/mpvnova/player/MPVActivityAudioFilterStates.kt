@@ -1,7 +1,10 @@
 package app.mpvnova.player
 
-internal fun MPVActivity.getNightModeLabel(): String =
-    getString(nightModePresetLabelIds[audioFilters.nightModeLevel])
+internal fun MPVActivity.getNightModeLabel(): String {
+    val labels = activeNightModePresetLabelIds(audioFilters.betaAudioFilters)
+    val idx = audioFilters.nightModeLevel.coerceIn(0, labels.lastIndex)
+    return getString(labels[idx])
+}
 
 internal fun MPVActivity.currentVoiceBoostState(): MediaPickerDialog.ValueState {
     val maxLevel = voiceBoostPresets.lastIndex
@@ -36,7 +39,7 @@ internal fun MPVActivity.currentDownmixState(): MediaPickerDialog.ValueState {
 }
 
 internal fun MPVActivity.currentNightModeState(): MediaPickerDialog.ValueState {
-    val maxLevel = nightModePresetLabelIds.lastIndex
+    val maxLevel = activeNightModePresetLabelIds(audioFilters.betaAudioFilters).lastIndex
     return MediaPickerDialog.ValueState(
         label = getNightModeLabel(),
         active = isNightModeOn(),

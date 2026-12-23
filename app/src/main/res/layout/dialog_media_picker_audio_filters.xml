@@ -459,4 +459,75 @@
             app:srcCompat="@drawable/ic_add_24dp"
             app:tint="@color/tv_text" />
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/betaAudioFiltersRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_tv_track_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:minHeight="76dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <FrameLayout
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="center_vertical"
+            android:background="@drawable/bg_tv_icon_chip">
+
+            <ImageView
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_filter_alt_24dp"
+                app:tint="@color/tv_text" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pref_beta_audio_filters_title"
+                android:textColor="@color/tv_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/dialog_beta_audio_filters_summary"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/betaAudioFiltersCheck"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="10dp"
+            android:contentDescription="@string/accessibility_selected"
+            android:src="@drawable/ic_tv_check"
+            android:visibility="invisible" />
+    </LinearLayout>
 </LinearLayout>

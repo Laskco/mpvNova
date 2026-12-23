@@ -72,6 +72,15 @@ internal val nightModePresetLabelIds = intArrayOf(
     R.string.night_mode_preset_drc_voice,
 )
 
+internal fun activeNightModePresetLabelIds(beta: Boolean): IntArray =
+    if (beta) betaNightModePresetLabelIds else nightModePresetLabelIds
+
+internal fun activeVoiceBoostPresets(beta: Boolean, useDrcVoiceEq: Boolean): List<String> = when {
+    beta -> betaVoiceBoostPresets
+    useDrcVoiceEq -> drcVoiceBoostPresets
+    else -> voiceBoostPresets
+}
+
 internal val voiceBoostPresets: List<String> = listOf(
     "",
     "$voiceBoostFilterLabel:lavfi=[" +

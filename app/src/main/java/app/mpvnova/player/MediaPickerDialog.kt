@@ -78,6 +78,7 @@ internal class MediaPickerDialog {
         val initialNightModeState: ValueState = ValueState("", active = false),
         val initialDownmixState: ValueState = ValueState("", active = false),
         val persistFiltersOn: Boolean = false,
+        val betaAudioFiltersOn: Boolean = false,
         val showSubFilters: Boolean = false,
         val initialSubScaleState: ValueState = ValueState("", active = false),
         val initialSubPosState: ValueState = ValueState("", active = false),
@@ -109,6 +110,7 @@ internal class MediaPickerDialog {
     private var nightModeState = ValueState("", false)
     private var downmixState = ValueState("", false)
     private var persistFiltersEnabled = false
+    private var betaAudioFiltersEnabled = false
     private var subScaleState = ValueState("", false)
     private var subPosState = ValueState("", false)
     private var secondaryPosState = ValueState("", false)
@@ -139,6 +141,7 @@ internal class MediaPickerDialog {
     var onNightModeAdjust: ((Int) -> ValueState)? = null
     var onDownmixAdjust: ((Int) -> ValueState)? = null
     var onPersistClick: (() -> Unit)? = null
+    var onBetaAudioFiltersClick: (() -> Boolean)? = null
     var onFilterStatesRefresh: (() -> FilterStates)? = null
 
     /** Called when the user adjusts a subtitle filter (subs only). */
@@ -248,6 +251,10 @@ internal class MediaPickerDialog {
             onPersistClick?.invoke()
             persistFiltersEnabled = !persistFiltersEnabled
             syncFilterChecks()
+        }
+        inflated.betaAudioFiltersRow.setOnClickListener {
+            betaAudioFiltersEnabled = onBetaAudioFiltersClick?.invoke() ?: !betaAudioFiltersEnabled
+            refreshFilterStates()
         }
         return inflated
     }
@@ -359,6 +366,7 @@ internal class MediaPickerDialog {
         nightModeState = options.initialNightModeState
         downmixState = options.initialDownmixState
         persistFiltersEnabled = options.persistFiltersOn
+        betaAudioFiltersEnabled = options.betaAudioFiltersOn
         syncFilterChecks()
     }
 
@@ -438,6 +446,8 @@ internal class MediaPickerDialog {
         syncAdjustButton(audio.downmixPlusBtn, downmixState.canIncrease, onTint, offTint)
         val persistVis = if (persistFiltersEnabled) View.VISIBLE else View.INVISIBLE
         audio.persistFiltersCheck.setVisibilityIfChanged(persistVis)
+        val betaVis = if (betaAudioFiltersEnabled) View.VISIBLE else View.INVISIBLE
+        audio.betaAudioFiltersCheck.setVisibilityIfChanged(betaVis)
     }
 
     private fun refreshSubFilterStates() {
@@ -559,6 +569,7 @@ private fun DialogMediaPickerBinding.configurePanelVisibility(
         it.volumeBoostRow.isVisible = options.showFilters
         it.nightModeRow.isVisible = options.showFilters
         it.downmixRow.isVisible = options.showFilters
+        it.betaAudioFiltersRow.isVisible = options.showFilters
     }
     sub?.let {
         it.root.isVisible = options.showSubFilters
