@@ -365,6 +365,7 @@ The bar badge follows the active path, for example G+SW when gpu-next is softwar
 | Software decode fallbacks | Selects which formats (such as MPEG2, MPEG4/Xvid/DivX, or interlaced 1080i) automatically switch to G-NEXT software decoding on this device. Defaults on for Shield, off elsewhere. |
 | Pause Hi10P while controls are open | Pauses Hi10P while the controls are visible to reduce contention. Defaults on for Shield, off elsewhere. Independent of the general Pause when controls show toggle. |
 | Bottom-edge artifact cleanup | Default Off. Automatic uses the Fire TV workaround; manual 8/16/24/32-row choices crop the bottom on this device across videos. This hides an edge artifact, not its decoder cause. Existing independent custom crops are left alone. |
+| Dolby Vision FEL decoding | Default Off. Decodes Profile 7 enhancement layers instead of base layer and RPU only. Reopen playback to apply. Leave off if Profile 7 videos fail to play. |
 
 ### ASS Subtitle Rendering
 
@@ -382,13 +383,13 @@ Open **Settings > Advanced > ASS rendering mode** to choose how `libass` renders
 
 This does not perform DV7-to-DV8.1 conversion or add Dolby Vision output capability to a display or rendering path.
 
-There is **no FEL switch in the app settings**. The old FEL and Dolby Vision processing switches were removed. To restore upstream enhancement-layer decoding intentionally, open **Settings > Advanced > Edit mpv.conf** and add:
+To enable upstream enhancement-layer decoding intentionally, turn on **Settings > Advanced > Device compatibility > Dolby Vision FEL decoding** (or add `vd-lavc-dovi-fel=yes` under **Settings > Advanced > Edit mpv.conf**):
 
 ```ini
 vd-lavc-dovi-fel=yes
 ```
 
-Reopen the video after changing it. Remove the line or set `vd-lavc-dovi-fel=no` to return to default-off. An old saved Android FEL preference does not enable it; this is now a native configuration option. Keep it off on devices where enabling it causes playback failures.
+Reopen the video after changing it. Turn the toggle off (and remove any `mpv.conf` override) to return to default-off. An old saved legacy `dolby_vision_fel` preference does not enable it. Keep it off on devices where enabling it causes playback failures.
 
 For separate-track sources whose RPU exists only in the enhancement track, skipping that track leaves base-layer playback without that metadata. Other Dolby Vision profiles are not targeted by this Profile 7 packet filter.
 

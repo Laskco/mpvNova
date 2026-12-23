@@ -152,7 +152,7 @@ See [Network and buffering](docs/settings-guide.md#network-and-buffering) for th
 
 **Dolby Vision FEL decoding is disabled by default.** For interleaved Profile 7 video, mpvNova keeps the base video and RPU metadata without decoding the enhancement layer. Other Dolby Vision profiles are unaffected.
 
-To enable FEL decoding, add `vd-lavc-dovi-fel=yes` under **Settings > Advanced > Edit mpv.conf**, then reopen the video. Remove the line or set it to `no` to restore the default. Enabling FEL can cause playback failures on some devices.
+To enable FEL decoding, turn on **Dolby Vision FEL decoding** under **Settings > Advanced > Device compatibility** (or set `vd-lavc-dovi-fel=yes` in **Settings > Advanced > Edit mpv.conf**), then reopen the video. Turn it off again to restore the default. Enabling FEL can cause playback failures on some devices.
 
 If a separate enhancement track contains the only RPU metadata, playback falls back to the base layer without it. This is not a DV7-to-DV8.1 conversion, and Dolby Vision output still depends on the device and display. See [decoder compatibility](docs/settings-guide.md#decoders-and-device-compatibility).
 
