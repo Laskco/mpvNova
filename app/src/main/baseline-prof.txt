@@ -12,9 +12,11 @@ HPLapp/mpvnova/player/ShellRailAdapter;->**(**)**
 HPLapp/mpvnova/player/ShellSettingsHost;->**(**)**
 HPLapp/mpvnova/player/StartupTabPreference;->**(**)**
 HPLapp/mpvnova/player/RecentHistoryStore;->**(**)**
+HPLapp/mpvnova/player/WatchedStatusStore;->**(**)**
 HPLapp/mpvnova/player/ShellPaneRecentFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneStorageFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneNetworkFragment;->**(**)**
+HPLapp/mpvnova/player/ShellNetworkListAdapter;->**(**)**
 HPLapp/mpvnova/player/ShellPaneOpenUrlFragment;->**(**)**
 HPLapp/mpvnova/player/ShellPaneSettingsOverviewFragment;->**(**)**
 HPLapp/mpvnova/player/ShellSettingsAppUpdatesFragment;->**(**)**
@@ -22,6 +24,7 @@ HPLapp/mpvnova/player/ShellSettingsReleaseNotesFragment;->**(**)**
 HPLapp/mpvnova/player/ShellSettingsSupportMpvNovaFragment;->**(**)**
 HPLapp/mpvnova/player/ShellSettingsAboutFragment;->**(**)**
 HPLapp/mpvnova/player/preferences/StyledPreferenceFragment;->**(**)**
+HPLapp/mpvnova/player/preferences/StyledPreferenceAdapter;->**(**)**
 HPLapp/mpvnova/player/preferences/SettingsFragmentsKt;->**(**)**
 HPLapp/mpvnova/player/preferences/SettingsChoiceDialogKt;->**(**)**
 HPLapp/mpvnova/player/preferences/AppearancePreferenceHelperKt;->**(**)**
@@ -35,12 +38,24 @@ HPLapp/mpvnova/player/ExternalPlayerActivity;->onCreate(Landroid/os/Bundle;)V
 Lapp/mpvnova/player/MPVActivity;
 HSPLapp/mpvnova/player/MPVActivity;->onCreate(Landroid/os/Bundle;)V
 HPLapp/mpvnova/player/MPVActivity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+Lapp/mpvnova/player/BaseMPVView;
+HPLapp/mpvnova/player/BaseMPVView;->**(**)**
 Lapp/mpvnova/player/MPVView;
+HPLapp/mpvnova/player/MPVViewConfigKt;->**(**)**
+HPLapp/mpvnova/player/MPVViewDecoderKt;->**(**)**
+HPLapp/mpvnova/player/MPVViewPropertiesKt;->**(**)**
+HPLapp/mpvnova/player/MPVViewTracksKt;->**(**)**
 HPLapp/mpvnova/player/MPVActivityPlayerInitKt;->initListeners(Lapp/mpvnova/player/MPVActivity;)V
+HPLapp/mpvnova/player/MPVActivityMpvEventHandlersKt;->**(**)**
+HPLapp/mpvnova/player/MPVActivityPlaybackStatusKt;->**(**)**
+HPLapp/mpvnova/player/MPVActivitySkipSegmentsKt;->**(**)**
+HPLapp/mpvnova/player/MPVActivitySkipButtonKt;->**(**)**
 
 # Hot UI typography, drawing, scrolling, overlay, drawer, and dialog paths.
 HPLapp/mpvnova/player/UiFont;->**(**)**
 HPLapp/mpvnova/player/AppearanceTheme;->**(**)**
+HPLapp/mpvnova/player/ColorThemeCustomization;->**(**)**
+HPLapp/mpvnova/player/ColorThemeCustomizationStore;->**(**)**
 HPLapp/mpvnova/player/OutlinedAppCompatViewInflater;->**(**)**
 HPLapp/mpvnova/player/OutlinedTextView;->**(**)**
 HPLapp/mpvnova/player/ShadowImageButton;->**(**)**
