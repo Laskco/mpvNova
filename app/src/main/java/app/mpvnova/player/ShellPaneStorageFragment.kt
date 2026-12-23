@@ -58,6 +58,7 @@ internal class ShellPaneStorageFragment :
     private var lastLocationPath: String? = null
     private var initializedLocation = false
     private var pendingInitialListFocus = false
+    private var railReturnTarget: StorageRailReturnTarget = StorageRailReturnTarget.LIST
     private var skipNextResumeRefresh = false
     private var appliedDefaultPathPref: String? = null
     private var volumeReceiverRegistered = false
@@ -204,6 +205,7 @@ internal class ShellPaneStorageFragment :
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (hidden) {
+            railReturnTarget = StorageRailReturnTarget.LIST
             searchBar?.hideKeyboard()
             return
         }
@@ -328,22 +330,46 @@ internal class ShellPaneStorageFragment :
 
     override fun focusFirstPaneTarget(): Boolean {
         val b = _binding ?: return false
-        if (b.shellStoragePermissionCard.isVisible) {
-            pendingInitialListFocus = false
-            return b.shellStorageGrantBtn.requestFocus()
+        val returnTarget = railReturnTarget
+        railReturnTarget = StorageRailReturnTarget.LIST
+        val savedTargetFocus = when (returnTarget) {
+            StorageRailReturnTarget.TOOLBAR -> {
+                pendingInitialListFocus = false
+                focusFirstToolbarButton()
+            }
+            StorageRailReturnTarget.PLACES -> {
+                val firstPlace = firstVisiblePlaceChip(b)
+                if (firstPlace != null) {
+                    pendingInitialListFocus = false
+                    firstPlace.requestFocus()
+                } else {
+                    false
+                }
+            }
+            StorageRailReturnTarget.LIST -> false
         }
-        if (b.shellStorageEmptySearchCard.isVisible) {
-            pendingInitialListFocus = false
-            return searchBar?.focusInput(showKeyboard = false) == true ||
-                b.shellStorageEmptyClearBtn.requestFocus()
+        return when {
+            savedTargetFocus -> true
+            b.shellStoragePermissionCard.isVisible -> {
+                pendingInitialListFocus = false
+                b.shellStorageGrantBtn.requestFocus()
+            }
+            b.shellStorageEmptySearchCard.isVisible -> {
+                pendingInitialListFocus = false
+                searchBar?.focusInput(showKeyboard = false) == true ||
+                    b.shellStorageEmptyClearBtn.requestFocus()
+            }
+            else -> {
+                val recycler = pickerFragment?.view?.findViewById<RecyclerView>(android.R.id.list)
+                if (recycler != null && focusFirstRecyclerRow(recycler)) {
+                    pendingInitialListFocus = false
+                    true
+                } else {
+                    pendingInitialListFocus = true
+                    focusFirstChip()
+                }
+            }
         }
-        val recycler = pickerFragment?.view?.findViewById<RecyclerView>(android.R.id.list)
-        if (recycler != null && focusFirstRecyclerRow(recycler)) {
-            pendingInitialListFocus = false
-            return true
-        }
-        pendingInitialListFocus = true
-        return focusFirstChip()
     }
 
     override fun onCompactModeChanged(compact: Boolean) {
@@ -632,6 +658,7 @@ internal class ShellPaneStorageFragment :
             if (event.action == KeyEvent.ACTION_DOWN) {
                 when (keyCode) {
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        railReturnTarget = StorageRailReturnTarget.LIST
                         (activity as? MainActivity)?.returnFocusToRail()
                         true
                     }
@@ -647,7 +674,7 @@ internal class ShellPaneStorageFragment :
         }
         bindStorageToolbarNavigation(
             binding = binding,
-            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onLeftFromToolbar = ::handleLeftFromToolbar,
             onDownFromToolbar = ::focusBelowToolbar,
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
             onFocusChanged = { updateStorageStatusText() },
@@ -665,6 +692,7 @@ internal class ShellPaneStorageFragment :
             callbacks = object : ShellInlineSearchBar.Callbacks {
                 override fun onQueryChanged(query: String) = setSearchQuery(query)
                 override fun onLeftToRail() {
+                    railReturnTarget = StorageRailReturnTarget.LIST
                     (activity as? MainActivity)?.returnFocusToRail()
                 }
                 override fun onUp(): Boolean =
@@ -687,6 +715,7 @@ internal class ShellPaneStorageFragment :
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    railReturnTarget = StorageRailReturnTarget.LIST
                     (activity as? MainActivity)?.returnFocusToRail()
                     true
                 }
@@ -798,6 +827,7 @@ internal class ShellPaneStorageFragment :
         if (event.action != KeyEvent.ACTION_DOWN) return false
         return when {
             keyCode == KeyEvent.KEYCODE_DPAD_LEFT && isFirstChip -> {
+                railReturnTarget = StorageRailReturnTarget.PLACES
                 (activity as? MainActivity)?.returnFocusToRail()
                 true
             }
@@ -826,6 +856,17 @@ internal class ShellPaneStorageFragment :
             }
             else -> false
         }
+    }
+
+    private fun handleLeftFromToolbar(): Boolean {
+        val b = _binding ?: return false
+        val lastPlace = lastVisiblePlaceChip(b)
+        if (lastPlace != null) {
+            return lastPlace.requestFocus()
+        }
+        railReturnTarget = StorageRailReturnTarget.TOOLBAR
+        (activity as? MainActivity)?.returnFocusToRail()
+        return true
     }
 
     private fun focusFirstToolbarButton(): Boolean {
@@ -1165,7 +1206,10 @@ internal class ShellPaneStorageFragment :
                 headerReturnPosition = -1
                 (activity as? MainActivity)?.notifyPaneFocused()
             },
-            onReturnToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onReturnToRail = {
+                railReturnTarget = StorageRailReturnTarget.LIST
+                (activity as? MainActivity)?.returnFocusToRail()
+            },
             onRightToToolbar = { pos ->
                 headerReturnPosition = pos
                 focusFirstToolbarButton()
@@ -1368,6 +1412,22 @@ private fun resolveStorageFolderTitle(
     return currentDir.name.ifBlank { place?.label ?: currentPath }
 }
 
+private enum class StorageRailReturnTarget { LIST, TOOLBAR, PLACES }
+
+private fun firstVisiblePlaceChip(binding: ShellPaneStorageBinding): View? {
+    val row = binding.shellStoragePlacesRow
+    return (0 until row.childCount)
+        .map { row.getChildAt(it) }
+        .firstOrNull { it.isVisible && it.isFocusable }
+}
+
+private fun lastVisiblePlaceChip(binding: ShellPaneStorageBinding): View? {
+    val row = binding.shellStoragePlacesRow
+    return (row.childCount - 1 downTo 0)
+        .map { row.getChildAt(it) }
+        .firstOrNull { it.isVisible && it.isFocusable }
+}
+
 private fun storageToolbarButtons(binding: ShellPaneStorageBinding): List<View> = listOf(
     binding.shellStorageUpBtn,
     binding.shellStorageTopBtn,
@@ -1383,7 +1443,7 @@ private fun firstVisibleStorageToolbarButton(binding: ShellPaneStorageBinding): 
 
 private fun bindStorageToolbarNavigation(
     binding: ShellPaneStorageBinding,
-    onLeftToRail: () -> Unit,
+    onLeftFromToolbar: () -> Boolean,
     onDownFromToolbar: () -> Boolean,
     onFocused: () -> Unit,
     onFocusChanged: () -> Unit,
@@ -1393,9 +1453,15 @@ private fun bindStorageToolbarNavigation(
         if (btn.contentDescription != null) TooltipCompat.setTooltipText(btn, btn.contentDescription)
         btn.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            val visibleButtons = buttons.filter { it.isVisible }
             when (keyCode) {
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (btn === firstVisibleStorageToolbarButton(binding)) {
-                    onLeftToRail()
+                KeyEvent.KEYCODE_DPAD_LEFT -> if (btn === visibleButtons.firstOrNull()) {
+                    onLeftFromToolbar()
+                } else {
+                    false
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> if (btn === visibleButtons.lastOrNull() && visibleButtons.size > 1) {
+                    visibleButtons.first().requestFocus()
                     true
                 } else {
                     false

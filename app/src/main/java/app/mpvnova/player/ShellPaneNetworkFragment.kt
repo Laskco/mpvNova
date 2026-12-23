@@ -76,6 +76,7 @@ internal class ShellPaneNetworkFragment :
     private var isLaunching: Boolean = false
     private var serversLoadedOnce: Boolean = false
     private var pendingInitialFocus: Boolean = false
+    private var railReturnTarget: NetworkRailReturnTarget = NetworkRailReturnTarget.LIST
     private var lastError: String? = null
     private var lastRenderedWatchedVersion: Long = -1L
     private val showLoadingRunnable = Runnable {
@@ -147,6 +148,7 @@ internal class ShellPaneNetworkFragment :
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (hidden) {
+            railReturnTarget = NetworkRailReturnTarget.LIST
             searchBar?.hideKeyboard()
             stopLanScan()
         } else if (_binding != null) {
@@ -251,6 +253,23 @@ internal class ShellPaneNetworkFragment :
     override fun focusFirstPaneTarget(): Boolean {
         val b = _binding ?: return false
         releaseBodyFocus()
+        val returnTarget = railReturnTarget
+        railReturnTarget = NetworkRailReturnTarget.LIST
+        if (returnTarget == NetworkRailReturnTarget.HEADER) {
+            firstVisibleNetworkHeaderChip(b)?.let { chip ->
+                pendingInitialFocus = false
+                return chip.requestFocus()
+            }
+        }
+        if (
+            returnTarget == NetworkRailReturnTarget.PIN &&
+            activeServer == null &&
+            b.shellNetworkPinnedScroll.isVisible &&
+            b.shellNetworkPinnedRow.childCount > 0
+        ) {
+            pendingInitialFocus = false
+            return b.shellNetworkPinnedRow.getChildAt(0).requestFocus()
+        }
         return when {
             b.shellNetworkList.isVisible && adapter.itemCount > 0 -> {
                 pendingInitialFocus = false
@@ -576,6 +595,7 @@ internal class ShellPaneNetworkFragment :
     }
 
     override fun onLeftFromRow() {
+        railReturnTarget = NetworkRailReturnTarget.LIST
         (activity as? MainActivity)?.returnFocusToRail()
     }
 
@@ -651,6 +671,7 @@ internal class ShellPaneNetworkFragment :
             callbacks = object : ShellInlineSearchBar.Callbacks {
                 override fun onQueryChanged(query: String) = setSearchQuery(query)
                 override fun onLeftToRail() {
+                    railReturnTarget = NetworkRailReturnTarget.LIST
                     (activity as? MainActivity)?.returnFocusToRail()
                 }
                 override fun onUp(): Boolean = binding.shellNetworkSearchBtn.requestFocus()
@@ -665,7 +686,14 @@ internal class ShellPaneNetworkFragment :
         )
         bindHeaderNavigationListeners(
             binding = binding,
-            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onLeftFromHeader = {
+                railReturnTarget = NetworkRailReturnTarget.HEADER
+                (activity as? MainActivity)?.returnFocusToRail()
+            },
+            onLeftToRail = {
+                railReturnTarget = NetworkRailReturnTarget.LIST
+                (activity as? MainActivity)?.returnFocusToRail()
+            },
             onDownFromHeader = ::focusBodyFromHeader,
             onUpFromStatusCard = ::onUpFromFirstRow,
             onFocused = { (activity as? MainActivity)?.notifyPaneFocused() },
@@ -742,7 +770,10 @@ internal class ShellPaneNetworkFragment :
             pinnedFolders = pinnedFolders,
             onOpenPin = ::openPinnedNetworkFolder,
             onUnpin = ::promptUnpinNetworkFolder,
-            onLeftToRail = { (activity as? MainActivity)?.returnFocusToRail() },
+            onLeftToRail = {
+                railReturnTarget = NetworkRailReturnTarget.PIN
+                (activity as? MainActivity)?.returnFocusToRail()
+            },
             onUpToHeader = { b.shellNetworkAddBtn.requestFocus() },
             onDownToBody = ::focusListOrStatusCard,
             onFocused = { index ->
@@ -1741,38 +1772,50 @@ private const val COMPACT_CONTROLS_TOP_DP = 6
 private const val BROWSER_BOTTOM_PAD_DP = 8
 private const val FULL_CONTROLS_START_DP = 16
 
+private enum class NetworkRailReturnTarget { LIST, HEADER, PIN }
+
+private fun networkHeaderChips(binding: ShellPaneNetworkBinding): List<View> = listOf(
+    binding.shellNetworkAddBtn,
+    binding.shellNetworkScanBtn,
+    binding.shellNetworkServersBtn,
+    binding.shellNetworkUpBtn,
+    binding.shellNetworkTopBtn,
+    binding.shellNetworkBottomBtn,
+    binding.shellNetworkSortBtn,
+    binding.shellNetworkFilterBtn,
+    binding.shellNetworkSearchBtn,
+    binding.shellNetworkRefreshBtn,
+)
+
+private fun firstVisibleNetworkHeaderChip(binding: ShellPaneNetworkBinding): View? =
+    networkHeaderChips(binding).firstOrNull { it.isVisible }
+
 private fun bindHeaderNavigationListeners(
     binding: ShellPaneNetworkBinding,
+    onLeftFromHeader: () -> Unit,
     onLeftToRail: () -> Unit,
     onDownFromHeader: () -> Boolean,
     onUpFromStatusCard: () -> Boolean,
     onFocused: () -> Unit,
 ) {
-    val leftEdgeViews = setOf(
-        binding.shellNetworkAddBtn,
-        binding.shellNetworkServersBtn,
-        binding.shellNetworkStatusPrimaryBtn,
-    )
-    val headerChips = listOf(
-        binding.shellNetworkAddBtn,
-        binding.shellNetworkScanBtn,
-        binding.shellNetworkServersBtn,
-        binding.shellNetworkUpBtn,
-        binding.shellNetworkTopBtn,
-        binding.shellNetworkBottomBtn,
-        binding.shellNetworkSortBtn,
-        binding.shellNetworkFilterBtn,
-        binding.shellNetworkSearchBtn,
-        binding.shellNetworkRefreshBtn,
-    )
+    val headerChips = networkHeaderChips(binding)
     headerChips.forEach { chip ->
         if (chip.contentDescription != null) TooltipCompat.setTooltipText(chip, chip.contentDescription)
         chip.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            val visibleChips = headerChips.filter { it.isVisible }
             when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (chip in leftEdgeViews) {
-                        onLeftToRail()
+                    if (chip === visibleChips.firstOrNull()) {
+                        onLeftFromHeader()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (chip === visibleChips.lastOrNull() && visibleChips.size > 1) {
+                        visibleChips.first().requestFocus()
                         true
                     } else {
                         false
