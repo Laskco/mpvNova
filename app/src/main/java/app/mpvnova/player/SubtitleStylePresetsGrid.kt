@@ -187,7 +187,7 @@ internal class SubtitleStylePresetsGrid(
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 }
 
-private const val CARD_HEIGHT_DP = 68
+private const val CARD_HEIGHT_DP = 72
 private const val CARD_MARGIN_DP = 5
 private const val CARD_H_PADDING_DP = 10
 private const val CARD_TEXT_SP = 11f

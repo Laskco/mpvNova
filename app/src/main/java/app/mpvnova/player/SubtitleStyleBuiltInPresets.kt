@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 
 private const val ANIME_STREAM_PREFERRED_FONT = "Trebuchet MS"
+private const val ANIME_STREAM_FALLBACK_FONT = "Fira Sans"
 private const val ANIME_STREAM_BORDER_SIZE_INDEX = 4
 private const val ANIME_STREAM_SCALE_LEVEL = 14
 private const val HIGH_CONTRAST_SCALE_LEVEL = 13
@@ -14,13 +15,13 @@ internal enum class SubtitleStyleBuiltInPreset(
 ) {
     ANIME_STREAM(R.string.sub_preset_anime_stream, R.string.sub_preset_anime_stream_summary),
     CLASSIC_WHITE(R.string.sub_preset_classic_white, R.string.sub_preset_classic_white_summary),
+    ANIME_CRISP(R.string.sub_preset_anime_crisp, R.string.sub_preset_anime_crisp_summary),
+    COMPACT_DIALOGUE(R.string.sub_preset_compact_dialogue, R.string.sub_preset_compact_dialogue_summary),
     CINEMA_YELLOW(R.string.sub_preset_cinema_yellow, R.string.sub_preset_cinema_yellow_summary),
     OLED_SOFT(R.string.sub_preset_oled_soft, R.string.sub_preset_oled_soft_summary),
     CINEMA_SERIF(R.string.sub_preset_cinema_serif, R.string.sub_preset_cinema_serif_summary),
     BROADCAST_BOX(R.string.sub_preset_broadcast_box, R.string.sub_preset_broadcast_box_summary),
     HIGH_CONTRAST(R.string.sub_preset_high_contrast, R.string.sub_preset_high_contrast_summary),
-    SOFT_SHADOW(R.string.sub_preset_soft_shadow, R.string.sub_preset_soft_shadow_summary),
-    WARM_AMBER(R.string.sub_preset_warm_amber, R.string.sub_preset_warm_amber_summary),
     CAPTION_MONO(R.string.sub_preset_caption_mono, R.string.sub_preset_caption_mono_summary),
 }
 
@@ -30,7 +31,7 @@ internal fun MPVActivity.resolveSubtitleBuiltInPreset(preset: SubtitleStyleBuilt
     ) {
         ANIME_STREAM_PREFERRED_FONT
     } else {
-        SUBTITLE_FONT_DEFAULT_FAMILY
+        ANIME_STREAM_FALLBACK_FONT
     }
     return subtitleStyleBuiltInPreset(this, preset, preferredAnimeFont)
 }
@@ -39,7 +40,7 @@ internal fun MPVActivity.resolveSubtitleBuiltInPreset(preset: SubtitleStyleBuilt
 internal fun subtitleStyleBuiltInPreset(
     context: Context,
     preset: SubtitleStyleBuiltInPreset,
-    preferredAnimeFont: String = SUBTITLE_FONT_DEFAULT_FAMILY,
+    preferredAnimeFont: String = ANIME_STREAM_FALLBACK_FONT,
 ): SubtitleStylePreset {
     val name = context.getString(preset.labelRes)
     return when (preset) {
@@ -60,6 +61,21 @@ internal fun subtitleStyleBuiltInPreset(
             name = name,
             borderSizeIndex = 3,
             blurIndex = 1,
+            fontFamily = "Open Sans",
+        )
+        SubtitleStyleBuiltInPreset.ANIME_CRISP -> builtInPreset(
+            name = name,
+            borderSizeIndex = 3,
+            blurIndex = 1,
+            fontFamily = "Fira Sans",
+            bold = true,
+        )
+        SubtitleStyleBuiltInPreset.COMPACT_DIALOGUE -> builtInPreset(
+            name = name,
+            borderSizeIndex = 3,
+            blurIndex = 1,
+            fontFamily = "Roboto Condensed",
+            bold = true,
         )
         SubtitleStyleBuiltInPreset.CINEMA_YELLOW -> builtInPreset(
             name = name,
@@ -68,14 +84,16 @@ internal fun subtitleStyleBuiltInPreset(
             blurIndex = 1,
             shadowSizeIndex = 2,
             edge = SubtitleEdgeStyle.DROP_SHADOW,
+            fontFamily = "Lato",
             bold = true,
-            extras = SubtitleStyleExtras(shadowOpacity = 85),
+            extras = SubtitleStyleExtras(outlineOpacity = 90, shadowOpacity = 85),
         )
         SubtitleStyleBuiltInPreset.OLED_SOFT -> builtInPreset(
             name = name,
             textOpacity = 80,
             borderSizeIndex = 3,
             blurIndex = 1,
+            fontFamily = "Open Sans",
             grayImageSubs = true,
             extras = SubtitleStyleExtras(outlineOpacity = 80),
         )
@@ -96,6 +114,7 @@ internal fun subtitleStyleBuiltInPreset(
             shadowSizeIndex = 0,
             bgOpacity = 70,
             edge = SubtitleEdgeStyle.NONE,
+            fontFamily = "Fira Sans",
             bold = true,
         )
         SubtitleStyleBuiltInPreset.HIGH_CONTRAST -> builtInPreset(
@@ -111,31 +130,13 @@ internal fun subtitleStyleBuiltInPreset(
             scaleLevel = HIGH_CONTRAST_SCALE_LEVEL,
             posPct = DEFAULT_SUB_POSITION_PERCENT,
         )
-        SubtitleStyleBuiltInPreset.SOFT_SHADOW -> builtInPreset(
-            name = name,
-            borderSizeIndex = 1,
-            blurIndex = 2,
-            shadowSizeIndex = 3,
-            edge = SubtitleEdgeStyle.DROP_SHADOW,
-            extras = SubtitleStyleExtras(outlineOpacity = 55, shadowOpacity = 90),
-        )
-        SubtitleStyleBuiltInPreset.WARM_AMBER -> builtInPreset(
-            name = name,
-            textColorId = "amber",
-            textOpacity = 90,
-            borderSizeIndex = 3,
-            blurIndex = 1,
-            fontFamily = "Atkinson Hyperlegible",
-            grayImageSubs = true,
-            extras = SubtitleStyleExtras(outlineOpacity = 90),
-        )
         SubtitleStyleBuiltInPreset.CAPTION_MONO -> builtInPreset(
             name = name,
             borderSizeIndex = 2,
             shadowSizeIndex = 0,
             bgOpacity = 80,
             edge = SubtitleEdgeStyle.NONE,
-            fontFamily = "monospace",
+            fontFamily = "IBM Plex Mono",
             spacingIndex = 1,
         )
     }
