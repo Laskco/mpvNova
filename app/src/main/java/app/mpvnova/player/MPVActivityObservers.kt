@@ -104,8 +104,14 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (activityIsDestroying) return
         val metaUpdated = psc.update(property, value)
         if (metaUpdated) updateMediaSession()
-        if (property == "aid") updateDiagnosticAudioTrack()
-        if (property == "audio-params/format") {
+        if (property == "aid") {
+            updateDiagnosticAudioTrack()
+            if (value == "no" || value == "false") {
+                audioPassthroughBypass.clearPendingForLoad()
+                reconcileAudioPassthroughForCurrentTrack()
+            }
+        }
+        if (property == "audio-params/format" && value.isNotBlank()) {
             // Track switches change this between pcm and spdif-* without
             // triggering a file load. Reconcile filters, speed and video sync.
             audioPassthroughBypass.clearPendingForLoad()

@@ -282,6 +282,7 @@ open class MPVActivity : AppCompatActivity() {
         createBackgroundPlaybackNotificationChannel(this)
 
         setupRootView()
+        player.audioPassthroughBypass = audioPassthroughBypass
         initListeners()
         readSettings()
         applyPlayerUiCustomization()

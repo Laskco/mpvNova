@@ -9,6 +9,7 @@ import kotlin.math.roundToInt
 
 internal fun MPVActivity.cycleAudio() = trackSwitchNotification {
     recordPlaybackDiagnostic("audio-cycle-request")
+    prepareAudioPassthroughForTrackSwitch()
     player.cycleAudio(); TrackData(player.aid, "audio")
 }
 

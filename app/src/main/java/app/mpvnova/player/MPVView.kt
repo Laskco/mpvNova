@@ -51,6 +51,7 @@ internal val MPV_VIEW_PLAYBACK_SPEED_STEPS = doubleArrayOf(
 
 internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(context, attrs) {
     internal val decoderState = MPVViewDecoderState()
+    internal var audioPassthroughBypass: AudioPassthroughBypassState? = null
     private val appliedManagedShaderPaths = linkedSetOf<String>()
     internal val heldMpvKeys = MpvHeldKeyTracker()
     internal val networkOptionSession = NetworkOptionSession()
@@ -73,16 +74,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val vo = startupVo(sharedPreferences, startupDecoderMode)
         vo?.let(::setVo)
         val hwdec = startupHwdec(sharedPreferences, startupDecoderMode)
-        val passthroughMode = audioPassthroughMode(sharedPreferences)
-        val passthroughCodecs = if (passthroughMode == AUDIO_PASSTHROUGH_OFF) {
-            emptyList()
-        } else {
-            context.audioPassthroughMpvCodecs(sharedPreferences)
-        }
         applyDisplayRefreshRate()
         applyPreferredOptions(sharedPreferences)
         applyVideoPreferenceOptions(sharedPreferences)
-        applyCorePlaybackOptions(hwdec, passthroughMode, passthroughCodecs)
+        applyCorePlaybackOptions(hwdec)
         applyScreenshotOptions()
     }
 
@@ -172,27 +167,26 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             mpvSetOptionString("hr-seek", "no")
     }
 
-    private fun applyCorePlaybackOptions(
-        hwdec: String?,
-        passthroughMode: String,
-        passthroughCodecs: List<String>,
-    ) {
+    private fun applyAudioPassthroughOptions(sharedPreferences: android.content.SharedPreferences) {
+        val passthroughMode = audioPassthroughMode(sharedPreferences)
+        if (passthroughMode == AUDIO_PASSTHROUGH_OFF) return
+        // Auto/Manual explicitly own audio-spdif after mpv.conf loads; Off leaves mpv.conf alone.
+        val passthroughCodecs = context.audioPassthroughMpvCodecs(sharedPreferences)
+        mpvSetOptionString("audio-spdif", passthroughCodecs.joinToString(","))
+        if (passthroughCodecs.isNotEmpty()) {
+            // Passthrough only exists on AudioTrack; letting mpv fall back to
+            // OpenSL ES would silently drop to PCM or leave playback stalled.
+            mpvSetOptionString("ao", "audiotrack")
+        }
+    }
+
+    private fun applyCorePlaybackOptions(hwdec: String?) {
         mpvSetOptionString("gpu-context", "android")
         mpvSetOptionString("opengl-es", "yes")
         if (hwdec != null)
             mpvSetOptionString("hwdec", hwdec)
         mpvSetOptionString("hwdec-codecs", MPV_VIEW_HWDEC_CODECS)
-        if (passthroughMode != AUDIO_PASSTHROUGH_OFF) {
-            // Auto/Manual explicitly own audio-spdif; Off leaves mpv.conf alone.
-            mpvSetOptionString("audio-spdif", passthroughCodecs.joinToString(","))
-        }
-        if (passthroughCodecs.isNotEmpty()) {
-            // Passthrough only exists on AudioTrack; letting mpv fall back to
-            // OpenSL ES would silently drop to PCM or leave playback stalled.
-            mpvSetOptionString("ao", "audiotrack")
-        } else {
-            mpvSetOptionString("ao", "audiotrack,opensles")
-        }
+        mpvSetOptionString("ao", "audiotrack,opensles")
         mpvSetOptionString("audio-set-media-role", "yes")
         mpvSetOptionString("tls-verify", "yes")
         mpvSetOptionString("tls-ca-file", "${this.context.filesDir.path}/cacert.pem")
@@ -231,6 +225,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
                 )
         }
         applySeekPreferenceOptions(preferences)
+        applyAudioPassthroughOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)

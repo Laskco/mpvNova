@@ -17,12 +17,18 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int, endFileReason: Long? = nul
         }
         MpvEvent.MPV_EVENT_START_FILE -> handleMpvStartFile()
         MpvEvent.MPV_EVENT_FILE_LOADED -> handleMpvFileLoaded()
+        MpvEvent.MPV_EVENT_AUDIO_RECONFIG -> handleMpvAudioReconfig()
         MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> handleMpvPlaybackRestart()
     }
     if (eventId in STREAM_LOADING_DONE_EVENTS &&
         !(eventId == MpvEvent.MPV_EVENT_END_FILE && playbackSession.suppressEndFileFinishForReplace)
     )
         clearStreamLoading()
+}
+
+private fun MPVActivity.handleMpvAudioReconfig() {
+    clearPassthroughPendingIfSettled()
+    reconcileAudioPassthroughForCurrentTrack()
 }
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
@@ -39,9 +45,10 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
-    // Decoder/AO format is now known: keep bitstream processing bypassed or
-    // restore the user's PCM filters, speed, pitch, video-sync and interpolation.
-    audioPassthroughBypass.clearPendingForLoad()
+    // Decoder/AO format is now known (or there is no selected audio track):
+    // keep bitstream processing bypassed or restore PCM filters, speed, pitch,
+    // video-sync and interpolation.
+    clearPassthroughPendingIfSettled()
     reconcileAudioPassthroughForCurrentTrack()
 }
 

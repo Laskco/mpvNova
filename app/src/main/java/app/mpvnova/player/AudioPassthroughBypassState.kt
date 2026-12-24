@@ -13,8 +13,11 @@ internal data class AudioPassthroughRestore(
  * calls keep the original snapshot so a second bitstream cannot overwrite it.
  */
 internal class AudioPassthroughBypassState {
+    @Volatile
     var active: Boolean = false
         private set
+
+    @Volatile
     var pendingForLoad: Boolean = false
         private set
 
@@ -23,6 +26,7 @@ internal class AudioPassthroughBypassState {
     private var savedVideoSync = AUDIO_PASSTHROUGH_VIDEO_SYNC
     private var savedInterpolation = "no"
 
+    @Synchronized
     fun enter(
         playbackSpeed: Double,
         playbackPitch: Double,
@@ -39,14 +43,17 @@ internal class AudioPassthroughBypassState {
         return true
     }
 
+    @Synchronized
     fun markPendingForLoad() {
         pendingForLoad = true
     }
 
+    @Synchronized
     fun clearPendingForLoad() {
         pendingForLoad = false
     }
 
+    @Synchronized
     fun leave(): AudioPassthroughRestore? {
         if (!active) return null
         active = false

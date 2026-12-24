@@ -134,7 +134,7 @@ internal fun MPVView.applyStandardDecoderTuning(sharedPreferences: SharedPrefere
     setRuntimeVo(vo)
     setRuntimeOption(
         "video-sync",
-        if (isAudioPassthroughActive()) AUDIO_PASSTHROUGH_VIDEO_SYNC else defaultVideoSync(sharedPreferences),
+        if (isAudioProcessingBypassed()) AUDIO_PASSTHROUGH_VIDEO_SYNC else defaultVideoSync(sharedPreferences),
     )
     if (sharedPreferences.getBoolean("video_fastdecode", false)) {
         setRuntimeOption("vd-lavc-fast", "yes")
