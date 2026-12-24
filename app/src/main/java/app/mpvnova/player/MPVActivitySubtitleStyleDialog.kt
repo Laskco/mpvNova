@@ -14,13 +14,16 @@ internal fun MPVActivity.openSubtitleStyleDialog(
         dialogCache.subtitleStyleDialog = it
     }
     impl.stateProvider = { subtitleStyleState() }
+    impl.presetsProvider = { subtitleStylePresetsSnapshot() }
+    impl.onSelectBuiltInPreset = { preset -> applyBuiltInSubtitleStylePreset(preset) }
+    impl.onSelectSavedPreset = { index -> applySavedSubtitleStylePresetAt(index) }
     impl.onAdjust = { control, delta -> adjustSubtitleStyle(control, delta) }
     lateinit var dialog: AlertDialog
     bindSubtitleStyleNavigation(impl) { dialog.dismiss() }
     impl.onDone = { dialog.dismiss() }
     impl.onCyclePreset = { delta ->
         subtitleState.editingSubtitleStylePreset = null
-        cycleSubtitleStylePreset(delta)
+        cycleSubtitleStyleEditorPreset(delta)
     }
     impl.onReset = {
         showSettingsConfirmationDialog(

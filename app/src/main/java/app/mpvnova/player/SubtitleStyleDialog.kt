@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import androidx.core.view.doOnNextLayout
 import app.mpvnova.player.databinding.DialogSubtitleStyleBinding
 
 internal class SubtitleStyleDialog {
@@ -71,7 +72,9 @@ internal class SubtitleStyleDialog {
 
     private lateinit var binding: DialogSubtitleStyleBinding
     private var selectedTab = SubtitleEditorTab.TEXT
+    private var showingPresets = false
     private var grid: SubtitleEditorGrid? = null
+    private var presetsGrid: SubtitleStylePresetsGrid? = null
     private val tabGrids = mutableMapOf<Pair<SubtitleEditorTab, Int>, CachedTabGrid>()
     private var lastState: State? = null
     private var columns = 3
@@ -79,6 +82,9 @@ internal class SubtitleStyleDialog {
 
     var onAdjust: ((Control, Int) -> State)? = null
     var stateProvider: (() -> State)? = null
+    var presetsProvider: (() -> SubtitleStylePresetsGrid.Snapshot)? = null
+    var onSelectBuiltInPreset: ((SubtitleStyleBuiltInPreset) -> Unit)? = null
+    var onSelectSavedPreset: ((Int) -> Unit)? = null
     var onAddFont: (() -> Unit)? = null
     var onRemoveFont: (() -> Unit)? = null
     var onSavePreset: (() -> Unit)? = null
@@ -110,7 +116,7 @@ internal class SubtitleStyleDialog {
             binding.root.detachFromParent()
         }
         val state = stateProvider?.invoke()
-        if (grid == null) {
+        if (grid == null && !showingPresets) {
             lastState = state
             select(selectedTab)
             state?.let(::render)
@@ -136,6 +142,7 @@ internal class SubtitleStyleDialog {
             }
         }
         b.styleMaster.setOnClickListener { adjust(Control.MASTER, 1) }
+        b.stylePresetsBtn.setOnClickListener { togglePresetsView() }
         b.styleDoneBtn.setOnClickListener { onDone?.invoke() }
         b.styleSaveBtn.setOnClickListener { onSavePreset?.invoke() }
         b.styleResetBtn.setOnClickListener { onReset?.invoke() }
@@ -147,13 +154,66 @@ internal class SubtitleStyleDialog {
             val count = if (view.width / view.resources.displayMetrics.density < 680) 2 else 3
             if (count != columns) {
                 columns = count
-                view.post { select(selectedTab) }
+                view.post { if (showingPresets) syncPresetsView() else select(selectedTab) }
             }
         }
     }
 
+    private fun togglePresetsView() {
+        if (showingPresets) {
+            select(selectedTab)
+            return
+        }
+        showingPresets = true
+        syncPresetsButton(active = true)
+        tabButtons.values.forEach { button ->
+            if (button.isSelected) button.isSelected = false
+            if (button.isActivated) button.isActivated = false
+        }
+        tabGrids.values.forEach { entry -> entry.container.setVisibilityIfChanged(View.GONE) }
+        val presets = ensurePresetsGrid()
+        presets.container.setVisibilityIfChanged(View.VISIBLE)
+        syncPresetsView()
+        binding.styleScroll.scrollTo(0, 0)
+        binding.styleScroll.doOnNextLayout {
+            if (showingPresets) {
+                binding.styleScroll.post {
+                    if (showingPresets) presets.focusActivePreset()
+                }
+            }
+        }
+    }
+
+    private fun ensurePresetsGrid(): SubtitleStylePresetsGrid = presetsGrid ?: SubtitleStylePresetsGrid(
+        context = binding.styleContent.context,
+        onSelectBuiltIn = { preset ->
+            onSelectBuiltInPreset?.invoke(preset)
+            refresh()
+        },
+        onSelectSaved = { index ->
+            onSelectSavedPreset?.invoke(index)
+            refresh()
+        },
+    ).also {
+        presetsGrid = it
+        binding.styleContent.addView(it.container)
+    }
+
+    private fun syncPresetsView() {
+        val snapshot = presetsProvider?.invoke() ?: return
+        ensurePresetsGrid().render(columns, snapshot)
+    }
+
+    private fun syncPresetsButton(active: Boolean) {
+        if (binding.stylePresetsBtn.isSelected != active) binding.stylePresetsBtn.isSelected = active
+        if (binding.stylePresetsBtn.isActivated != active) binding.stylePresetsBtn.isActivated = active
+    }
+
     private fun select(tab: SubtitleEditorTab) {
+        showingPresets = false
         selectedTab = tab
+        syncPresetsButton(active = false)
+        presetsGrid?.container?.setVisibilityIfChanged(View.GONE)
         tabButtons.forEach { (item, button) ->
             val selected = item == tab
             if (button.isSelected != selected) button.isSelected = selected
@@ -214,5 +274,6 @@ internal class SubtitleStyleDialog {
         binding.stylePreview.setSpec(state.preview)
         binding.stylePresetValue.setTextIfChanged(state.presetName)
         grid?.render(state)
+        if (showingPresets) syncPresetsView()
     }
 }

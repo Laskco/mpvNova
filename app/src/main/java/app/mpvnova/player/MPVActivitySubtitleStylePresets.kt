@@ -102,9 +102,111 @@ private fun MPVActivity.saveSubtitleStylePreset(
 internal fun MPVActivity.currentSubtitleStylePresetName(
     presets: List<SubtitleStylePreset> = loadSubtitleStylePresets(getDefaultSharedPreferences(applicationContext)),
 ): String {
-    if (presets.isEmpty() || !subtitleState.customSubStyleEnabled)
-        return getString(R.string.sub_style_preset_none)
-    return presets[subtitleState.subStylePresetIndex.coerceIn(0, presets.lastIndex)].name
+    if (!subtitleState.customSubStyleEnabled) return getString(R.string.sub_style_preset_none)
+    val matchedSaved = matchedSavedSubtitlePreset(presets)
+    if (matchedSaved != null) return matchedSaved.name
+    val matchedBuiltIn = matchedBuiltInSubtitlePreset()
+    if (matchedBuiltIn != null) return getString(matchedBuiltIn.labelRes)
+    return getString(R.string.sub_style_preset_custom)
+}
+
+internal fun MPVActivity.subtitleStylePresetsSnapshot(): SubtitleStylePresetsGrid.Snapshot {
+    val saved = loadSubtitleStylePresets(getDefaultSharedPreferences(applicationContext))
+    val activeSaved = if (subtitleState.customSubStyleEnabled) matchedSavedSubtitlePreset(saved)?.name else null
+    val activeBuiltIn = if (subtitleState.customSubStyleEnabled && activeSaved == null) {
+        matchedBuiltInSubtitlePreset()
+    } else {
+        null
+    }
+    return SubtitleStylePresetsGrid.Snapshot(
+        saved = saved.mapIndexed { index, preset ->
+            SubtitleStylePresetsGrid.SavedEntry(
+                index = index,
+                name = preset.name,
+                detail = subtitlePresetDetail(preset),
+            )
+        },
+        activeBuiltIn = activeBuiltIn,
+        activeSavedName = activeSaved,
+    )
+}
+
+internal fun MPVActivity.applyBuiltInSubtitleStylePreset(preset: SubtitleStyleBuiltInPreset) {
+    val resolved = resolveSubtitleBuiltInPreset(preset)
+    subtitleState.editingSubtitleStylePreset = null
+    applySubtitleStylePreset(resolved)
+    showToast(getString(R.string.sub_style_preset_applied), resolved.name)
+}
+
+internal fun MPVActivity.applySavedSubtitleStylePresetAt(index: Int) {
+    val presets = loadSubtitleStylePresets(getDefaultSharedPreferences(applicationContext))
+    val preset = presets.getOrNull(index) ?: return
+    subtitleState.editingSubtitleStylePreset = null
+    subtitleState.subStylePresetIndex = index
+    applySubtitleStylePreset(preset)
+    showToast(getString(R.string.sub_style_preset_applied), preset.name)
+}
+
+internal fun MPVActivity.cycleSubtitleStyleEditorPreset(delta: Int): String {
+    val saved = loadSubtitleStylePresets(getDefaultSharedPreferences(applicationContext))
+    val builtIns = SubtitleStyleBuiltInPreset.entries.map { resolveSubtitleBuiltInPreset(it) }
+    val allPresets = builtIns + saved
+    val cycleSize = allPresets.size + 1
+    val currentCycleIndex = if (!subtitleState.customSubStyleEnabled) {
+        0
+    } else {
+        val savedIdx = matchedSavedSubtitlePreset(saved)?.let { match ->
+            saved.indexOfFirst { it.name == match.name }.takeIf { it >= 0 }
+        }
+        val builtInIdx = if (savedIdx == null) {
+            matchedBuiltInSubtitlePreset()?.ordinal
+        } else {
+            null
+        }
+        when {
+            savedIdx != null -> builtIns.size + savedIdx + 1
+            builtInIdx != null -> builtInIdx + 1
+            else -> 0
+        }
+    }
+    val nextCycleIndex = wrapPresetCycleIndex(currentCycleIndex, delta, cycleSize)
+    return if (nextCycleIndex == 0) {
+        disableCustomSubtitleStyleForCycle()
+    } else {
+        val target = allPresets[nextCycleIndex - 1]
+        if (nextCycleIndex - 1 >= builtIns.size) {
+            subtitleState.subStylePresetIndex = nextCycleIndex - 1 - builtIns.size
+        }
+        applySubtitleStylePreset(target)
+        target.name
+    }
+}
+
+private fun MPVActivity.matchedSavedSubtitlePreset(presets: List<SubtitleStylePreset>): SubtitleStylePreset? {
+    val current = presets.getOrNull(subtitleState.subStylePresetIndex)
+    if (current != null && matchesSubtitleStylePreset(current)) return current
+    return presets.firstOrNull { matchesSubtitleStylePreset(it) }
+}
+
+private fun MPVActivity.matchedBuiltInSubtitlePreset(): SubtitleStyleBuiltInPreset? =
+    SubtitleStyleBuiltInPreset.entries.firstOrNull { preset ->
+        matchesSubtitleStylePreset(resolveSubtitleBuiltInPreset(preset))
+    }
+
+private fun MPVActivity.disableCustomSubtitleStyleForCycle(): String {
+    val state = subtitleState
+    val grayImageSubsChanged = state.subStyleGrayImageSubs
+    state.customSubStyleEnabled = false
+    state.subStyleGrayImageSubs = false
+    applyCustomSubtitleStyle()
+    if (grayImageSubsChanged) rebuildSelectedSubtitleTracks()
+    state.subScaleLevel = DEFAULT_SUB_SCALE_INDEX
+    state.subPosLevel = DEFAULT_SUB_POSITION_INDEX
+    applySubScaleProperty()
+    applySubPosProperty()
+    writeSettings()
+    writeSubtitleStyleSettings()
+    return getString(R.string.sub_style_preset_none)
 }
 
 // Cycle to the next/prev saved preset, apply it live, and return its name for the UI.
@@ -122,19 +224,7 @@ internal fun MPVActivity.cycleSubtitleStylePreset(delta: Int): String {
         }
         val nextCycleIndex = wrapPresetCycleIndex(currentCycleIndex, delta, presetCycleSize)
         if (nextCycleIndex == 0) {
-            val grayImageSubsChanged = state.subStyleGrayImageSubs
-            state.customSubStyleEnabled = false
-            state.subStyleGrayImageSubs = false
-            applyCustomSubtitleStyle()
-            if (grayImageSubsChanged)
-                rebuildSelectedSubtitleTracks()
-            state.subScaleLevel = DEFAULT_SUB_SCALE_INDEX
-            state.subPosLevel = DEFAULT_SUB_POSITION_INDEX
-            applySubScaleProperty()
-            applySubPosProperty()
-            writeSettings()
-            writeSubtitleStyleSettings()
-            getString(R.string.sub_style_preset_none)
+            disableCustomSubtitleStyleForCycle()
         } else {
             state.subStylePresetIndex = nextCycleIndex - 1
             applySubtitleStylePreset(presets[state.subStylePresetIndex])
@@ -189,42 +279,47 @@ internal fun MPVActivity.showEditPresetDialog() {
 
 internal fun MPVActivity.showApplyPresetDialog() {
     val prefs = getDefaultSharedPreferences(applicationContext)
-    val presets = loadSubtitleStylePresets(prefs)
-    if (presets.isEmpty()) {
-        showToast(
-            getString(R.string.sub_style_apply_preset),
-            getString(R.string.sub_style_no_saved_presets),
-        )
-        openSubtitleStyleDialog()
-        return
-    }
+    val savedPresets = loadSubtitleStylePresets(prefs)
+    val builtInPresets = SubtitleStyleBuiltInPreset.entries
     val restore = keepPlaybackForDialog()
-    val activeIndex = if (subtitleState.customSubStyleEnabled) {
-        subtitleState.subStylePresetIndex.coerceIn(0, presets.lastIndex)
+    val activeSaved = if (subtitleState.customSubStyleEnabled) matchedSavedSubtitlePreset(savedPresets)?.name else null
+    val activeBuiltIn = if (subtitleState.customSubStyleEnabled && activeSaved == null) {
+        matchedBuiltInSubtitlePreset()
     } else {
-        -1
+        null
+    }
+    val items = savedPresets.mapIndexed { index, preset ->
+        OptionPickerDialog.Item(
+            id = "saved:$index",
+            title = preset.name,
+            detail = subtitlePresetDetail(preset),
+            selected = activeSaved != null && preset.name.equals(activeSaved, ignoreCase = true),
+        )
+    } + builtInPresets.map { preset ->
+        OptionPickerDialog.Item(
+            id = "builtin:${preset.name}",
+            title = getString(preset.labelRes),
+            detail = getString(preset.summaryRes),
+            selected = activeSaved == null && activeBuiltIn == preset,
+        )
     }
     val picker = OptionPickerDialog(
         eyebrowRes = R.string.drawer_section_subtitles,
         titleRes = R.string.sub_style_apply_preset,
-        items = presets.mapIndexed { index, preset ->
-            OptionPickerDialog.Item(
-                id = index.toString(),
-                title = preset.name,
-                detail = subtitlePresetDetail(preset),
-                selected = index == activeIndex,
-            )
-        },
+        items = items,
     )
     lateinit var dialog: AlertDialog
     picker.onItemPicked = { item ->
-        val which = item.id.toIntOrNull()
-        val preset = which?.let(presets::getOrNull)
-        if (which != null && preset != null) {
-            subtitleState.editingSubtitleStylePreset = null
-            subtitleState.subStylePresetIndex = which
-            applySubtitleStylePreset(preset)
-            showToast(getString(R.string.sub_style_preset_applied), preset.name)
+        when {
+            item.id.startsWith("saved:") -> {
+                item.id.removePrefix("saved:").toIntOrNull()?.let { applySavedSubtitleStylePresetAt(it) }
+            }
+            item.id.startsWith("builtin:") -> {
+                val preset = runCatching {
+                    SubtitleStyleBuiltInPreset.valueOf(item.id.removePrefix("builtin:"))
+                }.getOrNull()
+                if (preset != null) applyBuiltInSubtitleStylePreset(preset)
+            }
         }
         dialog.dismiss()
     }

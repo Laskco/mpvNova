@@ -57,6 +57,20 @@
                 android:background="@drawable/bg_player_title_style_action"
                 android:padding="6dp" />
             <Button
+                android:id="@+id/stylePresetsBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/player_ui_tab_presets"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/tv_text"
+                android:background="@drawable/bg_player_title_style_tab"
+                android:stateListAnimator="@null" />
+            <Button
                 android:id="@+id/styleDoneBtn"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
