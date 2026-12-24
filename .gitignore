@@ -18,8 +18,6 @@ qa-artifacts/
 !/app/src/test/**/
 !/app/src/test/java/app/mpvnova/player/LocalAutoNextTest.kt
 !/app/src/test/java/app/mpvnova/player/MpvLogSanitizerTest.kt
-!/app/src/test/java/app/mpvnova/player/AudioPassthroughSettingsTest.kt
-!/app/src/test/java/app/mpvnova/player/preferences/AudioPassthroughBackupPreferencesTest.kt
 app/src/androidTest/
 
 # Local agent/tool scratch
