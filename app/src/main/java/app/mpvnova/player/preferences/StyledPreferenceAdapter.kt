@@ -14,6 +14,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.isVisible
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroupAdapter
 import androidx.preference.PreferenceScreen
@@ -317,6 +318,24 @@ internal fun PreferenceFragmentCompat.showStyledEditTextPreferenceDialog(prefere
     ) { value ->
         if (preference.callChangeListener(value)) {
             preference.text = value
+        }
+    }
+}
+
+internal fun PreferenceFragmentCompat.showStyledMultiSelectListPreferenceDialog(
+    preference: MultiSelectListPreference,
+) {
+    val entries = preference.entries ?: return
+    val values = preference.entryValues ?: return
+    showSettingsMultiChoiceDialog(
+        title = preference.dialogTitle ?: preference.title ?: "",
+        entries = entries,
+        entryValues = values,
+        initialValues = preference.values,
+        message = preference.dialogMessage,
+    ) { selected ->
+        if (preference.callChangeListener(selected)) {
+            preference.values = selected
         }
     }
 }

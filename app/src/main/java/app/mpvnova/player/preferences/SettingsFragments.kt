@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
+import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.Preference.SummaryProvider
 import androidx.preference.PreferenceCategory
@@ -19,7 +20,10 @@ import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import androidx.recyclerview.widget.RecyclerView
+import app.mpvnova.player.AUDIO_PASSTHROUGH_MANUAL
 import app.mpvnova.player.AppearanceTheme
+import app.mpvnova.player.PREF_AUDIO_PASSTHROUGH_CODECS
+import app.mpvnova.player.PREF_AUDIO_PASSTHROUGH_MODE
 import app.mpvnova.player.PREF_DPAD_UP_JUMPS_TO_TOP_CONTROLS
 import app.mpvnova.player.PREF_TOP_ACTIONS_IN_PLAYERBAR
 import app.mpvnova.player.PlayerUiCustomizationStore
@@ -97,6 +101,7 @@ abstract class StyledPreferenceFragment(
         when (preference) {
             is ListPreference -> showStyledListPreferenceDialog(preference)
             is EditTextPreference -> showStyledEditTextPreferenceDialog(preference)
+            is MultiSelectListPreference -> showStyledMultiSelectListPreferenceDialog(preference)
             else -> super.onDisplayPreferenceDialog(preference)
         }
     }
@@ -157,18 +162,71 @@ class AppearancePreference : Fragment() {
 class GeneralPreference : StyledPreferenceFragment(R.xml.pref_general) {
     override fun onPreferencesLoaded() {
         bindSeekStepPreference()
+        bindAudioPassthroughPreferences()
         refreshOnlineSubtitlesSummary()
     }
 
     override fun onResume() {
         super.onResume()
         refreshOnlineSubtitlesSummary()
+        refreshAudioPassthroughPreferences()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) {
             refreshOnlineSubtitlesSummary()
+            refreshAudioPassthroughPreferences()
+        }
+    }
+
+    private fun bindAudioPassthroughPreferences() {
+        val modePref = findPreference<ListPreference>(PREF_AUDIO_PASSTHROUGH_MODE) ?: return
+        val codecsPref = findPreference<MultiSelectListPreference>(PREF_AUDIO_PASSTHROUGH_CODECS) ?: return
+        modePref.setOnPreferenceChangeListener { _, newValue ->
+            updateAudioPassthroughCodecsState(codecsPref, newValue as? String)
+            true
+        }
+        codecsPref.setOnPreferenceChangeListener { _, newValue ->
+            @Suppress("UNCHECKED_CAST")
+            val selected = newValue as? Set<String>
+            updateAudioPassthroughCodecsState(codecsPref, modePref.value, selected)
+            true
+        }
+        updateAudioPassthroughCodecsState(codecsPref, modePref.value)
+    }
+
+    private fun refreshAudioPassthroughPreferences() {
+        val modePref = findPreference<ListPreference>(PREF_AUDIO_PASSTHROUGH_MODE) ?: return
+        val codecsPref = findPreference<MultiSelectListPreference>(PREF_AUDIO_PASSTHROUGH_CODECS) ?: return
+        updateAudioPassthroughCodecsState(codecsPref, modePref.value)
+    }
+
+    private fun updateAudioPassthroughCodecsState(
+        codecsPref: MultiSelectListPreference,
+        mode: String?,
+        overrideSelected: Set<String>? = null,
+    ) {
+        val isManual = mode == AUDIO_PASSTHROUGH_MANUAL
+        codecsPref.isEnabled = isManual
+        if (!isManual) {
+            codecsPref.summary = getString(R.string.pref_audio_passthrough_codecs_summary)
+            return
+        }
+        val selected = overrideSelected ?: codecsPref.values
+        val entries = codecsPref.entries
+        val entryValues = codecsPref.entryValues
+        val labels = if (entries != null && entryValues != null) {
+            entryValues.indices
+                .filter { entryValues[it].toString() in selected }
+                .map { entries[it].toString() }
+        } else {
+            emptyList()
+        }
+        codecsPref.summary = if (labels.isEmpty()) {
+            getString(R.string.pref_audio_passthrough_codecs_none)
+        } else {
+            labels.joinToString(", ")
         }
     }
 
