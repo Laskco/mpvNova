@@ -42,8 +42,9 @@ internal fun MPVActivity.buildNightModeAudioStageFilter(preInit: Boolean = false
 
 private fun MPVActivity.buildDrcAudioStageFilter(preInit: Boolean): String {
     val stageFilters = listOf(
-        drcFilterBody.trimEnd(','),
         buildDrcAresampleFilter(preInit),
+        drcFilterBody.trimEnd(','),
+        "aformat=sample_fmts=$AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT",
     )
     return "$drcAudioStageFilterLabel:lavfi=[${stageFilters.joinToString(",")}]"
 }
@@ -60,11 +61,12 @@ private fun MPVActivity.buildDrcPlusAudioStageFilter(preInit: Boolean): String {
 }
 
 private fun MPVActivity.buildDrcVoiceAudioStageFilter(preInit: Boolean): String {
-    val stageFilters = listOf(
-        buildDrcAresampleFilter(preInit),
-        drcVoiceFilterBody,
-        "aformat=sample_fmts=$AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT",
-    )
+    val stageFilters = mutableListOf(buildDrcAresampleFilter(preInit))
+    if (!preInit && currentAudioChannelCount() == STEREO_CHANNEL_COUNT) {
+        stageFilters += drcVoiceStereoPrefix
+    }
+    stageFilters += drcVoiceFilterBody
+    stageFilters += "aformat=sample_fmts=$AUDIO_FILTER_OUTPUT_SAMPLE_FORMAT"
     return "$drcAudioStageFilterLabel:lavfi=[${stageFilters.joinToString(",")}]"
 }
 
