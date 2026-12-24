@@ -1,7 +1,7 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.volumeBoostFilter(): String {
-    if (audioFilters.betaAudioFilters) return betaVolumeBoostFilter()
+    if (audioFilters.alternativeAudioFilters) return alternativeVolumeBoostFilter()
     val boostDb = audioFilters.volumeBoostDb
     if (isNightModeOn()) {
         val limit = when {
@@ -31,7 +31,7 @@ internal fun MPVActivity.volumeBoostFilter(): String {
 }
 
 internal fun MPVActivity.buildNightModeAudioStageFilter(preInit: Boolean = false): String {
-    if (audioFilters.betaAudioFilters) return buildBetaNightModeAudioStageFilter(preInit)
+    if (audioFilters.alternativeAudioFilters) return buildAlternativeNightModeAudioStageFilter(preInit)
     return when (audioFilters.nightModeLevel) {
         NIGHT_MODE_LEVELER_LEVEL -> "$drcAudioStageFilterLabel:lavfi=[$levelerFilterBody]"
         NIGHT_MODE_DRC_PLUS_LEVEL -> buildDrcPlusAudioStageFilter(preInit)
@@ -70,11 +70,15 @@ private fun MPVActivity.buildDrcVoiceAudioStageFilter(preInit: Boolean): String 
     return "$drcAudioStageFilterLabel:lavfi=[${stageFilters.joinToString(",")}]"
 }
 
-internal fun MPVActivity.getVoiceBoostLabel(): String =
-    getString(voiceBoostPresetLabelIds[audioFilters.voiceBoostLevel])
+internal fun MPVActivity.getVoiceBoostLabel(): String {
+    val labels = activeVoiceBoostPresetLabelIds(audioFilters.alternativeAudioFilters)
+    return getString(labels[audioFilters.voiceBoostLevel.coerceIn(0, labels.lastIndex)])
+}
 
-internal fun MPVActivity.getDownmixBaseLabel(): String =
-    getString(downmixPresetLabelIds[audioFilters.downmixLevel])
+internal fun MPVActivity.getDownmixBaseLabel(): String {
+    val labels = activeDownmixPresetLabelIds(audioFilters.alternativeAudioFilters)
+    return getString(labels[audioFilters.downmixLevel.coerceIn(0, labels.lastIndex)])
+}
 
 internal fun MPVActivity.getDownmixLabel(channels: Int?): String {
     if (channels == null) return getString(R.string.filter_value_off)

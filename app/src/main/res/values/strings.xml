@@ -128,20 +128,38 @@
     <string name="voice_boost_preset_light">Light</string>
     <string name="voice_boost_preset_clear">Clear</string>
     <string name="voice_boost_preset_strong">Strong</string>
+    <string name="alt_voice_boost_warm">Warm</string>
+    <string name="alt_voice_boost_subtle">Subtle</string>
+    <string name="alt_voice_boost_natural">Natural</string>
+    <string name="alt_voice_boost_crisp">Crisp</string>
+    <string name="alt_voice_boost_focused">Focused</string>
+    <string name="alt_voice_boost_broadcast">Broadcast</string>
+    <string name="alt_voice_boost_max_speech">Max speech</string>
     <string name="dialogue_downmix_preset_balanced">Balanced</string>
     <string name="dialogue_downmix_preset_dialogue">Dialogue</string>
     <string name="dialogue_downmix_preset_strong_center">Strong center</string>
     <string name="dialogue_downmix_preset_max_center">Max center</string>
+    <string name="alt_downmix_itu">ITU</string>
+    <string name="alt_downmix_cinema">Cinema</string>
+    <string name="alt_downmix_warm_tv">Warm TV</string>
+    <string name="alt_downmix_clear">Clear</string>
+    <string name="alt_downmix_voice_focus">Voice focus</string>
+    <string name="alt_downmix_night_center">Night center</string>
     <string name="night_mode_preset_leveler">Leveler</string>
     <string name="night_mode_preset_drc">DRC</string>
     <string name="night_mode_preset_drc_plus" translatable="false">DRC+</string>
     <string name="night_mode_preset_drc_voice">DRC Voice</string>
     <string name="night_mode_preset_dialogue">Dialogue</string>
     <string name="night_mode_preset_anime">Anime</string>
-    <string name="pref_beta_audio_filters_title">Beta audio filters</string>
-    <string name="dialog_beta_audio_filters_summary">Multiband DRC, cleaner Voice Boost, and Anime preset. Resets filters.</string>
-    <string name="beta_audio_filters_toast_on">On · Filters reset</string>
-    <string name="beta_audio_filters_toast_off">Off · Filters reset</string>
+    <string name="alt_night_mode_gentle">Gentle</string>
+    <string name="alt_night_mode_soft_drc">Soft DRC</string>
+    <string name="alt_night_mode_late_night">Late night</string>
+    <string name="alt_night_mode_cinema">Cinema</string>
+    <string name="alt_night_mode_anime_plus" translatable="false">Anime+</string>
+    <string name="pref_alternative_audio_filters_title">Alternative filters</string>
+    <string name="dialog_alternative_audio_filters_summary">10-step multiband DRC, Voice Boost, Volume, and Downmix presets. Resets filters.</string>
+    <string name="alternative_audio_filters_toast_on">On · Filters reset</string>
+    <string name="alternative_audio_filters_toast_off">Off · Filters reset</string>
 
     <!-- Less simple strings -->
     <string name="title_speed_dialog">Playback speed</string>

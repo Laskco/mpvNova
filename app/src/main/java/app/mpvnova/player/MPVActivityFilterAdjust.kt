@@ -3,7 +3,7 @@ package app.mpvnova.player
 import java.util.Locale
 
 internal fun MPVActivity.adjustNightMode(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val maxLevel = activeNightModePresetLabelIds(audioFilters.betaAudioFilters).lastIndex
+    val maxLevel = activeNightModePresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val nextLevel = when {
         wrap -> {
             when {

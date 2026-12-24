@@ -3,7 +3,7 @@ package app.mpvnova.player
 internal fun MPVActivity.applyNightModeDecoderDrcScale(preInit: Boolean = false): Boolean {
     val isEac3 = !preInit && currentAudioCodecName().isEac3CodecName()
     val decoderScale = if (
-        isEac3 && audioFilters.nightModeLevel == NIGHT_MODE_DRC_PLUS_LEVEL
+        isEac3 && isDrcPlusNightModeLevel(audioFilters.nightModeLevel, audioFilters.alternativeAudioFilters)
     ) {
         drcPlusEac3DecoderScale
     } else {

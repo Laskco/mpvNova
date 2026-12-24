@@ -461,7 +461,7 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/betaAudioFiltersRow"
+        android:id="@+id/alternativeAudioFiltersRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -489,7 +489,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_filter_alt_24dp"
+                android:src="@drawable/ic_alternative_filters_24dp"
                 app:tint="@color/tv_text" />
         </FrameLayout>
 
@@ -504,7 +504,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/pref_beta_audio_filters_title"
+                android:text="@string/pref_alternative_audio_filters_title"
                 android:textColor="@color/tv_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -515,13 +515,13 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="@string/dialog_beta_audio_filters_summary"
+                android:text="@string/dialog_alternative_audio_filters_summary"
                 android:textColor="@color/tv_text_dim"
                 android:textSize="10sp" />
         </LinearLayout>
 
         <ImageView
-            android:id="@+id/betaAudioFiltersCheck"
+            android:id="@+id/alternativeAudioFiltersCheck"
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:layout_gravity="center_vertical"

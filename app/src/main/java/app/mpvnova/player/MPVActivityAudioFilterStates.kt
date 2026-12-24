@@ -1,13 +1,13 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.getNightModeLabel(): String {
-    val labels = activeNightModePresetLabelIds(audioFilters.betaAudioFilters)
+    val labels = activeNightModePresetLabelIds(audioFilters.alternativeAudioFilters)
     val idx = audioFilters.nightModeLevel.coerceIn(0, labels.lastIndex)
     return getString(labels[idx])
 }
 
 internal fun MPVActivity.currentVoiceBoostState(): MediaPickerDialog.ValueState {
-    val maxLevel = voiceBoostPresets.lastIndex
+    val maxLevel = activeVoiceBoostPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     return MediaPickerDialog.ValueState(
         label = getVoiceBoostLabel(),
         active = isVoiceBoostOn(),
@@ -17,8 +17,9 @@ internal fun MPVActivity.currentVoiceBoostState(): MediaPickerDialog.ValueState 
 }
 
 internal fun MPVActivity.currentVolumeBoostState(): MediaPickerDialog.ValueState {
-    val currentIndex = volumeBoostStepsDb.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
-    val maxIndex = volumeBoostStepsDb.lastIndex
+    val steps = activeVolumeBoostStepsDb(audioFilters.alternativeAudioFilters)
+    val currentIndex = steps.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
+    val maxIndex = steps.lastIndex
     return MediaPickerDialog.ValueState(
         label = getVolumeBoostLabel(),
         active = isVolumeBoostOn(),
@@ -28,7 +29,7 @@ internal fun MPVActivity.currentVolumeBoostState(): MediaPickerDialog.ValueState
 }
 
 internal fun MPVActivity.currentDownmixState(): MediaPickerDialog.ValueState {
-    val maxLevel = downmixPresetLabelIds.lastIndex
+    val maxLevel = activeDownmixPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val channels = if (isDownmixOn()) currentAudioChannelCount() else null
     return MediaPickerDialog.ValueState(
         label = getDownmixLabel(channels),
@@ -39,7 +40,7 @@ internal fun MPVActivity.currentDownmixState(): MediaPickerDialog.ValueState {
 }
 
 internal fun MPVActivity.currentNightModeState(): MediaPickerDialog.ValueState {
-    val maxLevel = activeNightModePresetLabelIds(audioFilters.betaAudioFilters).lastIndex
+    val maxLevel = activeNightModePresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     return MediaPickerDialog.ValueState(
         label = getNightModeLabel(),
         active = isNightModeOn(),

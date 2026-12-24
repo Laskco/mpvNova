@@ -5,7 +5,7 @@ private const val DYNAMICS_UNDERRUN_WINDOW_MS = 10_000L
 
 internal class AudioFilterState {
     var persistAudioFilters = false
-    var betaAudioFilters = false
+    var alternativeAudioFilters = false
 
     // Audio filter levels. Preset arrays live in AudioFilterPresets.kt.
     var voiceBoostLevel = 0
@@ -88,16 +88,28 @@ internal class AudioFilterState {
     }
 
     fun clampLevels() {
-        voiceBoostLevel = voiceBoostLevel.coerceIn(0, voiceBoostPresets.lastIndex)
-        nightModeLevel = nightModeLevel.coerceIn(0, activeNightModePresetLabelIds(betaAudioFilters).lastIndex)
-        downmixLevel = downmixLevel.coerceIn(0, downmixPresetLabelIds.lastIndex)
-        volumeBoostDb = nearestVolumeBoostStep(volumeBoostDb)
+        voiceBoostLevel = voiceBoostLevel.coerceIn(
+            0,
+            activeVoiceBoostPresetLabelIds(alternativeAudioFilters).lastIndex,
+        )
+        nightModeLevel = nightModeLevel.coerceIn(
+            0,
+            activeNightModePresetLabelIds(alternativeAudioFilters).lastIndex,
+        )
+        downmixLevel = downmixLevel.coerceIn(
+            0,
+            activeDownmixPresetLabelIds(alternativeAudioFilters).lastIndex,
+        )
+        volumeBoostDb = nearestVolumeBoostStep(
+            volumeBoostDb,
+            activeVolumeBoostStepsDb(alternativeAudioFilters),
+        )
     }
 }
 
-internal fun nearestVolumeBoostStep(rawDb: Int): Int {
+internal fun nearestVolumeBoostStep(rawDb: Int, steps: IntArray = volumeBoostStepsDb): Int {
     if (rawDb <= 0) return VOLUME_BOOST_STEP_OFF_DB
-    return volumeBoostStepsDb
+    return steps
         .drop(1)
         .minByOrNull { step -> kotlin.math.abs(step - rawDb) }
         ?: VOLUME_BOOST_STEP_OFF_DB

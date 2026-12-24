@@ -25,7 +25,7 @@ internal fun MPVActivity.configureAudioPickerCallbacks(
             getString(if (audioFilters.persistAudioFilters) R.string.status_on else R.string.status_off)
         )
     }
-    impl.onBetaAudioFiltersClick = { toggleBetaAudioFilters() }
+    impl.onAlternativeAudioFiltersClick = { toggleAlternativeAudioFilters() }
 }
 
 internal fun MPVActivity.audioPickerOptions(
@@ -43,7 +43,7 @@ internal fun MPVActivity.audioPickerOptions(
         initialNightModeState = currentNightModeState(),
         initialDownmixState = currentDownmixState(),
         persistFiltersOn = audioFilters.persistAudioFilters,
-        betaAudioFiltersOn = audioFilters.betaAudioFilters,
+        alternativeAudioFiltersOn = audioFilters.alternativeAudioFilters,
         autoFocusInitialSelection = autoFocusInitialSelection,
     )
 }

@@ -19,12 +19,13 @@ internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String
     }
     if (isVoiceBoostOn()) {
         val useDrcVoiceEq = audioFilters.nightModeLevel >= NIGHT_MODE_DRC_LEVEL
-        val voicePresets = activeVoiceBoostPresets(audioFilters.betaAudioFilters, useDrcVoiceEq)
-        filters += voicePresets[audioFilters.voiceBoostLevel]
-        if (audioFilters.betaAudioFilters && !isVolumeBoostOn()) {
-            filters += "@betavoicepeak:lavfi=[$betaSafetyLimiterFilterBody]"
+        val voicePresets = activeVoiceBoostPresets(audioFilters.alternativeAudioFilters, useDrcVoiceEq)
+        val clampedLevel = audioFilters.voiceBoostLevel.coerceIn(0, voicePresets.lastIndex)
+        filters += voicePresets[clampedLevel]
+        if (audioFilters.alternativeAudioFilters && !isVolumeBoostOn()) {
+            filters += "@altvoicepeak:lavfi=[$alternativeSafetyLimiterFilterBody]"
         } else if (
-            !audioFilters.betaAudioFilters &&
+            !audioFilters.alternativeAudioFilters &&
             audioFilters.nightModeLevel == NIGHT_MODE_DRC_VOICE_LEVEL &&
             !isVolumeBoostOn()
         ) {
@@ -100,23 +101,23 @@ internal fun MPVActivity.rebuildAudioFilters(force: Boolean = false) {
     applyAudioFilterState(force)
 }
 
-internal fun MPVActivity.toggleBetaAudioFilters(): Boolean {
-    audioFilters.betaAudioFilters = !audioFilters.betaAudioFilters
+internal fun MPVActivity.toggleAlternativeAudioFilters(): Boolean {
+    audioFilters.alternativeAudioFilters = !audioFilters.alternativeAudioFilters
     audioFilters.resetLevelsToOff()
     rebuildAudioFilters(force = true)
     refreshAllFilterTints()
     writeSettings()
-    val statusRes = if (audioFilters.betaAudioFilters) {
-        R.string.beta_audio_filters_toast_on
+    val statusRes = if (audioFilters.alternativeAudioFilters) {
+        R.string.alternative_audio_filters_toast_on
     } else {
-        R.string.beta_audio_filters_toast_off
+        R.string.alternative_audio_filters_toast_off
     }
-    showToast(getString(R.string.pref_beta_audio_filters_title), getString(statusRes))
-    return audioFilters.betaAudioFilters
+    showToast(getString(R.string.pref_alternative_audio_filters_title), getString(statusRes))
+    return audioFilters.alternativeAudioFilters
 }
 
 internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val maxLevel = voiceBoostPresets.lastIndex
+    val maxLevel = activeVoiceBoostPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val nextLevel = when {
         wrap -> {
             when {
@@ -139,8 +140,9 @@ internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): Me
 }
 
 internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val currentIndex = volumeBoostStepsDb.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
-    val maxIndex = volumeBoostStepsDb.lastIndex
+    val steps = activeVolumeBoostStepsDb(audioFilters.alternativeAudioFilters)
+    val currentIndex = steps.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
+    val maxIndex = steps.lastIndex
     val nextIndex = when {
         wrap -> {
             when {
@@ -151,7 +153,7 @@ internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): M
         }
         else -> (currentIndex + delta).coerceIn(0, maxIndex)
     }
-    audioFilters.volumeBoostDb = volumeBoostStepsDb[nextIndex]
+    audioFilters.volumeBoostDb = steps[nextIndex]
     rebuildAudioFilters()
     refreshAllFilterTints()
     writeSettings()
@@ -163,7 +165,7 @@ internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): M
 }
 
 internal fun MPVActivity.adjustDownmix(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
-    val maxLevel = downmixPresetLabelIds.lastIndex
+    val maxLevel = activeDownmixPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val nextLevel = when {
         wrap -> {
             when {

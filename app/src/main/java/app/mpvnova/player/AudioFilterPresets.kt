@@ -76,11 +76,23 @@ internal val nightModePresetLabelIds = intArrayOf(
     R.string.night_mode_preset_drc_voice,
 )
 
-internal fun activeNightModePresetLabelIds(beta: Boolean): IntArray =
-    if (beta) betaNightModePresetLabelIds else nightModePresetLabelIds
+internal fun activeVoiceBoostPresetLabelIds(alternative: Boolean): IntArray =
+    if (alternative) alternativeVoiceBoostPresetLabelIds else voiceBoostPresetLabelIds
 
-internal fun activeVoiceBoostPresets(beta: Boolean, useDrcVoiceEq: Boolean): List<String> = when {
-    beta -> betaVoiceBoostPresets
+internal fun activeVolumeBoostStepsDb(alternative: Boolean): IntArray =
+    if (alternative) alternativeVolumeBoostStepsDb else volumeBoostStepsDb
+
+internal fun activeNightModePresetLabelIds(alternative: Boolean): IntArray =
+    if (alternative) alternativeNightModePresetLabelIds else nightModePresetLabelIds
+
+internal fun activeDownmixPresetLabelIds(alternative: Boolean): IntArray =
+    if (alternative) alternativeDownmixPresetLabelIds else downmixPresetLabelIds
+
+internal fun isDrcPlusNightModeLevel(level: Int, alternative: Boolean): Boolean =
+    if (alternative) level == ALT_NIGHT_MODE_DRC_PLUS_LEVEL else level == NIGHT_MODE_DRC_PLUS_LEVEL
+
+internal fun activeVoiceBoostPresets(alternative: Boolean, useDrcVoiceEq: Boolean): List<String> = when {
+    alternative -> alternativeVoiceBoostPresets
     useDrcVoiceEq -> drcVoiceBoostPresets
     else -> voiceBoostPresets
 }
