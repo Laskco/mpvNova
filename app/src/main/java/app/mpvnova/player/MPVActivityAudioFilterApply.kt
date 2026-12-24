@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.os.SystemClock
 import android.util.Log
 
 internal fun MPVActivity.refreshAllFilterTints() {
@@ -80,6 +81,7 @@ internal fun MPVActivity.applyManagedAudioFilterChain(managedChain: String, forc
     audioFilters.lastAppliedAudioFilterChain = fullChain
     audioFilters.lastAppliedManagedChain = managedChain
     audioFilters.audioFilterRecoveryAttemptedForChain = null
+    audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
 }
 
 internal fun MPVActivity.recoverFromAudioFilterInitFailure() {

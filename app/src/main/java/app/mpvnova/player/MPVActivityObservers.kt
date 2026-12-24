@@ -1,5 +1,6 @@
 package app.mpvnova.player
 
+import android.os.SystemClock
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 
@@ -207,19 +208,21 @@ internal class MpvActivityLogObserver(private val activity: MPVActivity) : MpvLo
     }
 
     /**
-     * "Audio device underrun" + dynamics filter + non-downmixed surround →
-     * suggest the downmix toggle (one-shot hint).
+     * Sustained "Audio device underrun" + dynamics filter + non-downmixed surround ->
+     * suggest the downmix toggle (one-shot hint, ignoring startup/transition grace).
      */
     private fun MPVActivity.maybeShowDynamicsUnderrunHint(prefix: String, text: String) {
-        val shouldShowHint = !audioFilters.dynamicsUnderrunHintShown &&
+        val eligible = !audioFilters.dynamicsUnderrunHintShown &&
             activityIsForeground &&
             prefix == "cplayer" &&
             text.contains("Audio device underrun detected", ignoreCase = true) &&
             isNightModeOn() &&
             !isDownmixOn() &&
             currentAudioChannelCount() >= MIN_SURROUND_CHANNELS
-        if (!shouldShowHint) return
-        audioFilters.dynamicsUnderrunHintShown = true
+        if (!eligible) return
+        if (!audioFilters.recordDynamicsUnderrunAndShouldShowHint(SystemClock.elapsedRealtime())) {
+            return
+        }
         eventUiHandler.post {
             showToast(
                 getString(R.string.btn_night_mode),

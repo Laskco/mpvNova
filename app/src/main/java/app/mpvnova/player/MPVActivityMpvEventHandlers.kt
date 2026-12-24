@@ -26,6 +26,7 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int, endFileReason: Long? = nul
 }
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
+    audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
     // Ignore pre-load time-pos notifications until mpv has applied the requested start position.
     if (!skipSegments.playbackReady) {
         mpvGetPropertyDouble("time-pos/full")?.let { psc.update("time-pos/full", it) }
@@ -125,7 +126,7 @@ private fun MPVActivity.handleMpvStartFile() {
     currentSubDelaySeriesKey = null
     cancelAutoSyncAndCleanupCache()
     resetPlaybackResultState()
-    audioFilters.onStartFile()
+    audioFilters.onStartFile(SystemClock.elapsedRealtime())
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
     clearFireTvVideoEdgeCrop()
@@ -324,6 +325,7 @@ private fun MPVActivity.refreshAudioFiltersAfterFileLoad() {
         audioFilters.resetLevelsToOff()
     }
     rebuildAudioFilters(force = false)
+    audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
     if (audioFilters.persistAudioFilters || filterStateChanged) {
         eventUiHandler.post { refreshAllFilterTints() }
     }
