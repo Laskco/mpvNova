@@ -148,68 +148,119 @@ internal fun MPVActivity.showEditPresetDialog() {
     val prefs = getDefaultSharedPreferences(applicationContext)
     val presets = loadSubtitleStylePresets(prefs)
     if (presets.isEmpty()) {
+        showToast(
+            getString(R.string.sub_style_edit_preset),
+            getString(R.string.sub_style_no_saved_presets),
+        )
         openSubtitleStyleDialog()
         return
     }
     val restore = keepPlaybackForDialog()
-    val dialog = with(AlertDialog.Builder(this)) {
-        setTitle(R.string.sub_style_edit_preset)
-        setItems(presets.map { it.name }.toTypedArray()) { d, which ->
-            val preset = presets[which]
+    val activeName = subtitleState.editingSubtitleStylePreset?.name
+        ?: presets.getOrNull(subtitleState.subStylePresetIndex)?.name
+    val picker = OptionPickerDialog(
+        eyebrowRes = R.string.drawer_section_subtitles,
+        titleRes = R.string.sub_style_edit_preset,
+        items = presets.mapIndexed { index, preset ->
+            OptionPickerDialog.Item(
+                id = index.toString(),
+                title = preset.name,
+                detail = subtitlePresetDetail(preset),
+                selected = preset.name == activeName,
+            )
+        },
+    )
+    lateinit var dialog: AlertDialog
+    picker.onItemPicked = { item ->
+        val which = item.id.toIntOrNull()
+        val preset = which?.let(presets::getOrNull)
+        if (which != null && preset != null) {
             subtitleState.editingSubtitleStylePreset = preset
             subtitleState.subStylePresetIndex = which
             applySubtitleStylePreset(preset)
             showToast(getString(R.string.sub_style_edit_preset), preset.name)
-            d.dismiss()
         }
-        setOnDismissListener {
-            restore()
-            openSubtitleStyleDialog()
-        }
-        create()
+        dialog.dismiss()
     }
-    showPlayerDialog(dialog)
+    picker.onCancelClick = { dialog.dismiss() }
+    dialog = optionPickerDialog(picker, restore) { openSubtitleStyleDialog() }
+    showOptionPickerDialog(dialog)
 }
 
 internal fun MPVActivity.showApplyPresetDialog() {
     val prefs = getDefaultSharedPreferences(applicationContext)
     val presets = loadSubtitleStylePresets(prefs)
     if (presets.isEmpty()) {
+        showToast(
+            getString(R.string.sub_style_apply_preset),
+            getString(R.string.sub_style_no_saved_presets),
+        )
         openSubtitleStyleDialog()
         return
     }
     val restore = keepPlaybackForDialog()
-    val dialog = with(AlertDialog.Builder(this)) {
-        setTitle(R.string.sub_style_apply_preset)
-        setItems(presets.map { it.name }.toTypedArray()) { d, which ->
-            val preset = presets[which]
+    val activeIndex = if (subtitleState.customSubStyleEnabled) {
+        subtitleState.subStylePresetIndex.coerceIn(0, presets.lastIndex)
+    } else {
+        -1
+    }
+    val picker = OptionPickerDialog(
+        eyebrowRes = R.string.drawer_section_subtitles,
+        titleRes = R.string.sub_style_apply_preset,
+        items = presets.mapIndexed { index, preset ->
+            OptionPickerDialog.Item(
+                id = index.toString(),
+                title = preset.name,
+                detail = subtitlePresetDetail(preset),
+                selected = index == activeIndex,
+            )
+        },
+    )
+    lateinit var dialog: AlertDialog
+    picker.onItemPicked = { item ->
+        val which = item.id.toIntOrNull()
+        val preset = which?.let(presets::getOrNull)
+        if (which != null && preset != null) {
             subtitleState.editingSubtitleStylePreset = null
             subtitleState.subStylePresetIndex = which
             applySubtitleStylePreset(preset)
             showToast(getString(R.string.sub_style_preset_applied), preset.name)
-            d.dismiss()
         }
-        setOnDismissListener {
-            restore()
-            openSubtitleStyleDialog()
-        }
-        create()
+        dialog.dismiss()
     }
-    showPlayerDialog(dialog)
+    picker.onCancelClick = { dialog.dismiss() }
+    dialog = optionPickerDialog(picker, restore) { openSubtitleStyleDialog() }
+    showOptionPickerDialog(dialog)
 }
 
 internal fun MPVActivity.showDeletePresetDialog() {
     val prefs = getDefaultSharedPreferences(applicationContext)
     val presets = loadSubtitleStylePresets(prefs)
     if (presets.isEmpty()) {
+        showToast(
+            getString(R.string.sub_style_delete_preset),
+            getString(R.string.sub_style_no_saved_presets),
+        )
         openSubtitleStyleDialog()
         return
     }
     val restore = keepPlaybackForDialog()
-    val dialog = with(AlertDialog.Builder(this)) {
-        setTitle(R.string.sub_style_delete_preset)
-        setItems(presets.map { it.name }.toTypedArray()) { d, which ->
-            val target = presets[which]
+    val picker = OptionPickerDialog(
+        eyebrowRes = R.string.drawer_section_subtitles,
+        titleRes = R.string.sub_style_delete_preset,
+        items = presets.mapIndexed { index, preset ->
+            OptionPickerDialog.Item(
+                id = index.toString(),
+                title = preset.name,
+                detail = subtitlePresetDetail(preset),
+                selected = false,
+            )
+        },
+    )
+    lateinit var dialog: AlertDialog
+    picker.onItemPicked = { item ->
+        val target = item.id.toIntOrNull()?.let(presets::getOrNull)
+        if (target != null) {
             saveSubtitleStylePresets(prefs, presets.filterNot { it.name == target.name })
             if (subtitleState.editingSubtitleStylePreset?.name == target.name) {
                 subtitleState.editingSubtitleStylePreset = null
@@ -217,15 +268,27 @@ internal fun MPVActivity.showDeletePresetDialog() {
             val maxIndex = (presets.size - 2).coerceAtLeast(0)
             subtitleState.subStylePresetIndex = subtitleState.subStylePresetIndex.coerceAtMost(maxIndex)
             showToast(getString(R.string.sub_style_preset_removed), target.name)
-            d.dismiss()
         }
-        setOnDismissListener {
-            restore()
-            openSubtitleStyleDialog()
-        }
-        create()
+        dialog.dismiss()
     }
-    showPlayerDialog(dialog)
+    picker.onCancelClick = { dialog.dismiss() }
+    dialog = optionPickerDialog(picker, restore) { openSubtitleStyleDialog() }
+    showOptionPickerDialog(dialog)
+}
+
+private fun MPVActivity.subtitlePresetDetail(preset: SubtitleStylePreset): String {
+    val color = SUBTITLE_COLOR_OPTIONS[subtitleColorOptionIndex(preset.textColorId)].label
+    val font = subtitleFontLabel(preset.fontFamily)
+    val finish = if (preset.bgOpacity > 0) {
+        getString(R.string.sub_style_preset_detail_box, preset.bgOpacity)
+    } else {
+        when (runCatching { SubtitleEdgeStyle.valueOf(preset.edge) }.getOrDefault(DEFAULT_SUBTITLE_EDGE_STYLE)) {
+            SubtitleEdgeStyle.OUTLINE -> getString(R.string.sub_style_edge_outline)
+            SubtitleEdgeStyle.DROP_SHADOW -> getString(R.string.sub_style_edge_shadow)
+            SubtitleEdgeStyle.NONE -> getString(R.string.sub_style_edge_none)
+        }
+    }
+    return "$color · $finish · $font"
 }
 
 private fun wrapPresetCycleIndex(current: Int, delta: Int, size: Int): Int =

@@ -241,6 +241,8 @@
     <string name="sub_style_remove_font">Remove font…</string>
     <string name="sub_style_font_removed">Font removed</string>
     <string name="sub_style_no_user_fonts">No imported fonts to remove.</string>
+    <string name="sub_style_font_remove_detail">Imported font · Select to remove</string>
+    <string name="sub_style_font_remove_active_detail">Active font · Select to remove</string>
     <string name="sub_style_blur">Outline blur</string>
     <string name="sub_style_shadow_size">Shadow distance</string>
     <string name="sub_style_shadow_color">Shadow color</string>
@@ -264,6 +266,8 @@
     <string name="sub_style_preset_updated">Preset updated</string>
     <string name="sub_style_preset_applied">Preset applied</string>
     <string name="sub_style_preset_removed">Preset removed</string>
+    <string name="sub_style_no_saved_presets">No saved presets yet.</string>
+    <string name="sub_style_preset_detail_box">%1$d%% box</string>
     <string name="sub_style_save_preset_title">Save preset</string>
     <string name="sub_style_edit_preset_title">Edit preset</string>
     <string name="sub_style_preset_name_hint">Preset name</string>

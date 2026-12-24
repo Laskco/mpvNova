@@ -2,6 +2,7 @@ package app.mpvnova.player
 
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.preferences.showSettingsConfirmationDialog
 
 internal fun MPVActivity.openSubtitleStyleDialog(
     returnToParent: (() -> Unit)? = null,
@@ -22,14 +23,14 @@ internal fun MPVActivity.openSubtitleStyleDialog(
         cycleSubtitleStylePreset(delta)
     }
     impl.onReset = {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.sub_editor_reset)
-            .setMessage(R.string.sub_editor_reset_confirm)
-            .setNegativeButton(R.string.dialog_cancel, null)
-            .setPositiveButton(R.string.sub_editor_reset) { _, _ ->
-                resetSubtitleEditorStyle()
-                impl.refresh()
-            }.create().also { showPlayerDialog(it) }
+        showSettingsConfirmationDialog(
+            title = getString(R.string.sub_editor_reset),
+            message = getString(R.string.sub_editor_reset_confirm),
+            confirmText = getString(R.string.sub_editor_reset),
+        ) {
+            resetSubtitleEditorStyle()
+            impl.refresh()
+        }
     }
 
     dialog = with(AlertDialog.Builder(this)) {
@@ -106,19 +107,32 @@ private fun MPVActivity.showRemoveSubtitleFontDialog() {
         return
     }
     val restore = keepPlaybackForDialog()
-    val items = families.toTypedArray()
-    val dialog = with(AlertDialog.Builder(this)) {
-        setTitle(R.string.sub_style_remove_font)
-        setItems(items) { d, which ->
-            val family = families[which]
-            removeSubtitleFontFamily(family)
-            showToast(getString(R.string.sub_style_font_removed), family)
-            d.dismiss()
-        }
-        setOnDismissListener { restore(); openSubtitleStyleDialog() }
-        create()
+    val activeFamily = subtitleState.subStyleFontFamily
+    val picker = OptionPickerDialog(
+        eyebrowRes = R.string.drawer_section_subtitles,
+        titleRes = R.string.sub_style_remove_font,
+        items = families.map { family ->
+            val isActive = family.equals(activeFamily, ignoreCase = true)
+            OptionPickerDialog.Item(
+                id = family,
+                title = family,
+                detail = getString(
+                    if (isActive) R.string.sub_style_font_remove_active_detail
+                    else R.string.sub_style_font_remove_detail,
+                ),
+                selected = isActive,
+            )
+        },
+    )
+    lateinit var dialog: AlertDialog
+    picker.onItemPicked = { item ->
+        removeSubtitleFontFamily(item.id)
+        showToast(getString(R.string.sub_style_font_removed), item.id)
+        dialog.dismiss()
     }
-    showPlayerDialog(dialog)
+    picker.onCancelClick = { dialog.dismiss() }
+    dialog = optionPickerDialog(picker, restore) { openSubtitleStyleDialog() }
+    showOptionPickerDialog(dialog)
 }
 
 internal fun MPVActivity.subtitleStyleState(): SubtitleStyleDialog.State = with(subtitleState) {
