@@ -39,8 +39,9 @@ args=(
 	--disable-{muxers,encoders,devices}
 	# useful to taking screenshots
 	--enable-encoder=mjpeg,png
-	# useful for the `dump-cache` command
-	--enable-muxer=mov,matroska,mpegts
+	# useful for the `dump-cache` command; spdif is required by mpv's
+	# ad_spdif passthrough decoder (AC3/EAC3/DTS/TrueHD)
+	--enable-muxer=mov,matroska,mpegts,spdif
 )
 ../configure "${args[@]}"
 

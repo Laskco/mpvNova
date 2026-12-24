@@ -1,0 +1,62 @@
+--- a/audio/out/ao_audiotrack.c
++++ b/audio/out/ao_audiotrack.c
+@@ -735,7 +735,7 @@
+         p->format = AudioFormat.ENCODING_PCM_16BIT;
+     }
+ 
+-    if (AudioTrack.getNativeOutputSampleRate) {
++    if (!af_fmt_is_spdif(ao->format) && AudioTrack.getNativeOutputSampleRate) {
+         jint samplerate = MP_JNI_CALL_STATIC_INT(
+             AudioTrack.clazz,
+             AudioTrack.getNativeOutputSampleRate,
+@@ -773,7 +773,16 @@
+     };
+     static_assert(MP_ARRAY_SIZE(layout_map) == MP_ARRAY_SIZE(layouts), "");
+     if (p->format == AudioFormat.ENCODING_IEC61937) {
+-        p->channel_config = AudioFormat.CHANNEL_OUT_STEREO;
++        // AC3/EAC3/DTS core use a stereo IEC carrier. The 192 kHz HBR
++        // formats (TrueHD, DTS-HD MA) use an 8-channel 7.1 carrier, which
++        // Android's direct IEC output requires to match the compressed layout.
++        if (ao->channels.num == 8) {
++            p->channel_config = AudioFormat.CHANNEL_OUT_7POINT1_SURROUND;
++        } else {
++            p->channel_config = AudioFormat.CHANNEL_OUT_STEREO;
++        }
++        MP_VERBOSE(ao, "IEC61937 passthrough: %d Hz, channel mask 0x%x\n",
++                   p->samplerate, p->channel_config);
+     } else {
+         struct mp_chmap_sel sel = {0};
+         for (int i = 0; i < MP_ARRAY_SIZE(layouts); i++) {
+@@ -798,15 +807,24 @@
+         return -1;
+     }
+ 
+-    // Choose double of the minimum buffer size suggested by the driver, but not
+-    // less than 75ms or more than 150ms.
+     const int bps = af_fmt_to_bytes(ao->format);
+-    int min = 0.075 * p->samplerate * bps * ao->channels.num;
+-    int max = min * 2;
+-    min = MP_ALIGN_UP(min, bps);
+-    max = MP_ALIGN_UP(max, bps);
+-    p->size = MPCLAMP(buffer_size * 2, min, max);
+-    MP_VERBOSE(ao, "Setting bufferSize = %d (driver=%d, min=%d, max=%d)\n", p->size, buffer_size, min, max);
++    if (p->format == AudioFormat.ENCODING_IEC61937) {
++        // Match Android's direct IEC carrier sizing: four minimum periods,
++        // about 128 ms. HBR streams (DTS-HD MA, TrueHD) need the larger
++        // queue; 75 ms can starve the receiver between bursts.
++        p->size = buffer_size * 4;
++        MP_VERBOSE(ao, "Setting IEC bufferSize = %d (driver=%d)\n",
++                   p->size, buffer_size);
++    } else {
++        // Choose double of the minimum buffer size suggested by the driver, but not
++        // less than 75ms or more than 150ms.
++        int min = 0.075 * p->samplerate * bps * ao->channels.num;
++        int max = min * 2;
++        min = MP_ALIGN_UP(min, bps);
++        max = MP_ALIGN_UP(max, bps);
++        p->size = MPCLAMP(buffer_size * 2, min, max);
++        MP_VERBOSE(ao, "Setting bufferSize = %d (driver=%d, min=%d, max=%d)\n", p->size, buffer_size, min, max);
++    }
+     mp_assert(p->size % bps == 0);
+     ao->device_buffer = p->size / bps;
+ 
