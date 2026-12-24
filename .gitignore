@@ -13,11 +13,8 @@ backups/
 app/default/release/
 logs/
 qa-artifacts/
-# Local test files stay ignored; these regression tests run in quality CI.
+# Local test files stay ignored.
 /app/src/test/**
-!/app/src/test/**/
-!/app/src/test/java/app/mpvnova/player/LocalAutoNextTest.kt
-!/app/src/test/java/app/mpvnova/player/MpvLogSanitizerTest.kt
 app/src/androidTest/
 
 # Local agent/tool scratch
