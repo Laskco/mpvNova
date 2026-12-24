@@ -32,16 +32,17 @@ internal fun MPVActivity.audioPickerOptions(
     items: List<MediaPickerDialog.Item>,
     autoFocusInitialSelection: Boolean = true,
 ): MediaPickerDialog.Options {
+    val filterStates = currentFilterStates()
     return MediaPickerDialog.Options(
         title = getString(R.string.dialog_title_audio),
         items = items,
         showDelay = true,
         delayText = formatAudioDelayMs(currentAudioDelayMs()),
         showFilters = true,
-        initialVoiceBoostState = currentVoiceBoostState(),
-        initialVolumeBoostState = currentVolumeBoostState(),
-        initialNightModeState = currentNightModeState(),
-        initialDownmixState = currentDownmixState(),
+        initialVoiceBoostState = filterStates.voiceBoost,
+        initialVolumeBoostState = filterStates.volumeBoost,
+        initialNightModeState = filterStates.nightMode,
+        initialDownmixState = filterStates.downmix,
         persistFiltersOn = audioFilters.persistAudioFilters,
         alternativeAudioFiltersOn = audioFilters.alternativeAudioFilters,
         autoFocusInitialSelection = autoFocusInitialSelection,

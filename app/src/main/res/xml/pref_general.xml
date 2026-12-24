@@ -1,6 +1,11 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <PreferenceCategory android:title="@string/settings_category_audio_passthrough" app:iconSpaceReserved="false">
+        <ListPreference android:defaultValue="off" android:entries="@array/audio_passthrough_mode_entries" android:entryValues="@array/audio_passthrough_mode_values" android:key="audio_passthrough_mode" android:title="@string/pref_audio_passthrough_mode_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />
+        <MultiSelectListPreference android:entries="@array/audio_passthrough_codec_entries" android:entryValues="@array/audio_passthrough_codec_values" android:key="audio_passthrough_codecs" android:summary="@string/pref_audio_passthrough_codecs_summary" android:title="@string/pref_audio_passthrough_codecs_title" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/settings_category_files_languages" app:iconSpaceReserved="false">
         <Preference android:key="pref_sub_opensubtitles" android:title="@string/sub_providers_title" android:summary="@string/sub_providers_summary_none" app:fragment="app.mpvnova.player.preferences.OpenSubtitlesPreference" app:iconSpaceReserved="false" />
         <EditTextPreference android:defaultValue="/sdcard" android:hint="" android:key="default_file_manager_path" android:title="@string/pref_default_file_manager_path_title" app:iconSpaceReserved="false" app:useSimpleSummaryProvider="true" />

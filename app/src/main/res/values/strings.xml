@@ -1395,4 +1395,11 @@
     <string name="network_unsupported_file">Not a playable media file</string>
     <string name="playlist_dialog_title">Up Next</string>
     <string name="playlist_now_playing">Playing</string>
+    <string name="settings_category_audio_passthrough">Audio passthrough</string>
+    <string name="pref_audio_passthrough_mode_title">HDMI audio passthrough</string>
+    <string name="pref_audio_passthrough_codecs_title">Passthrough codecs</string>
+    <string name="pref_audio_passthrough_codecs_summary">Used in Manual mode. Auto only enables formats supported by the active HDMI output. Dolby Atmos is carried inside Dolby TrueHD or E-AC-3 and is enabled with that codec.</string>
+    <string name="audio_passthrough_title">HDMI passthrough</string>
+    <string name="audio_passthrough_bypassed_value">Bypassed</string>
+    <string name="audio_passthrough_filters_bypassed">Audio filters, speed changes, and video interpolation/sync are bypassed for this bitstream track. Select a PCM track to use them.</string>
 </resources>

@@ -73,10 +73,16 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val vo = startupVo(sharedPreferences, startupDecoderMode)
         vo?.let(::setVo)
         val hwdec = startupHwdec(sharedPreferences, startupDecoderMode)
+        val passthroughMode = audioPassthroughMode(sharedPreferences)
+        val passthroughCodecs = if (passthroughMode == AUDIO_PASSTHROUGH_OFF) {
+            emptyList()
+        } else {
+            context.audioPassthroughMpvCodecs(sharedPreferences)
+        }
         applyDisplayRefreshRate()
         applyPreferredOptions(sharedPreferences)
         applyVideoPreferenceOptions(sharedPreferences)
-        applyCorePlaybackOptions(hwdec)
+        applyCorePlaybackOptions(hwdec, passthroughMode, passthroughCodecs)
         applyScreenshotOptions()
     }
 
@@ -166,13 +172,27 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             mpvSetOptionString("hr-seek", "no")
     }
 
-    private fun applyCorePlaybackOptions(hwdec: String?) {
+    private fun applyCorePlaybackOptions(
+        hwdec: String?,
+        passthroughMode: String,
+        passthroughCodecs: List<String>,
+    ) {
         mpvSetOptionString("gpu-context", "android")
         mpvSetOptionString("opengl-es", "yes")
         if (hwdec != null)
             mpvSetOptionString("hwdec", hwdec)
         mpvSetOptionString("hwdec-codecs", MPV_VIEW_HWDEC_CODECS)
-        mpvSetOptionString("ao", "audiotrack,opensles")
+        if (passthroughMode != AUDIO_PASSTHROUGH_OFF) {
+            // Auto/Manual explicitly own audio-spdif; Off leaves mpv.conf alone.
+            mpvSetOptionString("audio-spdif", passthroughCodecs.joinToString(","))
+        }
+        if (passthroughCodecs.isNotEmpty()) {
+            // Passthrough only exists on AudioTrack; letting mpv fall back to
+            // OpenSL ES would silently drop to PCM or leave playback stalled.
+            mpvSetOptionString("ao", "audiotrack")
+        } else {
+            mpvSetOptionString("ao", "audiotrack,opensles")
+        }
         mpvSetOptionString("audio-set-media-role", "yes")
         mpvSetOptionString("tls-verify", "yes")
         mpvSetOptionString("tls-ca-file", "${this.context.filesDir.path}/cacert.pem")
@@ -280,7 +300,8 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("hwdec-current", MPV_FORMAT_STRING),
             Property("current-vo", MPV_FORMAT_STRING),
             Property("mute", MPV_FORMAT_FLAG),
-            Property("current-tracks/audio/selected")
+            Property("current-tracks/audio/selected"),
+            Property("audio-params/format", MPV_FORMAT_STRING)
         )
 
         for ((name, format) in p)

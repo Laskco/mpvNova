@@ -199,6 +199,7 @@ internal fun MPVActivity.setVideoDeinterlace(mode: VideoDeinterlaceMode) {
 }
 
 internal fun MPVActivity.setVideoInterpolation(value: String) {
+    if (rejectAudioFilterWhilePassthrough()) return
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val enabled = value != VIDEO_PROCESSING_OFF_VALUE
     val syncMode = resolveVideoSync(

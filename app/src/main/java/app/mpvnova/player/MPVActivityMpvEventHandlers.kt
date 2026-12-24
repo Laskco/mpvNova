@@ -39,6 +39,10 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     }
     // First frame from the rebuilt decoder — flush A/V/subs via tiny seek, then unpause.
     decoderFallback.onPlaybackRestart(eventUiHandler)
+    // Decoder/AO format is now known: keep bitstream processing bypassed or
+    // restore the user's PCM filters, speed, pitch, video-sync and interpolation.
+    audioPassthroughBypass.clearPendingForLoad()
+    reconcileAudioPassthroughForCurrentTrack()
 }
 
 private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
@@ -139,6 +143,9 @@ private fun MPVActivity.handleMpvStartFile() {
         refreshTimeInfoPanelVisibility()
     }
     reconcileDecoderStateForStartFile(path, restoreDecoderAfterFailure)
+    // Clear filters/speed/resampling before the new track selects ad_spdif;
+    // PCM tracks restore the captured values after format detection.
+    prepareAudioPassthroughForFileLoad()
     addAutomaticSubtitleOptions(path)
     runOnloadCommands()
     applyRememberedVideoAdjustments()
@@ -220,6 +227,8 @@ internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.
     applySeriesAspectRatio()
     applySeriesSubDelay()
     applyRememberedVerticalScale()
+    // The loaded hook runs before mpv reinitializes the audio chain.
+    prepareAudioPassthroughForFileLoad()
     refreshAudioFiltersAfterFileLoad()
     applyCustomSubtitleStyleOnFileLoad(preLoad = true)
     // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.

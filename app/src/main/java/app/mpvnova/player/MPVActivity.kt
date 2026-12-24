@@ -37,6 +37,7 @@ open class MPVActivity : AppCompatActivity() {
     internal val dialogCache = PlayerDialogCache()
     internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
     internal val audioFilters = AudioFilterState()
+    internal val audioPassthroughBypass = AudioPassthroughBypassState()
     internal val audioSession = AudioFocusDelayState(::onAudioFocusChange)
     internal val videoAdjustments = VideoAdjustmentState()
     internal val screensaver = ScreensaverState(

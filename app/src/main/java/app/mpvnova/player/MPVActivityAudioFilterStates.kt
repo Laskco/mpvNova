@@ -51,6 +51,21 @@ internal fun MPVActivity.currentNightModeState(): MediaPickerDialog.ValueState {
 }
 
 internal fun MPVActivity.currentFilterStates(): MediaPickerDialog.FilterStates {
+    if (isAudioProcessingBypassed()) {
+        val bypassed = MediaPickerDialog.ValueState(
+            label = getString(R.string.audio_passthrough_bypassed_value),
+            active = false,
+            enabled = false,
+            canDecrease = false,
+            canIncrease = false,
+        )
+        return MediaPickerDialog.FilterStates(
+            voiceBoost = bypassed,
+            volumeBoost = bypassed,
+            nightMode = bypassed,
+            downmix = bypassed,
+        )
+    }
     return MediaPickerDialog.FilterStates(
         voiceBoost = currentVoiceBoostState(),
         volumeBoost = currentVolumeBoostState(),
