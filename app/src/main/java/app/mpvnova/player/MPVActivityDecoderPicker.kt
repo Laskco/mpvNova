@@ -101,6 +101,7 @@ private fun MPVActivity.showHi10pFallbackDecoderSwitchToast() {
 }
 
 internal fun MPVActivity.cycleSpeed() {
+    if (rejectAudioFilterWhilePassthrough()) return
     player.cycleSpeed()
 }
 

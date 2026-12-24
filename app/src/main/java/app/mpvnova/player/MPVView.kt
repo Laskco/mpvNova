@@ -51,6 +51,7 @@ internal val MPV_VIEW_PLAYBACK_SPEED_STEPS = doubleArrayOf(
 
 internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(context, attrs) {
     internal val decoderState = MPVViewDecoderState()
+    internal var audioPassthroughBypass: AudioPassthroughBypassState? = null
     private val appliedManagedShaderPaths = linkedSetOf<String>()
     internal val heldMpvKeys = MpvHeldKeyTracker()
     internal val networkOptionSession = NetworkOptionSession()
@@ -166,6 +167,19 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             mpvSetOptionString("hr-seek", "no")
     }
 
+    private fun applyAudioPassthroughOptions(sharedPreferences: android.content.SharedPreferences) {
+        val passthroughMode = audioPassthroughMode(sharedPreferences)
+        if (passthroughMode == AUDIO_PASSTHROUGH_OFF) return
+        // Auto/Manual explicitly own audio-spdif after mpv.conf loads; Off leaves mpv.conf alone.
+        val passthroughCodecs = context.audioPassthroughMpvCodecs(sharedPreferences)
+        mpvSetOptionString("audio-spdif", passthroughCodecs.joinToString(","))
+        if (passthroughCodecs.isNotEmpty()) {
+            // Passthrough only exists on AudioTrack; letting mpv fall back to
+            // OpenSL ES would silently drop to PCM or leave playback stalled.
+            mpvSetOptionString("ao", "audiotrack")
+        }
+    }
+
     private fun applyCorePlaybackOptions(hwdec: String?) {
         mpvSetOptionString("gpu-context", "android")
         mpvSetOptionString("opengl-es", "yes")
@@ -211,6 +225,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
                 )
         }
         applySeekPreferenceOptions(preferences)
+        applyAudioPassthroughOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {
             startupVo(preferences, startupMode)?.let(::setVo)
@@ -280,7 +295,8 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("hwdec-current", MPV_FORMAT_STRING),
             Property("current-vo", MPV_FORMAT_STRING),
             Property("mute", MPV_FORMAT_FLAG),
-            Property("current-tracks/audio/selected")
+            Property("current-tracks/audio/selected"),
+            Property("audio-params/format", MPV_FORMAT_STRING)
         )
 
         for ((name, format) in p)

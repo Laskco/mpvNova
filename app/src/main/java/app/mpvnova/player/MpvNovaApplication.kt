@@ -27,6 +27,12 @@ internal class MpvNovaApplication : Application() {
             migrateRetiredPreferences()
             migratePreferredSubtitleOptIn()
         }
+        if (!prefs.contains(PREF_AUDIO_PASSTHROUGH_MODE)) {
+            prefs.edit().putString(PREF_AUDIO_PASSTHROUGH_MODE, AUDIO_PASSTHROUGH_OFF).apply()
+        }
+        if (!prefs.contains(PREF_AUDIO_PASSTHROUGH_CODECS)) {
+            prefs.edit().putStringSet(PREF_AUDIO_PASSTHROUGH_CODECS, AUDIO_PASSTHROUGH_ALL_CODECS).apply()
+        }
         val appContext = applicationContext
         Thread(
             {

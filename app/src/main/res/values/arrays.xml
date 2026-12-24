@@ -212,5 +212,29 @@
         <item>dim</item>
         <item>logo</item>
     </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>Off</item>
+        <item>Automatic (supported HDMI formats)</item>
+        <item>Manual codec selection</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_values" translatable="false">
+        <item>off</item>
+        <item>auto</item>
+        <item>manual</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (incl. Atmos)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_values" translatable="false">
+        <item>ac3</item>
+        <item>eac3</item>
+        <item>truehd</item>
+        <item>dts</item>
+        <item>dts-hd</item>
+    </string-array>
 
 </resources>

@@ -108,6 +108,61 @@ private fun showSettingsChoiceDialog(
     }
 }
 
+internal fun Fragment.showSettingsMultiChoiceDialog(
+    title: CharSequence,
+    entries: Array<CharSequence>,
+    entryValues: Array<CharSequence>,
+    initialValues: Set<String>,
+    message: CharSequence? = null,
+    onConfirm: (Set<String>) -> Unit,
+) {
+    val context = requireActivity()
+    val inflater = layoutInflater
+    val binding = DialogSettingsChoiceBinding.inflate(inflater)
+    binding.choiceEyebrow.isVisible = false
+    binding.choiceTitle.text = title
+    binding.choiceMessage.text = message
+    binding.choiceMessage.isVisible = !message.isNullOrBlank()
+    binding.choiceListCard.isVisible = entries.isNotEmpty()
+    binding.choiceScroll.maxHeightPx = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, CHOICE_LIST_MAX_HEIGHT_DP, context.resources.displayMetrics
+    ).toInt()
+    val selected = LinkedHashSet(initialValues)
+    val dialog = AlertDialog.Builder(context).setView(binding.root).create()
+    var firstRow: View? = null
+    for (index in entries.indices) {
+        val value = entryValues[index].toString()
+        val row = inflater.inflate(R.layout.dialog_setting_option_item, binding.choiceRows, false)
+        row.findViewById<TextView>(R.id.optionTitleText).text = entries[index]
+        row.findViewById<TextView>(R.id.optionDetailText).isVisible = false
+        val checkView = row.findViewById<ImageView>(R.id.optionCheck)
+        fun updateCheck() {
+            val isChecked = value in selected
+            checkView.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+            row.isSelected = isChecked
+        }
+        updateCheck()
+        row.setOnClickListener {
+            if (!selected.remove(value)) {
+                selected.add(value)
+            }
+            updateCheck()
+        }
+        if (firstRow == null) firstRow = row
+        binding.choiceRows.addView(row)
+    }
+    binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
+    binding.choiceConfirmBtn.isVisible = true
+    binding.choiceConfirmBtn.setOnClickListener {
+        dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(context, dialog)
+        onConfirm(LinkedHashSet(selected))
+    }
+    dialog.show()
+    dialog.styleAsTvPanel()
+    firstRow?.post { firstRow.requestFocus() }
+}
+
 internal fun Fragment.showSettingsInputDialog(
     title: CharSequence,
     message: CharSequence?,

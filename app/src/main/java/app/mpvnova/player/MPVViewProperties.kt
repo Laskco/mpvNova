@@ -23,6 +23,7 @@ internal val MPVView.requestedVideoOutput: String
 internal var MPVView.playbackSpeed: Double?
     get() = mpvGetPropertyDouble("speed")
     set(speed) {
+        if (isAudioProcessingBypassed()) return
         speed?.let { mpvSetPropertyDouble("speed", it) }
     }
 

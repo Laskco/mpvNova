@@ -4,12 +4,14 @@ import android.os.SystemClock
 import android.util.Log
 
 internal fun MPVActivity.refreshAllFilterTints() {
-    refreshFilterTint(binding.voiceBoostBtn, isVoiceBoostOn())
-    refreshFilterTint(binding.volumeBoostBtn, isVolumeBoostOn())
-    refreshFilterTint(binding.nightModeBtn, isNightModeOn())
+    val bypassed = isAudioProcessingBypassed()
+    refreshFilterTint(binding.voiceBoostBtn, !bypassed && isVoiceBoostOn())
+    refreshFilterTint(binding.volumeBoostBtn, !bypassed && isVolumeBoostOn())
+    refreshFilterTint(binding.nightModeBtn, !bypassed && isNightModeOn())
 }
 
 internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String {
+    if (isAudioProcessingBypassed()) return ""
     val filters = mutableListOf<String>()
     if (isDownmixOn()) {
         surroundDialogueDownmixFilter(preInit)?.let { filters += it }
@@ -47,6 +49,7 @@ internal fun MPVActivity.captureUserBaseAudioFiltersAndApplyInitial() {
     audioFilters.userConfiguredAudioFilters = mpvGetPropertyString("af")?.trim().orEmpty()
     audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
     audioFilters.lastAppliedManagedChain = ""
+    if (prepareAudioPassthroughForFileLoad()) return
     if (audioFilters.persistAudioFilters) {
         applyManagedAudioFilterChain(buildAudioFilterChain(preInit = true), force = false)
     }
@@ -54,11 +57,17 @@ internal fun MPVActivity.captureUserBaseAudioFiltersAndApplyInitial() {
 
 internal fun MPVActivity.applySavedAudioFilterDefaults() {
     applyNightModeDecoderDrcScale(preInit = true)
+    // A bitstream already playing (or pending load) must not receive filters.
+    // New files are prepared again on START_FILE before decoder selection.
+    if (audioPassthroughMayBeActive() && (audioPassthroughBypass.active || isAudioPassthroughActive())) {
+        return
+    }
     val managedChain = if (audioFilters.persistAudioFilters) buildAudioFilterChain(preInit = true) else ""
     applyManagedAudioFilterChain(managedChain, force = true)
 }
 
 internal fun MPVActivity.applyAudioFilterState(force: Boolean = false) {
+    if (reconcileAudioPassthroughBypass(force = force)) return
     val needsDecoderReinit = applyNightModeDecoderDrcScale()
     applyManagedAudioFilterChain(buildAudioFilterChain(), force = force)
     if (needsDecoderReinit) {
@@ -102,6 +111,7 @@ internal fun MPVActivity.rebuildAudioFilters(force: Boolean = false) {
 }
 
 internal fun MPVActivity.toggleAlternativeAudioFilters(): Boolean {
+    if (rejectAudioFilterWhilePassthrough()) return audioFilters.alternativeAudioFilters
     audioFilters.alternativeAudioFilters = !audioFilters.alternativeAudioFilters
     audioFilters.resetLevelsToOff()
     rebuildAudioFilters(force = true)
@@ -117,6 +127,7 @@ internal fun MPVActivity.toggleAlternativeAudioFilters(): Boolean {
 }
 
 internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
+    if (rejectAudioFilterWhilePassthrough()) return currentVoiceBoostState()
     val maxLevel = activeVoiceBoostPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val nextLevel = when {
         wrap -> {
@@ -140,6 +151,7 @@ internal fun MPVActivity.adjustVoiceBoost(delta: Int, wrap: Boolean = false): Me
 }
 
 internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
+    if (rejectAudioFilterWhilePassthrough()) return currentVolumeBoostState()
     val steps = activeVolumeBoostStepsDb(audioFilters.alternativeAudioFilters)
     val currentIndex = steps.indexOf(audioFilters.volumeBoostDb).takeIf { it >= 0 } ?: 0
     val maxIndex = steps.lastIndex
@@ -165,6 +177,7 @@ internal fun MPVActivity.adjustVolumeBoost(delta: Int, wrap: Boolean = false): M
 }
 
 internal fun MPVActivity.adjustDownmix(delta: Int, wrap: Boolean = false): MediaPickerDialog.ValueState {
+    if (rejectAudioFilterWhilePassthrough()) return currentDownmixState()
     val maxLevel = activeDownmixPresetLabelIds(audioFilters.alternativeAudioFilters).lastIndex
     val nextLevel = when {
         wrap -> {

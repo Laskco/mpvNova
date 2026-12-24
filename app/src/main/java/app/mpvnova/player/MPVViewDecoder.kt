@@ -132,7 +132,10 @@ internal fun MPVView.fallbackGpuNextToCopyHwdec() {
 
 internal fun MPVView.applyStandardDecoderTuning(sharedPreferences: SharedPreferences, vo: String) {
     setRuntimeVo(vo)
-    setRuntimeOption("video-sync", defaultVideoSync(sharedPreferences))
+    setRuntimeOption(
+        "video-sync",
+        if (isAudioProcessingBypassed()) AUDIO_PASSTHROUGH_VIDEO_SYNC else defaultVideoSync(sharedPreferences),
+    )
     if (sharedPreferences.getBoolean("video_fastdecode", false)) {
         setRuntimeOption("vd-lavc-fast", "yes")
         setRuntimeOption("vd-lavc-skiploopfilter", "nonkey")

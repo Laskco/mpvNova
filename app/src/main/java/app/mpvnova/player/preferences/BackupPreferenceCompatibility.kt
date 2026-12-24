@@ -64,6 +64,7 @@ internal object BackupPreferenceCompatibility {
             "ui_theme_border_style", "ui_theme_corner_style", "ui_theme_dialog_dim",
             "ui_theme_custom_accent_hex", "ui_theme_focus_outline", "ui_theme_focus_wash",
             "ui_theme_active_indicator", "ui_theme_text_tone", "ui_theme_text_contrast",
+            "audio_passthrough_mode",
             "shader_manager_entries", "series_track_selections_v1", "series_sub_delays_v1",
             "sub_style_extras", "sub_style_presets",
             "player_title_custom_presets", "player_ui_custom_presets", "color_theme_custom_presets",
@@ -107,6 +108,7 @@ internal object BackupPreferenceCompatibility {
         )
         keys(Type.LONG, "audio_delay_ms", "sub_delay_ms", "secondary_sub_delay_ms", "bluetooth_audio_delay_ms")
         keys(Type.STRING_SET,
+            "audio_passthrough_codecs",
             "shader_manager_folder_uris", "player_ui_custom_hidden_controls", "storage_hidden_preset_places",
         )
         listOf("brightness", "contrast", "gamma", "saturation", "hue").forEach {

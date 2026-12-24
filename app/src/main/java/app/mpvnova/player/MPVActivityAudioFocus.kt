@@ -41,10 +41,22 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
             }
         }
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-            mpvCommand(arrayOf("multiply", "volume", AUDIO_FOCUS_DUCKING.toString()))
-            audioSession.audioFocusRestore = {
-                val inv = 1f / AUDIO_FOCUS_DUCKING
-                mpvCommand(arrayOf("multiply", "volume", inv.toString()))
+            if (isAudioProcessingBypassed()) {
+                // AVR bitstreams cannot be attenuated by mpv's PCM volume.
+                // Pause instead, then resume at the original volume.
+                val oldRestore = audioSession.audioFocusRestore
+                val wasPlayerPaused = player.paused ?: false
+                player.paused = true
+                audioSession.audioFocusRestore = {
+                    oldRestore()
+                    if (!wasPlayerPaused) player.paused = false
+                }
+            } else {
+                mpvCommand(arrayOf("multiply", "volume", AUDIO_FOCUS_DUCKING.toString()))
+                audioSession.audioFocusRestore = {
+                    val inv = 1f / AUDIO_FOCUS_DUCKING
+                    mpvCommand(arrayOf("multiply", "volume", inv.toString()))
+                }
             }
         }
         AudioManager.AUDIOFOCUS_GAIN -> {

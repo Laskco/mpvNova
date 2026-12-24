@@ -5,6 +5,7 @@ import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 internal fun MPVActivity.selectTrackForFile(type: String, id: Int) {
     if (type == "audio") {
         recordPlaybackDiagnostic("audio-selection requested_id=$id")
+        prepareAudioPassthroughForTrackSwitch(id)
         psc.setAidOptimistic(id)
     } else if (type == "sub") {
         psc.setSidOptimistic(id)

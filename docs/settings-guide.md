@@ -15,6 +15,7 @@ This describes the source on main, which may be ahead of the latest published AP
 - [Subtitles](#subtitles)
 - [Subtitle customization](#subtitle-customization)
 - [Audio tools](#audio-tools)
+- [HDMI audio passthrough](#hdmi-audio-passthrough)
 - [Network and buffering](#network-and-buffering)
 - [Decoders and device compatibility](#decoders-and-device-compatibility)
 - [Video adjustments and shaders](#video-adjustments-and-shaders)
@@ -306,6 +307,19 @@ Open the player's **Audio** panel. These are audio-processing tools, not separat
 | Audio delay | Adjusts audio synchronization. |
 
 Processing applies to decoded audio, not an untouched compressed passthrough bitstream. Start with one tool at a time and avoid stacking boosts unnecessarily.
+
+## HDMI Audio Passthrough
+
+Open **Settings > General > Audio passthrough**. The default is **Off**. Changes apply to playback started after changing the setting.
+
+| Setting | Behavior |
+| --- | --- |
+| HDMI audio passthrough | **Off** decodes everything to PCM. **Automatic** enables formats supported by the active HDMI route and Android's direct IEC61937 probe; it stays off on Bluetooth and speaker outputs. **Manual codec selection** uses the chosen codecs even if Android's capability reporting is incomplete. Manual selection can still fail on a receiver or route that rejects the format. |
+| Passthrough codecs | Codecs used in Manual mode: Dolby Digital (AC-3), Dolby Digital Plus (E-AC-3), Dolby TrueHD, DTS, and DTS-HD Master Audio. Dolby Atmos is carried inside TrueHD or E-AC-3 and follows that codec. |
+
+Pass-through sends the original compressed frames over HDMI for the AVR to decode. While a bitstream is active (or pending during a file/track switch), audio filters and decoded-audio processing are bypassed: downmix, DRC/night mode, voice/volume boost, speed/pitch changes, interpolation resampling, and audio-focus ducking are unavailable. The audio panel labels those rows **Bypassed** (passthrough), and audio-focus duck requests pause instead of changing the bitstream. Audio delay remains available as a timing offset. The player keeps the prior filter levels, playback speed, video-sync mode, and interpolation setting, then restores them on PCM tracks, codec fallback, or switching back to PCM.
+
+**Off** leaves `audio-spdif` untouched, so an explicit `audio-spdif` line in `mpv.conf` still works and is handled with the same bypass/restore behavior. Automatic and Manual set the option for playback started after changing the setting and stay off without an eligible HDMI output. Bitstream support still depends on the HDMI chain, receiver EDID, and the selected audio track; Jellyfin or another server must direct-play the original codec rather than transcode it. Use a PCM or AAC track to confirm normal playback at any time.
 
 ## Network And Buffering
 

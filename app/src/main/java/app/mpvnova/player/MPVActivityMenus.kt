@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.annotation.StringRes
 
 internal fun MPVActivity.pickSpeed() {
+    if (rejectAudioFilterWhilePassthrough()) return
     val picker = dialogCache.speedPickerDialog ?: SpeedPickerDialog().also {
         dialogCache.speedPickerDialog = it
     }
