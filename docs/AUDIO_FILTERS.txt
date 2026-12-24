@@ -1,108 +1,71 @@
 mpvNova Audio Filters
-Version: 2026-12-03
+Updated: 2026-12-24
 
 This document lists the actual mpv/FFmpeg lavfi filter chains used by the
-player audio controls.
+player audio controls in both standard (default) mode and Alternative filters
+mode.
 
 
-FILTER ORDER
-============
+FILTER ORDER AND RUNTIME RULES
+==============================
 
-mpvNova builds one mpv `af` chain from left to right. The left-most filter runs
-first, then each later filter receives the output of the previous one.
+mpvNova builds one mpv `af` chain from left to right. Any user-configured
+`af=` from `mpv.conf` is captured after `mpvInit()` and preserved at the front
+of the chain; managed filters are appended after it:
 
-    Surround Downmix -> Dynamics (DRC) -> Voice Boost -> Volume Boost
+    [user mpv.conf af] -> Surround Downmix -> Dynamics -> Voice Boost -> [post-Voice limiter] -> Volume Boost
 
 Runtime rules:
 
-    1. Surround Downmix is always placed first.
+    1. Surround Downmix (`@dialoguedownmix`) runs first when enabled on a
+       surround track (3+ channels; 5.1/7.1). On mono or stereo tracks it adds
+       no filter. When Surround Downmix is active, the Dynamics stage sets
+       `aresample=in_chlayout=stereo:out_chlayout=stereo:out_sample_fmt=flt`
+       so downstream dynamics run in stereo float.
 
-       If enabled on a 5.1/7.1 source (6+ channels), it converts the selected
-       surround track to stereo before Dynamics, Voice Boost, or Volume Boost.
+    2. Dynamics (`@drcaudio`) provides mutually exclusive presets (Leveler,
+       DRC, DRC+, DRC Voice in standard mode; 10 presets in Alternative mode).
+       DRC+ enables native FFmpeg E-AC-3 decoder DRC (`ad-lavc-ac3drc=0.8`)
+       on E-AC-3 tracks and reloads the active audio track cleanly so the
+       decoder picks up the change immediately.
 
-       If the source is already stereo (or fewer than 6 channels), Surround
-       Downmix does not add a filter.
+    3. Voice Boost (`@voiceboost`) runs after Dynamics.
+       - In standard mode, when DRC / DRC+ / DRC Voice is active, Voice Boost
+         uses `drcVoiceBoostPresets` (slightly gentler single-peak presence).
+       - In standard mode with DRC Voice active and Volume Boost off, a safety
+         limiter `@drcvoicepeak` (`alimiter=limit=0.90:attack=5:release=80:level=false`)
+         is appended after Voice Boost.
+       - In Alternative mode, whenever Voice Boost is active and Volume Boost
+         is off, a safety limiter `@altvoicepeak`
+         (`alimiter=limit=0.89:attack=4:release=55:level=false`) is appended.
 
-    2. Dynamics (DRC) is a single unified control with four active modes:
+    4. Volume Boost (`@volumeboost`) runs last.
+       - When Dynamics is active, Volume Boost applies `volume=<dB>dB` plus a
+         peak limiter.
+       - When Dynamics is off, Volume Boost applies a gentle RMS compressor
+         before `volume=<dB>dB` and the peak limiter.
 
-           Leveler    (level 1): smooth real-time leveling without hidden EQ
-           DRC        (level 2): core dynaudnorm quiet-passage lift
-           DRC+       (level 3): Vimu-derived E-AC3 native DRC / 10:1 peak mode
-           DRC Voice  (level 4): dialogue-focused DRC with bass cut & presence EQ
+    5. Error recovery and underrun hint:
+       - `applyManagedAudioFilterChain` checks `mpvSetOptionString("af", ...)`
+         return codes and falls back to the user's base `af` on failure.
+       - If libmpv logs `Audio filter initialized failed`, mpvNova clears the
+         managed chain and reloads the active audio track to restore audio.
+       - The heavy-surround hint toast only triggers on sustained underruns
+         (3+ underruns within 10 seconds, ignoring a 3-second startup/seek/
+         filter-change grace window).
 
-    3. Voice Boost runs after Dynamics.
-
-       When Dynamics is Off or Leveler, Voice Boost uses the standard EQ curves.
-
-       When DRC, DRC+, or DRC Voice is active, Voice Boost switches to the
-       DRC-tuned EQ curves so EQ does not fight aggressive dynamics processing.
-
-       When DRC Voice and Voice Boost are both active and Volume Boost is Off,
-       a post-EQ peak limiter (`@drcvoicepeak`) follows Voice Boost. When Volume
-       Boost is also active, Volume Boost provides the final peak limiter.
-
-    4. Volume Boost always runs last.
-
-       Placing Volume Boost after Dynamics ensures `dynaudnorm` and compression
-       do not cancel out the user's gain boost.
-
-       When Dynamics is ON, Volume Boost applies `volume` followed by a safe
-       `alimiter` (`level=false`).
-
-       When Dynamics is OFF, Volume Boost uses a gentle `acompressor` ->
-       `volume` -> `alimiter` (`level=false`) chain.
-
-    5. Persist Filters does not add audio filters.
-
-       It only saves the current filter levels for the next file.
-
-    6. Passthrough audio cannot be processed by decoded-audio filters.
-
-       All chains here are dynamics/EQ/matrix processing, not dialogue stem
-       separation: music and speech sharing the same channels/frequencies cannot
-       be independently isolated.
-
-Example chains:
-
-    Leveler only:
-
-        @drcaudio:lavfi=[dynaudnorm=...,acompressor=...,alimiter=...:level=false]
-
-    DRC + Volume Boost:
-
-        @drcaudio:lavfi=[dynaudnorm=...,aresample=...],
-        @volumeboost:lavfi=[volume=<dB>dB,alimiter=...:level=false]
-
-    DRC+ (non-E-AC3):
-
-        @drcaudio:lavfi=[
-            aresample=...,
-            acompressor=threshold=0.025:ratio=10:attack=3:release=130:makeup=2.3:knee=2:detection=peak:link=maximum,
-            alimiter=limit=0.95:attack=5:release=50:level=false,
-            aformat=sample_fmts=flt
-        ]
-
-    DRC+ with E-AC3:
-
-        ad-lavc-ac3drc=0.8
-        @drcaudio:lavfi=[
-            aresample=...,
-            alimiter=limit=0.95:attack=5:release=50:level=false,
-            aformat=sample_fmts=flt
-        ]
-
-    Surround Downmix + DRC Voice + Voice Boost + Volume Boost:
-
-        @dialoguedownmix:lavfi=[pan=stereo|...],
-        @drcaudio:lavfi=[aresample=...,dynaudnorm=...,bass=...,equalizer=...,acompressor=...,alimiter=...],
-        @voiceboost:lavfi=[DRC-tuned EQ preset],
-        @volumeboost:lavfi=[volume=<dB>dB,alimiter=...:level=false]
+    6. Persist audio filters does not add filters; it saves the active levels
+       across files. Toggling Alternative filters on or off resets active
+       filter levels to Off so presets do not mix across modes.
 
 
-DYNAMICS (DRC)
-==============
+STANDARD (DEFAULT) FILTERS
+==========================
 
-Level 1 — Leveler:
+1. Dynamics (`@drcaudio`)
+-------------------------
+
+Level 1 - Leveler:
 
     @drcaudio:lavfi=[
         dynaudnorm=framelen=420:gausssize=7:peak=0.93:maxgain=6.0:coupling=1,
@@ -110,17 +73,18 @@ Level 1 — Leveler:
         alimiter=limit=0.96:attack=2:release=20:level=false
     ]
 
-Level 2 — DRC:
+Level 2 - DRC:
 
     @drcaudio:lavfi=[
-        dynaudnorm=f=100:p=1/sqrt(2):m=100:s=12:g=11,
-        aresample=[in_chlayout=stereo:out_chlayout=stereo:]out_sample_fmt=flt
+        aresample=[in_chlayout=stereo:out_chlayout=stereo:]out_sample_fmt=flt,
+        highpass=f=65:p=2,
+        dynaudnorm=f=100:p=1/sqrt(2):m=25:s=12:g=11,
+        aformat=sample_fmts=flt
     ]
 
-Level 3 — DRC+:
+Level 3 - DRC+ (non-E-AC-3 tracks, including AC-3):
 
-    For non-E-AC3 selected audio tracks (including AC3):
-
+    ad-lavc-ac3drc=0
     @drcaudio:lavfi=[
         aresample=[in_chlayout=stereo:out_chlayout=stereo:]out_sample_fmt=flt,
         acompressor=threshold=0.025:ratio=10:attack=3:release=130:makeup=2.3:knee=2:detection=peak:link=maximum,
@@ -128,196 +92,216 @@ Level 3 — DRC+:
         aformat=sample_fmts=flt
     ]
 
-    For E-AC3 selected audio tracks, DRC+ skips the software compressor and
-    enables native decoder DRC scale:
+Level 3 - DRC+ (E-AC-3 tracks):
 
     ad-lavc-ac3drc=0.8
-
     @drcaudio:lavfi=[
         aresample=[in_chlayout=stereo:out_chlayout=stereo:]out_sample_fmt=flt,
         alimiter=limit=0.95:attack=5:release=50:level=false,
         aformat=sample_fmts=flt
     ]
 
-    When DRC+ is off, or when the selected track is not E-AC3, mpvNova sets:
+Level 4 - DRC Voice:
 
-    ad-lavc-ac3drc=0
-
-Level 4 — DRC Voice:
+    On 2.0 stereo tracks, inserts `stereotools=mlev=1.08:slev=0.80` right after
+    `aresample` to bring centered dialogue ahead of wide stereo music/SFX.
 
     @drcaudio:lavfi=[
         aresample=[in_chlayout=stereo:out_chlayout=stereo:]out_sample_fmt=flt,
-        dynaudnorm=f=100:p=1/sqrt(2):m=100:s=12:g=11,
-        bass=g=-9:f=180:t=q:w=0.7,
-        equalizer=f=2400:t=q:w=0.8:g=2.5,
+        [stereotools=mlev=1.08:slev=0.80,]   (2.0 stereo only)
+        highpass=f=75:p=2,
+        bass=g=-3.5:f=160:t=q:w=0.7,
+        dynaudnorm=f=100:p=1/sqrt(2):m=25:s=12:g=11,
+        equalizer=f=2400:t=q:w=0.8:g=2.0,
         acompressor=threshold=0.18:ratio=4:attack=5:release=220:makeup=2.4:knee=2.8:detection=rms:link=maximum,
         alimiter=limit=0.90:attack=5:release=80:level=false,
         aformat=sample_fmts=flt
     ]
 
-    If Voice Boost is also enabled (and Volume Boost is off), mpvNova appends a
-    post-EQ safety ceiling:
 
-    @drcvoicepeak:lavfi=[alimiter=limit=0.90:attack=5:release=80:level=false]
+2. Voice Boost (`@voiceboost`)
+------------------------------
+
+Single-peak ANSI S3.5 presence curve with mild low-mid mud trim and gentle
+sibilance dip (no stacked mid-high peaks).
+
+Standalone (Dynamics Off or Leveler):
+
+    Level 1 (Light):
+        highpass=f=70:p=2, equalizer=f=260:t=q:w=1.0:g=-1.2,
+        equalizer=f=2400:t=q:w=0.75:g=1.6, equalizer=f=6800:t=q:w=1.1:g=-0.8
+
+    Level 2 (Clear):
+        highpass=f=75:p=2, equalizer=f=260:t=q:w=1.0:g=-2.0,
+        equalizer=f=2450:t=q:w=0.75:g=2.4, equalizer=f=6800:t=q:w=1.1:g=-1.2
+
+    Level 3 (Strong):
+        highpass=f=80:p=2, equalizer=f=250:t=q:w=1.0:g=-2.8,
+        equalizer=f=2500:t=q:w=0.75:g=3.2, equalizer=f=6600:t=q:w=1.1:g=-1.6
+
+On top of DRC / DRC+ / DRC Voice (`drcVoiceBoostPresets`):
+
+    Level 1 (Light):  same as above with 2400 Hz gain +1.4 dB
+    Level 2 (Clear):  same as above with 2450 Hz gain +2.2 dB
+    Level 3 (Strong): same as above with 2500 Hz gain +3.0 dB
 
 
-SURROUND DOWNMIX
-================
+3. Volume Boost (`@volumeboost`)
+--------------------------------
 
-Only applies when the selected audio track has 6 or more channels.
+Available steps: 0, +3, +6, +9, +12, +15, +18 dB
 
-Level 1 — Balanced:
+With Dynamics active:
 
-    @dialoguedownmix:lavfi=[
+    @volumeboost:lavfi=[
+        volume=<dB>dB,
+        alimiter=limit=<limit>:attack=2:release=20:level=false
+    ]
+    Limiters: <=3: 0.97 | <=6: 0.95 | <=9: 0.93 | <=12: 0.91 | >12: 0.89
+
+With Dynamics off:
+
+    @volumeboost:lavfi=[
+        acompressor=threshold=<t>:ratio=<r>:attack=6:release=90:knee=3.0:link=average:detection=rms:makeup=1.02,
+        volume=<dB>dB,
+        alimiter=limit=<limit>:attack=2:release=20:level=false
+    ]
+    <=3 dB:  threshold=-19dB, ratio=1.6, limit=0.95
+    <=6 dB:  threshold=-20dB, ratio=1.9, limit=0.93
+    <=9 dB:  threshold=-21dB, ratio=2.2, limit=0.91
+    <=12 dB: threshold=-22dB, ratio=2.5, limit=0.89
+    >12 dB:  threshold=-23dB, ratio=2.8, limit=0.87
+
+
+4. Surround Downmix (`@dialoguedownmix`)
+----------------------------------------
+
+Applied only when the selected track has 3+ channels.
+
+    Level 1 (Balanced):
         pan=stereo|
         FL=0.88*FL+0.78*FC+0.24*BL+0.24*SL+0.08*BR+0.08*SR+0.18*LFE|
         FR=0.88*FR+0.78*FC+0.24*BR+0.24*SR+0.08*BL+0.08*SL+0.18*LFE
-    ]
 
-Level 2 — Dialogue:
-
-    @dialoguedownmix:lavfi=[
+    Level 2 (Dialogue):
         pan=stereo|
         FL=0.80*FL+0.94*FC+0.17*BL+0.17*SL+0.05*BR+0.05*SR+0.14*LFE|
         FR=0.80*FR+0.94*FC+0.17*BR+0.17*SR+0.05*BL+0.05*SL+0.14*LFE
-    ]
 
-Level 3 — Strong center:
-
-    @dialoguedownmix:lavfi=[
+    Level 3 (Strong center):
         pan=stereo|
         FL=0.72*FL+1.10*FC+0.12*BL+0.12*SL+0.03*BR+0.03*SR+0.10*LFE|
         FR=0.72*FR+1.10*FC+0.12*BR+0.12*SR+0.03*BL+0.03*SL+0.10*LFE
-    ]
 
-Level 4 — Max center:
-
-    @dialoguedownmix:lavfi=[
+    Level 4 (Max center):
         aresample=out_chlayout=stereo:out_sample_fmt=flt:center_mix_level=3.5:rematrix_maxval=1.0
-    ]
 
 
-VOLUME BOOST
-============
+ALTERNATIVE FILTERS (OPT-IN, 10 PRESETS PER CATEGORY)
+=====================================================
 
-Available levels:
-
-    0, +3, +6, +9, +12, +15, +18 dB
-
-If Dynamics (Leveler, DRC, DRC+, or DRC Voice) is active:
-
-    @volumeboost:lavfi=[
-        volume=<dB>dB,
-        alimiter=limit=<limit>:attack=2:release=20:level=false
-    ]
-
-Limiter value by boost amount:
-
-    <= +3 dB:  0.97
-    <= +6 dB:  0.95
-    <= +12 dB: 0.93
-    <= +15 dB: 0.91
-    >  +15 dB: 0.89
-
-If Dynamics is off:
-
-    @volumeboost:lavfi=[
-        acompressor=threshold=<threshold>:ratio=<ratio>:attack=6:release=90:knee=3.0:link=average:detection=rms:makeup=1.02,
-        volume=<dB>dB,
-        alimiter=limit=<limit>:attack=2:release=20:level=false
-    ]
-
-Compressor/limiter values by boost amount:
-
-    <= +3 dB:  threshold=-19dB, ratio=1.6, limit=0.95
-    <= +6 dB:  threshold=-20dB, ratio=1.9, limit=0.93
-    <= +12 dB: threshold=-21dB, ratio=2.2, limit=0.91
-    <= +15 dB: threshold=-22dB, ratio=2.5, limit=0.89
-    >  +15 dB: threshold=-23dB, ratio=2.8, limit=0.87
+Enabled via the "Alternative filters" toggle at the bottom of the Audio
+Filters panel (`alternative_audio_filters`, default Off). Uses a -1.0 dBFS
+(`0.89`) true-peak limiter margin across all stages and 3-band Linkwitz-Riley
+4th-order multiband crossovers (`acrossover=split=220 3800:order=4th` ->
+3x linked RMS `acompressor` with `makeup >= 1` -> `amix=inputs=3:weights=...:normalize=0`).
 
 
-VOICE BOOST
-===========
+1. Alternative Dynamics (`@drcaudio`, 10 presets)
+-------------------------------------------------
 
-Standard Voice Boost (used when Dynamics is Off or Leveler):
+    1. Gentle:
+       dynaudnorm=framelen=450:gausssize=9:peak=0.89:maxgain=3.5:coupling=1,
+       acompressor=threshold=-20dB:ratio=1.5:attack=20:release=320:knee=4.0:link=maximum:detection=rms:makeup=1.04,
+       alimiter=limit=0.89:attack=4:release=55:level=false
 
-Level 1 — Light:
+    2. Leveler:
+       dynaudnorm=framelen=400:gausssize=9:peak=0.89:maxgain=4.5:coupling=1,
+       acompressor=threshold=-22dB:ratio=1.7:attack=18:release=300:knee=4.0:link=maximum:detection=rms:makeup=1.06,
+       alimiter=limit=0.89:attack=4:release=55:level=false
 
-    @voiceboost:lavfi=[
-        highpass=f=76:p=2,
-        equalizer=f=180:t=q:w=0.8:g=-0.8,
-        equalizer=f=360:t=q:w=1.0:g=-0.9,
-        equalizer=f=1300:t=q:w=1.1:g=1.2,
-        equalizer=f=2400:t=q:w=0.9:g=1.8,
-        equalizer=f=3500:t=q:w=0.9:g=1.4,
-        equalizer=f=6600:t=q:w=1.0:g=-0.3
-    ]
+    3. Soft DRC:
+       3-band LR4 multiband (low 3.2:1, mid 2.0:1 makeup 1.18, high 2.8:1),
+       amix weights=0.95 1 0.96, dynaudnorm(framelen=320,gausssize=7,maxgain=4.5), limiter 0.89
 
-Level 2 — Clear:
+    4. DRC:
+       3-band LR4 multiband (low 4.5:1, mid 2.6:1 makeup 1.30, high 3.5:1),
+       amix weights=0.92 1 0.95, dynaudnorm(framelen=280,gausssize=7,maxgain=6.0), limiter 0.89
 
-    @voiceboost:lavfi=[
-        highpass=f=82:p=2,
-        equalizer=f=172:t=q:w=0.8:g=-1.2,
-        equalizer=f=360:t=q:w=1.0:g=-1.3,
-        equalizer=f=1450:t=q:w=1.1:g=1.8,
-        equalizer=f=2620:t=q:w=0.9:g=2.7,
-        equalizer=f=3720:t=q:w=0.9:g=2.0,
-        equalizer=f=6900:t=q:w=1.0:g=-0.4
-    ]
+    5. DRC+ (enables ad-lavc-ac3drc=0.8 + limiter-only stage on E-AC-3):
+       3-band LR4 multiband (low 6.0:1, mid 3.4:1 makeup 1.55, high 4.5:1),
+       amix weights=0.86 1 0.90, dynaudnorm(framelen=220,gausssize=7,maxgain=8.0), limiter 0.89
 
-Level 3 — Strong:
+    6. Late night:
+       3-band LR4 multiband (low 7.5:1, mid 3.8:1 makeup 1.65, high 5.5:1),
+       amix weights=0.76 1 0.85, dynaudnorm(framelen=200,gausssize=7,peak=0.87,maxgain=9.0), limiter 0.89
 
-    @voiceboost:lavfi=[
-        highpass=f=88:p=2,
-        equalizer=f=165:t=q:w=0.8:g=-1.8,
-        equalizer=f=360:t=q:w=1.0:g=-1.9,
-        equalizer=f=1600:t=q:w=1.1:g=2.4,
-        equalizer=f=2900:t=q:w=0.9:g=3.6,
-        equalizer=f=4000:t=q:w=0.9:g=2.6,
-        equalizer=f=7200:t=q:w=1.0:g=-0.6
-    ]
+    7. Cinema:
+       3-band LR4 multiband (low 3.8:1, mid 2.2:1 makeup 1.22, high 3.0:1),
+       amix weights=0.96 1 0.96, dynaudnorm(framelen=360,gausssize=7,peak=0.89,maxgain=4.0), limiter 0.89
+
+    8. Dialogue:
+       Channel-aware separator (2.0: stereotools mlev=1.12 slev=0.76;
+       5.0/5.1/7.1 without downmix: Center 1.0, L/R 0.76, Sur 0.65, LFE 0.75) +
+       equalizer=f=240:t=q:w=1.0:g=-1.8 + 3-band LR4 multiband
+       (low 4.8:1, mid 2.7:1 makeup 1.40, high 3.8:1, weights=0.85 1 0.92),
+       dynaudnorm(framelen=280,gausssize=7,maxgain=4.5), limiter 0.89
+
+    9. Anime:
+       Channel-aware separator (2.0: stereotools mlev=1.18 slev=0.64;
+       5.0/5.1/7.1 without downmix: Center 1.0, L/R 0.66, Sur 0.52, LFE 0.70) +
+       3-band LR4 multiband (low 5.5:1, mid 2.8:1 makeup 1.45, high 4.5:1,
+       weights=0.84 1 0.88), dynaudnorm(framelen=300,gausssize=7,maxgain=3.5),
+       alimiter=limit=0.89:attack=5:release=60:level=false
+
+    10. Anime+:
+       Channel-aware separator (2.0: stereotools mlev=1.22 slev=0.54;
+       5.0/5.1/7.1 without downmix: Center 1.0, L/R 0.58, Sur 0.44, LFE 0.65) +
+       highpass=f=70:p=2 + 3-band LR4 multiband (low 6.5:1, mid 3.2:1
+       makeup 1.55, high 5.0:1, weights=0.78 1 0.84),
+       dynaudnorm(framelen=260,gausssize=7,maxgain=5.0),
+       alimiter=limit=0.89:attack=5:release=60:level=false
 
 
-DRC-SPECIFIC VOICE BOOST
-========================
+2. Alternative Voice Boost (`@voiceboost` + `@altvoicepeak`, 10 presets)
+------------------------------------------------------------------------
 
-Used when DRC, DRC+, or DRC Voice is active.
+Progressive single-peak ANSI S3.5 presence + mud cut + sibilance dip:
 
-Level 1 — Light:
+    1. Warm:       hp 65, 250Hz -0.8, 2200Hz +0.9, 6800Hz -0.5
+    2. Subtle:     hp 70, 260Hz -1.0, 2300Hz +1.2, 6800Hz -0.7
+    3. Light:      hp 70, 260Hz -1.2, 2400Hz +1.5, 6800Hz -0.8
+    4. Natural:    hp 72, 260Hz -1.6, 2400Hz +1.8, 6800Hz -1.0
+    5. Clear:      hp 75, 260Hz -2.0, 2450Hz +2.2, 6800Hz -1.2
+    6. Crisp:      hp 78, 255Hz -2.4, 2500Hz +2.6, 6700Hz -1.4
+    7. Strong:     hp 80, 250Hz -2.8, 2500Hz +3.0, 6600Hz -1.6
+    8. Focused:    hp 85, 240Hz -3.2, 2550Hz +3.4, 6500Hz -1.8
+    9. Broadcast:  hp 90, 230Hz -3.6, 2600Hz +3.8, 6400Hz -2.0
+    10. Max speech: hp 95, 220Hz -4.0, 2650Hz +4.2, 6200Hz -2.2
 
-    @voiceboost:lavfi=[
-        highpass=f=70:p=2,
-        equalizer=f=220:t=q:w=0.9:g=-0.7,
-        equalizer=f=520:t=q:w=1.0:g=-0.8,
-        equalizer=f=1100:t=q:w=1.1:g=1.2,
-        equalizer=f=1650:t=q:w=1.0:g=2.2,
-        equalizer=f=2500:t=q:w=0.95:g=2.4,
-        equalizer=f=3600:t=q:w=1.0:g=0.8,
-        equalizer=f=6400:t=q:w=1.0:g=-1.0
-    ]
 
-Level 2 — Clear:
+3. Alternative Volume Boost (`@volumeboost`, 10 steps)
+------------------------------------------------------
 
-    @voiceboost:lavfi=[
-        highpass=f=73:p=2,
-        equalizer=f=205:t=q:w=0.9:g=-1.1,
-        equalizer=f=490:t=q:w=1.0:g=-1.2,
-        equalizer=f=1175:t=q:w=1.1:g=1.8,
-        equalizer=f=1800:t=q:w=1.0:g=3.1,
-        equalizer=f=2675:t=q:w=0.95:g=3.3,
-        equalizer=f=3675:t=q:w=1.0:g=1.0,
-        equalizer=f=6700:t=q:w=1.0:g=-1.3
-    ]
+Available steps: 0, +2, +4, +6, +8, +10, +12, +14, +16, +18, +20 dB
+All steps use `alimiter=limit=0.89:attack=3:release=40:level=false` (and when
+Dynamics is off, precede `volume` with a linked RMS `acompressor` from
+`-19dB / 1.4:1` up to `-24dB / 2.9:1`, `makeup=1.02`).
 
-Level 3 — Strong:
 
-    @voiceboost:lavfi=[
-        highpass=f=76:p=2,
-        equalizer=f=190:t=q:w=0.9:g=-1.6,
-        equalizer=f=460:t=q:w=1.0:g=-1.7,
-        equalizer=f=1250:t=q:w=1.1:g=2.4,
-        equalizer=f=1950:t=q:w=1.0:g=4.0,
-        equalizer=f=2900:t=q:w=0.95:g=4.2,
-        equalizer=f=3800:t=q:w=1.0:g=1.2,
-        equalizer=f=7000:t=q:w=1.0:g=-1.6
-    ]
+4. Alternative Surround Downmix (`@dialoguedownmix`, 10 presets)
+----------------------------------------------------------------
+
+LFE-omitted, normalized headroom (`<`), named channel labels (`FL/FR/FC/BL/BR/SL/SR`)
+with 5.1 vs 7.1 surround scaling:
+
+    1. ITU:           L/R 1.00, C 0.71, Sur 0.71 (7.1: 0.50)
+    2. Cinema:        L/R 1.00, C 0.78, Sur 0.58 (7.1: 0.42)
+    3. Balanced:      L/R 1.00, C 0.85, Sur 0.45 (7.1: 0.32)
+    4. Warm TV:       L/R 0.92, C 0.92, Sur 0.38 (7.1: 0.27)
+    5. Clear:         L/R 0.84, C 0.99, Sur 0.32 (7.1: 0.23)
+    6. Dialogue:      L/R 0.75, C 1.06, Sur 0.25 (7.1: 0.18)
+    7. Voice focus:   L/R 0.66, C 1.08, Sur 0.20 (7.1: 0.14)
+    8. Strong center: L/R 0.58, C 1.10, Sur 0.16 (7.1: 0.11)
+    9. Night center:  L/R 0.46, C 1.15, Sur 0.10 (7.1: 0.07)
+    10. Max center:   aresample=out_chlayout=stereo:out_sample_fmt=flt:center_mix_level=3.5:rematrix_maxval=1.0
