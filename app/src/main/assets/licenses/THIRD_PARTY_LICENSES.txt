@@ -55,9 +55,10 @@ Native Playback Libraries
 
 Bundled Fonts (SIL Open Font License 1.1)
 -----------------------------------------
-Archivo, Atkinson Hyperlegible, Barlow, Figtree, IBM Plex Sans, Inter,
-Karla, Lato, Lexend, Manrope, Mulish, Noto Sans, Nunito Sans, Open Sans,
-Roboto Condensed, Rubik, Source Sans 3, Tinos, Work Sans.
+Archivo, Atkinson Hyperlegible, Barlow, Figtree, Fira Sans, IBM Plex Mono,
+IBM Plex Sans, Inter, Karla, Lato, Lexend, Manrope, Mulish, Noto Sans,
+Nunito Sans, Open Sans, Roboto Condensed, Rubik, Source Sans 3, Tinos,
+Work Sans.
 Full OFL 1.1 license texts are viewable under "Bundled font licenses"
 and packaged inside the APK under assets/font-licenses/.
 
