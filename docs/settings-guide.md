@@ -244,7 +244,7 @@ the subtitle you want to remove. This unloads it from the player and deletes its
 
 Open **Subtitle customization** from the subtitle controls. **Enabled** turns the custom style on or off, and the **Presets** button next to it opens 10 built-in subtitle presets alongside your saved user presets. The separate preview is a sample of your style, not a full rendering of every authored ASS effect or an image subtitle.
 
-mpvNova bundles 5 static subtitle font families (**Fira Sans**, **Open Sans**, **Lato**, **Roboto Condensed**, and **IBM Plex Mono**) in addition to Android system fonts and any fonts you import yourself. Built-in presets show which font they use (for example, **Anime Stream** uses Trebuchet MS when imported, falling back automatically to Fira Sans).
+mpvNova bundles 7 static subtitle font families (**Atkinson Hyperlegible**, **Fira Sans**, **IBM Plex Mono**, **Lato**, **Open Sans**, **Roboto Condensed**, and **Tinos**) in addition to Android system fonts and any fonts you import yourself. Built-in presets show which font they use (for example, **Anime Stream** uses Trebuchet MS when imported, falling back automatically to Fira Sans).
 
 With **Preserve Signs & Songs / forced styling** enabled, matching tracks use their original styling and the subtitle controls show **Original (auto)**. Switching to a full-subtitle track restores your usual style setting without changing your saved design or presets. Detection uses track labels and forced flags; ASS/SSA format alone does not identify a Signs & Songs track.
 
