@@ -242,7 +242,9 @@ the subtitle you want to remove. This unloads it from the player and deletes its
 
 ## Subtitle Customization
 
-Open **Subtitle customization** from the subtitle controls. **Enabled** turns the custom style on or off. The separate preview is a sample of your style, not a full rendering of every authored ASS effect or an image subtitle.
+Open **Subtitle customization** from the subtitle controls. **Enabled** turns the custom style on or off, and the **Presets** button next to it opens 10 built-in subtitle presets alongside your saved user presets. The separate preview is a sample of your style, not a full rendering of every authored ASS effect or an image subtitle.
+
+mpvNova bundles 5 static subtitle font families (**Fira Sans**, **Open Sans**, **Lato**, **Roboto Condensed**, and **IBM Plex Mono**) in addition to Android system fonts and any fonts you import yourself. Built-in presets show which font they use (for example, **Anime Stream** uses Trebuchet MS when imported, falling back automatically to Fira Sans).
 
 With **Preserve Signs & Songs / forced styling** enabled, matching tracks use their original styling and the subtitle controls show **Original (auto)**. Switching to a full-subtitle track restores your usual style setting without changing your saved design or presets. Detection uses track labels and forced flags; ASS/SSA format alone does not identify a Signs & Songs track.
 
@@ -299,27 +301,28 @@ Open the player's **Audio** panel. These are audio-processing tools, not separat
 
 | Control | Behavior |
 | --- | --- |
-| Voice boost | Speech-focused EQ presets: **Light**, **Clear**, and **Strong**. |
-| Volume boost | Raises overall loudness (`+3` to `+18 dB` in `3 dB` steps) after dynamics processing, with a safe peak limiter. |
-| DRC | Unified dynamics control with **Leveler** (smooth real-time leveling), **DRC**, **DRC+** (E-AC3 native DRC / peak compression), and **DRC Voice** (dialogue-focused compression and bass cut). |
-| Surround downmix | Dialogue-weighted surround-to-stereo downmixing (**Balanced**, **Dialogue**, **Strong center**, and **Max center**). Active on 5.1/7.1 multichannel sources. |
+| Voice boost | Speech-focused EQ presets: **Light**, **Clear**, and **Strong** (10 presets in Alternative filters mode). |
+| Volume boost | Raises overall loudness (`+3` to `+18 dB` in `3 dB` steps) after dynamics processing, with a safe peak limiter (`+2` to `+20 dB` in `2 dB` steps in Alternative filters mode). |
+| DRC | Unified dynamics control with **Leveler** (smooth real-time leveling), **DRC**, **DRC+** (E-AC3 native DRC / peak compression), and **DRC Voice** (dialogue-focused compression and bass cut), or 10 research-backed presets (including Anime/Dialogue presets) in Alternative filters mode. |
+| Surround downmix | Dialogue-weighted surround-to-stereo downmixing (**Balanced**, **Dialogue**, **Strong center**, and **Max center**, or 10 presets in Alternative filters mode). Active on multichannel sources. |
+| Alternative filters | Opt-in toggle at the bottom of the Audio panel that switches all four categories to the expanded 10-preset Alternative filter set and resets active levels cleanly when toggling. |
 | Persist filters | Keeps the current filter setup for the next file. |
 | Audio delay | Adjusts audio synchronization. |
 
-Processing applies to decoded audio, not an untouched compressed passthrough bitstream. Start with one tool at a time and avoid stacking boosts unnecessarily.
+Processing applies to decoded audio, not an untouched compressed passthrough bitstream. Start with one tool at a time and avoid stacking boosts unnecessarily. See [AUDIO_FILTERS.txt](AUDIO_FILTERS.txt) for exact filter chains.
 
 ## HDMI Audio Passthrough
 
-Open **Settings > General > Audio passthrough**. The default is **Off**. Changes apply to playback started after changing the setting.
+Open **Settings > General > Audio passthrough**, or adjust it live during playback in the player drawer's **Audio** tab. The default is **Off**. Changes made in the player drawer apply immediately to the active track, and live HDMI hotplug / headset route changes automatically re-evaluate passthrough during playback.
 
 | Setting | Behavior |
 | --- | --- |
-| HDMI audio passthrough | **Off** decodes everything to PCM. **Automatic** enables formats supported by the active HDMI route and Android's direct IEC61937 probe; it stays off on Bluetooth and speaker outputs. **Manual codec selection** uses the chosen codecs even if Android's capability reporting is incomplete. Manual selection can still fail on a receiver or route that rejects the format. |
-| Passthrough codecs | Codecs used in Manual mode: Dolby Digital (AC-3), Dolby Digital Plus (E-AC-3), Dolby TrueHD, DTS, and DTS-HD Master Audio. Dolby Atmos is carried inside TrueHD or E-AC-3 and follows that codec. |
+| HDMI audio passthrough | **Off** decodes everything to PCM. **Automatic** verifies both the active HDMI IEC61937 carrier and per-codec receiver EDID/direct-profile support (so Dolby-only TVs and soundbars are not sent DTS bitstreams), and stays off on Bluetooth, wired/USB headset, and speaker outputs. **Manual codec selection** uses the chosen codecs directly when Android's capability reporting is incomplete. Manual selection can still fail on a receiver or route that rejects the format. |
+| Passthrough codecs | Enabled in Manual mode (also available directly in the player drawer's Audio tab when Manual is selected): Dolby Digital (AC-3), Dolby Digital Plus (E-AC-3), Dolby TrueHD, DTS, and DTS-HD Master Audio. Dolby Atmos is carried inside TrueHD or E-AC-3 and follows that codec. |
 
-Pass-through sends the original compressed frames over HDMI for the AVR to decode. While a bitstream is active (or pending during a file/track switch), audio filters and decoded-audio processing are bypassed: downmix, DRC/night mode, voice/volume boost, speed/pitch changes, interpolation resampling, and audio-focus ducking are unavailable. The audio panel labels those rows **Bypassed** (passthrough), and audio-focus duck requests pause instead of changing the bitstream. Audio delay remains available as a timing offset. The player keeps the prior filter levels, playback speed, video-sync mode, and interpolation setting, then restores them on PCM tracks, codec fallback, or switching back to PCM.
+Pass-through sends the original compressed frames over HDMI for the AVR to decode. While a bitstream is active (or pending during a file or track switch), audio filters and decoded-audio processing are bypassed: downmix, DRC/night mode, voice/volume boost, speed/pitch changes, interpolation resampling, and audio-focus ducking are unavailable. The audio panel labels those rows **Bypassed**, and audio-focus duck requests pause instead of changing the bitstream. Audio delay remains available as a timing offset. The player keeps the prior filter levels, playback speed, video-sync mode, and interpolation setting, then restores them on PCM tracks, codec fallback, video-only files, disabled audio (`aid=no`), or switching back to PCM.
 
-**Off** leaves `audio-spdif` untouched, so an explicit `audio-spdif` line in `mpv.conf` still works and is handled with the same bypass/restore behavior. Automatic and Manual set the option for playback started after changing the setting and stay off without an eligible HDMI output. Bitstream support still depends on the HDMI chain, receiver EDID, and the selected audio track; Jellyfin or another server must direct-play the original codec rather than transcode it. Use a PCM or AAC track to confirm normal playback at any time.
+**Off** leaves `audio-spdif` untouched, so an explicit `audio-spdif` line in `mpv.conf` still works and is handled with the same bypass/restore behavior. Automatic and Manual take precedence over `mpv.conf` while enabled and stay off without an eligible HDMI output. Bitstream support still depends on the HDMI chain, receiver EDID, and the selected audio track; Jellyfin or another server must direct-play the original codec rather than transcode it. Use a PCM or AAC track to confirm normal playback at any time.
 
 ## Network And Buffering
 
@@ -470,7 +473,7 @@ Any remote button wakes the screensaver.
 | Release history | Shows published release notes. |
 | Copy debug info | Copies app, native library, Android, device, and decoder information for troubleshooting. |
 | Export config bundle | Exports configuration and support diagnostics. Review the contents before sharing; configuration can contain private URLs or credentials you added yourself. |
-| Export full backup | Backs up preferences and supported user files, including config files, fonts, screensaver artwork, and managed shaders. TMDB credentials are excluded. |
+| Export full backup | Backs up preferences and supported user files, including config files, fonts, screensaver artwork, and managed shaders. Encrypted credentials (TMDB, subtitle providers, and network server passwords) are stored outside cloud Auto Backup and excluded from backups. |
 | Import full backup | Replaces the current installation's supported settings and user files with the backup. |
 | Open-source licenses | View licenses and notices for mpvNova and its bundled libraries (**Settings > Support**). |
 | Privacy summary | Summary of what data stays on-device and when optional online services are contacted (**Settings > Support**). |

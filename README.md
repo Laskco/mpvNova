@@ -120,12 +120,13 @@ Optional: [Compile mpvNova for speed after sideloading](docs/speed-compilation.m
 - Hyper-optimized [libass](https://github.com/Laskco/mpvNova-libass) for heavy ASS subtitles
 - Live **Color Theme Studio** with 39 built-in cinema & OLED presets (including OG OLED and borderless modes), 20 accent colors, custom hex color picker, custom surfaces, panel depth, border styles, focus styling, text tones, and saved/shareable presets
 - Live player bar customization (17 built-in presets, surfaces, seekbar colors, thumb outline/color, button order, focus effects) and clock/title styling (17 built-in presets)
-- Subtitle styling, custom fonts, dual subtitles, live subtitle delay HUD (1-tap sync, voice/text sync, per-series delay), and embedded-reference subtitle auto-sync
+- Subtitle styling with **Presets** (10 built-in presets, 5 bundled font families, custom font import), dual subtitles, live subtitle delay HUD (1-tap sync, voice/text sync, per-series delay), and embedded-reference subtitle auto-sync
 - Built-in OpenSubtitles.com, SubDL, and Wyzie search
 - Intro, outro, recap, and credits skipping
-- Audio filters (Voice boost, Volume boost, unified DRC/Leveler, Surround downmix), Bluetooth delay, and video adjustments
+- Audio filters (tuned stock Voice boost, Volume boost, unified DRC/Leveler, Surround downmix, plus opt-in **Alternative filters** with 10 presets per category), Bluetooth delay, and video adjustments
+- **HDMI audio passthrough** (Off, Automatic with per-codec HDMI EDID probing, and Manual codec selection) for AC-3, E-AC-3/Atmos, TrueHD/Atmos, DTS, and DTS-HD MA, with live HDMI hotplug handling, in-player Audio drawer controls, and automatic filter/speed/sync bypass and restore
 - Automatic Hi10P/MPEG2 fallbacks and decoder controls
-- Network shares & media servers browser (SMB, WebDAV, HTTP, FTP/FTPS, SFTP, NFS, DLNA/UPnP, Jellyfin/Emby, and S3-compatible storage) with LAN discovery and local Range-streaming proxy
+- Network shares & media servers browser (SMB, WebDAV, HTTP, FTP/FTPS, SFTP, NFS, DLNA/UPnP, Jellyfin/Emby, and S3-compatible storage) with LAN discovery, server reordering, and local Range-streaming proxy
 - Network and buffering presets
 - GPU shader management
 - Playback resume, auto-next, and per-series memory
