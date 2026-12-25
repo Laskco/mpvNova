@@ -17,7 +17,6 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
-import java.util.zip.GZIPInputStream
 
 private const val PROXY_TAG = "NetworkStreamProxy"
 private const val PROXY_BACKLOG = 32
@@ -27,11 +26,6 @@ private const val MAX_STREAM_TIMEOUT_SECONDS = 300
 private const val MILLIS_PER_SECOND = 1_000
 private const val SMB_IDLE_TIMEOUT_MS = 90_000L
 private const val SMB_SWEEP_INTERVAL_SECONDS = 60L
-private const val SMB_CHUNK_BYTES = 512 * 1024
-private const val HTTP_CHUNK_BYTES = 256 * 1024
-private const val MIN_PROXY_BUFFER_BYTES = 4 * 1024
-private const val BUFFER_POOL_LIMIT = 4
-private const val HEADER_SNIFF_LIMIT_BYTES = 256 * 1024
 private const val MAX_REGISTERED_STREAMS = 1024
 private const val TOKEN_BYTE_COUNT = 16
 private const val HEX_CHARS = "0123456789abcdef"
@@ -41,169 +35,16 @@ private const val LOW_NIBBLE_MASK = 0x0F
 private const val PATH_PARTS_MIN = 4
 private const val HTTP_OK = 200
 private const val HTTP_PARTIAL = 206
-private const val HTTP_REDIRECT_MIN = 300
-private const val HTTP_NOT_MODIFIED = 304
-private const val HTTP_REDIRECT_MAX = 399
 private const val HTTP_BAD_REQUEST = 400
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_METHOD_NOT_ALLOWED = 405
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private const val HTTP_BAD_GATEWAY = 502
-private const val MAX_DIRECT_REDIRECTS = 5
-private const val DEFAULT_HTTP_PORT = 80
-private const val DEFAULT_HTTPS_PORT = 443
 private const val LOOPBACK_OCTET_1: Byte = 127
 private const val LOOPBACK_OCTET_2: Byte = 0
 private const val LOOPBACK_OCTET_3: Byte = 0
 private const val LOOPBACK_OCTET_4: Byte = 1
-
-private object ProxyTransferBuffers {
-    private val lock = Any()
-    private val smbPool = ArrayDeque<ByteArray>(BUFFER_POOL_LIMIT)
-    private val httpPool = ArrayDeque<ByteArray>(BUFFER_POOL_LIMIT)
-
-    fun borrowSmb(contentLength: Long): Pair<ByteArray, Boolean> =
-        borrow(SMB_CHUNK_BYTES, smbPool, contentLength)
-
-    fun returnSmb(buffer: ByteArray) = release(buffer, smbPool)
-
-    fun borrowHttp(contentLength: Long): Pair<ByteArray, Boolean> =
-        borrow(HTTP_CHUNK_BYTES, httpPool, contentLength)
-
-    fun returnHttp(buffer: ByteArray) = release(buffer, httpPool)
-
-    fun createPrefixCollector(existingBytes: Int, fromZero: Boolean, contentLength: Long): ByteArrayOutputStream? {
-        if (!fromZero || existingBytes >= HEADER_SNIFF_LIMIT_BYTES) return null
-        val initialCap = if (contentLength > 0L) {
-            contentLength.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES.toLong()).toInt()
-        } else {
-            MIN_PROXY_BUFFER_BYTES
-        }
-        return ByteArrayOutputStream(initialCap)
-    }
-
-    fun appendPrefix(
-        prefixOut: ByteArrayOutputStream?,
-        buf: ByteArray,
-        read: Int,
-        onComplete: (ByteArray) -> Unit,
-    ): Boolean {
-        if (prefixOut == null || prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) return false
-        val captureLen = read.coerceAtMost(HEADER_SNIFF_LIMIT_BYTES - prefixOut.size())
-        prefixOut.write(buf, 0, captureLen)
-        if (prefixOut.size() >= HEADER_SNIFF_LIMIT_BYTES) {
-            onComplete(prefixOut.toByteArray())
-            return true
-        }
-        return false
-    }
-
-    fun flushPrefix(prefixOut: ByteArrayOutputStream?, alreadyCompleted: Boolean, onComplete: (ByteArray) -> Unit) {
-        if (!alreadyCompleted && prefixOut != null && prefixOut.size() > 0) {
-            onComplete(prefixOut.toByteArray())
-        }
-    }
-
-    fun isStartOfFileRange(rangeHeader: String?): Boolean {
-        val trimmed = rangeHeader?.trim()?.lowercase(Locale.US) ?: return true
-        return trimmed.startsWith("bytes=0-")
-    }
-
-    @Suppress("LongParameterList")
-    fun streamRandomAccessBody(
-        handle: RandomAccessStreamHandle,
-        startOffset: Long,
-        contentLength: Long,
-        existingPrefixBytes: Int,
-        output: OutputStream,
-        onPrefixComplete: (ByteArray) -> Unit,
-    ) {
-        val (buffer, pooled) = borrowSmb(contentLength)
-        val prefixOut = createPrefixCollector(existingPrefixBytes, startOffset == 0L, contentLength)
-        var prefixCompleted = false
-        try {
-            var offset = startOffset
-            var remaining = contentLength
-            while (remaining > 0L) {
-                val toRead = remaining.coerceAtMost(buffer.size.toLong()).toInt()
-                val read = handle.readAt(offset, buffer, toRead)
-                if (read <= 0) break
-                if (appendPrefix(prefixOut, buffer, read, onPrefixComplete)) {
-                    prefixCompleted = true
-                }
-                output.write(buffer, 0, read)
-                offset += read
-                remaining -= read
-            }
-            output.flush()
-        } finally {
-            flushPrefix(prefixOut, prefixCompleted, onPrefixComplete)
-            if (pooled) returnSmb(buffer)
-        }
-    }
-
-    @Suppress("LongParameterList")
-    fun streamHttpBody(
-        conn: java.net.HttpURLConnection,
-        statusCode: Int,
-        isGzip: Boolean,
-        contentLength: Long,
-        existingPrefixBytes: Int,
-        capturePrefix: Boolean,
-        output: OutputStream,
-        onPrefixComplete: (ByteArray) -> Unit,
-    ) {
-        val isSuccess = statusCode in HTTP_OK until HTTP_BAD_REQUEST
-        val rawStream = (if (isSuccess) conn.inputStream else conn.errorStream) ?: return
-        val remoteStream = if (isGzip && isSuccess) GZIPInputStream(rawStream) else rawStream
-        val (buf, pooled) = borrowHttp(contentLength)
-        val prefixOut = if (isSuccess && capturePrefix) {
-            createPrefixCollector(existingPrefixBytes, fromZero = true, contentLength = contentLength)
-        } else {
-            null
-        }
-        var prefixCompleted = false
-        try {
-            remoteStream.use { input ->
-                while (true) {
-                    val read = input.read(buf)
-                    if (read < 0) break
-                    if (appendPrefix(prefixOut, buf, read, onPrefixComplete)) {
-                        prefixCompleted = true
-                    }
-                    output.write(buf, 0, read)
-                }
-                output.flush()
-            }
-        } finally {
-            flushPrefix(prefixOut, prefixCompleted, onPrefixComplete)
-            if (pooled) returnHttp(buf)
-        }
-    }
-
-    private fun borrow(
-        defaultSize: Int,
-        pool: ArrayDeque<ByteArray>,
-        contentLength: Long,
-    ): Pair<ByteArray, Boolean> {
-        if (contentLength in 1L until defaultSize.toLong()) {
-            return ByteArray(contentLength.toInt().coerceAtLeast(MIN_PROXY_BUFFER_BYTES)) to false
-        }
-        val reused = synchronized(lock) {
-            if (pool.isEmpty()) null else pool.removeLast()
-        }
-        return (reused ?: ByteArray(defaultSize)) to true
-    }
-
-    private fun release(buffer: ByteArray, pool: ArrayDeque<ByteArray>) {
-        synchronized(lock) {
-            if (pool.size < BUFFER_POOL_LIMIT) {
-                pool.addLast(buffer)
-            }
-        }
-    }
-}
 
 internal object NetworkStreamProxy {
     private val loopbackIpv4: InetAddress = InetAddress.getByAddress(
@@ -965,61 +806,4 @@ internal object NetworkStreamProxy {
             streamHandle = null
         }
     }
-}
-
-private fun openDirectHttpWithRedirects(
-    initialUrl: String,
-    method: String,
-    extraHeaders: Map<String, String>,
-    rangeHeader: String?,
-): java.net.HttpURLConnection {
-    var currentUrl = initialUrl
-    val originUri = runCatching { java.net.URI(initialUrl) }.getOrNull()
-    for (hop in 0..MAX_DIRECT_REDIRECTS) {
-        val sameOrigin = isSameOrigin(originUri, currentUrl)
-        val timeoutMs = NetworkStreamProxy.currentStreamTimeoutMs()
-        val conn = (java.net.URL(currentUrl).openConnection() as java.net.HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = timeoutMs
-            readTimeout = timeoutMs
-            instanceFollowRedirects = false
-            setRequestProperty("Accept-Encoding", "identity")
-            extraHeaders.forEach { (k, v) ->
-                if (sameOrigin || !isSensitiveAuthHeader(k)) {
-                    setRequestProperty(k, v)
-                }
-            }
-            rangeHeader?.let { setRequestProperty("Range", it) }
-        }
-        val code = conn.responseCode
-        val location = conn.getHeaderField("Location")
-        if (code !in HTTP_REDIRECT_MIN..HTTP_REDIRECT_MAX ||
-            code == HTTP_NOT_MODIFIED ||
-            location.isNullOrBlank() ||
-            hop == MAX_DIRECT_REDIRECTS
-        ) {
-            return conn
-        }
-        val nextUrl = runCatching { java.net.URI(currentUrl).resolve(location).toString() }.getOrDefault(location)
-        conn.disconnect()
-        currentUrl = nextUrl
-    }
-    throw IOException("Too many HTTP redirects")
-}
-
-private fun isSameOrigin(origin: java.net.URI?, targetUrl: String): Boolean {
-    if (origin == null) return false
-    val target = runCatching { java.net.URI(targetUrl) }.getOrNull() ?: return false
-    val oScheme = origin.scheme?.lowercase(Locale.US) ?: return false
-    val tScheme = target.scheme?.lowercase(Locale.US) ?: return false
-    if (oScheme != tScheme) return false
-    if (!origin.host.equals(target.host, ignoreCase = true)) return false
-    val oPort = origin.port.takeIf { it > 0 } ?: if (oScheme == "https") DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
-    val tPort = target.port.takeIf { it > 0 } ?: if (tScheme == "https") DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
-    return oPort == tPort
-}
-
-private fun isSensitiveAuthHeader(name: String): Boolean {
-    val lower = name.lowercase(Locale.US)
-    return lower == "authorization" || lower == "x-emby-authorization" || lower == "x-emby-token"
 }
