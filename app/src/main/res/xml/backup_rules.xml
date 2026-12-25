@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude local stream history, custom configs that may contain auth headers, and transient state. -->
+    <exclude domain="file" path="recent_history.json" />
+    <exclude domain="file" path="watch_later" />
+    <exclude domain="file" path="mpv.conf" />
+    <exclude domain="file" path="input.conf" />
+    <exclude domain="sharedpref" path="network_browser.xml" />
+</full-backup-content>
