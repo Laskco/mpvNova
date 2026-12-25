@@ -764,6 +764,8 @@ internal object Utils {
             !(uri.host.isNullOrEmpty() && uri.path.isNullOrEmpty())
     }
 
+    private const val OPEN_URL_DISABLED_ACTION_ALPHA = 0.45f
+
     class OpenUrlDialog(context: Context) {
         private val binding = DialogSettingsInputBinding.inflate(LayoutInflater.from(context))
         private val editText = binding.inputValue
@@ -782,18 +784,18 @@ internal object Utils {
             editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             editText.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             editText.setSingleLine(true)
-            okButton.isEnabled = false
+            setConfirmEnabled(false)
             editText.addTextChangedListener {
                 val trimmed = it?.toString()?.trim().orEmpty()
                 if (trimmed.isEmpty()) {
                     editText.error = null
-                    okButton.isEnabled = false
+                    setConfirmEnabled(false)
                 } else if (isValidOpenUrl(trimmed)) {
                     editText.error = null
-                    okButton.isEnabled = true
+                    setConfirmEnabled(true)
                 } else {
                     editText.error = context.getString(R.string.uri_invalid_protocol)
-                    okButton.isEnabled = false
+                    setConfirmEnabled(false)
                 }
             }
             editText.setOnEditorActionListener { _, actionId, event ->
@@ -818,8 +820,15 @@ internal object Utils {
                     return@setOnClickListener
                 }
                 dialog.dismiss()
+                StackedDialogManager.onDialogDismissed(context, dialog)
                 onConfirm?.invoke(value)
             }
+        }
+
+        private fun setConfirmEnabled(enabled: Boolean) {
+            okButton.isEnabled = enabled
+            okButton.isFocusable = enabled
+            okButton.alpha = if (enabled) 1f else OPEN_URL_DISABLED_ACTION_ALPHA
         }
 
         fun setOnConfirmListener(listener: (String) -> Unit) {
@@ -832,7 +841,7 @@ internal object Utils {
 
         fun create(): AlertDialog {
             editText.post {
-                okButton.isEnabled = isValidOpenUrl(text)
+                setConfirmEnabled(isValidOpenUrl(text))
                 editText.requestFocus()
             }
             return dialog

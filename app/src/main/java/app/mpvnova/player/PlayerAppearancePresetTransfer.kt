@@ -246,6 +246,7 @@ private class PresetTransferUi(private val activity: MPVActivity) {
         binding.confirmationCancelBtn.setOnClickListener { built.dismiss() }
         binding.confirmationConfirmBtn.setOnClickListener {
             built.dismiss()
+            StackedDialogManager.onDialogDismissed(activity, built)
             if (duplicate) {
                 transition = activity.lifecycleScope.launch {
                     // Let the confirmation detach before freezing the editor for keyboard input.
