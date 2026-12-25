@@ -5,5 +5,7 @@
     <exclude domain="file" path="watch_later" />
     <exclude domain="file" path="mpv.conf" />
     <exclude domain="file" path="input.conf" />
+    <exclude domain="file" path="network_servers.json" />
+    <exclude domain="file" path="diagnostics" />
     <exclude domain="sharedpref" path="network_browser.xml" />
 </full-backup-content>

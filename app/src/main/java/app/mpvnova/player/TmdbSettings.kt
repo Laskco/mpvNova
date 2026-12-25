@@ -9,6 +9,7 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -115,27 +116,43 @@ internal object TmdbSettings {
     }
 
     private fun decryptToken(bytes: ByteArray): String? = try {
+        val key = existingSecretKey() ?: return null
         val headerSize = ENCRYPTED_HEADER.size
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(
             Cipher.DECRYPT_MODE,
-            secretKey(),
+            key,
             GCMParameterSpec(AUTH_TAG_BITS, bytes.copyOfRange(headerSize, headerSize + IV_BYTES)),
         )
         val payloadStart = headerSize + IV_BYTES
         String(cipher.doFinal(bytes, payloadStart, bytes.size - payloadStart), Charsets.UTF_8)
     } catch (_: GeneralSecurityException) {
+        Log.w("mpv-tmdb", "Could not decrypt TMDB token")
+        null
+    } catch (_: ProviderException) {
+        Log.w("mpv-tmdb", "Android Keystore unavailable while decrypting TMDB token")
+        null
+    } catch (_: IOException) {
+        Log.w("mpv-tmdb", "Could not load Android Keystore while decrypting TMDB token")
         null
     }
 
-    private fun writeEncryptedToken(file: AtomicFile, value: String) {
-        val encrypted = try {
+    private fun encryptTokenPayload(value: String): ByteArray? {
+        return try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-            ENCRYPTED_HEADER + cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
+            val iv = cipher.iv?.takeIf { it.size == IV_BYTES } ?: return null
+            ENCRYPTED_HEADER + iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         } catch (error: GeneralSecurityException) {
             throw IOException("Could not encrypt TMDB token", error)
+        } catch (error: ProviderException) {
+            throw IOException("Android Keystore unavailable while encrypting TMDB token", error)
         }
+    }
+
+    private fun writeEncryptedToken(file: AtomicFile, value: String) {
+        val encrypted = encryptTokenPayload(value)
+            ?: throw IOException("Unexpected AES-GCM IV length")
         val stream = file.startWrite()
         try {
             stream.write(encrypted)
@@ -146,9 +163,13 @@ internal object TmdbSettings {
         }
     }
 
-    private fun secretKey(): SecretKey {
+    private fun existingSecretKey(): SecretKey? {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        return store.getKey(KEY_ALIAS, null) as? SecretKey
+    }
+
+    private fun getOrCreateSecretKey(): SecretKey {
+        existingSecretKey()?.let { return it }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(
                 KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
