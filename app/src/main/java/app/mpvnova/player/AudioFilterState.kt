@@ -18,6 +18,7 @@ internal class AudioFilterState {
     @Volatile var lastAppliedManagedChain = ""
     @Volatile var lastAppliedDecoderDrcScale: String? = null
     @Volatile var drcDecoderReloadTargetAid: Int? = null
+    @Volatile var passthroughReloadTargetAid: Int? = null
     @Volatile var audioFilterRecoveryAttemptedForChain: String? = null
     @Volatile var audioFiltersAwaitingPostLoadReconcile = false
     @Volatile var dynamicsUnderrunHintShown = false
@@ -47,6 +48,7 @@ internal class AudioFilterState {
         dynamicsUnderrunFirstMs = 0L
         dynamicsUnderrunSecondMs = 0L
         drcDecoderReloadTargetAid = null
+        passthroughReloadTargetAid = null
         audioFilterRecoveryAttemptedForChain = null
         audioFiltersAwaitingPostLoadReconcile = true
     }

@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager
 private const val AUDIO_PASSTHROUGH_HOTPLUG_DEBOUNCE_MS = 350L
 
 internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile() {
+    if (!activityIsForeground && !didResumeBackgroundPlayback) return
     eventUiHandler.removeCallbacks(audioPassthroughRouteReconcileRunnable)
     eventUiHandler.postDelayed(
         audioPassthroughRouteReconcileRunnable,
@@ -17,6 +18,7 @@ internal fun MPVActivity.reconcileAudioPassthroughRouteOrPreference(
     fromUserChange: Boolean = false,
 ) {
     if (activityIsDestroying || isFinishing || isDestroyed) return
+    eventUiHandler.removeCallbacks(audioPassthroughRouteReconcileRunnable)
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val mode = audioPassthroughMode(prefs)
     val targetSpdif: String
@@ -31,7 +33,14 @@ internal fun MPVActivity.reconcileAudioPassthroughRouteOrPreference(
     }
     val currentSpdif = mpvGetPropertyString("options/audio-spdif").orEmpty().trim()
     val currentAo = mpvGetPropertyString("options/ao").orEmpty().trim()
-    if (targetSpdif == currentSpdif && targetAo == currentAo) return
+    val hasAudio = hasSelectedAudioTrack()
+    if (targetSpdif == currentSpdif && targetAo == currentAo) {
+        if (!fromUserChange && playbackSession.playbackHasStarted && isAudioPassthroughActive() && hasAudio) {
+            Log.i(MPV_ACTIVITY_TAG, "Audio passthrough hotplug reload on active bitstream")
+            mpvCommand(arrayOf("ao-reload"))
+        }
+        return
+    }
 
     Log.i(
         MPV_ACTIVITY_TAG,
@@ -42,14 +51,18 @@ internal fun MPVActivity.reconcileAudioPassthroughRouteOrPreference(
     )
     setRuntimeOption("audio-spdif", targetSpdif)
     setRuntimeOption("ao", targetAo)
-    if (hasConfiguredAudioSpdifOption(targetSpdif)) {
-        prepareAudioPassthroughForFileLoad()
+    if (hasAudio) {
+        if (hasConfiguredAudioSpdifOption(targetSpdif)) {
+            prepareAudioPassthroughForFileLoad()
+        } else {
+            audioPassthroughBypass.clearPendingForLoad()
+        }
+        reinitActiveAudioTrackForPassthroughChange()
+        if (targetAo != currentAo) {
+            mpvCommand(arrayOf("ao-reload"))
+        }
     } else {
         audioPassthroughBypass.clearPendingForLoad()
-    }
-    if (hasSelectedAudioTrack()) {
-        reinitActiveAudioTrackForDecoderChange()
-    } else {
         reconcileAudioPassthroughForCurrentTrack()
     }
     refreshAllFilterTints()
@@ -149,15 +162,17 @@ internal fun MPVActivity.reconcileAudioPassthroughBypass(force: Boolean = false)
 }
 
 internal fun MPVActivity.applyPassthroughAudioFilterBypass(force: Boolean = false) {
-    if (!force && audioFilters.lastAppliedAudioFilterChain == "") return
-    val result = mpvSetOptionString("af", "")
-    if (result < 0) {
-        Log.w(MPV_ACTIVITY_TAG, "Failed to clear audio filters for passthrough (code=$result)")
-        return
+    synchronized(audioFilters) {
+        if (!force && audioFilters.lastAppliedAudioFilterChain == "") return
+        val result = mpvSetOptionString("af", "")
+        if (result < 0) {
+            Log.w(MPV_ACTIVITY_TAG, "Failed to clear audio filters for passthrough (code=$result)")
+            return
+        }
+        audioFilters.lastAppliedAudioFilterChain = ""
+        audioFilters.lastAppliedManagedChain = ""
+        audioFilters.audioFilterRecoveryAttemptedForChain = null
     }
-    audioFilters.lastAppliedAudioFilterChain = ""
-    audioFilters.lastAppliedManagedChain = ""
-    audioFilters.audioFilterRecoveryAttemptedForChain = null
 }
 
 internal fun MPVActivity.reconcileAudioPassthroughForCurrentTrack() {

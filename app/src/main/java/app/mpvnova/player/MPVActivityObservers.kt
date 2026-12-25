@@ -106,7 +106,9 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (metaUpdated) updateMediaSession()
         if (property == "aid") {
             updateDiagnosticAudioTrack()
-            if (value == "no" || value == "false") {
+            val reloadInFlight = audioFilters.drcDecoderReloadTargetAid != null ||
+                audioFilters.passthroughReloadTargetAid != null
+            if (!reloadInFlight && (value == "no" || value == "false")) {
                 audioPassthroughBypass.clearPendingForLoad()
                 reconcileAudioPassthroughForCurrentTrack()
             }
@@ -156,11 +158,23 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
                 updateDiagnosticAudioTrack()
                 updateAudioPresence()
                 val reloadTarget = audioFilters.drcDecoderReloadTargetAid
+                val passthroughReloadTarget = audioFilters.passthroughReloadTargetAid
                 if (reloadTarget != null) {
                     val activeAid = mpvGetPropertyInt("current-tracks/audio/id")
                         ?: mpvGetPropertyInt("aid")
                     if (activeAid == reloadTarget) {
                         audioFilters.drcDecoderReloadTargetAid = null
+                    } else {
+                        return
+                    }
+                } else if (passthroughReloadTarget != null) {
+                    val activeAid = mpvGetPropertyInt("current-tracks/audio/id")
+                        ?: mpvGetPropertyInt("aid")
+                    if (activeAid == passthroughReloadTarget) {
+                        audioFilters.passthroughReloadTargetAid = null
+                        clearPassthroughPendingIfSettled()
+                        rebuildAudioFilters(force = true)
+                        eventUiHandler.post { refreshAllFilterTints() }
                     } else {
                         return
                     }

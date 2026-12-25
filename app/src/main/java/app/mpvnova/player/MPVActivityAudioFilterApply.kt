@@ -75,23 +75,28 @@ internal fun MPVActivity.applyAudioFilterState(force: Boolean = false) {
     }
 }
 
-internal fun MPVActivity.applyManagedAudioFilterChain(managedChain: String, force: Boolean = false) {
-    val fullChain = listOf(audioFilters.userConfiguredAudioFilters, managedChain)
-        .filter { it.isNotBlank() }
-        .joinToString(",")
-    if (!force && fullChain == audioFilters.lastAppliedAudioFilterChain) return
-    val result = mpvSetOptionString("af", fullChain)
-    if (result < 0) {
-        Log.w(MPV_ACTIVITY_TAG, "Failed to apply audio filters (code=$result); keeping base af")
-        mpvSetPropertyString("af", audioFilters.userConfiguredAudioFilters)
-        audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
-        audioFilters.lastAppliedManagedChain = ""
-        return
+internal fun MPVActivity.applyManagedAudioFilterChain(
+    managedChain: String,
+    force: Boolean = false,
+) {
+    synchronized(audioFilters) {
+        val fullChain = listOf(audioFilters.userConfiguredAudioFilters, managedChain)
+            .filter { it.isNotBlank() }
+            .joinToString(",")
+        if (!force && fullChain == audioFilters.lastAppliedAudioFilterChain) return
+        val result = mpvSetOptionString("af", fullChain)
+        if (result < 0) {
+            Log.w(MPV_ACTIVITY_TAG, "Failed to apply audio filters (code=$result); keeping base af")
+            mpvSetPropertyString("af", audioFilters.userConfiguredAudioFilters)
+            audioFilters.lastAppliedAudioFilterChain = audioFilters.userConfiguredAudioFilters
+            audioFilters.lastAppliedManagedChain = ""
+            return
+        }
+        audioFilters.lastAppliedAudioFilterChain = fullChain
+        audioFilters.lastAppliedManagedChain = managedChain
+        audioFilters.audioFilterRecoveryAttemptedForChain = null
+        audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
     }
-    audioFilters.lastAppliedAudioFilterChain = fullChain
-    audioFilters.lastAppliedManagedChain = managedChain
-    audioFilters.audioFilterRecoveryAttemptedForChain = null
-    audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
 }
 
 internal fun MPVActivity.recoverFromAudioFilterInitFailure() {

@@ -462,6 +462,7 @@ open class MPVActivity : AppCompatActivity() {
         systemIs24HourFormat = null
         if (playbackSession.playbackHasStarted) refreshCompanionSubtitleStyle()
         if (playbackSession.playbackHasStarted) applyFireTvVideoEdgeCropIfNeeded()
+        if (playbackSession.playbackHasStarted) scheduleAudioPassthroughRouteReconcile()
         scheduleScreensaver()
         stopServiceHandler.removeCallbacks(stopServiceRunnable)
         stopServiceHandler.postDelayed(stopServiceRunnable, BACKGROUND_SERVICE_STOP_DELAY_MS)

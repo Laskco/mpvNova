@@ -29,3 +29,13 @@ internal fun MPVActivity.reinitActiveAudioTrackForDecoderChange() {
     mpvSetPropertyString("aid", "no")
     mpvSetPropertyString("aid", activeAid.toString())
 }
+
+internal fun MPVActivity.reinitActiveAudioTrackForPassthroughChange() {
+    val activeAid = mpvGetPropertyInt("current-tracks/audio/id")
+        ?: mpvGetPropertyInt("aid")
+        ?: return
+    if (activeAid <= 0) return
+    audioFilters.passthroughReloadTargetAid = activeAid
+    mpvSetPropertyString("aid", "no")
+    mpvSetPropertyString("aid", activeAid.toString())
+}
