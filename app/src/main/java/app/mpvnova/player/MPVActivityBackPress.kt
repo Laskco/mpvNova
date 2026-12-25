@@ -1,7 +1,10 @@
 package app.mpvnova.player
 
+import android.view.LayoutInflater
 import android.view.View
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.databinding.DialogSettingsConfirmationBinding
+import app.mpvnova.player.preferences.styleAsTvPanel
 
 internal fun MPVActivity.onBackPressedImpl() {
     val notYetPlayed = psc.playlistCount - psc.playlistPos - 1
@@ -54,22 +57,28 @@ private fun MPVActivity.showPlaylistExitConfirmation(notYetPlayed: Int) {
             restore()
         }
     }
-    val dialog = with(AlertDialog.Builder(this)) {
-        setMessage(getString(R.string.exit_warning_playlist, notYetPlayed))
-        setPositiveButton(R.string.dialog_yes) { dialog, _ ->
-            restored = true
-            dialog.dismiss()
-            recordPlaybackDiagnostic("quit-request source=playlist-confirmation")
-            finishWithResult(RESULT_OK, true)
-        }
-        setNegativeButton(R.string.dialog_no) { dialog, _ ->
-            dialog.dismiss()
-            restoreOnce()
-        }
-        setOnDismissListener { restoreOnce() }
-        create()
+    val confirmationBinding = DialogSettingsConfirmationBinding.inflate(LayoutInflater.from(this))
+    confirmationBinding.confirmationTitle.setText(R.string.pref_playlist_exit_warning_title)
+    confirmationBinding.confirmationMessage.text = getString(R.string.exit_warning_playlist, notYetPlayed)
+    confirmationBinding.confirmationCancelBtn.setText(R.string.dialog_no)
+    confirmationBinding.confirmationConfirmBtn.setText(R.string.dialog_yes)
+    val dialog = AlertDialog.Builder(this)
+        .setView(confirmationBinding.root)
+        .setOnDismissListener { restoreOnce() }
+        .create()
+    confirmationBinding.confirmationCancelBtn.setOnClickListener {
+        dialog.dismiss()
+        restoreOnce()
+    }
+    confirmationBinding.confirmationConfirmBtn.setOnClickListener {
+        restored = true
+        dialog.dismiss()
+        recordPlaybackDiagnostic("quit-request source=playlist-confirmation")
+        finishWithResult(RESULT_OK, true)
     }
     showPlayerDialog(dialog)
+    dialog.styleAsTvPanel(applyDepth = true, registerAsStackedChild = false)
+    confirmationBinding.confirmationCancelBtn.requestFocus()
 }
 
 private fun MPVActivity.hasDismissiblePlayerControls(): Boolean =

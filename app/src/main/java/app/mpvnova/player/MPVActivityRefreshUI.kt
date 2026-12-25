@@ -11,6 +11,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.preferences.styleAsTvPanel
 import java.io.File
 
 internal fun MPVActivity.openFilePickerFor(
@@ -54,26 +55,20 @@ internal fun MPVActivity.openUrlDialogForResult(callback: ActivityResultCallback
     val restore = keepPlaybackForDialog()
     var delivered = false
     val helper = Utils.OpenUrlDialog(this)
-    with(helper) {
-        builder.setPositiveButton(R.string.dialog_ok) { _, _ ->
-            delivered = true
+    helper.setOnConfirmListener { url ->
+        delivered = true
+        restore()
+        callback(Activity.RESULT_OK, Intent().putExtra("path", url))
+    }
+    helper.setOnDismissListener {
+        if (!delivered) {
             restore()
-            callback(Activity.RESULT_OK, Intent().putExtra("path", helper.text))
-        }
-        builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
-        builder.setOnDismissListener {
-            if (!delivered) {
-                restore()
-                callback(Activity.RESULT_CANCELED, null)
-            }
-        }
-        val dialog = create()
-        showPlayerDialog(dialog)
-        dialog.window?.decorView?.let { decor ->
-            UiFont.applyToViewTree(decor)
-            AppearanceTheme.applyTextPaletteToViewTree(decor)
+            callback(Activity.RESULT_CANCELED, null)
         }
     }
+    val dialog = helper.create()
+    showPlayerDialog(dialog)
+    dialog.styleAsTvPanel(applyDepth = true, registerAsStackedChild = false)
 }
 
 internal fun MPVActivity.openFilePickerFor(@StringRes titleRes: Int, callback: ActivityResultCallback) {

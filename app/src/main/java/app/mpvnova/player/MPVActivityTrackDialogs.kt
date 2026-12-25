@@ -1,6 +1,7 @@
 package app.mpvnova.player
 
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.preferences.styleAsTvPanel
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
@@ -250,19 +251,13 @@ internal fun MPVActivity.openPlaylistMenu(restore: StateRestoreCallback) {
 
         override fun openUrl() {
             val helper = Utils.OpenUrlDialog(activityContext)
-            with (helper) {
-                builder.setPositiveButton(R.string.dialog_ok) { _, _ ->
-                    mpvCommand(arrayOf("loadfile", helper.text, "append"))
-                    impl.refresh()
-                }
-                builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
-                val urlDialog = create()
-                showPlayerDialog(urlDialog)
-                urlDialog.window?.decorView?.let { decor ->
-                    UiFont.applyToViewTree(decor)
-                    AppearanceTheme.applyTextPaletteToViewTree(decor)
-                }
+            helper.setOnConfirmListener { url ->
+                mpvCommand(arrayOf("loadfile", url, "append"))
+                impl.refresh()
             }
+            val urlDialog = helper.create()
+            showPlayerDialog(urlDialog)
+            urlDialog.styleAsTvPanel(applyDepth = true, registerAsStackedChild = false)
         }
 
         override fun onItemPicked(item: MPVView.PlaylistItem) {

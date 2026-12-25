@@ -197,25 +197,18 @@ internal class VideoPreferenceHelper(
 
     private fun showShaderUrlDialog(callback: (ShaderImportRequest) -> Unit) {
         val helper = Utils.OpenUrlDialog(fragment.requireContext())
-        with(helper) {
-            builder.setPositiveButton(R.string.dialog_ok) { _, _ ->
-                val intent = Intent().putExtra("path", helper.text)
-                callback(
-                    ShaderImportRequest(
-                        shaderImportUrisFromResult(Activity.RESULT_OK, intent),
-                        standalone = true,
-                    ),
-                )
-            }
-            builder.setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.cancel() }
-            create().apply {
-                show()
-                styleAsTvPanel()
-                window?.decorView?.let { decor ->
-                    UiFont.applyToViewTree(decor)
-                    AppearanceTheme.applyTextPaletteToViewTree(decor)
-                }
-            }
+        helper.setOnConfirmListener { url ->
+            val intent = Intent().putExtra("path", url)
+            callback(
+                ShaderImportRequest(
+                    shaderImportUrisFromResult(Activity.RESULT_OK, intent),
+                    standalone = true,
+                ),
+            )
+        }
+        helper.create().apply {
+            show()
+            styleAsTvPanel()
         }
     }
 

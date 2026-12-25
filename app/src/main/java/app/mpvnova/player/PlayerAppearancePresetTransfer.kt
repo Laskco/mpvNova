@@ -3,8 +3,11 @@ package app.mpvnova.player
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.view.LayoutInflater
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import app.mpvnova.player.databinding.DialogSettingsConfirmationBinding
+import app.mpvnova.player.preferences.styleAsTvPanel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -227,15 +230,23 @@ private class PresetTransferUi(private val activity: MPVActivity) {
         }
         val name = normalizedCustomPresetName(document.name)
         val duplicate = names.any { it.equals(name, ignoreCase = true) }
-        val builder = AlertDialog.Builder(activity)
-            .setTitle(R.string.preset_transfer_import_title)
-            .setMessage(activity.getString(
-                if (duplicate) R.string.preset_transfer_duplicate else R.string.preset_transfer_import_confirm,
-                document.name,
-            ))
-            .setNegativeButton(R.string.dialog_cancel, null)
-        if (duplicate) {
-            builder.setPositiveButton(R.string.preset_transfer_rename_action) { _, _ ->
+        val binding = DialogSettingsConfirmationBinding.inflate(LayoutInflater.from(activity))
+        binding.confirmationTitle.setText(R.string.preset_transfer_import_title)
+        binding.confirmationMessage.text = activity.getString(
+            if (duplicate) R.string.preset_transfer_duplicate else R.string.preset_transfer_import_confirm,
+            document.name,
+        )
+        binding.confirmationCancelBtn.setText(R.string.dialog_cancel)
+        binding.confirmationConfirmBtn.setText(
+            if (duplicate) R.string.preset_transfer_rename_action else R.string.preset_transfer_import_action,
+        )
+        val built = AlertDialog.Builder(activity)
+            .setView(binding.root)
+            .create()
+        binding.confirmationCancelBtn.setOnClickListener { built.dismiss() }
+        binding.confirmationConfirmBtn.setOnClickListener {
+            built.dismiss()
+            if (duplicate) {
                 transition = activity.lifecycleScope.launch {
                     // Let the confirmation detach before freezing the editor for keyboard input.
                     delay(DIALOG_TRANSITION_MS)
@@ -243,13 +254,15 @@ private class PresetTransferUi(private val activity: MPVActivity) {
                         if (request.isCurrent(activity)) renameImport(request, document)
                     }
                 }
-            }
-        } else {
-            builder.setPositiveButton(R.string.preset_transfer_import_action) { _, _ ->
-                if (request.isCurrent(activity)) saveConfirmed(request, document)
+            } else if (request.isCurrent(activity)) {
+                saveConfirmed(request, document)
             }
         }
-        dialog = builder.create().also { activity.showPlayerDialog(it, request.chrome) }
+        dialog = built.also {
+            activity.showPlayerDialog(it, request.chrome)
+            it.styleAsTvPanel(applyDepth = true, registerAsStackedChild = false)
+            binding.confirmationConfirmBtn.requestFocus()
+        }
     }
 
     private fun renameImport(request: ImportRequest<*>, document: AppearancePresetDocument) {

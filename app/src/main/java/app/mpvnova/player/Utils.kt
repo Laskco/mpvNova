@@ -26,9 +26,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import app.mpvnova.player.databinding.DialogUrlInputBinding
+import app.mpvnova.player.databinding.DialogSettingsInputBinding
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -765,30 +765,35 @@ internal object Utils {
     }
 
     class OpenUrlDialog(context: Context) {
-        val builder = MaterialAlertDialogBuilder(context)
-        private val binding = DialogUrlInputBinding.inflate(LayoutInflater.from(builder.context))
-        private val editText = binding.editText
-        private lateinit var dialog: AlertDialog
+        private val binding = DialogSettingsInputBinding.inflate(LayoutInflater.from(context))
+        private val editText = binding.inputValue
+        private val okButton = binding.inputOkBtn
+        private val cancelButton = binding.inputCancelBtn
+        private val dialog: AlertDialog = AlertDialog.Builder(context)
+            .setView(binding.root)
+            .create()
+        private var onConfirm: ((String) -> Unit)? = null
 
         init {
+            binding.inputTitle.setText(R.string.action_open_url)
+            binding.inputTitle.labelFor = editText.id
+            binding.inputMessage.isVisible = false
+            editText.hint = context.getString(R.string.action_open_url)
             editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             editText.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
             editText.setSingleLine(true)
+            okButton.isEnabled = false
             editText.addTextChangedListener {
-                val positiveButton = if (::dialog.isInitialized)
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                else
-                    null
                 val trimmed = it?.toString()?.trim().orEmpty()
                 if (trimmed.isEmpty()) {
-                    binding.inputLayout.error = null
-                    positiveButton?.isEnabled = false
-                } else if (validate(trimmed)) {
-                    binding.inputLayout.error = null
-                    positiveButton?.isEnabled = true
+                    editText.error = null
+                    okButton.isEnabled = false
+                } else if (isValidOpenUrl(trimmed)) {
+                    editText.error = null
+                    okButton.isEnabled = true
                 } else {
-                    binding.inputLayout.error = context.getString(R.string.uri_invalid_protocol)
-                    positiveButton?.isEnabled = false
+                    editText.error = context.getString(R.string.uri_invalid_protocol)
+                    okButton.isEnabled = false
                 }
             }
             editText.setOnEditorActionListener { _, actionId, event ->
@@ -796,37 +801,38 @@ internal object Utils {
                     actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
                     (event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
                         event.action == android.view.KeyEvent.ACTION_DOWN)
-                if (!isSubmit || !::dialog.isInitialized) return@setOnEditorActionListener false
-                val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                if (positiveButton?.isEnabled == true) {
-                    positiveButton.performClick()
+                if (!isSubmit) return@setOnEditorActionListener false
+                if (okButton.isEnabled) {
+                    okButton.performClick()
                     true
                 } else {
                     false
                 }
             }
-
-            builder.apply {
-                setTitle(R.string.action_open_url)
-                setView(binding.root)
+            cancelButton.setOnClickListener { dialog.cancel() }
+            okButton.setOnClickListener {
+                val value = text
+                if (!isValidOpenUrl(value)) {
+                    editText.error = context.getString(R.string.uri_invalid_protocol)
+                    editText.requestFocus()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                onConfirm?.invoke(value)
             }
         }
 
-        private fun validate(rawText: String): Boolean {
-            val trimmed = rawText.trim()
-            if (trimmed.isEmpty()) return false
-            val uri = Uri.parse(trimmed)
-            val scheme = uri.scheme?.lowercase() ?: return false
-            if (!PROTOCOLS.contains(scheme)) return false
-            if (scheme == "data") return !uri.schemeSpecificPart.isNullOrBlank()
-            return uri.isHierarchical && !uri.isRelative &&
-                !(uri.host.isNullOrEmpty() && uri.path.isNullOrEmpty())
+        fun setOnConfirmListener(listener: (String) -> Unit) {
+            onConfirm = listener
+        }
+
+        fun setOnDismissListener(listener: () -> Unit) {
+            dialog.setOnDismissListener { listener() }
         }
 
         fun create(): AlertDialog {
-            dialog = builder.create()
-            editText.post { // initial state
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = validate(text)
+            editText.post {
+                okButton.isEnabled = isValidOpenUrl(text)
                 editText.requestFocus()
             }
             return dialog
