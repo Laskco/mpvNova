@@ -38,6 +38,11 @@ open class MPVActivity : AppCompatActivity() {
     internal val subtitleState = PlayerSubtitleState(::updateSubtitleControlsPosition)
     internal val audioFilters = AudioFilterState()
     internal val audioPassthroughBypass = AudioPassthroughBypassState()
+    internal val audioPassthroughRouteReconcileRunnable = Runnable {
+        if (!activityIsDestroying && !isFinishing && !isDestroyed) {
+            reconcileAudioPassthroughRouteOrPreference(fromUserChange = false)
+        }
+    }
     internal val audioSession = AudioFocusDelayState(::onAudioFocusChange)
     internal val videoAdjustments = VideoAdjustmentState()
     internal val screensaver = ScreensaverState(

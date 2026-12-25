@@ -71,6 +71,7 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
     setupAudioSessionId()
     audioSession.registerBluetoothAudioDelayWatcher(eventUiHandler) {
         applyBluetoothAudioDelayForRoute()
+        scheduleAudioPassthroughRouteReconcile()
     }
     volumeControlStream = STREAM_TYPE
 }

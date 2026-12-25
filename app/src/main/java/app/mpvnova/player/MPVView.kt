@@ -52,6 +52,8 @@ internal val MPV_VIEW_PLAYBACK_SPEED_STEPS = doubleArrayOf(
 internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(context, attrs) {
     internal val decoderState = MPVViewDecoderState()
     internal var audioPassthroughBypass: AudioPassthroughBypassState? = null
+    internal var configuredAudioSpdif: String = ""
+    internal var configuredAudioOutput: String = "audiotrack,opensles"
     private val appliedManagedShaderPaths = linkedSetOf<String>()
     internal val heldMpvKeys = MpvHeldKeyTracker()
     internal val networkOptionSession = NetworkOptionSession()
@@ -225,6 +227,8 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
                 )
         }
         applySeekPreferenceOptions(preferences)
+        configuredAudioSpdif = getOptionString("audio-spdif").trim()
+        configuredAudioOutput = getOptionString("ao").trim().ifBlank { "audiotrack,opensles" }
         applyAudioPassthroughOptions(preferences)
         val startupMode = startupPreferredDecoderMode(preferences)
         if (startupMode != null && startupMode != DECODER_MODE_MPV_CONF) {

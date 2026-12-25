@@ -28,6 +28,8 @@ internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     AUDIO_TRACK(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
     OPEN_AUDIO(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
     AUDIO_DELAY(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
+    AUDIO_PASSTHROUGH_MODE(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
+    AUDIO_PASSTHROUGH_CODECS(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
     SUB_TRACK(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
     OPEN_SUB(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
     SEARCH_SUBTITLES(PlayerDrawerActionGroup.AUDIO_SUBTITLE),
@@ -330,6 +332,16 @@ internal enum class PlayerDrawerOption(
         R.string.shader_manager_title,
         R.string.shader_manager_summary,
     ),
+    AUDIO_PASSTHROUGH_MODE(
+        PlayerDrawerAction.AUDIO_PASSTHROUGH_MODE,
+        R.string.pref_audio_passthrough_mode_title,
+        R.string.audio_passthrough_drawer_summary,
+    ),
+    AUDIO_PASSTHROUGH_CODECS(
+        PlayerDrawerAction.AUDIO_PASSTHROUGH_CODECS,
+        R.string.pref_audio_passthrough_codecs_title,
+        R.string.audio_passthrough_codecs_drawer_summary,
+    ),
     SEEK_STEP(
         PlayerDrawerAction.SEEK_STEP,
         R.string.pref_seek_step_title,
@@ -431,6 +443,12 @@ private fun MPVActivity.addAudioRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addButton(PlayerDrawerAction.OPEN_AUDIO, R.string.open_external_audio)
     if (psc.aid != -1 && psc.vid != -1) {
         rows.addButton(PlayerDrawerAction.AUDIO_DELAY, R.string.audio_delay)
+    }
+    rows.add(PlayerDrawerRow.Spacer(DRAWER_SECTION_SPACER_DP))
+    rows.addOption(PlayerDrawerOption.AUDIO_PASSTHROUGH_MODE)
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    if (audioPassthroughMode(prefs) == AUDIO_PASSTHROUGH_MANUAL) {
+        rows.addOption(PlayerDrawerOption.AUDIO_PASSTHROUGH_CODECS)
     }
 }
 

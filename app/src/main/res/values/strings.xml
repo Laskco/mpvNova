@@ -1403,4 +1403,12 @@
     <string name="audio_passthrough_title">HDMI passthrough</string>
     <string name="audio_passthrough_bypassed_value">Bypassed</string>
     <string name="audio_passthrough_filters_bypassed">Audio filters, speed changes, and video interpolation/sync are bypassed for this bitstream track. Select a PCM track to use them.</string>
+    <string name="audio_passthrough_drawer_summary">Send Dolby and DTS bitstreams over HDMI to your AVR or soundbar. Applies immediately.</string>
+    <string name="audio_passthrough_codecs_drawer_summary">Choose which codecs to pass through in Manual mode.</string>
+    <string name="audio_passthrough_mode_auto_short">Auto</string>
+    <string name="audio_passthrough_mode_manual_short">Manual</string>
+    <string name="audio_passthrough_mode_off_detail">Decode all audio to PCM so audio filters, speed, and sync adjustments always work.</string>
+    <string name="audio_passthrough_mode_auto_detail">Automatically pass through Dolby and DTS formats reported by the connected HDMI receiver.</string>
+    <string name="audio_passthrough_mode_manual_detail">Use your chosen passthrough codecs directly when Android under-reports HDMI receiver formats.</string>
+    <string name="audio_passthrough_codecs_count">%1$d of %2$d</string>
 </resources>

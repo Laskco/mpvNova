@@ -94,6 +94,14 @@ private fun MPVActivity.handleAudioSubtitleDrawerAction(
             dismissDrawerExpectingReopen(dismiss)
             showAudioDelayPicker(pauseForDialog())
         }
+        PlayerDrawerAction.AUDIO_PASSTHROUGH_MODE -> {
+            dismissDrawerExpectingReopen(dismiss)
+            pickAudioPassthroughMode()
+        }
+        PlayerDrawerAction.AUDIO_PASSTHROUGH_CODECS -> {
+            dismissDrawerExpectingReopen(dismiss)
+            pickAudioPassthroughCodecs()
+        }
         PlayerDrawerAction.SUB_TRACK -> {
             dismissDrawerExpectingReopen(dismiss); pickSub()
         }

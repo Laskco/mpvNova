@@ -30,6 +30,8 @@ internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String =
             getString(R.string.shader_status_manager_off, shaders.size)
         }
     }
+    PlayerDrawerOption.AUDIO_PASSTHROUGH_MODE -> audioPassthroughModeDrawerValue()
+    PlayerDrawerOption.AUDIO_PASSTHROUGH_CODECS -> audioPassthroughCodecsDrawerValue()
     PlayerDrawerOption.SEEK_STEP -> seekStepLabel(seekStepMs)
     PlayerDrawerOption.SCREENSAVER -> screensaverDrawerSummary()
     PlayerDrawerOption.UI_FONT -> UiFont.currentLabel(this)

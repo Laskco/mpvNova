@@ -1,6 +1,60 @@
 package app.mpvnova.player
 
 import android.util.Log
+import androidx.preference.PreferenceManager
+
+private const val AUDIO_PASSTHROUGH_HOTPLUG_DEBOUNCE_MS = 350L
+
+internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile() {
+    eventUiHandler.removeCallbacks(audioPassthroughRouteReconcileRunnable)
+    eventUiHandler.postDelayed(
+        audioPassthroughRouteReconcileRunnable,
+        AUDIO_PASSTHROUGH_HOTPLUG_DEBOUNCE_MS,
+    )
+}
+
+internal fun MPVActivity.reconcileAudioPassthroughRouteOrPreference(
+    fromUserChange: Boolean = false,
+) {
+    if (activityIsDestroying || isFinishing || isDestroyed) return
+    val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    val mode = audioPassthroughMode(prefs)
+    val targetSpdif: String
+    val targetAo: String
+    if (mode == AUDIO_PASSTHROUGH_OFF) {
+        targetSpdif = player.configuredAudioSpdif
+        targetAo = player.configuredAudioOutput
+    } else {
+        val codecs = applicationContext.audioPassthroughMpvCodecs(prefs)
+        targetSpdif = codecs.joinToString(",")
+        targetAo = if (codecs.isNotEmpty()) "audiotrack" else player.configuredAudioOutput
+    }
+    val currentSpdif = mpvGetPropertyString("options/audio-spdif").orEmpty().trim()
+    val currentAo = mpvGetPropertyString("options/ao").orEmpty().trim()
+    if (targetSpdif == currentSpdif && targetAo == currentAo) return
+
+    Log.i(
+        MPV_ACTIVITY_TAG,
+        "Audio passthrough live update (user=$fromUserChange): spdif='$targetSpdif' ao='$targetAo'",
+    )
+    recordPlaybackDiagnostic(
+        "audio-passthrough-live user=$fromUserChange spdif=$targetSpdif ao=$targetAo",
+    )
+    setRuntimeOption("audio-spdif", targetSpdif)
+    setRuntimeOption("ao", targetAo)
+    if (hasConfiguredAudioSpdifOption(targetSpdif)) {
+        prepareAudioPassthroughForFileLoad()
+    } else {
+        audioPassthroughBypass.clearPendingForLoad()
+    }
+    if (hasSelectedAudioTrack()) {
+        reinitActiveAudioTrackForDecoderChange()
+    } else {
+        reconcileAudioPassthroughForCurrentTrack()
+    }
+    refreshAllFilterTints()
+    refreshDrawerRowsIfVisible(DrawerTab.AUDIO)
+}
 
 internal fun MPVActivity.rejectAudioFilterWhilePassthrough(): Boolean {
     if (!isAudioProcessingBypassed()) return false
