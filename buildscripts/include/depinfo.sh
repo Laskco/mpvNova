@@ -3,7 +3,7 @@
 ## Dependency versions
 # Make sure to keep v_ndk and v_ndk_n in sync, both are listed on the NDK download page
 
-v_sdk=16111833_latest
+v_sdk=17093898_latest
 v_ndk=r30
 v_ndk_n=30.0.16248370
 v_sdk_platform=37.2
@@ -15,15 +15,15 @@ v_harfbuzz=15.2.0
 v_fribidi=1.0.18
 v_freetype=2.15.0
 v_openssl=3.5.10
-v_dav1d=1.5.5
+v_dav1d=1.6.0
 v_libxml2=2.15.4
 v_fontconfig=2.18.4
-v_libass=1a25d26ea5d658aa73a7e3d4cda58b72fa87a5bc
+v_libass=9832f26262b36319b971be0cb6c5fff50f619ee9
 libass_repository=https://github.com/Laskco/mpvNova-libass.git
 v_libplacebo=7.420.0
 v_curl=8.24.0
 # Pin upstream mpv; download-deps.sh applies the player patches.
-v_mpv=489823608d22191fd51fea23521a37555f8963e1
+v_mpv=b7b815eabe3beb235afb02a209cd080a5053eca3
 
 
 ## Dependency tree
@@ -49,7 +49,7 @@ dep_mpvnova=(mpv)
 
 # pinned ffmpeg revision
 v_ci_ffmpeg=n9.1
-v_ci_libplacebo=ebdee6ac7d31db63ac622fbbbfcacda47ed31a65
+v_ci_libplacebo=aaafef9d3f42daadb89511a04a83f6355443abae
 v_ci_arches=armv7l-arm64-x86-x86_64
 v_ci_prefix_mode=full-mpv
 
