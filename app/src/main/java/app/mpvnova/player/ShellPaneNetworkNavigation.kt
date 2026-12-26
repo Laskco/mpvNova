@@ -369,13 +369,13 @@ internal fun networkHeaderChips(binding: ShellPaneNetworkBinding): List<View> = 
     binding.shellNetworkAddBtn,
     binding.shellNetworkScanBtn,
     binding.shellNetworkReorderBtn,
-    binding.shellNetworkServersBtn,
+    binding.shellNetworkSearchBtn,
     binding.shellNetworkUpBtn,
     binding.shellNetworkTopBtn,
     binding.shellNetworkBottomBtn,
     binding.shellNetworkSortBtn,
     binding.shellNetworkFilterBtn,
-    binding.shellNetworkSearchBtn,
+    binding.shellNetworkServersBtn,
     binding.shellNetworkRefreshBtn,
 )
 

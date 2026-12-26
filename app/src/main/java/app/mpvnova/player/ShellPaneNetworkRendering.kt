@@ -67,15 +67,17 @@ internal fun renderNetworkPane(
     binding.shellNetworkAddBtn.isVisible = !browsing
     binding.shellNetworkScanBtn.isVisible = !browsing
     binding.shellNetworkReorderBtn.isVisible = !browsing && state.savedServers.size > 1
+    val canGoUp = browsing && state.currentPath.isNotEmpty()
     binding.shellNetworkServersBtn.isVisible = browsing
-    binding.shellNetworkUpBtn.isVisible = browsing && state.currentPath.isNotEmpty()
+    binding.shellNetworkUpBtn.isVisible = canGoUp
     binding.shellNetworkTitleGroup.isVisible = !browsing
     binding.shellNetworkLocation.isVisible = browsing
     binding.shellNetworkActionLabel.isVisible = browsing
-    binding.shellNetworkSearchDivider.isVisible = browsing
+    binding.shellNetworkSearchBtn.isVisible = browsing
+    binding.shellNetworkSearchDivider.isVisible = canGoUp
     binding.shellNetworkSortBtn.isVisible = browsing
     binding.shellNetworkFilterBtn.isVisible = browsing
-    binding.shellNetworkSearchBtn.isVisible = browsing
+    binding.shellNetworkRefreshDivider.isVisible = browsing
     binding.shellNetworkRefreshBtn.isVisible = browsing
     if (server == null) {
         renderNetworkServerList(ctx, binding, adapter, state, actions)

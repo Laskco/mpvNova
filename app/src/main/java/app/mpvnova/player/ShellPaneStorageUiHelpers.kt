@@ -191,12 +191,12 @@ internal fun lastVisiblePlaceChip(binding: ShellPaneStorageBinding): View? {
 }
 
 internal fun storageToolbarButtons(binding: ShellPaneStorageBinding): List<View> = listOf(
+    binding.shellStorageSearchBtn,
     binding.shellStorageUpBtn,
     binding.shellStorageTopBtn,
     binding.shellStorageBottomBtn,
     binding.shellStorageSortBtn,
     binding.shellStorageFilterBtn,
-    binding.shellStorageSearchBtn,
     binding.shellStorageRefreshBtn,
 )
 

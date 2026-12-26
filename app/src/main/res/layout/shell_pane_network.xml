@@ -166,10 +166,14 @@
                     android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/shellNetworkServersBtn"
+                    android:id="@+id/shellNetworkSearchBtn"
                     style="@style/NetworkToolbarButton"
-                    android:contentDescription="@string/network_servers_back"
-                    app:srcCompat="@drawable/ic_network_server" />
+                    android:contentDescription="@string/shell_search_chip"
+                    app:srcCompat="@drawable/ic_network_search" />
+
+                <View
+                    android:id="@+id/shellNetworkSearchDivider"
+                    style="@style/NetworkToolbarDivider" />
 
                 <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shellNetworkUpBtn"
@@ -222,14 +226,14 @@
                     app:drawableStartCompat="@drawable/ic_network_list_filter" />
 
                 <View
-                    android:id="@+id/shellNetworkSearchDivider"
+                    android:id="@+id/shellNetworkRefreshDivider"
                     style="@style/NetworkToolbarDivider" />
 
                 <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/shellNetworkSearchBtn"
+                    android:id="@+id/shellNetworkServersBtn"
                     style="@style/NetworkToolbarButton"
-                    android:contentDescription="@string/shell_search_chip"
-                    app:srcCompat="@drawable/ic_network_search" />
+                    android:contentDescription="@string/network_servers_back"
+                    app:srcCompat="@drawable/ic_network_server" />
 
                 <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/shellNetworkRefreshBtn"

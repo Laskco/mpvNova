@@ -286,7 +286,7 @@ internal class ShellPaneNetworkFragment :
                 if (!serversLoadedOnce && activeServer == null) {
                     pendingInitialFocus = true
                 }
-                (if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkServersBtn).requestFocus()
+                (if (activeServer == null) b.shellNetworkAddBtn else b.shellNetworkSearchBtn).requestFocus()
             }
         }
     }
@@ -619,7 +619,7 @@ internal class ShellPaneNetworkFragment :
     override fun onRightFromEntry(entry: NetworkEntry): Boolean {
         val b = _binding ?: return false
         headerReturnPath = entry.path
-        return b.shellNetworkServersBtn.requestFocus()
+        return b.shellNetworkSearchBtn.requestFocus()
     }
 
     override fun onRowFocused() {
