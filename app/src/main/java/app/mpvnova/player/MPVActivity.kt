@@ -395,7 +395,7 @@ open class MPVActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             if (isInPictureInPictureMode) {
                 Log.v(MPV_ACTIVITY_TAG, "Playback continuing in picture-in-picture")
-                pauseDisplayRefreshRate(updateMpvOverride = true, resumeIfPausedForSwitch = true)
+                restoreDisplayRefreshRate(updateMpvOverride = true, resumeIfPausedForSwitch = true)
                 flushPendingSettingsWrites()
                 super.onPause()
                 return

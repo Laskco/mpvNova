@@ -7,9 +7,11 @@ private const val AUDIO_PASSTHROUGH_HOTPLUG_DEBOUNCE_MS = 350L
 
 internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile(fromHotplug: Boolean = false) {
     if (!activityIsForeground && !didResumeBackgroundPlayback) return
-    if (!fromHotplug && !applicationContext.audioPassthroughConfigured() && !audioPassthroughNeedsRuntimeReconcile()) {
-        return
-    }
+    val shouldSkip = !fromHotplug &&
+        !applicationContext.audioPassthroughConfigured() &&
+        !hasConfiguredAudioSpdifOption(player.configuredAudioSpdif) &&
+        !audioPassthroughNeedsRuntimeReconcile()
+    if (shouldSkip) return
     if (fromHotplug) {
         pendingPassthroughHotplugReload = true
     }

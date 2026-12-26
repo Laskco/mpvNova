@@ -165,6 +165,8 @@ internal class DisplayRefreshRateController(
     @Volatile
     private var lastAppliedVid = Int.MIN_VALUE
     @Volatile
+    private var lastAppliedFromContainerFps = false
+    @Volatile
     private var lastReportedDisplayHz = 0f
     @Volatile
     private var lastAppliedMpvDisplayFps = 0f
@@ -238,23 +240,33 @@ internal class DisplayRefreshRateController(
         }
     }
 
-    fun isAppliedForVideo(vid: Int): Boolean =
-        lastAppliedFps > 0.0 && lastAppliedVid == vid
+    @Synchronized
+    fun isStableForVideo(vid: Int): Boolean =
+        lastAppliedFromContainerFps && lastAppliedFps > 0.0 && lastAppliedVid == vid
 
     @Synchronized
-    fun shouldSkipRedundantFps(fps: Double, vid: Int): Boolean =
-        lastAppliedFps > 0.0 && lastAppliedVid == vid && abs(lastAppliedFps - fps) < STRICT_FPS_TOLERANCE_HZ
+    fun shouldSkipRedundantFps(fps: Double, vid: Int, fromContainerFps: Boolean = false): Boolean {
+        val matches = lastAppliedFps > 0.0 &&
+            lastAppliedVid == vid &&
+            abs(lastAppliedFps - fps) < STRICT_FPS_TOLERANCE_HZ
+        if (matches && fromContainerFps && !lastAppliedFromContainerFps) {
+            lastAppliedFromContainerFps = true
+        }
+        return matches
+    }
 
     @Synchronized
-    fun recordAppliedFps(fps: Double, vid: Int) {
+    fun recordAppliedFps(fps: Double, vid: Int, fromContainerFps: Boolean) {
         lastAppliedFps = fps
         lastAppliedVid = vid
+        lastAppliedFromContainerFps = fromContainerFps
     }
 
     @Synchronized
     fun clearAppliedFps() {
         lastAppliedFps = 0.0
         lastAppliedVid = Int.MIN_VALUE
+        lastAppliedFromContainerFps = false
     }
 
     @Synchronized

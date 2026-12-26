@@ -251,8 +251,8 @@ internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.
     applySeriesSubDelay()
     applyRememberedVerticalScale()
     applyRememberedVideoZoom()
-    // The loaded hook runs before mpv reinitializes the audio chain.
-    prepareAudioPassthroughForFileLoad()
+    // The loaded hook runs after watch-later loads and before mpv reinitializes the audio chain.
+    prepareAudioPassthroughForFileLoad(forceReenter = true)
     refreshAudioFiltersAfterFileLoad()
     applyCustomSubtitleStyleOnFileLoad(preLoad = true)
     // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.

@@ -128,6 +128,9 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     }
     binding.controls.visibility = snapshot.controlsVisibility
     syncTimelineOverlayVisible()
+    if (filterTintsDirty && binding.controls.visibility == View.VISIBLE) {
+        refreshAllFilterTints()
+    }
     binding.controlsScrim.visibility = snapshot.controlsScrimVisibility
     binding.topControls.visibility = snapshot.topControlsVisibility
     binding.playerTitleOverlay.visibility = snapshot.titleVisibility

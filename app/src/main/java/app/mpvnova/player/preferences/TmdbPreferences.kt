@@ -18,6 +18,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 internal fun PreferenceFragmentCompat.bindTmdbPreferences() {
     val tokenPreference = findPreference<Preference>(TmdbSettings.TOKEN_ACTION) ?: return
@@ -38,8 +39,7 @@ private class TmdbPreferenceVerification(
     private val handler = Handler(Looper.getMainLooper())
     private val worker = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue())
     private var pending: Future<*>? = null
-    @Volatile
-    private var saveInProgress = false
+    private val pendingSaves = AtomicInteger(0)
     @Volatile
     private var generation = 0
     @Volatile
@@ -119,7 +119,7 @@ private class TmdbPreferenceVerification(
         if (closed) return
         preference.setSummary(if (token.isEmpty()) R.string.tmdb_token_missing else R.string.tmdb_key_checking)
         val requestGeneration = generation
-        saveInProgress = true
+        pendingSaves.incrementAndGet()
         pending = submitWorker {
             val saved = saveTokenSafely(token)
             if (!saved) {
@@ -138,7 +138,7 @@ private class TmdbPreferenceVerification(
             runVerificationOnWorker(token, requestGeneration)
         }
         if (pending == null) {
-            saveInProgress = false
+            pendingSaves.decrementAndGet()
         }
     }
 
@@ -148,7 +148,7 @@ private class TmdbPreferenceVerification(
     } catch (_: IOException) {
         false
     } finally {
-        saveInProgress = false
+        pendingSaves.decrementAndGet()
     }
 
     private fun postSaveOutcome(
@@ -204,7 +204,7 @@ private class TmdbPreferenceVerification(
 
     private fun cancelPending() {
         generation++
-        if (!saveInProgress) {
+        if (pendingSaves.get() <= 0) {
             pending?.cancel(true)
         }
         pending = null
@@ -213,7 +213,7 @@ private class TmdbPreferenceVerification(
 
     override fun onDestroy(owner: LifecycleOwner) {
         closed = true
-        val saving = saveInProgress
+        val saving = pendingSaves.get() > 0
         cancelPending()
         if (saving) {
             // Allow an already-confirmed Keystore/AtomicFile save to finish cleanly.

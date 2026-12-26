@@ -46,6 +46,7 @@ internal fun MPVActivity.openPlayerUiCustomizationPanel() {
         PlayerDialogChrome.CONTROLS_PREVIEW,
     )
     binding.controls.visibility = View.VISIBLE
+    if (filterTintsDirty) refreshAllFilterTints()
     applyPlayerUiCustomization()
     panel.playerUiPresetTab.requestFocus()
 }

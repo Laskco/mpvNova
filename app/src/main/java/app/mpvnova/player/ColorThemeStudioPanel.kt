@@ -42,6 +42,7 @@ internal fun MPVActivity.openColorThemeStudioPanel() {
         PlayerDialogChrome.CONTROLS_PREVIEW,
     )
     binding.controls.visibility = View.VISIBLE
+    if (filterTintsDirty) refreshAllFilterTints()
     panel.colorThemePresetsTab.requestFocus()
 }
 

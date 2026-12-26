@@ -104,7 +104,7 @@ internal fun MPVActivity.shouldScheduleAutoRefreshRateForEvent(): Boolean {
     if (activityIsDestroying || !activityIsForeground) return false
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     if (prefs.autoRefreshRateMode() == AutoRefreshRateMode.OFF) return false
-    return !isRefreshRateControllerInitialized || !refreshRateController.isAppliedForVideo(psc.vid)
+    return !isRefreshRateControllerInitialized || !refreshRateController.isStableForVideo(psc.vid)
 }
 
 internal fun MPVActivity.scheduleAutoRefreshRateMatch(immediate: Boolean = false) {
@@ -133,19 +133,18 @@ internal fun MPVActivity.applyAutoRefreshRateForCurrentVideo() {
         restoreDisplayRefreshRate(updateMpvOverride = true)
         return
     }
-    if (refreshRateController.isAppliedForVideo(vid)) return
-    val contentFps = resolveVideoContentFps() ?: return
-    if (refreshRateController.shouldSkipRedundantFps(contentFps, vid)) return
+    val resolved = resolveVideoContentFps() ?: return
+    if (refreshRateController.shouldSkipRedundantFps(resolved.fps, vid, resolved.fromContainerFps)) return
 
     val display = runCatching { ContextCompat.getDisplayOrDefault(this) }.getOrNull() ?: return
     refreshRateController.registerListener(display.displayId, display.mode.refreshRate)
-    refreshRateController.recordAppliedFps(contentFps, vid)
+    refreshRateController.recordAppliedFps(resolved.fps, vid, resolved.fromContainerFps)
 
     if (mode == AutoRefreshRateMode.SEAMLESS) {
-        refreshRateController.applySurfaceFrameRate(player.holder?.surface, contentFps.toFloat(), seamlessOnly = true)
+        refreshRateController.applySurfaceFrameRate(player.holder?.surface, resolved.fps.toFloat(), seamlessOnly = true)
         return
     }
-    switchDisplayModeForVideo(display, contentFps, prefs.autoRefreshRateDelayMs())
+    switchDisplayModeForVideo(display, resolved.fps, prefs.autoRefreshRateDelayMs())
 }
 
 private fun MPVActivity.switchDisplayModeForVideo(
@@ -249,12 +248,19 @@ private fun MPVActivity.updateMpvDisplayFpsOverride(hz: Float) {
     setRuntimeOption("display-fps-override", hz.toString())
 }
 
-private fun MPVActivity.resolveVideoContentFps(): Double? {
+private data class ResolvedVideoFps(
+    val fps: Double,
+    val fromContainerFps: Boolean,
+)
+
+private fun MPVActivity.resolveVideoContentFps(): ResolvedVideoFps? {
     val containerFps = mpvGetPropertyDouble("container-fps")
         ?.takeIf { it.isFinite() && it in AFR_MIN_FPS..AFR_MAX_FPS }
-    if (containerFps != null) return containerFps
-    return mpvGetPropertyDouble("estimated-vf-fps")
+    if (containerFps != null) return ResolvedVideoFps(containerFps, fromContainerFps = true)
+    val estimatedFps = mpvGetPropertyDouble("estimated-vf-fps")
         ?.takeIf { it.isFinite() && it in AFR_MIN_FPS..AFR_MAX_FPS }
+        ?: return null
+    return ResolvedVideoFps(estimatedFps, fromContainerFps = false)
 }
 
 internal fun formatRefreshRateHz(hz: Float): String {
