@@ -166,7 +166,7 @@ internal object Utils {
         copiedSuccessfully = copyBundledFonts(
             assetManager,
             configDir,
-            force = refreshBundledAssets,
+            force = false,
         ) && copiedSuccessfully
         if (refreshBundledAssets || !fontsConf.isFile) {
             copiedSuccessfully = writeFontsConf(context, fontsConf) && copiedSuccessfully

@@ -36,8 +36,10 @@ internal class MpvNovaApplication : Application() {
         val appContext = applicationContext
         Thread(
             {
-                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                // Run asset sync at normal priority so an immediate external player launch
+                // waiting on Utils.copyAssets() does not hit priority inversion.
                 Utils.copyAssets(appContext)
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
                 createBackgroundPlaybackNotificationChannel(appContext)
                 runCatching {
                     if (prefs.getBoolean(TmdbSettings.ENABLED, false)) {

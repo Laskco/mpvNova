@@ -89,8 +89,12 @@ internal fun writeFontsConf(context: Context, configFile: File): Boolean {
         "</alias>",
         "</fontconfig>",
     )
+    val content = parts.joinToString("\n")
     try {
-        configFile.writeText(parts.joinToString("\n"))
+        if (configFile.isFile && runCatching { configFile.readText() }.getOrNull() == content) {
+            return true
+        }
+        configFile.writeText(content)
         return true
     } catch (e: IOException) {
         Log.w(ASSET_TAG, "Failed to write fonts.conf", e)

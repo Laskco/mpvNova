@@ -1,5 +1,6 @@
 package app.mpvnova.player.network
 
+import net.schmizz.sshj.ConfigImpl
 import net.schmizz.sshj.DefaultConfig
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.sftp.FileMode
@@ -81,9 +82,38 @@ internal object SftpClientManager {
     fun openStreamHandle(server: NetworkServer, relativePath: String): RandomAccessStreamHandle =
         SftpStreamHandle(server, relativePath)
 
+    private val baseSshConfig: DefaultConfig by lazy {
+        ensureBouncyCastleProvider()
+        DefaultConfig()
+    }
+
+    /**
+     * Clone a pre-probed DefaultConfig so sshj 0.50.0 does not re-run cipher/ML-KEM
+     * self-tests on every SFTP connect while keeping per-connection lists isolated.
+     */
+    private fun newSshConfig(): ConfigImpl = ConfigImpl().apply {
+        val base = baseSshConfig
+        version = base.version
+        randomFactory = base.randomFactory
+        keepAliveProvider = base.keepAliveProvider
+        keyExchangeFactories = ArrayList(base.keyExchangeFactories)
+        cipherFactories = ArrayList(base.cipherFactories)
+        compressionFactories = ArrayList(base.compressionFactories)
+        macFactories = ArrayList(base.macFactories)
+        keyAlgorithms = ArrayList(base.keyAlgorithms)
+        fileKeyProviderFactories = ArrayList(base.fileKeyProviderFactories)
+        isWaitForServerIdentBeforeSendingClientIdent = base.isWaitForServerIdentBeforeSendingClientIdent
+        loggerFactory = base.loggerFactory
+        isVerifyHostKeyCertificates = base.isVerifyHostKeyCertificates
+        maxCircularBufferSize = base.maxCircularBufferSize
+        timeoutMs = base.timeoutMs
+        channelReadTimeoutMs = base.channelReadTimeoutMs
+        channelErrorReadTimeoutMs = base.channelErrorReadTimeoutMs
+    }
+
     private fun connectAndAuthenticate(server: NetworkServer, timeoutMs: Int? = null): SSHClient {
         ensureBouncyCastleProvider()
-        val ssh = SSHClient(DefaultConfig())
+        val ssh = SSHClient(newSshConfig())
         ssh.connectTimeout = timeoutMs ?: SFTP_CONNECT_TIMEOUT_MS
         ssh.timeout = timeoutMs ?: SFTP_SO_TIMEOUT_MS
         ssh.addHostKeyVerifier(SshHostKeyStore.createVerifier())

@@ -53,6 +53,7 @@ internal class TmdbTitleCache(
     private val seriesSeasons = lruMap<Int, ExpiringEntry<CachedTmdbSeriesSeasons>>()
     private val episodeGroupSeasons =
         lruMap<TmdbEpisodeGroupSeasonKey, ExpiringEntry<CachedTmdbEpisodeGroupSeason>>()
+    private val missedEpisodeGroupSeasons = lruMap<TmdbEpisodeGroupSeasonKey, Long>()
 
     @Synchronized
     fun getMatch(tokenFingerprint: String, query: TmdbTitleQuery): CachedTmdbMatch? {
@@ -147,9 +148,39 @@ internal class TmdbTitleCache(
     ) {
         if (tokenFingerprint.isEmpty()) return
         ensureTokenScope(tokenFingerprint)
-        episodeGroupSeasons[TmdbEpisodeGroupSeasonKey(seriesId, season)] =
-            ExpiringEntry(seasonData, clock() + ttlMs)
+        val key = TmdbEpisodeGroupSeasonKey(seriesId, season)
+        missedEpisodeGroupSeasons.remove(key)
+        episodeGroupSeasons[key] = ExpiringEntry(seasonData, clock() + ttlMs)
         trimToCapacity(episodeGroupSeasons, MAX_EPISODE_GROUP_SEASON_ENTRIES)
+    }
+
+    @Synchronized
+    fun isEpisodeGroupSeasonMissed(
+        tokenFingerprint: String,
+        seriesId: Int,
+        season: Int,
+    ): Boolean {
+        if (!matchesActiveToken(tokenFingerprint)) return false
+        val key = TmdbEpisodeGroupSeasonKey(seriesId, season)
+        val expiresAtMs = missedEpisodeGroupSeasons[key] ?: return false
+        if (clock() >= expiresAtMs) {
+            missedEpisodeGroupSeasons.remove(key)
+            return false
+        }
+        return true
+    }
+
+    @Synchronized
+    fun putEpisodeGroupSeasonMiss(
+        tokenFingerprint: String,
+        seriesId: Int,
+        season: Int,
+        ttlMs: Long = NEGATIVE_EPISODE_GROUP_TTL_MS,
+    ) {
+        if (tokenFingerprint.isEmpty()) return
+        ensureTokenScope(tokenFingerprint)
+        missedEpisodeGroupSeasons[TmdbEpisodeGroupSeasonKey(seriesId, season)] = clock() + ttlMs
+        trimToCapacity(missedEpisodeGroupSeasons, MAX_EPISODE_GROUP_SEASON_ENTRIES)
     }
 
     @Synchronized
@@ -159,6 +190,7 @@ internal class TmdbTitleCache(
         verifiedSeries.clear()
         seriesSeasons.clear()
         episodeGroupSeasons.clear()
+        missedEpisodeGroupSeasons.clear()
     }
 
     private fun matchesActiveToken(tokenFingerprint: String): Boolean =
@@ -170,6 +202,7 @@ internal class TmdbTitleCache(
             verifiedSeries.clear()
             seriesSeasons.clear()
             episodeGroupSeasons.clear()
+            missedEpisodeGroupSeasons.clear()
             activeTokenFingerprint = tokenFingerprint
         }
     }
@@ -193,6 +226,7 @@ internal class TmdbTitleCache(
         private const val MAX_SERIES_ENTRIES = 64
         private const val MAX_EPISODE_GROUP_SEASON_ENTRIES = 32
         private const val DEFAULT_METADATA_TTL_MS = 24 * 60 * 60 * 1000L
+        private const val NEGATIVE_EPISODE_GROUP_TTL_MS = 15 * 60 * 1000L
     }
 }
 

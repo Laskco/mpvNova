@@ -46,18 +46,17 @@ internal fun resolveTmdbEpisodeGroupTitle(
 ): String? {
     val season = query.season?.takeIf { it > 0 } ?: return null
     val episode = query.episode?.takeIf { it > 0 } ?: return null
+    if (isEpisodeGroupMissCached(cache, tokenFingerprint, seriesId, season)) return null
     val listResponse = requestOrNull("tv/$seriesId/episode_groups?language=en-US", token, request) ?: return null
-    val candidates = seasonalGroupRefs(listResponse, season)
-    if (candidates.isEmpty() || candidates.size > MAX_EPISODE_GROUP_LOOKUPS) return null
-
-    val candidateMaps = candidates.mapNotNull { ref ->
-        val encodedId = URLEncoder.encode(ref.id, "UTF-8")
-        val groupResponse = requestOrNull("tv/episode_group/$encodedId?language=en-US", token, request)
-            ?: return@mapNotNull null
-        if (groupResponse.optString("id") != ref.id) return@mapNotNull null
-        extractSeasonEpisodeTitlesFromGroup(groupResponse, season)
+    val candidateMaps = fetchEpisodeGroupMaps(
+        candidates = seasonalGroupRefs(listResponse, season),
+        token = token,
+        request = request,
+    ) { groupResponse -> extractSeasonEpisodeTitlesFromGroup(groupResponse, season) }
+    if (candidateMaps.isEmpty()) {
+        recordEpisodeGroupMiss(cache, tokenFingerprint, seriesId, season)
+        return null
     }
-    if (candidateMaps.isEmpty()) return null
 
     val seasonData = mergeCandidateSeasonMaps(candidateMaps)
     val resolved = resolveCachedEpisodeGroupTitle(seasonData, episode, report)
@@ -85,18 +84,20 @@ internal fun resolveTmdbAbsoluteEpisodeTitle(
             return resolveCachedEpisodeGroupTitle(cached, episode, report)
         }
     }
-    val listResponse = requestOrNull("tv/$seriesId/episode_groups?language=en-US", token, request) ?: return null
-    val candidates = absoluteGroupRefs(listResponse)
-    if (candidates.isEmpty() || candidates.size > MAX_EPISODE_GROUP_LOOKUPS) return null
-
-    val candidateMaps = candidates.mapNotNull { ref ->
-        val encodedId = URLEncoder.encode(ref.id, "UTF-8")
-        val groupResponse = requestOrNull("tv/episode_group/$encodedId?language=en-US", token, request)
-            ?: return@mapNotNull null
-        if (groupResponse.optString("id") != ref.id) return@mapNotNull null
-        extractAbsoluteEpisodeTitlesFromGroup(groupResponse)
+    if (isEpisodeGroupMissCached(cache, tokenFingerprint, seriesId, ABSOLUTE_EPISODE_GROUP_CACHE_SEASON)) {
+        return null
     }
-    if (candidateMaps.isEmpty()) return null
+    val listResponse = requestOrNull("tv/$seriesId/episode_groups?language=en-US", token, request) ?: return null
+    val candidateMaps = fetchEpisodeGroupMaps(
+        candidates = absoluteGroupRefs(listResponse),
+        token = token,
+        request = request,
+        extract = ::extractAbsoluteEpisodeTitlesFromGroup,
+    )
+    if (candidateMaps.isEmpty()) {
+        recordEpisodeGroupMiss(cache, tokenFingerprint, seriesId, ABSOLUTE_EPISODE_GROUP_CACHE_SEASON)
+        return null
+    }
 
     val absoluteData = mergeCandidateSeasonMaps(candidateMaps)
     val resolved = resolveCachedEpisodeGroupTitle(absoluteData, episode, report)
@@ -104,6 +105,42 @@ internal fun resolveTmdbAbsoluteEpisodeTitle(
         cache.putEpisodeGroupSeason(tokenFingerprint, seriesId, ABSOLUTE_EPISODE_GROUP_CACHE_SEASON, absoluteData)
     }
     return resolved
+}
+
+private fun isEpisodeGroupMissCached(
+    cache: TmdbTitleCache?,
+    tokenFingerprint: String,
+    seriesId: Int,
+    season: Int,
+): Boolean = cache != null &&
+    tokenFingerprint.isNotEmpty() &&
+    cache.isEpisodeGroupSeasonMissed(tokenFingerprint, seriesId, season)
+
+private fun recordEpisodeGroupMiss(
+    cache: TmdbTitleCache?,
+    tokenFingerprint: String,
+    seriesId: Int,
+    season: Int,
+) {
+    if (cache != null && tokenFingerprint.isNotEmpty()) {
+        cache.putEpisodeGroupSeasonMiss(tokenFingerprint, seriesId, season)
+    }
+}
+
+private fun fetchEpisodeGroupMaps(
+    candidates: List<EpisodeGroupRef>,
+    token: String,
+    request: (String, String) -> JSONObject,
+    extract: (JSONObject) -> Map<Int, String>?,
+): List<Map<Int, String>> {
+    if (candidates.isEmpty() || candidates.size > MAX_EPISODE_GROUP_LOOKUPS) return emptyList()
+    return candidates.mapNotNull { ref ->
+        val encodedId = URLEncoder.encode(ref.id, "UTF-8")
+        val groupResponse = requestOrNull("tv/episode_group/$encodedId?language=en-US", token, request)
+            ?: return@mapNotNull null
+        if (groupResponse.optString("id") != ref.id) return@mapNotNull null
+        extract(groupResponse)
+    }
 }
 
 internal fun resolveCachedEpisodeGroupTitle(
