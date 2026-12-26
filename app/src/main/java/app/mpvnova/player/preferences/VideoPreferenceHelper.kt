@@ -10,19 +10,39 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
-import app.mpvnova.player.AppearanceTheme
+import app.mpvnova.player.AUTO_REFRESH_RATE_DELAY_OPTIONS_MS
+import app.mpvnova.player.AutoRefreshRateMode
 import app.mpvnova.player.FilePickerDialogFragment
+import app.mpvnova.player.HDR_TARGET_PEAK_VALUES
+import app.mpvnova.player.HdrComputePeakMode
+import app.mpvnova.player.HdrToneMappingAlgorithm
+import app.mpvnova.player.MPV_VIEW_VO_GPU_NEXT
+import app.mpvnova.player.PREF_AUTO_REFRESH_RATE_DELAY_MS
+import app.mpvnova.player.PREF_AUTO_REFRESH_RATE_MODE
+import app.mpvnova.player.PREF_HDR_COMPUTE_PEAK
+import app.mpvnova.player.PREF_HDR_TARGET_PEAK
+import app.mpvnova.player.PREF_HDR_TONE_MAPPING
 import app.mpvnova.player.PREF_VIDEO_DEINTERLACE
 import app.mpvnova.player.PREF_VIDEO_FILTER_PRESET
 import app.mpvnova.player.R
 import app.mpvnova.player.ShaderImportRequest
 import app.mpvnova.player.ShaderManagerDialog
-import app.mpvnova.player.UiFont
 import app.mpvnova.player.UserShaderManager
 import app.mpvnova.player.Utils
 import app.mpvnova.player.VideoDeinterlaceMode
 import app.mpvnova.player.VideoFilterPreset
+import app.mpvnova.player.autoRefreshRateDelayMs
+import app.mpvnova.player.autoRefreshRateMode
 import app.mpvnova.player.effectiveVideoFilterPresetId
+import app.mpvnova.player.formatHdrTargetPeakLabel
+import app.mpvnova.player.formatHdrToneMappingSummary
+import app.mpvnova.player.formatRefreshRateDelayLabel
+import app.mpvnova.player.hasCustomHdrToneMapping
+import app.mpvnova.player.hdrComputePeakMode
+import app.mpvnova.player.hdrTargetPeak
+import app.mpvnova.player.hdrToneMappingAlgorithm
+import app.mpvnova.player.isSeamlessRefreshRateSupported
+import app.mpvnova.player.resolveConfiguredStartupVo
 import app.mpvnova.player.shaderImportUrisFromResult
 import app.mpvnova.player.videoDeinterlaceMode
 import app.mpvnova.player.writeVideoFilterPreset
@@ -43,6 +63,7 @@ internal class VideoPreferenceHelper(
         bindVideoFilterPresetPreference()
         bindDeinterlacePreference()
         bindShaderManagerPreference()
+        bindDisplayAndHdrPreferences(fragment)
     }
 
     private fun registerPickerResultListeners() {
@@ -216,4 +237,221 @@ internal class VideoPreferenceHelper(
         const val REQUEST_SHADER_FILES = "mpvnova.shader_files_picker"
         const val REQUEST_SHADER_FOLDER = "mpvnova.shader_folder_picker"
     }
+}
+
+private fun bindDisplayAndHdrPreferences(fragment: PreferenceFragmentCompat) {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(fragment.requireContext())
+    val modePref = fragment.findPreference<Preference>(PREF_AUTO_REFRESH_RATE_MODE)
+    val delayPref = fragment.findPreference<Preference>(PREF_AUTO_REFRESH_RATE_DELAY_MS)
+
+    fun refreshAfrSummaries() {
+        val mode = prefs.autoRefreshRateMode()
+        modePref?.summary = fragment.getString(mode.titleRes)
+        delayPref?.isEnabled = mode == AutoRefreshRateMode.ALWAYS
+        delayPref?.summary = formatRefreshRateDelayLabel(fragment.requireContext(), prefs.autoRefreshRateDelayMs())
+    }
+    refreshAfrSummaries()
+
+    modePref?.setOnPreferenceClickListener {
+        val selected = prefs.autoRefreshRateMode()
+        val seamlessSupported = isSeamlessRefreshRateSupported()
+        fragment.showSettingsChoiceDialog(
+            title = fragment.getString(R.string.pref_auto_refresh_rate_title),
+            message = fragment.getString(R.string.pref_auto_refresh_rate_summary),
+            items = AutoRefreshRateMode.entries.map { mode ->
+                val enabled = mode != AutoRefreshRateMode.SEAMLESS || seamlessSupported
+                val detail = if (!enabled) {
+                    fragment.getString(R.string.afr_mode_seamless_requires_android12)
+                } else {
+                    fragment.getString(mode.detailRes)
+                }
+                SettingsChoiceItem(
+                    title = fragment.getString(mode.titleRes),
+                    detail = detail,
+                    checked = mode == selected,
+                    enabled = enabled,
+                ) {
+                    prefs.edit().putString(PREF_AUTO_REFRESH_RATE_MODE, mode.prefValue).apply()
+                    refreshAfrSummaries()
+                }
+            },
+        )
+        true
+    }
+
+    delayPref?.setOnPreferenceClickListener {
+        val selected = prefs.autoRefreshRateDelayMs()
+        fragment.showSettingsChoiceDialog(
+            title = fragment.getString(R.string.pref_auto_refresh_rate_delay_title),
+            message = fragment.getString(R.string.pref_auto_refresh_rate_delay_summary),
+            items = AUTO_REFRESH_RATE_DELAY_OPTIONS_MS.map { delayMs ->
+                SettingsChoiceItem(
+                    title = formatRefreshRateDelayLabel(fragment.requireContext(), delayMs),
+                    detail = fragment.getString(
+                        if (delayMs == 0) R.string.afr_delay_off_detail else R.string.afr_delay_pause_detail,
+                    ),
+                    checked = delayMs == selected,
+                ) {
+                    prefs.edit().putInt(PREF_AUTO_REFRESH_RATE_DELAY_MS, delayMs).apply()
+                    refreshAfrSummaries()
+                }
+            },
+        )
+        true
+    }
+
+    bindHdrToneMappingPreference(fragment, prefs)
+}
+
+private fun bindHdrToneMappingPreference(
+    fragment: PreferenceFragmentCompat,
+    prefs: android.content.SharedPreferences,
+) {
+    val hdrPref = fragment.findPreference<Preference>(PREF_HDR_TONE_MAPPING) ?: return
+    fun updateSummary() {
+        hdrPref.summary = formatHdrToneMappingSummary(fragment.requireContext(), prefs)
+    }
+    updateSummary()
+    hdrPref.setOnPreferenceClickListener {
+        showHdrToneMappingSettingsHub(fragment, prefs, ::updateSummary)
+        true
+    }
+}
+
+private fun showHdrToneMappingSettingsHub(
+    fragment: PreferenceFragmentCompat,
+    prefs: android.content.SharedPreferences,
+    onUpdated: () -> Unit,
+) {
+    val ctx = fragment.requireContext()
+    val items = buildList {
+        add(
+            SettingsChoiceItem(
+                title = fragment.getString(R.string.hdr_tone_mapping_algorithm_title),
+                detail = fragment.getString(prefs.hdrToneMappingAlgorithm().titleRes),
+            ) {
+                showHdrAlgorithmSettingsPicker(fragment, prefs, onUpdated)
+            },
+        )
+        add(
+            SettingsChoiceItem(
+                title = fragment.getString(R.string.hdr_target_peak_title),
+                detail = formatHdrTargetPeakLabel(ctx, prefs.hdrTargetPeak()),
+            ) {
+                showHdrTargetPeakSettingsPicker(fragment, prefs, onUpdated)
+            },
+        )
+        add(
+            SettingsChoiceItem(
+                title = fragment.getString(R.string.hdr_compute_peak_title),
+                detail = fragment.getString(prefs.hdrComputePeakMode().titleRes),
+            ) {
+                showHdrComputePeakSettingsPicker(fragment, prefs, onUpdated)
+            },
+        )
+        if (prefs.hasCustomHdrToneMapping()) {
+            add(
+                SettingsChoiceItem(
+                    title = fragment.getString(R.string.dialog_reset),
+                    detail = fragment.getString(R.string.hdr_tone_mapping_reset_detail),
+                ) {
+                    prefs.edit()
+                        .remove(PREF_HDR_TONE_MAPPING)
+                        .remove(PREF_HDR_TARGET_PEAK)
+                        .remove(PREF_HDR_COMPUTE_PEAK)
+                        .apply()
+                    onUpdated()
+                },
+            )
+        }
+    }
+    fragment.showSettingsChoiceDialog(
+        title = fragment.getString(R.string.pref_hdr_tone_mapping_title),
+        message = fragment.getString(R.string.pref_hdr_tone_mapping_summary),
+        items = items,
+    )
+}
+
+private fun showHdrAlgorithmSettingsPicker(
+    fragment: PreferenceFragmentCompat,
+    prefs: android.content.SharedPreferences,
+    onUpdated: () -> Unit,
+) {
+    val selected = prefs.hdrToneMappingAlgorithm()
+    val configuredVo = resolveConfiguredStartupVo(fragment.requireContext(), prefs)
+    val usingGpuNext = configuredVo.startsWith(MPV_VIEW_VO_GPU_NEXT)
+    fragment.showSettingsChoiceDialog(
+        title = fragment.getString(R.string.hdr_tone_mapping_algorithm_title),
+        message = fragment.getString(R.string.hdr_tone_mapping_algorithm_summary),
+        items = HdrToneMappingAlgorithm.entries
+            .filter { !it.gpuNextOnly || usingGpuNext || it == selected }
+            .map { algo ->
+                SettingsChoiceItem(
+                    title = fragment.getString(algo.titleRes),
+                    detail = fragment.getString(algo.detailRes),
+                    checked = algo == selected,
+                ) {
+                    prefs.edit().apply {
+                        if (algo.prefValue.isEmpty()) remove(PREF_HDR_TONE_MAPPING)
+                        else putString(PREF_HDR_TONE_MAPPING, algo.prefValue)
+                    }.apply()
+                    onUpdated()
+                }
+            },
+    )
+}
+
+private fun showHdrTargetPeakSettingsPicker(
+    fragment: PreferenceFragmentCompat,
+    prefs: android.content.SharedPreferences,
+    onUpdated: () -> Unit,
+) {
+    val ctx = fragment.requireContext()
+    val selected = prefs.hdrTargetPeak()
+    fragment.showSettingsChoiceDialog(
+        title = fragment.getString(R.string.hdr_target_peak_title),
+        message = fragment.getString(R.string.hdr_target_peak_summary),
+        items = HDR_TARGET_PEAK_VALUES.map { peak ->
+            val detail = when (peak) {
+                "" -> fragment.getString(R.string.hdr_target_peak_default_detail)
+                "auto" -> fragment.getString(R.string.hdr_target_peak_auto_detail)
+                else -> fragment.getString(R.string.hdr_target_peak_nits_detail, peak)
+            }
+            SettingsChoiceItem(
+                title = formatHdrTargetPeakLabel(ctx, peak),
+                detail = detail,
+                checked = peak == selected,
+            ) {
+                prefs.edit().apply {
+                    if (peak.isEmpty()) remove(PREF_HDR_TARGET_PEAK) else putString(PREF_HDR_TARGET_PEAK, peak)
+                }.apply()
+                onUpdated()
+            }
+        },
+    )
+}
+
+private fun showHdrComputePeakSettingsPicker(
+    fragment: PreferenceFragmentCompat,
+    prefs: android.content.SharedPreferences,
+    onUpdated: () -> Unit,
+) {
+    val selected = prefs.hdrComputePeakMode()
+    fragment.showSettingsChoiceDialog(
+        title = fragment.getString(R.string.hdr_compute_peak_title),
+        message = fragment.getString(R.string.hdr_compute_peak_summary),
+        items = HdrComputePeakMode.entries.map { mode ->
+            SettingsChoiceItem(
+                title = fragment.getString(mode.titleRes),
+                detail = fragment.getString(mode.detailRes),
+                checked = mode == selected,
+            ) {
+                prefs.edit().apply {
+                    if (mode.prefValue.isEmpty()) remove(PREF_HDR_COMPUTE_PEAK)
+                    else putString(PREF_HDR_COMPUTE_PEAK, mode.prefValue)
+                }.apply()
+                onUpdated()
+            }
+        },
+    )
 }

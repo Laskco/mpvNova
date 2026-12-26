@@ -29,6 +29,7 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int, endFileReason: Long? = nul
 private fun MPVActivity.handleMpvAudioReconfig() {
     clearPassthroughPendingIfSettled()
     reconcileAudioPassthroughForCurrentTrack()
+    eventUiHandler.post { scheduleAutoRefreshRateMatch() }
 }
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
@@ -50,6 +51,7 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     // video-sync and interpolation.
     clearPassthroughPendingIfSettled()
     reconcileAudioPassthroughForCurrentTrack()
+    eventUiHandler.post { scheduleAutoRefreshRateMatch() }
 }
 
 private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
@@ -78,6 +80,9 @@ private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
     if (!replacedOutgoingFile) {
         restoreWatchLaterResumeAfterLoad()
         markPlaybackEnded()
+    }
+    if (!replacedOutgoingFile && handleSleepTimerOnEndFile(endFileReason)) {
+        return
     }
     if (!replacedOutgoingFile && shouldFinishExternalPlaybackOnEndFile()) {
         Log.v(
@@ -140,6 +145,11 @@ private fun MPVActivity.handleMpvStartFile() {
     audioFilters.onStartFile(SystemClock.elapsedRealtime())
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
+    resetAbLoopForFileLoad()
+    if (isRefreshRateControllerInitialized) {
+        refreshRateController.cancelPendingWork()
+        refreshRateController.clearAppliedFps()
+    }
     clearFireTvVideoEdgeCrop()
     consumePendingStartFileTitles(path)
     playbackSession.streamOpenLoading = isNetworkStreamPath(path)
@@ -234,6 +244,7 @@ internal fun MPVActivity.handleMpvOnLoadedHook() = synchronized(playbackSession.
     applySeriesAspectRatio()
     applySeriesSubDelay()
     applyRememberedVerticalScale()
+    applyRememberedVideoZoom()
     // The loaded hook runs before mpv reinitializes the audio chain.
     prepareAudioPassthroughForFileLoad()
     refreshAudioFiltersAfterFileLoad()
@@ -276,6 +287,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         applySeriesAspectRatio()
         applySeriesSubDelay()
         applyRememberedVerticalScale()
+        applyRememberedVideoZoom()
     }
     val resumedStartPositionMs = playbackSession.pendingStartPositionMs
     guardNearEndStartPosition()
@@ -296,6 +308,8 @@ private fun MPVActivity.handleMpvFileLoaded() {
         refreshCompanionSubtitleStyle()
         refreshSubWidthAssOverrides()
         scheduleIntroDbLookupIfEligible()
+        scheduleAutoRefreshRateMatch()
+        refreshAllFilterTints()
     }
 }
 

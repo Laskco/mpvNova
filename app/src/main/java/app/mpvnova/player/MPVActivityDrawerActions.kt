@@ -57,6 +57,22 @@ private fun MPVActivity.handleVideoDrawerAction(
             dismissDrawerExpectingReopen(dismiss)
             openAspectMenu { /* aspect dialog owns its restore via pauseForDialog */ }
         }
+        PlayerDrawerAction.VIDEO_ZOOM -> {
+            dismissDrawerExpectingReopen(dismiss)
+            showVideoZoomDialog()
+        }
+        PlayerDrawerAction.AUTO_REFRESH_RATE -> {
+            dismissDrawerExpectingReopen(dismiss)
+            pickAutoRefreshRateMode()
+        }
+        PlayerDrawerAction.AUTO_REFRESH_RATE_DELAY -> {
+            dismissDrawerExpectingReopen(dismiss)
+            pickAutoRefreshRateDelay()
+        }
+        PlayerDrawerAction.HDR_TONE_MAPPING -> {
+            dismissDrawerExpectingReopen(dismiss)
+            openHdrToneMappingPanel()
+        }
         PlayerDrawerAction.CONTRAST -> {
             dismissDrawerExpectingReopen(dismiss)
             openVideoAdjustmentPicker(VIDEO_CONTRAST_ADJUSTMENT, pauseForDialog())
@@ -138,6 +154,18 @@ private fun MPVActivity.handlePlaybackDrawerAction(
         }
         PlayerDrawerAction.PLAYBACK_SPEED -> {
             dismissDrawerExpectingReopen(dismiss); pickSpeed()
+        }
+        PlayerDrawerAction.SLEEP_TIMER -> {
+            dismissDrawerExpectingReopen(dismiss); openSleepTimerDialog()
+        }
+        PlayerDrawerAction.AB_LOOP -> {
+            dismissDrawerExpectingReopen(dismiss); openAbLoopDialog()
+        }
+        PlayerDrawerAction.FRAME_STEP_BACK -> {
+            stepVideoFrame(forward = false)
+        }
+        PlayerDrawerAction.FRAME_STEP_FORWARD -> {
+            stepVideoFrame(forward = true)
         }
         PlayerDrawerAction.CHAPTER_PICKER -> {
             dismissDrawerExpectingReopen(dismiss); showChapterPickerDialog()

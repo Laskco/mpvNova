@@ -237,11 +237,13 @@ internal fun MPVActivity.openPlayerChoicePanel(
     chrome: PlayerDialogChrome = PlayerDialogChrome.HIDE_ALL,
     dismissOnSelection: Boolean = false,
     refreshFontOnChange: Boolean = false,
+    suppressDrawerReopenFor: (String) -> Boolean = { false },
     onSelected: (String) -> Unit,
 ) {
     val restore = keepPlaybackForDialog()
     val binding = acquireChoicePanelBinding()
     lateinit var dialog: AlertDialog
+    var suppressDrawerReopen = false
     binding.videoProcessingEyebrow.setText(eyebrowRes)
     binding.videoProcessingTitle.setText(titleRes)
     binding.videoProcessingSummary.setText(summaryRes)
@@ -257,8 +259,23 @@ internal fun MPVActivity.openPlayerChoicePanel(
         selectedValue = selectedValue,
         refreshFontOnChange = refreshFontOnChange,
         onSelected = { value ->
-            onSelected(value)
-            if (dismissOnSelection) dialog.dismiss()
+            if (dismissOnSelection) {
+                suppressDrawerReopen = suppressDrawerReopenFor(value)
+                if (suppressDrawerReopen) {
+                    overlayChrome.trackPanelChildTransition = true
+                }
+                try {
+                    dialog.dismiss()
+                    StackedDialogManager.onDialogDismissed(this, dialog)
+                    onSelected(value)
+                } finally {
+                    if (suppressDrawerReopen) {
+                        overlayChrome.trackPanelChildTransition = false
+                    }
+                }
+            } else {
+                onSelected(value)
+            }
         },
     )
     TvScrollbars.revealAfterLayout(binding.videoProcessingList, binding.videoProcessingScrollbarThumb)
@@ -266,7 +283,9 @@ internal fun MPVActivity.openPlayerChoicePanel(
     dialog = AlertDialog.Builder(this).setView(binding.root).create()
     dialog.setOnDismissListener {
         restore()
-        reopenDrawerIfPending()
+        if (!suppressDrawerReopen) {
+            reopenDrawerIfPending()
+        }
     }
     binding.videoProcessingDoneBtn.setOnClickListener { dialog.dismiss() }
     showWidePlayerDialog(dialog, VIDEO_PROCESSING_DIALOG_LAYOUT, chrome)

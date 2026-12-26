@@ -3,6 +3,12 @@ package app.mpvnova.player
 @Suppress("CyclomaticComplexMethod")
 internal fun MPVActivity.drawerOptionValue(option: PlayerDrawerOption): String = when (option) {
     PlayerDrawerOption.VIDEO_EDGE_CLEANUP -> videoEdgeCleanupLabel()
+    PlayerDrawerOption.VIDEO_ZOOM -> videoZoomDrawerValue()
+    PlayerDrawerOption.AUTO_REFRESH_RATE -> autoRefreshRateModeDrawerValue()
+    PlayerDrawerOption.AUTO_REFRESH_RATE_DELAY -> autoRefreshRateDelayDrawerValue()
+    PlayerDrawerOption.HDR_TONE_MAPPING -> hdrToneMappingDrawerValue()
+    PlayerDrawerOption.SLEEP_TIMER -> sleepTimerDrawerValue()
+    PlayerDrawerOption.AB_LOOP -> abLoopDrawerValue()
     PlayerDrawerOption.PREFERRED_DECODER -> {
         val mode = normalizedPreferredDecoderMode(decoderFallback.preferredDecoderMode)
         decoderModeCompactLabel(mode)

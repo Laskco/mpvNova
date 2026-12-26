@@ -429,6 +429,76 @@
                         app:tint="@color/tv_text" />
 
                     <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/refreshRateBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/pref_auto_refresh_rate_title"
+                        app:srcCompat="@drawable/ic_refresh_rate_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/hdrToneMappingBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/pref_hdr_tone_mapping_title"
+                        app:srcCompat="@drawable/ic_hdr_tone_mapping_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/sleepTimerBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/sleep_timer_title"
+                        app:srcCompat="@drawable/ic_sleep_timer_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/videoZoomBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/video_zoom_title"
+                        app:srcCompat="@drawable/ic_video_zoom_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/abLoopBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/ab_loop_title"
+                        app:srcCompat="@drawable/ic_ab_loop_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/frameStepBackBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/btn_frame_step_back"
+                        app:srcCompat="@drawable/ic_frame_step_back_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
+                        android:id="@+id/frameStepForwardBtn"
+                        style="@style/MpvPlayer.ButtonBarIconButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:contentDescription="@string/btn_frame_step_forward"
+                        app:srcCompat="@drawable/ic_frame_step_forward_24dp"
+                        app:tint="@color/tv_text" />
+
+                    <app.mpvnova.player.ShadowImageButton
                         android:id="@+id/voiceBoostBtn"
                         style="@style/MpvPlayer.ButtonBarIconButton"
                         android:layout_width="wrap_content"

@@ -454,6 +454,13 @@ private fun MPVActivity.playerBarControlView(control: PlayerBarControl): View = 
     PlayerBarControl.SUBTITLE_STYLE -> binding.subStyleBtn
     PlayerBarControl.SEARCH_SUBTITLES -> binding.searchSubtitlesBtn
     PlayerBarControl.SCREENSAVER -> binding.screensaverBtn
+    PlayerBarControl.REFRESH_RATE -> binding.refreshRateBtn
+    PlayerBarControl.HDR_TONE_MAPPING -> binding.hdrToneMappingBtn
+    PlayerBarControl.SLEEP_TIMER -> binding.sleepTimerBtn
+    PlayerBarControl.VIDEO_ZOOM -> binding.videoZoomBtn
+    PlayerBarControl.AB_LOOP -> binding.abLoopBtn
+    PlayerBarControl.FRAME_STEP_BACK -> binding.frameStepBackBtn
+    PlayerBarControl.FRAME_STEP_FORWARD -> binding.frameStepForwardBtn
     PlayerBarControl.STATS -> binding.statsToggleBtn
     PlayerBarControl.VOICE_BOOST -> binding.voiceBoostBtn
     PlayerBarControl.VOLUME_BOOST -> binding.volumeBoostBtn

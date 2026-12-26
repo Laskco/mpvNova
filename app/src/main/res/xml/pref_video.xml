@@ -11,6 +11,11 @@
         <app.mpvnova.player.preferences.ScalerDialogPreference android:dialogMessage="@string/pref_video_tscale_message" android:key="video_tscale" android:summary="@string/pref_video_tscale_summary" android:title="@string/pref_video_tscale_title" app:entries="@array/temporal_scaler_list" app:iconSpaceReserved="false" />
         <Preference android:key="managed_shaders" android:summary="@string/shader_manager_summary" android:title="@string/shader_manager_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/settings_category_display_hdr" app:iconSpaceReserved="false">
+        <Preference android:key="auto_refresh_rate_mode" android:summary="@string/pref_auto_refresh_rate_summary" android:title="@string/pref_auto_refresh_rate_title" app:iconSpaceReserved="false" />
+        <Preference android:key="auto_refresh_rate_delay_ms" android:summary="@string/pref_auto_refresh_rate_delay_summary" android:title="@string/pref_auto_refresh_rate_delay_title" app:iconSpaceReserved="false" />
+        <Preference android:key="video_hdr_tone_mapping" android:summary="@string/pref_hdr_tone_mapping_summary" android:title="@string/pref_hdr_tone_mapping_title" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/settings_category_performance" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat android:defaultValue="false" android:key="video_fastdecode" android:summary="@string/pref_video_fastdecode_summary" android:title="@string/pref_video_fastdecode_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>

@@ -42,7 +42,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (activityIsDestroying) return
         val metaUpdated = psc.update(property, value)
         if (metaUpdated) updateMediaSession()
-        dispatchEventThreadBoolean(property, metaUpdated)
+        dispatchEventThreadBoolean(property, value, metaUpdated)
         if (!activityIsForeground) return
         postBooleanPropertyUi(property, value)
     }
@@ -141,9 +141,15 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
     }
 
     /** Event-thread side-effects that must run regardless of foreground state. */
-    private fun MPVActivity.dispatchEventThreadBoolean(property: String, metaUpdated: Boolean) {
+    private fun MPVActivity.dispatchEventThreadBoolean(
+        property: String,
+        value: Boolean,
+        metaUpdated: Boolean,
+    ) {
         when (property) {
             "mute" -> updateAudioPresence()
+            "eof-reached" -> onSleepTimerEofReached(value)
+            "pause" -> if (!value) cancelRefreshRateAutoResume()
         }
         if (metaUpdated || property == "mute")
             handleAudioFocus()

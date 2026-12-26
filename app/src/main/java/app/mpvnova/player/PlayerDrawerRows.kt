@@ -12,6 +12,10 @@ internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     SOFTWARE_FALLBACKS(PlayerDrawerActionGroup.VIDEO),
     VIDEO_EDGE_CLEANUP(PlayerDrawerActionGroup.VIDEO),
     ASPECT(PlayerDrawerActionGroup.VIDEO),
+    VIDEO_ZOOM(PlayerDrawerActionGroup.VIDEO),
+    AUTO_REFRESH_RATE(PlayerDrawerActionGroup.VIDEO),
+    AUTO_REFRESH_RATE_DELAY(PlayerDrawerActionGroup.VIDEO),
+    HDR_TONE_MAPPING(PlayerDrawerActionGroup.VIDEO),
     CONTRAST(PlayerDrawerActionGroup.VIDEO),
     BRIGHTNESS(PlayerDrawerActionGroup.VIDEO),
     GAMMA(PlayerDrawerActionGroup.VIDEO),
@@ -39,6 +43,10 @@ internal enum class PlayerDrawerAction(val group: PlayerDrawerActionGroup) {
     BACKGROUND_PLAY(PlayerDrawerActionGroup.PLAYBACK),
     PLAYLIST(PlayerDrawerActionGroup.PLAYBACK),
     PLAYBACK_SPEED(PlayerDrawerActionGroup.PLAYBACK),
+    SLEEP_TIMER(PlayerDrawerActionGroup.PLAYBACK),
+    AB_LOOP(PlayerDrawerActionGroup.PLAYBACK),
+    FRAME_STEP_BACK(PlayerDrawerActionGroup.PLAYBACK),
+    FRAME_STEP_FORWARD(PlayerDrawerActionGroup.PLAYBACK),
     CHAPTER_PICKER(PlayerDrawerActionGroup.PLAYBACK),
     CHAPTER_PREV(PlayerDrawerActionGroup.PLAYBACK),
     CHAPTER_NEXT(PlayerDrawerActionGroup.PLAYBACK),
@@ -282,6 +290,36 @@ internal enum class PlayerDrawerOption(
         R.string.video_edge_cleanup_title,
         R.string.video_edge_cleanup_summary,
     ),
+    VIDEO_ZOOM(
+        PlayerDrawerAction.VIDEO_ZOOM,
+        R.string.video_zoom_title,
+        R.string.video_zoom_summary,
+    ),
+    AUTO_REFRESH_RATE(
+        PlayerDrawerAction.AUTO_REFRESH_RATE,
+        R.string.pref_auto_refresh_rate_title,
+        R.string.pref_auto_refresh_rate_summary,
+    ),
+    AUTO_REFRESH_RATE_DELAY(
+        PlayerDrawerAction.AUTO_REFRESH_RATE_DELAY,
+        R.string.pref_auto_refresh_rate_delay_title,
+        R.string.pref_auto_refresh_rate_delay_summary,
+    ),
+    HDR_TONE_MAPPING(
+        PlayerDrawerAction.HDR_TONE_MAPPING,
+        R.string.pref_hdr_tone_mapping_title,
+        R.string.pref_hdr_tone_mapping_summary,
+    ),
+    SLEEP_TIMER(
+        PlayerDrawerAction.SLEEP_TIMER,
+        R.string.sleep_timer_title,
+        R.string.sleep_timer_summary,
+    ),
+    AB_LOOP(
+        PlayerDrawerAction.AB_LOOP,
+        R.string.ab_loop_title,
+        R.string.ab_loop_summary,
+    ),
     PREFERRED_DECODER(
         PlayerDrawerAction.PREFERRED_DECODER,
         R.string.pref_preferred_decoder_mode_title,
@@ -435,6 +473,15 @@ private fun MPVActivity.addVideoRows(rows: MutableList<PlayerDrawerRow>) {
     rows.addPref(PlayerDrawerPreference.HI10P_FALLBACK)
     rows.addOption(PlayerDrawerOption.SOFTWARE_FALLBACKS)
     rows.addOption(PlayerDrawerOption.VIDEO_EDGE_CLEANUP)
+    if (psc.vid != -1 && !isPlayingAudioOnly()) {
+        rows.addOption(PlayerDrawerOption.VIDEO_ZOOM)
+    }
+    rows.addOption(PlayerDrawerOption.AUTO_REFRESH_RATE)
+    val videoPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    if (videoPrefs.autoRefreshRateMode() == AutoRefreshRateMode.ALWAYS) {
+        rows.addOption(PlayerDrawerOption.AUTO_REFRESH_RATE_DELAY)
+    }
+    rows.addOption(PlayerDrawerOption.HDR_TONE_MAPPING)
     rows.addPref(PlayerDrawerPreference.AUTOPAUSE_HI10P)
 }
 
@@ -476,6 +523,12 @@ private fun MPVActivity.addPlaybackRows(rows: MutableList<PlayerDrawerRow>) {
     }
     rows.addButton(PlayerDrawerAction.PLAYLIST, R.string.action_playlist)
     rows.addButton(PlayerDrawerAction.PLAYBACK_SPEED, R.string.btn_play_speed)
+    if (psc.vid != -1 && !isPlayingAudioOnly()) {
+        rows.addPair(
+            PlayerDrawerAction.FRAME_STEP_BACK to R.string.btn_frame_step_back,
+            PlayerDrawerAction.FRAME_STEP_FORWARD to R.string.btn_frame_step_forward,
+        )
+    }
     val hasChapters = playbackSession.cachedChapters.isNotEmpty() ||
         (playbackSession.chapterCache.chapters == null && (mpvGetPropertyInt("chapter-list/count") ?: 0) > 0)
     if (hasChapters) {
@@ -487,6 +540,8 @@ private fun MPVActivity.addPlaybackRows(rows: MutableList<PlayerDrawerRow>) {
     }
     rows.add(PlayerDrawerRow.Stats)
     rows.add(PlayerDrawerRow.Spacer(DRAWER_SECTION_SPACER_DP))
+    rows.addOption(PlayerDrawerOption.SLEEP_TIMER)
+    rows.addOption(PlayerDrawerOption.AB_LOOP)
     rows.addButton(PlayerDrawerAction.SEGMENT_SKIPPING, R.string.pref_segment_skipping_title)
     rows.addOption(PlayerDrawerOption.SEEK_STEP)
     rows.addPref(PlayerDrawerPreference.FAST_SEEK)

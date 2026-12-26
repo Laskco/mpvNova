@@ -239,6 +239,17 @@ open class MPVActivity : AppCompatActivity() {
     internal var currentAspectSeriesKey: String? = null
     internal var currentSubDelaySeriesKey: String? = null
     internal val tmdbTitleController by lazy { TmdbTitleController(this) { updatePlayerTitleOverlay() } }
+    private val refreshRateControllerLazy = lazy {
+        DisplayRefreshRateController(applicationContext) { hz -> onDisplayRefreshRateChanged(hz) }
+    }
+    internal val refreshRateController: DisplayRefreshRateController
+        get() = refreshRateControllerLazy.value
+    internal val isRefreshRateControllerInitialized: Boolean
+        get() = refreshRateControllerLazy.isInitialized()
+    internal val sleepTimer = SleepTimerState()
+    internal val abLoopState = AbLoopState()
+    @Volatile
+    internal var cachedVideoZoomPercent = 0
     private val introDbControllerLazy = lazy {
         IntroDbController(this, onSegmentsResolved = ::applyIntroDbSegments)
     }
@@ -326,6 +337,10 @@ open class MPVActivity : AppCompatActivity() {
         player.removeObserver(mpvEventObserver)
         removeMpvLogObserver(mpvLogObserver)
         unregisterAppUpdateAvailabilityObserver()
+        if (isRefreshRateControllerInitialized) {
+            restoreDisplayRefreshRate(updateMpvOverride = false)
+            refreshRateController.unregisterListener()
+        }
         tmdbTitleController.close()
         if (introDbControllerLazy.isInitialized()) introDbControllerLazy.value.close()
         closeOpenSubtitlesSearch(restorePlayback = false)
@@ -371,6 +386,9 @@ open class MPVActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             if (isInPictureInPictureMode) {
                 Log.v(MPV_ACTIVITY_TAG, "Playback continuing in picture-in-picture")
+                if (isRefreshRateControllerInitialized) {
+                    restoreDisplayRefreshRate(updateMpvOverride = true, resumeIfPausedForSwitch = true)
+                }
                 flushPendingSettingsWrites()
                 super.onPause()
                 return
@@ -386,6 +404,7 @@ open class MPVActivity : AppCompatActivity() {
         commitPendingSeekbarSeek()
         cancelScreensaver()
         val shouldBackground = shouldBackground()
+        restoreDisplayRefreshRate(resumeIfPausedForSwitch = shouldBackground && !isFinishing)
         if (!shouldBackground)
             BackgroundPlaybackService.thumbnail = null
         // Flush synchronously — handler queue gets purged below.
@@ -463,6 +482,7 @@ open class MPVActivity : AppCompatActivity() {
         if (playbackSession.playbackHasStarted) refreshCompanionSubtitleStyle()
         if (playbackSession.playbackHasStarted) applyFireTvVideoEdgeCropIfNeeded()
         if (playbackSession.playbackHasStarted) scheduleAudioPassthroughRouteReconcile()
+        if (playbackSession.playbackHasStarted) scheduleAutoRefreshRateMatch()
         scheduleScreensaver()
         stopServiceHandler.removeCallbacks(stopServiceRunnable)
         stopServiceHandler.postDelayed(stopServiceRunnable, BACKGROUND_SERVICE_STOP_DELAY_MS)

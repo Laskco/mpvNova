@@ -98,6 +98,10 @@ internal fun MPVActivity.cancelAllScheduledWork() {
     subtitleState.cancelControlsPositionUpdate(binding.controls)
     playbackSession.onDestroy()
     screensaver.onDestroy(eventUiHandler)
+    sleepTimer.onDestroy()
+    if (isRefreshRateControllerInitialized) {
+        refreshRateController.cancelPendingWork()
+    }
     cancelAutoSyncAndCleanupCache()
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)

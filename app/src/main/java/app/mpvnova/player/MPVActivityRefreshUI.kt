@@ -149,6 +149,8 @@ private val VIDEO_UI_BUTTONS = intArrayOf(
     R.id.aspectRatioBtn, R.id.subDelayBtn, R.id.audioDelayBtn, R.id.screenshotBtn,
     R.id.playlistBtn, R.id.debandingBtn, R.id.subStyleBtn, R.id.searchSubtitlesBtn,
     R.id.screensaverBtn,
+    R.id.refreshRateBtn, R.id.hdrToneMappingBtn, R.id.sleepTimerBtn,
+    R.id.videoZoomBtn, R.id.abLoopBtn, R.id.frameStepBackBtn, R.id.frameStepForwardBtn,
     R.id.voiceBoostBtn, R.id.volumeBoostBtn, R.id.nightModeBtn,
 )
 private val AUDIO_UI_TITLE_GROUP = intArrayOf(R.id.titleTextView, R.id.minorTitleTextView)

@@ -53,6 +53,20 @@ private fun MPVActivity.bindOptionalQuickButtonListeners() = with(binding) {
     TooltipCompat.setTooltipText(searchSubtitlesBtn, getString(R.string.opensubtitles_search_title))
     screensaverBtn.setOnClickListener { triggerScreensaverNow() }
     TooltipCompat.setTooltipText(screensaverBtn, getString(R.string.pref_screensaver_title))
+    refreshRateBtn.setOnClickListener { pickAutoRefreshRateMode() }
+    TooltipCompat.setTooltipText(refreshRateBtn, getString(R.string.pref_auto_refresh_rate_title))
+    hdrToneMappingBtn.setOnClickListener { openHdrToneMappingPanel() }
+    TooltipCompat.setTooltipText(hdrToneMappingBtn, getString(R.string.pref_hdr_tone_mapping_title))
+    sleepTimerBtn.setOnClickListener { openSleepTimerDialog() }
+    TooltipCompat.setTooltipText(sleepTimerBtn, getString(R.string.sleep_timer_title))
+    videoZoomBtn.setOnClickListener { showVideoZoomDialog() }
+    TooltipCompat.setTooltipText(videoZoomBtn, getString(R.string.video_zoom_title))
+    abLoopBtn.setOnClickListener { cycleAbLoopFromButton() }
+    TooltipCompat.setTooltipText(abLoopBtn, getString(R.string.ab_loop_title))
+    frameStepBackBtn.setOnClickListener { stepVideoFrame(forward = false) }
+    TooltipCompat.setTooltipText(frameStepBackBtn, getString(R.string.btn_frame_step_back))
+    frameStepForwardBtn.setOnClickListener { stepVideoFrame(forward = true) }
+    TooltipCompat.setTooltipText(frameStepForwardBtn, getString(R.string.btn_frame_step_forward))
 }
 
 internal fun MPVActivity.bindLongClickListeners() = with(binding) {
@@ -68,6 +82,7 @@ internal fun MPVActivity.bindLongClickListeners() = with(binding) {
     nightModeBtn.setOnLongClickListener { adjustNightMode(-1, wrap = true); true }
     nextChapterBtn.setOnLongClickListener { showChapterPickerDialog(); true }
     screensaverBtn.setOnLongClickListener { openScreensaverPanel(); true }
+    abLoopBtn.setOnLongClickListener { openAbLoopDialog(); true }
 }
 
 internal fun MPVActivity.bindSeekbarListeners() = with(binding.playbackSeekbar) {

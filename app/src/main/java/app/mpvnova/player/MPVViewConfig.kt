@@ -40,6 +40,22 @@ internal fun MPVView.startupVo(
     }
 }
 
+internal fun resolveConfiguredStartupVo(
+    context: Context,
+    sharedPreferences: SharedPreferences,
+): String {
+    val startupDecoderMode = startupPreferredDecoderMode(sharedPreferences)
+    return when (startupDecoderMode) {
+        MPVView.DECODER_MODE_MPV_CONF ->
+            context.mpvConfOption("vo")?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+                ?: defaultVo(sharedPreferences)
+        MPVView.DECODER_MODE_HW_PLUS, MPVView.DECODER_MODE_HW, MPVView.DECODER_MODE_SW -> MPV_VIEW_VO_GPU
+        MPVView.DECODER_MODE_GNEXT, MPVView.DECODER_MODE_GNEXT_DIRECT,
+        MPVView.DECODER_MODE_SHIELD_H10P -> MPV_VIEW_VO_GPU_NEXT
+        else -> defaultVo(sharedPreferences)
+    }
+}
+
 internal fun MPVView.startupHwdec(
     sharedPreferences: SharedPreferences,
     startupDecoderMode: String?

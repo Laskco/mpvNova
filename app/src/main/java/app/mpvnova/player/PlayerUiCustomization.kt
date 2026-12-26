@@ -189,6 +189,13 @@ internal enum class PlayerBarControl(
     SUBTITLE_STYLE("subtitle_style", R.id.subStyleBtn, R.string.sub_style_title, true),
     SEARCH_SUBTITLES("search_subtitles", R.id.searchSubtitlesBtn, R.string.opensubtitles_search_title, true),
     SCREENSAVER("screensaver", R.id.screensaverBtn, R.string.pref_screensaver_title, true),
+    REFRESH_RATE("refresh_rate", R.id.refreshRateBtn, R.string.pref_auto_refresh_rate_title, true),
+    HDR_TONE_MAPPING("hdr_tone_mapping", R.id.hdrToneMappingBtn, R.string.pref_hdr_tone_mapping_title, true),
+    SLEEP_TIMER("sleep_timer", R.id.sleepTimerBtn, R.string.sleep_timer_title, true),
+    VIDEO_ZOOM("video_zoom", R.id.videoZoomBtn, R.string.video_zoom_title, true),
+    AB_LOOP("ab_loop", R.id.abLoopBtn, R.string.ab_loop_title, true),
+    FRAME_STEP_BACK("frame_step_back", R.id.frameStepBackBtn, R.string.btn_frame_step_back, true),
+    FRAME_STEP_FORWARD("frame_step_forward", R.id.frameStepForwardBtn, R.string.btn_frame_step_forward, true),
     STATS("stats", R.id.statsToggleBtn, R.string.toggle_stats, true),
     VOICE_BOOST("voice_boost", R.id.voiceBoostBtn, R.string.btn_voice_boost, true),
     VOLUME_BOOST("volume_boost", R.id.volumeBoostBtn, R.string.btn_volume_boost, true),
@@ -213,6 +220,13 @@ internal val OPTIONAL_MIGRATED_PLAYER_CONTROLS = setOf(
     PlayerBarControl.SUBTITLE_STYLE,
     PlayerBarControl.SEARCH_SUBTITLES,
     PlayerBarControl.SCREENSAVER,
+    PlayerBarControl.REFRESH_RATE,
+    PlayerBarControl.HDR_TONE_MAPPING,
+    PlayerBarControl.SLEEP_TIMER,
+    PlayerBarControl.VIDEO_ZOOM,
+    PlayerBarControl.AB_LOOP,
+    PlayerBarControl.FRAME_STEP_BACK,
+    PlayerBarControl.FRAME_STEP_FORWARD,
 )
 
 private val DEFAULT_HIDDEN_PLAYER_CONTROLS = OPTIONAL_MIGRATED_PLAYER_CONTROLS + setOf(

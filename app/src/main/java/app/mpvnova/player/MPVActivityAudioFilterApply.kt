@@ -8,6 +8,12 @@ internal fun MPVActivity.refreshAllFilterTints() {
     refreshFilterTint(binding.voiceBoostBtn, !bypassed && isVoiceBoostOn())
     refreshFilterTint(binding.volumeBoostBtn, !bypassed && isVolumeBoostOn())
     refreshFilterTint(binding.nightModeBtn, !bypassed && isNightModeOn())
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(applicationContext)
+    refreshFilterTint(binding.refreshRateBtn, prefs.autoRefreshRateMode() != AutoRefreshRateMode.OFF)
+    refreshFilterTint(binding.hdrToneMappingBtn, prefs.hasCustomHdrToneMapping())
+    refreshFilterTint(binding.sleepTimerBtn, isSleepTimerActive())
+    refreshFilterTint(binding.videoZoomBtn, isVideoZoomActive())
+    refreshFilterTint(binding.abLoopBtn, isAbLoopActive())
 }
 
 internal fun MPVActivity.buildAudioFilterChain(preInit: Boolean = false): String {

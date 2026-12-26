@@ -31,6 +31,9 @@ internal fun MPVActivity.onPiPModeChangedImpl(state: Boolean) {
     // Back to full screen: restore the clock and re-arm the idle timer.
     refreshTimeInfoPanelVisibility()
     scheduleScreensaver()
+    if (!activityIsStopped && playbackSession.playbackHasStarted) {
+        scheduleAutoRefreshRateMatch()
+    }
 
     // No clean PiP-exit signal — finish here or the activity sticks around
     // unreachable from recents. <https://stackoverflow.com/a/56127742>

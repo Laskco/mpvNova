@@ -25,7 +25,11 @@ internal fun MPVActivity.updatePlaybackDuration(durationMs: Long) {
 }
 
 internal fun MPVActivity.handlePauseUi(paused: Boolean) {
-    if (paused && decoderFallback.hi10pFallbackResumeAfter) return
+    if (paused && (
+            decoderFallback.hi10pFallbackResumeAfter ||
+                (isRefreshRateControllerInitialized && refreshRateController.isPausedForModeSwitch)
+            )
+    ) return
     updatePlaybackStatus(paused)
     updateSubDelayHudPauseState(paused)
     // Unpause + overlay still up + autopause-eligible → hide overlay.
@@ -90,6 +94,7 @@ private fun MPVActivity.reportJellyfinPauseState(paused: Boolean) {
 
 internal fun MPVActivity.togglePauseFromUser() {
     controlsOverlayAutoPaused = false
+    cancelRefreshRateAutoResume()
     val shouldShowControlsImmediately = !psc.pause && keepControlsVisibleWhilePaused
     // Queue cycle pause asynchronously so a busy libmpv core loop can never stall
     // the UI thread, and rapid double-taps cancel out cleanly in FIFO order.

@@ -31,6 +31,7 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
     when (type) {
         AudioManager.AUDIOFOCUS_LOSS,
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+            cancelRefreshRateAutoResume()
             // Loss can occur on top of ducking — chain the old restore.
             val oldRestore = audioSession.audioFocusRestore
             val wasPlayerPaused = player.paused ?: false
@@ -42,6 +43,7 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
         }
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
             if (isAudioProcessingBypassed()) {
+                cancelRefreshRateAutoResume()
                 // AVR bitstreams cannot be attenuated by mpv's PCM volume.
                 // Pause instead, then resume at the original volume.
                 val oldRestore = audioSession.audioFocusRestore
@@ -82,14 +84,19 @@ internal fun MPVActivity.keepPlaybackForDialog(restorePlayback: () -> Boolean = 
     if (overlayChrome.keepOpenDialogDepth == 0 && overlayChrome.keepOpenSavedValue == null)
         overlayChrome.keepOpenSavedValue = psc.keepOpen
     overlayChrome.keepOpenDialogDepth++
-    mpvCommandFireAndForget("set", "keep-open", "yes")
+    if (sleepTimer.mode != SleepTimerMode.END_OF_VIDEO) {
+        mpvCommandFireAndForget("set", "keep-open", "yes")
+    }
     var restored = false
     return {
         if (!restored) {
             restored = true
             overlayChrome.keepOpenDialogDepth = (overlayChrome.keepOpenDialogDepth - 1).coerceAtLeast(0)
             if (overlayChrome.keepOpenDialogDepth == 0 && !isFinishing && !isDestroyed) {
-                if (restorePlayback()) {
+                if (sleepTimer.mode == SleepTimerMode.END_OF_VIDEO) {
+                    mpvCommandFireAndForget("set", "keep-open", "always")
+                    if (restorePlayback()) noteScreensaverActivity()
+                } else if (restorePlayback()) {
                     overlayChrome.keepOpenSavedValue?.also { mpvCommandFireAndForget("set", "keep-open", it) }
                     endPlaybackIfParkedAtEof()
                     // Start the screensaver idle countdown fresh from when the UI closed.
@@ -114,6 +121,7 @@ internal fun MPVActivity.pauseForDialog(): StateRestoreCallback {
         return keepPlaybackForDialog()
     }
 
+    cancelRefreshRateAutoResume()
     val wasPlayerPaused = psc.pause
     mpvCommandFireAndForget("set", "pause", "yes")
     return {

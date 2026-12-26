@@ -406,5 +406,12 @@ internal val SLEEK_PLAYER_UI_PRESET = PlayerUiCustomization(
         PlayerBarControl.SUBTITLE_STYLE,
         PlayerBarControl.SEARCH_SUBTITLES,
         PlayerBarControl.SCREENSAVER,
+        PlayerBarControl.REFRESH_RATE,
+        PlayerBarControl.HDR_TONE_MAPPING,
+        PlayerBarControl.SLEEP_TIMER,
+        PlayerBarControl.VIDEO_ZOOM,
+        PlayerBarControl.AB_LOOP,
+        PlayerBarControl.FRAME_STEP_BACK,
+        PlayerBarControl.FRAME_STEP_FORWARD,
     ),
 )

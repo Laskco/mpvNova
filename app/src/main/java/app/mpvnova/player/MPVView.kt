@@ -227,6 +227,7 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
                 )
         }
         applySeekPreferenceOptions(preferences)
+        applyHdrToneMappingStartupOptions(preferences)
         configuredAudioSpdif = getOptionString("audio-spdif").trim()
         configuredAudioOutput = getOptionString("ao").trim().ifBlank { "audiotrack,opensles" }
         applyAudioPassthroughOptions(preferences)

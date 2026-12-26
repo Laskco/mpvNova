@@ -59,6 +59,8 @@ internal object BackupPreferenceCompatibility {
             "movie_credits_mode", "post_credits_mode", "skip_button_display", UiScale.PREF_KEY,
             "player_controls_timeout", "remote_next_chapter_button", "video_filter_preset",
             "video_debanding", "video_deinterlace", "video_sync",
+            "auto_refresh_rate_mode", "video_hdr_tone_mapping", "video_hdr_target_peak",
+            "video_hdr_compute_peak", "sleep_timer_action",
             "ui_color_theme", "ui_font_family", "opensubtitles_language", "online_subtitles_provider",
             "ui_theme_surface_base", "ui_theme_surface_depth", "ui_theme_window_backdrop",
             "ui_theme_border_style", "ui_theme_corner_style", "ui_theme_dialog_dim",
@@ -90,6 +92,7 @@ internal object BackupPreferenceCompatibility {
             "display_title_on_pause", "display_clock_24_hour", "tmdb_title_lookup", "hide_controls_while_seeking",
             "minimal_seekbar_while_seeking", "video_fastdecode", "video_interpolation", "material_you_theming",
             "ui_amoled_mode", "ui_pure_black_surfaces", "remember_series_aspect_ratio", "remember_vertical_scale",
+            "remember_video_zoom",
             "shader_manager_enabled",
             "remember_player_screen_brightness", "use_time_remaining", "persist_audio_filters",
             "alternative_audio_filters", "persist_sub_filters",
@@ -105,6 +108,7 @@ internal object BackupPreferenceCompatibility {
             "sub_scale_level", "sub_scale_steps_version",
             "sub_pos_pct", "secondary_sub_pos_pct", "sub_width_pct",
             "last_user_sub_duplicate_index", "last_user_sub_duplicate_count",
+            "auto_refresh_rate_delay_ms", "video_zoom_percent",
         )
         keys(Type.LONG, "audio_delay_ms", "sub_delay_ms", "secondary_sub_delay_ms", "bluetooth_audio_delay_ms")
         keys(Type.STRING_SET,
