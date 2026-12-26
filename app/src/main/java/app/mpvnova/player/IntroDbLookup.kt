@@ -610,8 +610,13 @@ internal fun buildIntroDbMediaQuery(
     val parentInfo = extractParentFolderContext(rawPath)
     val strictTmdb = TmdbTitleQuery.from(local, fileName)
     if (strictTmdb != null) {
+        val resolvedQuery = if (strictTmdb.isEpisode && strictTmdb.season == null) {
+            strictTmdb.copy(season = parentInfo.season ?: MIN_VALID_SEASON)
+        } else {
+            strictTmdb
+        }
         return IntroDbMediaQuery(
-            titleQuery = strictTmdb,
+            titleQuery = resolvedQuery,
             embeddedImdbId = embeddedImdbId,
             parentFolderTitle = parentInfo.folderTitle,
         )

@@ -6,9 +6,11 @@ import java.net.HttpURLConnection
 import java.net.URLEncoder
 
 private const val TMDB_GROUP_TYPE_ORIGINAL_AIR_DATE = 1
+private const val TMDB_GROUP_TYPE_ABSOLUTE = 2
 private const val TMDB_GROUP_TYPE_TV = 6
 private const val TMDB_GROUP_TYPE_PRODUCTION = 7
 private const val MAX_EPISODE_GROUP_LOOKUPS = 4
+private const val ABSOLUTE_EPISODE_GROUP_CACHE_SEASON = -1
 
 private val SEASONAL_GROUP_TYPE_PRIORITY = mapOf(
     TMDB_GROUP_TYPE_TV to 0,
@@ -67,6 +69,43 @@ internal fun resolveTmdbEpisodeGroupTitle(
     return resolved
 }
 
+@Suppress("ReturnCount", "LongParameterList") // Preserves local title on missing or ambiguous absolute groups.
+internal fun resolveTmdbAbsoluteEpisodeTitle(
+    seriesId: Int,
+    episode: Int,
+    token: String,
+    request: (String, String) -> JSONObject,
+    report: (String) -> Unit,
+    cache: TmdbTitleCache? = null,
+    tokenFingerprint: String = "",
+): String? {
+    if (episode <= 0) return null
+    if (cache != null && tokenFingerprint.isNotEmpty()) {
+        cache.getEpisodeGroupSeason(tokenFingerprint, seriesId, ABSOLUTE_EPISODE_GROUP_CACHE_SEASON)?.let { cached ->
+            return resolveCachedEpisodeGroupTitle(cached, episode, report)
+        }
+    }
+    val listResponse = requestOrNull("tv/$seriesId/episode_groups?language=en-US", token, request) ?: return null
+    val candidates = absoluteGroupRefs(listResponse)
+    if (candidates.isEmpty() || candidates.size > MAX_EPISODE_GROUP_LOOKUPS) return null
+
+    val candidateMaps = candidates.mapNotNull { ref ->
+        val encodedId = URLEncoder.encode(ref.id, "UTF-8")
+        val groupResponse = requestOrNull("tv/episode_group/$encodedId?language=en-US", token, request)
+            ?: return@mapNotNull null
+        if (groupResponse.optString("id") != ref.id) return@mapNotNull null
+        extractAbsoluteEpisodeTitlesFromGroup(groupResponse)
+    }
+    if (candidateMaps.isEmpty()) return null
+
+    val absoluteData = mergeCandidateSeasonMaps(candidateMaps)
+    val resolved = resolveCachedEpisodeGroupTitle(absoluteData, episode, report)
+    if (resolved != null && cache != null && tokenFingerprint.isNotEmpty()) {
+        cache.putEpisodeGroupSeason(tokenFingerprint, seriesId, ABSOLUTE_EPISODE_GROUP_CACHE_SEASON, absoluteData)
+    }
+    return resolved
+}
+
 internal fun resolveCachedEpisodeGroupTitle(
     seasonData: CachedTmdbEpisodeGroupSeason,
     episode: Int,
@@ -116,6 +155,24 @@ private fun seasonalGroupRefs(listResponse: JSONObject, season: Int): List<Episo
     return (0 until results.length())
         .mapNotNull { index -> parseSeasonalGroupRef(results.optJSONObject(index), season) }
         .sortedBy { SEASONAL_GROUP_TYPE_PRIORITY[it.type] ?: Int.MAX_VALUE }
+}
+
+private fun absoluteGroupRefs(listResponse: JSONObject): List<EpisodeGroupRef> {
+    val results = listResponse.optJSONArray("results") ?: return emptyList()
+    return (0 until results.length()).mapNotNull { index ->
+        val entry = results.optJSONObject(index) ?: return@mapNotNull null
+        val id = (entry.opt("id") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val type = entry.strictInt("type") ?: return@mapNotNull null
+        EpisodeGroupRef(id = id, type = type).takeIf { type == TMDB_GROUP_TYPE_ABSOLUTE }
+    }
+}
+
+private fun extractAbsoluteEpisodeTitlesFromGroup(groupResponse: JSONObject): Map<Int, String>? {
+    val groups = groupResponse.optJSONArray("groups") ?: return null
+    val nonSpecialGroups = collectNonSpecialGroups(groups)
+    val soleGroup = nonSpecialGroups.singleOrNull() ?: return null
+    val episodes = soleGroup.optJSONArray("episodes") ?: return null
+    return extractEpisodeTitlesByNumber(episodes).takeIf { it.isNotEmpty() }
 }
 
 private fun parseSeasonalGroupRef(entry: JSONObject?, season: Int): EpisodeGroupRef? {

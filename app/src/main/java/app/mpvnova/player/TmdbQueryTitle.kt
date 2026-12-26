@@ -29,8 +29,7 @@ internal object TmdbQueryTitle {
         val season = local.season
         val episode = local.episode
         val isEpisode = season != null || episode != null
-        val completeEpisode = season?.let { it >= 0 } == true && episode?.let { it > 0 } == true
-        if (isEpisode && !completeEpisode) return null
+        if (isEpisode && !isSupportedEpisodeNumbers(season, episode)) return null
 
         val yearMatch = trailingYear.find(title)
         val explicitYear = yearMatch?.groupValues?.get(1)?.toIntOrNull()
@@ -42,11 +41,25 @@ internal object TmdbQueryTitle {
         // Preserve the existing explicit TV-year identity contract: dropping it can select a remake.
         // Never infer a premiere year from season numbers or recover TV years from a raw filename.
         if (isEpisode) return TmdbTitleQuery(
-            name, explicitYear, season, episode,
+            name,
+            explicitYear,
+            season,
+            episode,
             cleanEpisodeTitle(local).episodeTitle?.takeIf { it.any(Char::isLetter) }?.let(::normalize),
+            specialMovieFallback = if (season == 0) specialMovieQuery(name, filename) else null,
         )
         return movieQuery(name, explicitYear, filename)
     }
+
+    private fun specialMovieQuery(seriesName: String, filename: String?): TmdbTitleQuery? {
+        val (rawMovieTitle, movieYear) = TmdbFilenameYear.matchingSpecialMovie(seriesName, filename) ?: return null
+        if (movieYear !in MIN_RELEASE_YEAR..MAX_RELEASE_YEAR) return null
+        val normalized = normalize(rawMovieTitle)?.takeIf(::isSearchName) ?: return null
+        return TmdbTitleQuery(title = normalized, year = movieYear, season = null, episode = null)
+    }
+
+    private fun isSupportedEpisodeNumbers(season: Int?, episode: Int?): Boolean =
+        episode != null && episode > 0 && (season == null || season >= 0)
 
     private fun isSearchName(name: String): Boolean = normalize(name) == name &&
         listOf(trailingYear, releaseMetadata, seasonSuffix).none { it.containsMatchIn(name) }

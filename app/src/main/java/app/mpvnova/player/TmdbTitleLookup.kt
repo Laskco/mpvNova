@@ -12,8 +12,10 @@ internal data class TmdbTitleQuery(
     val season: Int?,
     val episode: Int?,
     val episodeTitle: String? = null,
+    val specialMovieFallback: TmdbTitleQuery? = null,
 ) {
-    val isEpisode: Boolean get() = season != null && episode != null
+    val isEpisode: Boolean get() = episode != null
+    val hasExplicitSeason: Boolean get() = season != null && episode != null
 
     companion object {
         fun from(local: PlayerTitlePresentation, filename: String? = null): TmdbTitleQuery? =
@@ -109,8 +111,18 @@ internal class TmdbTitleLookup(
     ): TmdbTitleMatch? {
         report("verified series; episode unavailable")
         val season = query.season
-        val episode = query.episode
-        if (preloadedEpisode == null && season != null && episode != null && cache != null) {
+        val episode = query.episode ?: return null
+        if (season == null) {
+            return resolveBareEpisodeForSeries(
+                seriesId = seriesId,
+                seriesTitle = seriesTitle,
+                episode = episode,
+                token = token,
+                tokenFingerprint = tokenFingerprint,
+                report = report,
+            )
+        }
+        if (preloadedEpisode == null && cache != null) {
             cache.getEpisodeGroupSeason(tokenFingerprint, seriesId, season)?.let { cachedSeason ->
                 return resolveCachedEpisodeGroupTitle(cachedSeason, episode, report)?.let {
                     report("matched series and episode via cached episode group")
@@ -118,7 +130,7 @@ internal class TmdbTitleLookup(
                 }
             }
         }
-        val details = episodeDetails(preloadedEpisode, seriesId, query, token)
+        val details = episodeDetails(preloadedEpisode, seriesId, season, episode, token)
         if (details != null) {
             if (details.strictInt("season_number") != season ||
                 details.strictInt("episode_number") != episode
@@ -128,7 +140,7 @@ internal class TmdbTitleLookup(
                 TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
             }
         }
-        return resolveTmdbEpisodeGroupTitle(
+        resolveTmdbEpisodeGroupTitle(
             seriesId = seriesId,
             query = query,
             token = token,
@@ -138,14 +150,113 @@ internal class TmdbTitleLookup(
             tokenFingerprint = tokenFingerprint,
         )?.let {
             report("matched series and episode via episode group")
-            TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
+            return TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
+        }
+        val specialMovie = query.specialMovieFallback?.takeIf { season == 0 } ?: return null
+        return lookup(specialMovie, token) {}?.let { movieMatch ->
+            report("matched Season 0 special as movie")
+            TmdbTitleMatch(seriesTitle, movieMatch.title, tmdbId = seriesId)
         }
     }
 
+    @Suppress("ReturnCount", "LongParameterList") // Rejects multi-season ambiguity unless absolute numbering applies.
+    private fun resolveBareEpisodeForSeries(
+        seriesId: Int,
+        seriesTitle: String,
+        episode: Int,
+        token: String,
+        tokenFingerprint: String,
+        report: (String) -> Unit,
+    ): TmdbTitleMatch? {
+        val seasonsInfo = fetchSeriesSeasons(seriesId, token, tokenFingerprint) ?: return null
+        val soleSeason = seasonsInfo.soleRegularSeason
+        if (seasonsInfo.regularSeasonCount == 1 && soleSeason != null) {
+            val details = episodeDetails(null, seriesId, soleSeason, episode, token) ?: return null
+            if (details.strictInt("season_number") != soleSeason ||
+                details.strictInt("episode_number") != episode
+            ) return null
+            return details.safeTitle("name")?.let {
+                report("matched single-season series and episode")
+                TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
+            }
+        }
+        if (seasonsInfo.regularSeasonCount > 1 &&
+            seasonsInfo.maxRegularSeasonEpisodeCount > 0 &&
+            episode > seasonsInfo.maxRegularSeasonEpisodeCount
+        ) {
+            return resolveTmdbAbsoluteEpisodeTitle(
+                seriesId = seriesId,
+                episode = episode,
+                token = token,
+                request = request,
+                report = report,
+                cache = cache,
+                tokenFingerprint = tokenFingerprint,
+            )?.let {
+                report("matched series and episode via absolute episode group")
+                TmdbTitleMatch(seriesTitle, it, tmdbId = seriesId)
+            }
+        }
+        report(
+            if (seasonsInfo.regularSeasonCount > 1) {
+                "multi-season series without explicit season"
+            } else {
+                "verified series; episode unavailable"
+            },
+        )
+        return null
+    }
+
+    @Suppress("ReturnCount") // Missing or malformed TMDB series metadata must keep local title.
+    private fun fetchSeriesSeasons(
+        seriesId: Int,
+        token: String,
+        tokenFingerprint: String,
+    ): CachedTmdbSeriesSeasons? {
+        if (cache != null && tokenFingerprint.isNotEmpty()) {
+            cache.getSeriesSeasons(tokenFingerprint, seriesId)?.let { return it }
+        }
+        val details = requestSeriesDetails(seriesId, token) ?: return null
+        val parsed = parseRegularSeriesSeasons(details) ?: return null
+        if (cache != null && tokenFingerprint.isNotEmpty()) {
+            cache.putSeriesSeasons(tokenFingerprint, seriesId, parsed)
+        }
+        return parsed
+    }
+
+    private fun requestSeriesDetails(seriesId: Int, token: String): JSONObject? {
+        val details = try {
+            request("tv/$seriesId?language=en-US", token)
+        } catch (error: TmdbHttpException) {
+            if (error.status == HttpURLConnection.HTTP_NOT_FOUND) return null else throw error
+        }
+        return details.takeIf { it.strictInt("id") == seriesId }
+    }
+
+    @Suppress("ReturnCount") // Fail closed if any season row is malformed.
+    private fun parseRegularSeriesSeasons(details: JSONObject): CachedTmdbSeriesSeasons? {
+        val seasonsArray = details.optJSONArray("seasons") ?: return null
+        val regular = mutableListOf<Pair<Int, Int>>()
+        for (i in 0 until seasonsArray.length()) {
+            val seasonObj = seasonsArray.optJSONObject(i) ?: return null
+            val number = seasonObj.strictInt("season_number") ?: return null
+            val count = seasonObj.strictInt("episode_count") ?: return null
+            if (number > 0 && count > 0) {
+                regular += number to count
+            }
+        }
+        val maxEpisodeCount = regular.maxOfOrNull { it.second } ?: 0
+        return CachedTmdbSeriesSeasons(
+            regularSeasonCount = regular.size,
+            soleRegularSeason = regular.singleOrNull()?.first,
+            maxRegularSeasonEpisodeCount = maxEpisodeCount,
+        )
+    }
+
     private fun episodeDetails(
-        preloadedEpisode: JSONObject?, id: Int, query: TmdbTitleQuery, token: String,
+        preloadedEpisode: JSONObject?, id: Int, season: Int, episode: Int, token: String,
     ): JSONObject? = preloadedEpisode ?: try {
-        request("tv/$id/season/${query.season}/episode/${query.episode}?language=en-US", token)
+        request("tv/$id/season/$season/episode/$episode?language=en-US", token)
     } catch (error: TmdbHttpException) {
         if (error.status == HttpURLConnection.HTTP_NOT_FOUND) null else throw error
     }

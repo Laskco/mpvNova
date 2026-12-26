@@ -53,7 +53,7 @@ internal class TmdbCandidateMatching(
     @Suppress("ReturnCount") // Missing or conflicting episode evidence must leave the series ambiguous.
     private fun distinguishEpisodes(candidates: List<JSONObject>): VerifiedTmdbCandidate? {
         val episodeTitle = query.episodeTitle?.let(::normalizedTmdbTitle) ?: return null
-        if (!query.isEpisode || candidates.size > MAX_ALIAS_CANDIDATES) return null
+        if (!query.hasExplicitSeason || candidates.size > MAX_ALIAS_CANDIDATES) return null
         val matches = candidates.mapNotNull { candidate ->
             val id = candidate.strictInt("id") ?: return null
             val episode = try {

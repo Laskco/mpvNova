@@ -18,6 +18,12 @@ internal data class CachedTmdbSeries(
     val title: String,
 )
 
+internal data class CachedTmdbSeriesSeasons(
+    val regularSeasonCount: Int,
+    val soleRegularSeason: Int?,
+    val maxRegularSeasonEpisodeCount: Int,
+)
+
 internal data class CachedTmdbEpisodeGroupSeason(
     val titles: Map<Int, String>,
     val ambiguousEpisodes: Set<Int>,
@@ -44,6 +50,7 @@ internal class TmdbTitleCache(
     private var activeTokenFingerprint: String? = null
     private val matches = lruMap<TmdbTitleQuery, CachedTmdbMatch>()
     private val verifiedSeries = lruMap<TmdbSeriesCacheKey, ExpiringEntry<CachedTmdbSeries>>()
+    private val seriesSeasons = lruMap<Int, ExpiringEntry<CachedTmdbSeriesSeasons>>()
     private val episodeGroupSeasons =
         lruMap<TmdbEpisodeGroupSeasonKey, ExpiringEntry<CachedTmdbEpisodeGroupSeason>>()
 
@@ -91,6 +98,30 @@ internal class TmdbTitleCache(
     }
 
     @Synchronized
+    fun getSeriesSeasons(tokenFingerprint: String, seriesId: Int): CachedTmdbSeriesSeasons? {
+        if (!matchesActiveToken(tokenFingerprint)) return null
+        val entry = seriesSeasons[seriesId] ?: return null
+        if (clock() >= entry.expiresAtMs) {
+            seriesSeasons.remove(seriesId)
+            return null
+        }
+        return entry.value
+    }
+
+    @Synchronized
+    fun putSeriesSeasons(
+        tokenFingerprint: String,
+        seriesId: Int,
+        seasons: CachedTmdbSeriesSeasons,
+        ttlMs: Long = DEFAULT_METADATA_TTL_MS,
+    ) {
+        if (tokenFingerprint.isEmpty()) return
+        ensureTokenScope(tokenFingerprint)
+        seriesSeasons[seriesId] = ExpiringEntry(seasons, clock() + ttlMs)
+        trimToCapacity(seriesSeasons, MAX_SERIES_ENTRIES)
+    }
+
+    @Synchronized
     fun getEpisodeGroupSeason(
         tokenFingerprint: String,
         seriesId: Int,
@@ -126,6 +157,7 @@ internal class TmdbTitleCache(
         activeTokenFingerprint = null
         matches.clear()
         verifiedSeries.clear()
+        seriesSeasons.clear()
         episodeGroupSeasons.clear()
     }
 
@@ -136,6 +168,7 @@ internal class TmdbTitleCache(
         if (activeTokenFingerprint != tokenFingerprint) {
             matches.clear()
             verifiedSeries.clear()
+            seriesSeasons.clear()
             episodeGroupSeasons.clear()
             activeTokenFingerprint = tokenFingerprint
         }

@@ -162,7 +162,7 @@ internal class TmdbTitleController(
         val input = if (skipped) local to filename else null
         if (input != null && input != lastSkippedInput) {
             // Do not log raw filenames, URLs, credentials, or unvalidated display titles.
-            Log.i(LOG_TAG, "Lookup skipped: missing matching movie year or explicit season/episode")
+            Log.i(LOG_TAG, "Lookup skipped: missing matching movie year or episode number")
         }
         lastSkippedInput = input
     }
