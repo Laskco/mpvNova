@@ -28,19 +28,25 @@ import app.mpvnova.player.MpvEvent
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-private val notificationChannelCreated = AtomicBoolean(false)
+private val notificationChannelLock = Any()
+@Volatile
+private var notificationChannelCreated = false
 
 fun createBackgroundPlaybackNotificationChannel(context: Context) {
-    if (!notificationChannelCreated.compareAndSet(false, true)) return
-    val manager = NotificationManagerCompat.from(context)
-    val builder = NotificationChannelCompat.Builder(
-        NOTIFICATION_CHANNEL_ID,
-        NotificationManagerCompat.IMPORTANCE_MIN
-    )
-    manager.createNotificationChannel(with(builder) {
-        setName(context.getString(R.string.pref_background_play_title))
-        build()
-    })
+    if (notificationChannelCreated) return
+    synchronized(notificationChannelLock) {
+        if (notificationChannelCreated) return
+        val manager = NotificationManagerCompat.from(context)
+        val builder = NotificationChannelCompat.Builder(
+            NOTIFICATION_CHANNEL_ID,
+            NotificationManagerCompat.IMPORTANCE_MIN
+        )
+        manager.createNotificationChannel(with(builder) {
+            setName(context.getString(R.string.pref_background_play_title))
+            build()
+        })
+        notificationChannelCreated = true
+    }
 }
 
 private fun Service.buildNotificationAction(
@@ -161,6 +167,7 @@ private fun Service.notifyBackgroundPlayback(
 class BackgroundPlaybackService : Service(), MpvEventObserver {
     override fun onCreate() {
         super.onCreate()
+        createBackgroundPlaybackNotificationChannel(this)
         thumbnailHandler = Handler(mainLooper)
         addMpvObserver(this)
     }

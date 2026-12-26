@@ -259,6 +259,7 @@ open class MPVActivity : AppCompatActivity() {
     @Volatile
     internal var lastRefreshedAudioBypassed: Boolean? = null
     internal var filterTintsDirty = false
+    internal var playerBarControlLayoutRevision = 0
     private val introDbControllerLazy = lazy {
         IntroDbController(this, onSegmentsResolved = ::applyIntroDbSegments)
     }
@@ -298,13 +299,13 @@ open class MPVActivity : AppCompatActivity() {
     }
 
     override fun onCreate(icicle: Bundle?) {
+        // Begin loading native playback libraries in parallel with theme and layout inflation.
+        preloadNativeLibrariesAsync(highPriority = true)
         AppearanceTheme.applyPlayer(this)
         applyTranslucentPlayerWindowTheme()
         super.onCreate(icicle)
         suppressPlayerActivityTransition()
         lifecycle.addObserver(lifecycleObserver)
-
-        createBackgroundPlaybackNotificationChannel(this)
 
         setupRootView()
         player.audioPassthroughBypass = audioPassthroughBypass

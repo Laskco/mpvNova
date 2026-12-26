@@ -5,6 +5,53 @@ import android.os.Looper
 import android.os.Process
 import androidx.preference.PreferenceManager.getDefaultSharedPreferences
 
+private val nativePreloadLock = Any()
+private var nativePreloadStarted = false
+private var nativePreloadHighPriority = false
+private var nativePreloadTid = 0
+
+internal fun preloadNativeLibrariesAsync(highPriority: Boolean = false) {
+    val shouldStart: Boolean
+    synchronized(nativePreloadLock) {
+        if (highPriority) {
+            nativePreloadHighPriority = true
+            if (nativePreloadTid != 0) {
+                runCatching { Process.setThreadPriority(nativePreloadTid, Process.THREAD_PRIORITY_DEFAULT) }
+            }
+        }
+        shouldStart = !nativePreloadStarted
+        if (shouldStart) nativePreloadStarted = true
+    }
+    if (!shouldStart) return
+    Thread(
+        {
+            val tid = Process.myTid()
+            val runInBackground = synchronized(nativePreloadLock) {
+                nativePreloadTid = tid
+                !nativePreloadHighPriority
+            }
+            try {
+                if (runInBackground) {
+                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+                    val boosted = synchronized(nativePreloadLock) { nativePreloadHighPriority }
+                    if (boosted) {
+                        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT) }
+                    }
+                }
+                ensureNativeLibrariesLoaded()
+            } finally {
+                synchronized(nativePreloadLock) {
+                    nativePreloadTid = 0
+                }
+            }
+        },
+        "mpvNova-native-warm",
+    ).apply {
+        isDaemon = true
+        start()
+    }
+}
+
 /**
  * Process-wide setup. Diagnostics are wired here so they're alive before any
  * activity runs and stay alive across the whole process lifetime:
@@ -58,16 +105,7 @@ internal class MpvNovaApplication : Application() {
         // Defer loading libmpv.so / libplayer.so until the first frame is idle so cold start
         // doesn't contend with MainActivity layout inflation on 4-core TV CPUs.
         Looper.getMainLooper().queue.addIdleHandler {
-            Thread(
-                {
-                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
-                    ensureNativeLibrariesLoaded()
-                },
-                "mpvNova-native-warm",
-            ).apply {
-                isDaemon = true
-                start()
-            }
+            preloadNativeLibrariesAsync(highPriority = false)
             false
         }
     }

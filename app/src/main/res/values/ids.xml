@@ -9,4 +9,5 @@
     <item name="shell_rail_active_marker" type="id" />
     <item name="shell_recycler_wired" type="id" />
     <item name="shell_row_wired" type="id" />
+    <item name="player_bar_button_layout_style" type="id" />
 </resources>

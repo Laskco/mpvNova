@@ -251,35 +251,67 @@ private fun MPVActivity.applySeekbarPosition(position: PlayerSeekbarPosition) {
     parent.addView(seekbar, targetIndex.coerceIn(0, parent.childCount))
 }
 
+private data class PlayerBarButtonLayoutParams(
+    val iconTargetWidth: Int,
+    val textTargetWidth: Int,
+    val spacing: Int,
+    val targetHeight: Int,
+    val targetPadding: Int,
+    val revision: Int,
+)
+
+private fun MPVActivity.buildPlayerBarButtonLayoutParams(
+    style: PlayerUiCustomization,
+    revision: Int,
+): PlayerBarButtonLayoutParams {
+    val metrics = style.controlSize.controlMetrics()
+    val density = resources.displayMetrics.density
+    return PlayerBarButtonLayoutParams(
+        iconTargetWidth = (metrics.iconWidthDp * density).toInt(),
+        textTargetWidth = (metrics.textWidthDp * density).toInt(),
+        spacing = (style.controlSpacingDp * density).toInt(),
+        targetHeight = (metrics.heightDp * density).toInt(),
+        targetPadding = (metrics.paddingDp * density).toInt(),
+        revision = revision,
+    )
+}
+
 private fun MPVActivity.applyPlayerControlLayout(style: PlayerUiCustomization) {
     binding.controlsButtonGroup.gravity = Gravity.CENTER_VERTICAL or when (style.controlAlignment) {
         PlayerControlAlignment.START -> Gravity.START
         PlayerControlAlignment.CENTER -> Gravity.CENTER_HORIZONTAL
         PlayerControlAlignment.END -> Gravity.END
     }
-    val metrics = style.controlSize.controlMetrics()
-    val density = resources.displayMetrics.density
-    val spacing = (style.controlSpacingDp * density).toInt()
-    val targetHeight = (metrics.heightDp * density).toInt()
-    val targetPadding = (metrics.paddingDp * density).toInt()
+    playerBarControlLayoutRevision++
+    val layoutParams = buildPlayerBarButtonLayoutParams(style, playerBarControlLayoutRevision)
     for (index in 0 until binding.controlsButtonGroup.childCount) {
         val child = binding.controlsButtonGroup.getChildAt(index)
-        val isIcon = child is ShadowImageButton
-        val targetWidth = ((if (isIcon) metrics.iconWidthDp else metrics.textWidthDp) * density).toInt()
-        if (child.minimumWidth != targetWidth) child.minimumWidth = targetWidth
-        if (child.minimumHeight != targetHeight) child.minimumHeight = targetHeight
-        if (child.paddingLeft != targetPadding ||
-            child.paddingTop != targetPadding ||
-            child.paddingRight != targetPadding ||
-            child.paddingBottom != targetPadding
-        ) {
-            child.setPadding(targetPadding, targetPadding, targetPadding, targetPadding)
-        }
-        child.background = playerBarButtonBackground(
-            child, style, themedPlayerDrawable(style.buttonTreatment.backgroundRes(isIcon)),
-        )
-        child.applyHorizontalControlMargins(spacing)
+        if (child.visibility == View.GONE) continue
+        applySinglePlayerControlLayout(child, style, layoutParams)
     }
+}
+
+private fun MPVActivity.applySinglePlayerControlLayout(
+    child: View,
+    style: PlayerUiCustomization,
+    layout: PlayerBarButtonLayoutParams,
+) {
+    val isIcon = child is ShadowImageButton
+    val targetWidth = if (isIcon) layout.iconTargetWidth else layout.textTargetWidth
+    if (child.minimumWidth != targetWidth) child.minimumWidth = targetWidth
+    if (child.minimumHeight != layout.targetHeight) child.minimumHeight = layout.targetHeight
+    if (child.paddingLeft != layout.targetPadding ||
+        child.paddingTop != layout.targetPadding ||
+        child.paddingRight != layout.targetPadding ||
+        child.paddingBottom != layout.targetPadding
+    ) {
+        child.setPadding(layout.targetPadding, layout.targetPadding, layout.targetPadding, layout.targetPadding)
+    }
+    child.background = playerBarButtonBackground(
+        child, style, themedPlayerDrawable(style.buttonTreatment.backgroundRes(isIcon)),
+    )
+    child.applyHorizontalControlMargins(layout.spacing)
+    child.setTag(R.id.player_bar_button_layout_style, layout.revision)
 }
 
 private fun View.applyHorizontalControlMargins(spacing: Int) {
@@ -367,23 +399,23 @@ internal fun MPVActivity.applyPlayerControlOrderAndVisibility(
     val topActionsMoved = updateTopActionPlacement(forceThemeRefresh)
     val group = binding.controlsButtonGroup
     reorderPlayerBarGroupIfNeeded(group, style.controlOrder)
-    if (topActionsMoved && topActionsInPlayerBar) {
-        applyPlayerControlLayout(style)
-        applyPlayerControlDecoration(style.iconTextOutlineEnabled)
-    }
 
+    val layoutRevision = playerBarControlLayoutRevision
+    val needsFullRelayout = topActionsMoved && topActionsInPlayerBar && layoutRevision > 0
+    var lazyLayoutParams: PlayerBarButtonLayoutParams? = null
     PlayerBarControl.entries.forEach { control ->
         val view = playerBarControlView(control)
-        val baseVisible = isControlAvailableForCurrentMedia(control)
-        val obeysPlayerbarVisibility = topActionsInPlayerBar ||
-            (control != PlayerBarControl.SETTINGS && control != PlayerBarControl.PICTURE_IN_PICTURE)
-        view.setVisibilityIfChanged(
-            if (baseVisible && (!obeysPlayerbarVisibility || style.isControlVisible(control))) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            },
-        )
+        val visible = shouldShowPlayerBarControl(control, style)
+        view.setVisibilityIfChanged(if (visible) View.VISIBLE else View.GONE)
+        if (!needsFullRelayout && needsLazyPlayerControlLayout(view, group, visible, layoutRevision)) {
+            val layoutParams = lazyLayoutParams
+                ?: buildPlayerBarButtonLayoutParams(style, layoutRevision).also { lazyLayoutParams = it }
+            applySinglePlayerControlLayout(view, style, layoutParams)
+        }
+    }
+    if (needsFullRelayout) {
+        applyPlayerControlLayout(style)
+        applyPlayerControlDecoration(style.iconTextOutlineEnabled)
     }
     val controls = dpadButtons()
     if (btnSelected >= controls.size) {
@@ -391,6 +423,26 @@ internal fun MPVActivity.applyPlayerControlOrderAndVisibility(
         updateSelectedDpadButton(controls)
     }
 }
+
+private fun MPVActivity.shouldShowPlayerBarControl(
+    control: PlayerBarControl,
+    style: PlayerUiCustomization,
+): Boolean {
+    if (!isControlAvailableForCurrentMedia(control)) return false
+    val obeysPlayerbarVisibility = topActionsInPlayerBar ||
+        (control != PlayerBarControl.SETTINGS && control != PlayerBarControl.PICTURE_IN_PICTURE)
+    return !obeysPlayerbarVisibility || style.isControlVisible(control)
+}
+
+private fun needsLazyPlayerControlLayout(
+    view: View,
+    group: ViewGroup,
+    visible: Boolean,
+    layoutRevision: Int,
+): Boolean = visible &&
+    layoutRevision > 0 &&
+    view.parent === group &&
+    view.getTag(R.id.player_bar_button_layout_style) != layoutRevision
 
 private fun MPVActivity.reorderPlayerBarGroupIfNeeded(
     group: ViewGroup,

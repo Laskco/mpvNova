@@ -36,6 +36,8 @@ class ExternalPlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Start dlopen of libmpv/libplayer in parallel while Android launches the player activity.
+        preloadNativeLibrariesAsync(highPriority = true)
         savedInstanceState?.getStringArrayList(STATE_SUBTITLE_CACHE_PATHS)?.let(subtitleCachePaths::addAll)
         subtitleCachePaths.forEach { protectExternalSubtitleCache(File(it), this) }
         applicationContext.reclaimExternalSubtitleCaches()

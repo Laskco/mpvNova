@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import java.io.File
 import java.util.concurrent.Executors
@@ -21,6 +22,7 @@ internal data class StoragePlace(
 
 internal object StorageVolumesHelper {
     private const val TAG = "mpv"
+    private const val PREFETCH_TTL_MS = 2_000L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "mpvNova-storage-volumes").apply { isDaemon = true }
@@ -28,13 +30,31 @@ internal object StorageVolumesHelper {
 
     @Volatile
     private var cachedPlaces: List<StoragePlace>? = null
+    private val prefetchLock = Any()
+    private var prefetchInFlight = false
+    private var lastPrefetchUptimeMs = 0L
 
     fun cachedPlacesOrNull(): List<StoragePlace>? = cachedPlaces
 
     fun prefetchAsync(context: Context) {
+        val now = SystemClock.uptimeMillis()
+        synchronized(prefetchLock) {
+            if (prefetchInFlight) return
+            if (cachedPlaces != null && now - lastPrefetchUptimeMs < PREFETCH_TTL_MS) return
+            prefetchInFlight = true
+        }
         val appContext = context.applicationContext
         ioExecutor.execute {
-            cachedPlaces = loadStoragePlaces(appContext)
+            try {
+                cachedPlaces = loadStoragePlaces(appContext)
+                synchronized(prefetchLock) {
+                    lastPrefetchUptimeMs = SystemClock.uptimeMillis()
+                }
+            } finally {
+                synchronized(prefetchLock) {
+                    prefetchInFlight = false
+                }
+            }
         }
     }
 
