@@ -450,6 +450,7 @@ internal object ShellSettingsHost {
         val showSubHeader = activeCategory != null
         binding.shellSubHeader.isVisible = showSubHeader
         binding.root.findViewById<View>(R.id.settings_back_focus_target)?.isVisible = showSubHeader
+        updateSubHeaderSponsorAction(binding, activeCategory, showSubHeader, state.settingsSubFragmentDepth)
 
         if (activeCategory == null) return
         if (state.settingsSubFragmentDepth > 0) {
@@ -542,9 +543,8 @@ internal object ShellSettingsHost {
                         onLeftToRail()
                         true
                     }
-                    android.view.KeyEvent.KEYCODE_DPAD_UP,
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
-                    -> true
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> focusSubHeaderSponsorAction(root)
+                    android.view.KeyEvent.KEYCODE_DPAD_UP -> true
                     else -> false
                 }
             }
@@ -794,4 +794,23 @@ private fun hideVisiblePaneFragments(
             }
             tx.hide(hidden)
         }
+}
+
+private fun updateSubHeaderSponsorAction(
+    binding: ActivityMainBinding,
+    activeCategory: SettingsCategory?,
+    showSubHeader: Boolean,
+    subFragmentDepth: Int,
+) {
+    val show = showSubHeader &&
+        activeCategory == SettingsCategory.SUPPORT_MPVNOVA &&
+        subFragmentDepth == 0
+    binding.shellSubHeaderSponsorBtn.isVisible = show
+}
+
+private fun focusSubHeaderSponsorAction(root: View): Boolean {
+    root.findViewById<View>(R.id.shellSubHeaderSponsorBtn)
+        ?.takeIf { it.isVisible && it.isFocusable }
+        ?.requestFocus()
+    return true
 }

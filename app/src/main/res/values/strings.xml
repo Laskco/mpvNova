@@ -350,6 +350,9 @@
     <string name="support_option_paypal_summary">Direct PayPal or card donation</string>
     <string name="support_option_torbox_title">TorBox Referral</string>
     <string name="support_option_torbox_summary">Bonus days for both of us at no extra cost</string>
+    <string name="support_option_github_sponsors_title">GitHub Sponsors</string>
+    <string name="support_option_github_sponsors_action">GitHub Sponsor</string>
+    <string name="support_option_github_sponsors_summary">Sponsor development directly on GitHub</string>
     <string name="support_qr_content_desc">QR code for selected support link</string>
     <string name="support_qr_scan_hint">Scan with your phone camera</string>
     <string name="support_open_link">Open in browser</string>

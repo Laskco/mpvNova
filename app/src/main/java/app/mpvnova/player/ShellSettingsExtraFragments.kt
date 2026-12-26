@@ -456,11 +456,12 @@ internal class ShellSettingsSupportMpvNovaFragment :
 
         val initialIndex = savedInstanceState
             ?.getInt(STATE_SELECTED_INDEX, 0)
-            ?.coerceIn(SUPPORT_OPTIONS.indices)
+            ?.coerceIn(ALL_OPTIONS.indices)
             ?: 0
 
         configureResponsiveLayout()
         populateOptionGrid()
+        bindSponsorHeaderButton()
         bindOpenButton()
         selectOption(initialIndex)
         binding.supportQrStage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -474,13 +475,27 @@ internal class ShellSettingsSupportMpvNovaFragment :
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (selectedIndex in SUPPORT_OPTIONS.indices) {
+        if (selectedIndex in ALL_OPTIONS.indices) {
             outState.putInt(STATE_SELECTED_INDEX, selectedIndex)
+        }
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && _binding != null) {
+            bindSponsorHeaderButton()
+            sponsorHeaderButton()?.isActivated = selectedIndex == INDEX_SPONSOR
         }
     }
 
     override fun onDestroyView() {
         _binding?.supportQrImage?.animate()?.cancel()
+        sponsorHeaderButton()?.apply {
+            isActivated = false
+            setOnClickListener(null)
+            onFocusChangeListener = null
+            setOnKeyListener(null)
+        }
         resetSettingsScrollbarThumb()
         tiles.clear()
         _binding = null
@@ -489,22 +504,28 @@ internal class ShellSettingsSupportMpvNovaFragment :
 
     override fun focusFirstPaneTarget(): Boolean {
         if (tiles.isEmpty()) return false
-        val target = tiles.getOrNull(selectedIndex.coerceIn(tiles.indices)) ?: tiles.firstOrNull()
+        val target = tiles.getOrNull(selectedIndex) ?: tiles.firstOrNull()
         return target?.requestFocus() == true
     }
 
     override fun onCompactModeChanged(compact: Boolean) {
         if (isCompactLayout == compact || _binding == null) return
-        val hadFocus = binding.root.findFocus() != null
+        val hadFocus = binding.root.findFocus() != null || sponsorHeaderButton()?.hasFocus() == true
         isCompactLayout = compact
         configureResponsiveLayout()
         populateOptionGrid()
+        bindSponsorHeaderButton()
         bindOpenButton()
-        val current = selectedIndex.coerceIn(SUPPORT_OPTIONS.indices)
+        val current = selectedIndex.coerceIn(ALL_OPTIONS.indices)
         tiles.forEachIndexed { idx, tile -> tile.isActivated = idx == current }
+        sponsorHeaderButton()?.isActivated = current == INDEX_SPONSOR
         applyShellTextTreatment(binding.root)
         if (hadFocus) {
-            tiles.getOrNull(current)?.requestFocus()
+            if (current == INDEX_SPONSOR) {
+                sponsorHeaderButton()?.requestFocus()
+            } else {
+                tiles.getOrNull(current)?.requestFocus()
+            }
         }
     }
 
@@ -652,8 +673,14 @@ internal class ShellSettingsSupportMpvNovaFragment :
             badge.isVisible = false
         }
 
-        if (isCompactLayout && index == 0 || !isCompactLayout && index < GRID_COLUMNS) {
+        if (isCompactLayout && index == 0) {
             tile.nextFocusUpId = R.id.settings_back_focus_target
+        } else if (!isCompactLayout && index < GRID_COLUMNS) {
+            tile.nextFocusUpId = if (colIndex == 0) {
+                R.id.settings_back_focus_target
+            } else {
+                R.id.shellSubHeaderSponsorBtn
+            }
         }
         tile.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
@@ -707,13 +734,56 @@ internal class ShellSettingsSupportMpvNovaFragment :
         }
     }
 
+    private fun sponsorHeaderButton(): View? =
+        activity?.findViewById(R.id.shellSubHeaderSponsorBtn)
+
+    private fun bindSponsorHeaderButton() {
+        val sponsorBtn = sponsorHeaderButton() ?: return
+        sponsorBtn.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                (activity as? MainActivity)?.notifyPaneFocused()
+                selectOption(INDEX_SPONSOR)
+            }
+        }
+        sponsorBtn.setOnClickListener {
+            val alreadySelected = selectedIndex == INDEX_SPONSOR
+            selectOption(INDEX_SPONSOR)
+            if (alreadySelected) openSupportUrl(GITHUB_SPONSORS_OPTION.url)
+        }
+        sponsorBtn.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    activity?.findViewById<View>(R.id.settings_back_focus_target)
+                        ?.takeIf { it.isVisible && it.isFocusable }
+                        ?.requestFocus()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    val target = if (isCompactLayout) {
+                        tiles.firstOrNull()
+                    } else {
+                        tiles.getOrNull(INDEX_BMC) ?: tiles.firstOrNull()
+                    }
+                    target?.requestFocus()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                -> true
+                else -> false
+            }
+        }
+    }
+
     private fun bindOpenButton() {
         binding.supportOpenLinkBtn.isVisible = showOpenButton
+        binding.supportOpenLinkBtn.nextFocusUpId = R.id.shellSubHeaderSponsorBtn
         binding.supportOpenLinkBtn.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) (activity as? MainActivity)?.notifyPaneFocused()
         }
         binding.supportOpenLinkBtn.setOnClickListener {
-            val active = SUPPORT_OPTIONS[selectedIndex.coerceIn(SUPPORT_OPTIONS.indices)]
+            val active = ALL_OPTIONS[selectedIndex.coerceIn(ALL_OPTIONS.indices)]
             openSupportUrl(active.url)
         }
         binding.supportOpenLinkBtn.setOnKeyListener { _, keyCode, event ->
@@ -722,9 +792,11 @@ internal class ShellSettingsSupportMpvNovaFragment :
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
                     if (tiles.isEmpty()) return@setOnKeyListener true
                     val target = if (isCompactLayout) {
-                        tiles.getOrNull(selectedIndex.coerceIn(tiles.indices))
+                        val tileIdx = selectedIndex.coerceIn(tiles.indices)
+                        tiles.getOrNull(tileIdx)
                     } else {
-                        tiles.getOrNull(if (selectedIndex >= GRID_COLUMNS) INDEX_TORBOX else INDEX_BMC)
+                        val useBottom = selectedIndex in GRID_COLUMNS until SUPPORT_OPTIONS.size
+                        tiles.getOrNull(if (useBottom) INDEX_TORBOX else INDEX_BMC)
                     }
                     target?.requestFocus()
                     true
@@ -738,13 +810,14 @@ internal class ShellSettingsSupportMpvNovaFragment :
     }
 
     private fun selectOption(index: Int) {
-        val option = SUPPORT_OPTIONS[index]
+        val option = ALL_OPTIONS[index]
         val changed = selectedIndex != index
         val isInitial = selectedIndex < 0
         selectedIndex = index
         tiles.forEachIndexed { idx, tile ->
             tile.isActivated = idx == index
         }
+        sponsorHeaderButton()?.isActivated = index == INDEX_SPONSOR
         if (changed) {
             updateQrStage(option, animate = !isInitial)
         }
@@ -810,6 +883,17 @@ internal class ShellSettingsSupportMpvNovaFragment :
         const val QR_FADE_MS = 120L
         const val INDEX_BMC = 1
         const val INDEX_TORBOX = 3
+        const val INDEX_SPONSOR = 4
+
+        val GITHUB_SPONSORS_OPTION = SupportOption(
+            titleRes = R.string.support_option_github_sponsors_title,
+            subtitleRes = R.string.support_option_github_sponsors_summary,
+            badgeRes = null,
+            displayUrl = "github.com/sponsors/Laskco",
+            url = "https://github.com/sponsors/Laskco",
+            iconRes = R.drawable.ic_support_github_sponsors,
+            qrRes = R.drawable.qr_support_github_sponsors,
+        )
 
         val SUPPORT_OPTIONS = listOf(
             SupportOption(
@@ -849,6 +933,8 @@ internal class ShellSettingsSupportMpvNovaFragment :
                 qrRes = R.drawable.qr_support_torbox,
             ),
         )
+
+        val ALL_OPTIONS = SUPPORT_OPTIONS + GITHUB_SPONSORS_OPTION
     }
 }
 
