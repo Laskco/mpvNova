@@ -56,7 +56,7 @@ internal fun preloadNativeLibrariesAsync(highPriority: Boolean = false) {
  * Process-wide setup. Diagnostics are wired here so they're alive before any
  * activity runs and stay alive across the whole process lifetime:
  *
- *   - [MpvLogRingBuffer]: collects mpv log lines for the support bundle
+ *   - [MPVLogRingBuffer]: collects mpv log lines for the support bundle
  *     and crash reports.
  *   - [CrashReporter]: catches uncaught exceptions on any thread and
  *     writes a one-shot report file the user can ship to us via the
@@ -65,11 +65,11 @@ internal fun preloadNativeLibrariesAsync(highPriority: Boolean = false) {
  * Preference migrations run before activities can read settings. Disk writes
  * are asynchronous; nothing here touches the network.
  */
-internal class MpvNovaApplication : Application() {
+internal class MPVNovaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
-        MpvLogRingBuffer.install(this)
+        MPVLogRingBuffer.install(this)
         val prefs = getDefaultSharedPreferences(this).apply {
             migrateRetiredPreferences()
             migratePreferredSubtitleOptIn()

@@ -186,18 +186,18 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
         Thread(runnable, "mpvNova-bg-thumb").apply { isDaemon = true }
     }
     private val thumbnailRunnable = Runnable {
-        if (destroyed || !MpvRuntimeOwnership.hasOwner()) return@Runnable
+        if (destroyed || !MPVRuntimeOwnership.hasOwner()) return@Runnable
         if (!thumbnailGrabInFlight.compareAndSet(false, true)) return@Runnable
         thumbnailExecutor.execute {
             val captured = try {
-                MpvRuntimeOwnership.withActiveRuntimeReadLock {
+                MPVRuntimeOwnership.withActiveRuntimeReadLock {
                     if (!destroyed) grabThumbnailBitmap() else null
                 }
             } finally {
                 thumbnailGrabInFlight.set(false)
             }
             thumbnailHandler.post {
-                if (destroyed || !MpvRuntimeOwnership.hasOwner()) return@post
+                if (destroyed || !MPVRuntimeOwnership.hasOwner()) return@post
                 thumbnail = captured
                 // Let the activity refresh the media-session artwork to match the new thumbnail.
                 thumbnailChanged?.let { it() }
@@ -211,7 +211,7 @@ class BackgroundPlaybackService : Service(), MpvEventObserver {
     private var shouldShowPrevNext: Boolean = false
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
-        if (!MpvRuntimeOwnership.hasOwner()) {
+        if (!MPVRuntimeOwnership.hasOwner()) {
             stopSelf(startId)
             return START_NOT_STICKY
         }

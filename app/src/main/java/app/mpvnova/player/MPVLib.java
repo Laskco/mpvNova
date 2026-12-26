@@ -45,31 +45,31 @@ public final class MPVLib {
     public static native void observeProperty(String property, int format);
 
     public static void eventProperty(String property) {
-        MpvEventBridgeKt.dispatchMpvEventProperty(property);
+        MPVEventBridgeKt.dispatchMpvEventProperty(property);
     }
 
     public static void eventProperty(String property, long value) {
-        MpvEventBridgeKt.dispatchMpvEventProperty(property, value);
+        MPVEventBridgeKt.dispatchMpvEventProperty(property, value);
     }
 
     public static void eventProperty(String property, boolean value) {
-        MpvEventBridgeKt.dispatchMpvEventProperty(property, value);
+        MPVEventBridgeKt.dispatchMpvEventProperty(property, value);
     }
 
     public static void eventProperty(String property, String value) {
-        MpvEventBridgeKt.dispatchMpvEventProperty(property, value);
+        MPVEventBridgeKt.dispatchMpvEventProperty(property, value);
     }
 
     public static void eventProperty(String property, double value) {
-        MpvEventBridgeKt.dispatchMpvEventProperty(property, value);
+        MPVEventBridgeKt.dispatchMpvEventProperty(property, value);
     }
 
     public static void event(int eventId) {
-        MpvEventBridgeKt.dispatchMpvEvent(eventId);
+        MPVEventBridgeKt.dispatchMpvEvent(eventId);
     }
 
     public static void logMessage(String prefix, int level, String text) {
-        MpvLogBridgeKt.dispatchMpvLogMessage(prefix, level, text);
+        MPVLogBridgeKt.dispatchMpvLogMessage(prefix, level, text);
     }
 
     public static String stringFromUtf8(byte[] value) {

@@ -5,7 +5,7 @@ import kotlin.concurrent.read
 import kotlin.concurrent.write
 
 /** Coordinates access to libmpv, which exposes one process-wide native handle. */
-internal object MpvRuntimeOwnership {
+internal object MPVRuntimeOwnership {
     private val runtimeLock = ReentrantReadWriteLock()
     @Volatile
     private var owner: Any? = null

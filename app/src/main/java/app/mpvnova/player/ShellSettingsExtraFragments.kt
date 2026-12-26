@@ -1005,7 +1005,7 @@ internal class ShellSettingsAboutFragment :
             binding.shellAboutLogs.text = "$headerLine\n$cached"
             return
         }
-        val buffered = MpvLogRingBuffer.latestEnabledFeatures()
+        val buffered = MPVLogRingBuffer.latestEnabledFeatures()
         if (buffered != null) {
             cachedFeaturesLog = buffered
             binding.shellAboutLogs.text = "$headerLine\n$buffered"
@@ -1036,14 +1036,14 @@ internal class ShellSettingsAboutFragment :
     }
 
     private fun resolveEnabledFeatures(appContext: Context): String {
-        val existing = cachedFeaturesLog ?: MpvLogRingBuffer.latestEnabledFeatures()?.also {
+        val existing = cachedFeaturesLog ?: MPVLogRingBuffer.latestEnabledFeatures()?.also {
             cachedFeaturesLog = it
         }
         if (existing != null) return existing
 
         val token = Any()
-        if (!MpvRuntimeOwnership.tryAcquire(token)) {
-            return MpvLogRingBuffer.latestEnabledFeatures()
+        if (!MPVRuntimeOwnership.tryAcquire(token)) {
+            return MPVLogRingBuffer.latestEnabledFeatures()
                 ?: appContext.getString(R.string.about_features_unavailable_during_playback)
         }
 
@@ -1071,10 +1071,10 @@ internal class ShellSettingsAboutFragment :
         } finally {
             removeMpvLogObserver(observer)
             runCatching { mpvDestroy() }
-            MpvRuntimeOwnership.release(token)
+            MPVRuntimeOwnership.release(token)
         }
         return resolved
-            .ifBlank { MpvLogRingBuffer.latestEnabledFeatures().orEmpty() }
+            .ifBlank { MPVLogRingBuffer.latestEnabledFeatures().orEmpty() }
             .also { if (it.isNotBlank()) cachedFeaturesLog = it }
     }
 

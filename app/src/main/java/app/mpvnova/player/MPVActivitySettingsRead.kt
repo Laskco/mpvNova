@@ -20,7 +20,7 @@ internal fun MPVActivity.readPlaybackSettings(
     val nextSavePosition = prefs.getBoolean("save_position", true)
     val savePositionChanged = nextSavePosition != playbackSession.shouldSavePosition
     playbackSession.shouldSavePosition = nextSavePosition
-    if (savePositionChanged && MpvRuntimeOwnership.isOwnedBy(player)) {
+    if (savePositionChanged && MPVRuntimeOwnership.isOwnedBy(player)) {
         applyPreLoadResumePlaybackPolicy()
     }
     skipSegments.modes = readSegmentSkipModes(values)
@@ -33,7 +33,7 @@ internal fun MPVActivity.readPlaybackSettings(
         prefs.getBoolean(PREF_PREFER_EXTERNAL_FORWARDED_SUBTITLES, false)
     readDelayDefaults(prefs)
     val nextFastSeek = prefs.getBoolean("fast_seek_enabled", false)
-    if (MpvRuntimeOwnership.isOwnedBy(player) && nextFastSeek != fastSeekEnabled) {
+    if (MPVRuntimeOwnership.isOwnedBy(player) && nextFastSeek != fastSeekEnabled) {
         applyFastSeek(nextFastSeek)
     } else {
         fastSeekEnabled = nextFastSeek
@@ -64,7 +64,7 @@ private fun MPVActivity.readDecoderSettings(prefs: SharedPreferences) {
     decoderFallback.mpeg4SoftwareFallbackEnabled = prefs.mpeg4SoftwareFallbackEnabled()
     decoderFallback.interlacedSoftwareFallbackEnabled = prefs.interlacedSoftwareFallbackEnabled()
     decoderFallback.preferredDecoderMode = prefs.getString("preferred_decoder_mode", "") ?: ""
-    if (MpvRuntimeOwnership.isOwnedBy(player)) {
+    if (MPVRuntimeOwnership.isOwnedBy(player)) {
         syncSoftwareFallbackCodecSettings()
     }
 }

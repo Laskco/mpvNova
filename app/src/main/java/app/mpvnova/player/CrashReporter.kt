@@ -68,7 +68,7 @@ internal object CrashReporter {
     }
 
     private fun buildCrashReport(stamp: String, thread: Thread, throwable: Throwable): String {
-        val mpvLog = MpvLogRingBuffer.snapshot()
+        val mpvLog = MPVLogRingBuffer.snapshot()
         // Thread.threadId() is unavailable on older Android versions.
         @Suppress("DEPRECATION")
         val threadId = thread.id

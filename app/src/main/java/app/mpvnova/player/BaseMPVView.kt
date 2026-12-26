@@ -27,7 +27,7 @@ abstract class BaseMPVView(
         cacheDir: String,
         beforeInit: () -> Unit = {},
     ): Boolean {
-        if (!MpvRuntimeOwnership.tryAcquire(this))
+        if (!MPVRuntimeOwnership.tryAcquire(this))
             return false
         ownsRuntime = true
 
@@ -57,7 +57,7 @@ abstract class BaseMPVView(
             return true
         } catch (error: Throwable) {
             ownsRuntime = false
-            MpvRuntimeOwnership.destroyAndRelease(this) {
+            MPVRuntimeOwnership.destroyAndRelease(this) {
                 runCatching { mpvDestroy() }
             }
             throw error
@@ -77,7 +77,7 @@ abstract class BaseMPVView(
         holder.removeCallback(this)
 
         try {
-            MpvRuntimeOwnership.destroyAndRelease(this) {
+            MPVRuntimeOwnership.destroyAndRelease(this) {
                 mpvDestroy()
             }
         } finally {

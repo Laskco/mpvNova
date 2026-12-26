@@ -176,7 +176,7 @@ open class MPVActivity : AppCompatActivity() {
     }
 
     internal val stopServiceRunnable = Runnable {
-        if (MpvRuntimeOwnership.isOwnedBy(player)) {
+        if (MPVRuntimeOwnership.isOwnedBy(player)) {
             val intent = Intent(this, BackgroundPlaybackService::class.java)
             applicationContext.stopService(intent)
         }

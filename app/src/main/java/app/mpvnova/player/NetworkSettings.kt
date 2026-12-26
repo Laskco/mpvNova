@@ -197,7 +197,7 @@ internal class NetworkOptionSession {
 internal fun MPVView.applyNetworkSettings(verify: Boolean = false) = synchronized(networkOptionSession) {
     val values = context.networkOverrides()
     NetworkStreamProxy.setStreamTimeoutSeconds(values[NetworkSetting.TIMEOUT]?.toIntOrNull())
-    if (!MpvRuntimeOwnership.isOwnedBy(this)) return@synchronized
+    if (!MPVRuntimeOwnership.isOwnedBy(this)) return@synchronized
     networkOptionSession.apply(values, ::mpvSetPropertyString)
     if (verify) {
         val preset = NetworkPreset.entries.firstOrNull { it.values == values }?.name ?: "CUSTOM"

@@ -74,7 +74,7 @@ internal fun MPVActivity.showAudioDelayPicker(
 }
 
 internal fun MPVActivity.applyBluetoothAudioDelayForRoute() {
-    if (activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(player)) return
+    if (activityIsDestroying || !MPVRuntimeOwnership.isOwnedBy(player)) return
     val savedDelayMs = audioSession.bluetoothAudioDelayMs
     if (savedDelayMs == 0L) {
         audioSession.appliedBluetoothAudioDelayMs = null

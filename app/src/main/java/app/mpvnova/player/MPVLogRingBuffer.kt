@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * Registered once at process start via [install]. Snapshot reads briefly share
  * the same lock used to append a line.
  */
-internal object MpvLogRingBuffer {
+internal object MPVLogRingBuffer {
     private const val DEFAULT_CAPACITY = 2000
     private const val PERSIST_INTERVAL_MS = 3_000L
     private const val LOG_DIRECTORY = "diagnostics/mpv"

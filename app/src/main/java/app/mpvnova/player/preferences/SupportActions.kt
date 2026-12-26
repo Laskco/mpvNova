@@ -16,7 +16,7 @@ import android.widget.Toast
 import androidx.preference.PreferenceManager
 import app.mpvnova.player.BuildConfig
 import app.mpvnova.player.MPVView
-import app.mpvnova.player.MpvLogRingBuffer
+import app.mpvnova.player.MPVLogRingBuffer
 import app.mpvnova.player.NativeLibraryVersion
 import app.mpvnova.player.PlayerTitleStyleStore
 import app.mpvnova.player.PlayerUiCustomizationStore
@@ -134,7 +134,7 @@ object SupportActions {
             zip.textEntry("media-codecs.txt", buildCodecReport())
             zip.configEntry(context, "mpv.conf")
             zip.configEntry(context, "input.conf")
-            zip.writeSupportMpvLogEntry(MpvLogRingBuffer.previousSessionText(), MpvLogRingBuffer.snapshot())
+            zip.writeSupportMpvLogEntry(MPVLogRingBuffer.previousSessionText(), MPVLogRingBuffer.snapshot())
             zip.textEntry("android-logcat.txt", logcat.text)
             zip.textEntry("exit-history.txt", exitHistory.summary)
             exitHistory.traces.forEach { (name, content) -> zip.textEntry(name, content) }

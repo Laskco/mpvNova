@@ -87,7 +87,7 @@ private fun notifyInterlacedH264Detected(activityRef: WeakReference<MPVActivity>
     val target = activityRef.get() ?: return
     target.eventUiHandler.post {
         val active = activityRef.get() ?: return@post
-        if (active.activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(active.player)) return@post
+        if (active.activityIsDestroying || !MPVRuntimeOwnership.isOwnedBy(active.player)) return@post
         if (active.currentMpvPath() != path) return@post
         active.player.decoderState.videoInterlaced = true
         active.maybeApplyInterlacedFallback()

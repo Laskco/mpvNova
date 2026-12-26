@@ -153,7 +153,7 @@ internal fun queuePlaylistNeighbors(
 
 /** Clear service state while this player still owns the native runtime. */
 internal fun MPVActivity.releaseMediaSession() {
-    if (MpvRuntimeOwnership.isOwnedBy(player)) {
+    if (MPVRuntimeOwnership.isOwnedBy(player)) {
         with(BackgroundPlaybackService) {
             mediaToken = null
             thumbnailChanged = null

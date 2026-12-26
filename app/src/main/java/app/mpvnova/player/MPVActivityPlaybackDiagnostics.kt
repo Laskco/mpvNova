@@ -1,7 +1,7 @@
 package app.mpvnova.player
 
 internal fun MPVActivity.recordPlaybackDiagnostic(event: String) {
-    MpvLogRingBuffer.recordPlaybackEvent(
+    MPVLogRingBuffer.recordPlaybackEvent(
         "$event position_ms=${psc.position} duration_ms=${psc.duration} " +
             "paused=${psc.pause} last_selected_audio=[${playbackSession.diagnosticAudioTrack}]"
     )

@@ -49,7 +49,7 @@
 
     <!-- PiP is an explicit user action. Auto-enter would override that preference. -->
     <application
-        android:name=".MpvNovaApplication"
+        android:name=".MPVNovaApplication"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"

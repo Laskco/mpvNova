@@ -135,7 +135,7 @@ internal fun MPVActivity.updatePlaybackStatus(paused: Boolean) {
 }
 
 internal fun MPVActivity.updateDecoderButton() {
-    if (activityIsDestroying || !MpvRuntimeOwnership.isOwnedBy(player)) return
+    if (activityIsDestroying || !MPVRuntimeOwnership.isOwnedBy(player)) return
     if (Looper.myLooper() != Looper.getMainLooper()) {
         eventUiHandler.post { updateDecoderButton() }
         return
