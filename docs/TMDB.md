@@ -22,9 +22,15 @@ The player displays its locally resolved title immediately. In the background,
 TMDB receives the cleaned title, any known year, and the season/episode numbers.
 Stream URLs, file paths, and playback positions are not sent.
 
-For episodes, a unique matching show and explicit season/episode numbers are
-required. A successful lookup can replace an incorrect embedded episode title.
-Absolute episode numbers without a season are not assumed to belong to season 1.
+For episodes, a unique matching show and episode number are required. When an
+explicit season number is present, mpvNova queries that season directly. When a
+release omits the season number (common for single-season anime), mpvNova looks up
+Season 1 only if the show has a single regular season, or falls back to TMDB's
+Absolute Order episode group when the episode number exceeds the regular season's
+episode count. For Season 0 specials that do not match a TMDB TV special (such as
+a TVDB-numbered special that TMDB lists as a movie), mpvNova can fall back to a
+verified movie lookup using the release filename's movie title and year. A
+successful lookup can replace an incorrect embedded episode title.
 For movies, a known year is required. The year can come from a matching release
 filename (for example, `Movie.Name.2025.1080p.mkv`) even when the displayed title
 has no year. The filename title must match the displayed movie name; unrelated

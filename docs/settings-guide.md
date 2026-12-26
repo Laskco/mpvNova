@@ -128,11 +128,15 @@ Open **Player UI customization** during playback. The tabs are **Presets**, **Pl
 
 ### Button Order And Editor Actions
 
-Reorder the controls and hide optional ones: Previous, Next, Speed, Decoder, Color filters, Vertical Scale, Subtitle Adjust, Stats, Voice Boost, Volume Boost, DRC, and PiP. Play, Chapters, Audio, Subtitles, and Settings are protected. Settings/PiP placement also depends on **Place Settings and PiP in player bar**.
+Reorder the controls and hide optional ones: Previous, Next, Speed, Decoder, Color filters, Vertical Scale, Subtitle Adjust, Auto frame-rate matching, HDR tone-mapping, Sleep timer, Video zoom, A-B loop, Frame back, Frame forward, Stats, Voice Boost, Volume Boost, DRC, and PiP. Play, Chapters, Audio, Subtitles, and Settings are protected. Settings/PiP placement also depends on **Place Settings and PiP in player bar**.
 
-Vertical Scale is hidden by default. Enable it in the Button order tab to adjust picture height in 0.01 steps, or Reset to 1.00x. Changes apply to the current file; enable **Remember choice** to use the chosen scale for future playback too.
+Vertical Scale, Subtitle Adjust, Auto frame-rate matching, HDR tone-mapping, Sleep timer, Video zoom, A-B loop, Frame back, Frame forward, and PiP are all hidden by default; turn any of them on in the **Button order** tab.
 
-Subtitle Adjust is hidden by default. Enable it in the Button order tab for quick live adjustments to subtitle vertical position (1% steps), subtitle size (0.05x steps), and subtitle wrap (40% to 90% or Default) without leaving playback, or Reset all three to Default. Enable **Remember choice** to persist your subtitle settings for future playback.
+Vertical Scale adjusts picture height in 0.01 steps (or Reset to 1.00x). Video zoom adjusts magnification from -25% to +50% with a live slider (or Reset to 0%). Changes apply to the current file; enable **Remember choice** to persist your choice for future playback.
+
+Subtitle Adjust provides quick live adjustments to subtitle vertical position (1% steps), subtitle size (0.05x steps), and subtitle wrap (40% to 90% or Default) without leaving playback, or Reset all three to Default. Enable **Remember choice** to persist your subtitle settings for future playback.
+
+On the player bar, **A-B loop** cycles Point A -> Point B -> Clear on a short press, and opens the A-B loop dialog on a long press. **Frame back** and **Frame forward** step one frame at a time without blocking playback controls.
 
 PiP is hidden by default in the player bar. Moving the actions into the bar does not automatically enable PiP; turn it on in the Button order tab.
 
@@ -192,7 +196,7 @@ Open **Settings > Player UI > Title lookup**.
 | Look up titles with TMDB | Optional online title correction; default off. Uses cleaned titles with season/episode context, or a known movie year. |
 | TMDB API Key | Enter your TMDB API key. Saving it triggers a verification request. A rejected key and a network verification failure are different outcomes. |
 
-Lookup uses your own credential, not an app-wide key. A matching episode can replace an incorrect local episode name. If no clear match is found, the local parsed title is retained. Episode ordering and season numbering can differ between a release and TMDB, so a lookup is not a guarantee of the correct episode.
+Lookup uses your own credential, not an app-wide key. A matching episode can replace an incorrect local episode name. When an anime or single-season show has an episode number without a season, mpvNova can resolve single-season shows and TMDB Absolute Order episode groups automatically; if a Season 0 special does not match a TMDB TV special (such as a TVDB-numbered movie special), it can also fall back to a matching TMDB movie using the filename title and year. If no clear match is found, the local parsed title is retained. Episode ordering and season numbering can differ between a release and TMDB, so a lookup is not a guarantee of the correct episode.
 
 Without lookup, filename cleanup and Anitomy-ng parsing still work locally. They remove recognized release information but cannot invent an episode name that is absent from the source. Title text shown by the app is not proof that an online lookup succeeded.
 
@@ -420,6 +424,10 @@ Open **Settings > Video**, or the video/advanced controls in the player.
 | --- | --- |
 | Color filter presets | Applies a preset combination of video adjustments. |
 | Brightness, contrast, gamma, saturation | Individual picture adjustments; use the panel's persistence option to keep them where offered. |
+| Video zoom | Fine-tunes video magnification from -25% to +50% with a live slider, Reset (0%), and **Remember choice** for future files. Available in the player drawer's **Video** tab and as an optional player bar button. |
+| Auto frame-rate matching | Located under **Settings > Video > Display & HDR**, the player drawer's **Video** tab, and as an optional player bar button. Default **Off**. **Seamless only** (Android 12+) switches only when the display supports seamless rate changes without HDMI blackouts. **Always (Match display mode)** switches the TV display mode at the current resolution to match exact cadence (1x or integer multiples for 23.976, 24, 25, 29.97, 50, or 59.94 fps) and restores the original display mode when playback exits or when turned off. |
+| Refresh-rate switch delay | Located under **Settings > Video > Display & HDR** and inside the in-player Auto frame-rate matching panel. Pauses playback briefly during an HDMI mode switch (`Off (0s)`, `1s`, `2s` default, `3s`, or `4s`) so you do not miss the start during TV re-sync. |
+| HDR tone-mapping | Located under **Settings > Video > Display & HDR**, the player drawer's **Video** tab, and as an optional player bar button. Controls **Tone-mapping algorithm** (Default, Auto, BT.2446a, Hable, Reinhard, Mobius, Clip, plus `gpu-next`-only **Spline** and **ST2094-40**), **Target peak brightness** (Default, Auto, or 100 to 1000 nits), and **Dynamic peak detection** (Default, Auto, On, Off), plus **Reset to Default**. Leaving all three at Default respects `mpv.conf`. |
 | Upscaling / downscaling filter | Chooses the scaler for enlarging/reducing video. More demanding choices can reduce performance. |
 | Debanding | Reduces visible color banding with the selected processing mode. |
 | Interpolation / temporal interpolation filter | Frame interpolation and its filter. Availability and cost depend on rendering mode. |
@@ -438,13 +446,17 @@ Open **Settings > General**, or the player's playback controls.
 
 | Setting | Behavior |
 | --- | --- |
-| Segment skipping | Opens separate Intro, Outro, Recap, End Credits, and Post-Credits choices. Each supports Off, Auto-skip, or Skip button. Uses timestamps supplied by a launching app; it does not analyze video to discover segments. |
+| Segment skipping | Opens separate Intro, Outro, Recap, End Credits, and Post-Credits choices. Each supports Off, Auto-skip, or Skip button. Uses timestamps supplied by a launching app or fetched via [IntroDB](https://introdb.app) for local and network files; it does not analyze video to discover segments. |
+| IntroDB lookup | Inside Segment skipping. Default on. Fetches intro, recap, outro, and credits timestamps from [IntroDB](https://introdb.app) for local and network files. |
 | Skip button duration | Inside Segment skipping. Shows the button throughout the segment, or for 10 or 30 seconds. |
 | Seek step | Seconds per Left/Right press. Default 10 seconds; presets 5/10/15/30, or custom 1-3600 seconds. Holding accelerates seeking. |
 | Fast (keyframe) seeking | Faster but less precise seeks. Default off, which follows the original/configured behavior. |
 | Respect input.conf key bindings | With controls hidden, sends Left/Right to mpv instead of mpvNova's built-in seek handling. Default off. |
 | Playlist exit confirmation | Confirms exit when a playlist is loaded. Default on. |
 | Auto-next local files | Default on. Opening a local audio/video file queues the same media type from its folder in mpv's filename order, starting at the selected file. Subfolders are excluded. Requires readable folder access; single-document grants may not provide it. External-player sessions managed by another app and explicitly opened playlists are unchanged. Changes apply when opening a file, not to an existing queue. |
+| Sleep timer | Available in the player drawer's **Playback** tab and as an optional player bar button. Set a countdown (15, 30, 45, 60, 90, or 120 minutes, with `+15 minutes` while active) or **End of current video**, and choose whether the timer pauses playback or exits the player. Shows a 1-minute warning before triggering. |
+| A-B loop | Available in the player drawer's **Playback** tab and as an optional player bar button. Repeats a section between Point A and Point B. From the drawer or on a long press of the bar button, set Point A, set Point B, or clear the loop; a short press on the bar button cycles Point A -> Point B -> Clear. |
+| Frame back / Frame forward | Available as separate optional player bar buttons (**Player UI customization > Button order**). Steps one frame backward or forward cleanly without blocking playback controls. |
 
 Automatic skips display a notification. After rewinding into an already-skipped segment, the app offers a skip button instead of automatically skipping it again.
 
@@ -476,6 +488,7 @@ Any remote button wakes the screensaver.
 | Export full backup | Backs up preferences and supported user files, including config files, fonts, screensaver artwork, and managed shaders. Encrypted credentials (TMDB, subtitle providers, and network server passwords) are stored outside cloud Auto Backup and excluded from backups. |
 | Import full backup | Replaces the current installation's supported settings and user files with the backup. |
 | Open-source licenses | View licenses and notices for mpvNova and its bundled libraries (**Settings > Support**). |
+| GitHub Sponsor | Top-right **GitHub Sponsor** button on **Settings > Support** opens the GitHub Sponsors QR code dialog alongside the other support options. |
 | Privacy summary | Summary of what data stays on-device and when optional online services are contacted (**Settings > Support**). |
 | Show stats | Selects the playback-statistics display. This is useful for checking the actual codec/decoder and dropped frames. |
 | Enable OpenGL debugging | Extra graphics diagnostics; normally leave off. |
