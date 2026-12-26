@@ -3,8 +3,20 @@ package app.mpvnova.player
 import android.os.SystemClock
 import android.util.Log
 
+internal fun MPVActivity.refreshAllFilterTintsIfVisible() {
+    val controlsVisible = isBindingInitialized && binding.controls.visibility == android.view.View.VISIBLE
+    val drawerVisible = overlayChrome.currentDrawerDialog?.isShowing == true
+    if (controlsVisible || drawerVisible) {
+        refreshAllFilterTints()
+    } else {
+        filterTintsDirty = true
+    }
+}
+
 internal fun MPVActivity.refreshAllFilterTints() {
+    filterTintsDirty = false
     val bypassed = isAudioProcessingBypassed()
+    lastRefreshedAudioBypassed = bypassed
     refreshFilterTint(binding.voiceBoostBtn, !bypassed && isVoiceBoostOn())
     refreshFilterTint(binding.volumeBoostBtn, !bypassed && isVolumeBoostOn())
     refreshFilterTint(binding.nightModeBtn, !bypassed && isNightModeOn())

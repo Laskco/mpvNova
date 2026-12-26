@@ -69,10 +69,11 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
         thumbnailChanged = { updateMediaSessionNow() }
     }
     setupAudioSessionId()
-    audioSession.registerBluetoothAudioDelayWatcher(eventUiHandler) {
-        applyBluetoothAudioDelayForRoute()
-        scheduleAudioPassthroughRouteReconcile()
-    }
+    audioSession.registerBluetoothAudioDelayWatcher(
+        handler = eventUiHandler,
+        onBluetoothRouteChanged = { applyBluetoothAudioDelayForRoute() },
+        onOutputDevicesChanged = { scheduleAudioPassthroughRouteReconcile(fromHotplug = true) },
+    )
     volumeControlStream = STREAM_TYPE
 }
 
@@ -103,6 +104,7 @@ internal fun MPVActivity.cancelAllScheduledWork() {
         refreshRateController.cancelPendingWork()
     }
     cancelAutoSyncAndCleanupCache()
+    pendingPassthroughHotplugReload = false
     eventUiHandler.removeCallbacksAndMessages(null)
     fadeHandler.removeCallbacksAndMessages(null)
     // Self-reposting — if controls are visible at destroy it would otherwise

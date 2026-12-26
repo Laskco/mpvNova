@@ -86,21 +86,48 @@ internal class AudioFocusDelayState(
         audioFocusRequest = null
     }
 
-    fun registerBluetoothAudioDelayWatcher(handler: Handler, onRouteChanged: () -> Unit) {
+    fun registerBluetoothAudioDelayWatcher(
+        handler: Handler,
+        onBluetoothRouteChanged: () -> Unit,
+        onOutputDevicesChanged: () -> Unit,
+    ) {
         if (bluetoothAudioDelayRouteCallback != null) return
         val manager = audioManager ?: return
+        // Snapshot current output sinks so Android's initial onAudioDevicesAdded replay
+        // and non-sink input devices (e.g. Bluetooth remote voice mics) do not trigger
+        // spurious hotplug reloads.
+        val knownSinkIds = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .mapTo(hashSetOf()) { it.id }
         val callback = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-                handler.post { onRouteChanged() }
+                var sinkAdded = false
+                addedDevices?.forEach { device ->
+                    if (device.isSink && knownSinkIds.add(device.id)) {
+                        sinkAdded = true
+                    }
+                }
+                if (sinkAdded) {
+                    onBluetoothRouteChanged()
+                    onOutputDevicesChanged()
+                }
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-                handler.post { onRouteChanged() }
+                var sinkRemoved = false
+                removedDevices?.forEach { device ->
+                    if (device.isSink && knownSinkIds.remove(device.id)) {
+                        sinkRemoved = true
+                    }
+                }
+                if (sinkRemoved) {
+                    onBluetoothRouteChanged()
+                    onOutputDevicesChanged()
+                }
             }
         }
         manager.registerAudioDeviceCallback(callback, handler)
         bluetoothAudioDelayRouteCallback = callback
-        onRouteChanged()
+        onBluetoothRouteChanged()
     }
 
     fun unregisterBluetoothAudioDelayWatcher() {

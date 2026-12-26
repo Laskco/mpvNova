@@ -31,6 +31,9 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
         if (property == "track-list") {
             player.trackSnapshot = emptyList()
         }
+        if (property == "audio-params/format") {
+            player.observedAudioFormat = null
+        }
         val metaUpdated = psc.update(property)
         if (metaUpdated) updateMediaSession()
         dispatchEventThreadMetadata(property)
@@ -109,15 +112,19 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             val reloadInFlight = audioFilters.drcDecoderReloadTargetAid != null ||
                 audioFilters.passthroughReloadTargetAid != null
             if (!reloadInFlight && (value == "no" || value == "false")) {
+                player.observedAudioFormat = null
                 audioPassthroughBypass.clearPendingForLoad()
                 reconcileAudioPassthroughForCurrentTrack()
             }
         }
-        if (property == "audio-params/format" && value.isNotBlank()) {
-            // Track switches change this between pcm and spdif-* without
-            // triggering a file load. Reconcile filters, speed and video sync.
-            audioPassthroughBypass.clearPendingForLoad()
-            reconcileAudioPassthroughForCurrentTrack()
+        if (property == "audio-params/format") {
+            player.observedAudioFormat = value.takeIf { it.isNotBlank() }
+            if (value.isNotBlank()) {
+                // Track switches change this between pcm and spdif-* without
+                // triggering a file load. Reconcile filters, speed and video sync.
+                audioPassthroughBypass.clearPendingForLoad()
+                reconcileAudioPassthroughForCurrentTrack()
+            }
         }
         if (!activityIsForeground) return
         postStringPropertyUi(property, metaUpdated)
@@ -180,7 +187,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
                         audioFilters.passthroughReloadTargetAid = null
                         clearPassthroughPendingIfSettled()
                         rebuildAudioFilters(force = true)
-                        eventUiHandler.post { refreshAllFilterTints() }
+                        eventUiHandler.post { refreshAllFilterTintsIfVisible() }
                     } else {
                         return
                     }
@@ -191,7 +198,7 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
                             audioPassthroughNeedsRuntimeReconcile()
                     if (shouldRebuildAudioFilters && !audioFilters.audioFiltersAwaitingPostLoadReconcile) {
                         rebuildAudioFilters()
-                        eventUiHandler.post { refreshAllFilterTints() }
+                        eventUiHandler.post { refreshAllFilterTintsIfVisible() }
                     }
                 }
             }

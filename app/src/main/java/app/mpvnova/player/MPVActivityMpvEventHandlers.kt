@@ -29,7 +29,9 @@ internal fun MPVActivity.handleMpvEvent(eventId: Int, endFileReason: Long? = nul
 private fun MPVActivity.handleMpvAudioReconfig() {
     clearPassthroughPendingIfSettled()
     reconcileAudioPassthroughForCurrentTrack()
-    eventUiHandler.post { scheduleAutoRefreshRateMatch() }
+    if (shouldScheduleAutoRefreshRateForEvent()) {
+        eventUiHandler.post { scheduleAutoRefreshRateMatch() }
+    }
 }
 
 private fun MPVActivity.handleMpvPlaybackRestart() {
@@ -51,12 +53,15 @@ private fun MPVActivity.handleMpvPlaybackRestart() {
     // video-sync and interpolation.
     clearPassthroughPendingIfSettled()
     reconcileAudioPassthroughForCurrentTrack()
-    eventUiHandler.post { scheduleAutoRefreshRateMatch() }
+    if (shouldScheduleAutoRefreshRateForEvent()) {
+        eventUiHandler.post { scheduleAutoRefreshRateMatch() }
+    }
 }
 
 private fun MPVActivity.handleMpvEndFile(endFileReason: Long?) {
     skipSegments.cancelOutroEofFinish(eventUiHandler)
     player.trackSnapshot = emptyList()
+    player.observedAudioFormat = null
     resetChapterCache()
     // A new external intent that replaced the file stops the outgoing one with an
     // END_FILE. Its progress was saved before switching to the incoming identity.
@@ -109,6 +114,7 @@ private fun MPVActivity.resetSkipSegmentsForStartFile() {
 
 private fun MPVActivity.handleMpvStartFile() {
     player.trackSnapshot = emptyList()
+    player.observedAudioFormat = null
     val path = currentMpvPath()
     val restoreDecoderAfterFailure = decoderFallback.onStartFile(path, eventUiHandler, player)
     resetChapterCache()
@@ -309,7 +315,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         refreshSubWidthAssOverrides()
         scheduleIntroDbLookupIfEligible()
         scheduleAutoRefreshRateMatch()
-        refreshAllFilterTints()
+        refreshAllFilterTintsIfVisible()
     }
 }
 
@@ -357,7 +363,7 @@ private fun MPVActivity.refreshAudioFiltersAfterFileLoad() {
     rebuildAudioFilters(force = false)
     audioFilters.markAudioFilterTransition(SystemClock.elapsedRealtime())
     if (audioFilters.persistAudioFilters || filterStateChanged) {
-        eventUiHandler.post { refreshAllFilterTints() }
+        eventUiHandler.post { refreshAllFilterTintsIfVisible() }
     }
     audioFilters.audioFiltersAwaitingPostLoadReconcile = false
 }

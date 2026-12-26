@@ -160,7 +160,14 @@ internal class DisplayRefreshRateController(
     private var surfaceFrameRateApplied = false
     @Volatile
     private var pausedForModeSwitch = false
+    @Volatile
     private var lastAppliedFps = 0.0
+    @Volatile
+    private var lastAppliedVid = Int.MIN_VALUE
+    @Volatile
+    private var lastReportedDisplayHz = 0f
+    @Volatile
+    private var lastAppliedMpvDisplayFps = 0f
     private var pendingSwitchRunnable: Runnable? = null
     private var pendingResumeRunnable: Runnable? = null
 
@@ -177,15 +184,19 @@ internal class DisplayRefreshRateController(
             if (displayId != watchedDisplayId) return
             val display = displayManager?.getDisplay(displayId) ?: return
             val hz = display.mode.refreshRate
-            if (hz > 0f) {
+            if (hz > 0f && abs(hz - lastReportedDisplayHz) > TIE_EPSILON_HZ) {
+                lastReportedDisplayHz = hz
                 Log.v(AFR_LOG_TAG, "Display $displayId changed refresh rate to $hz Hz")
                 onDisplayRateChanged(hz)
             }
         }
     }
 
-    fun registerListener(displayId: Int) {
+    fun registerListener(displayId: Int, currentHz: Float = 0f) {
         watchedDisplayId = displayId
+        if (currentHz > 0f) {
+            lastReportedDisplayHz = currentHz
+        }
         if (listenerRegistered) return
         displayManager?.registerDisplayListener(displayListener, handler)
         listenerRegistered = true
@@ -199,6 +210,8 @@ internal class DisplayRefreshRateController(
             Log.w(AFR_LOG_TAG, "Failed to unregister display listener", error)
         }
         listenerRegistered = false
+        lastReportedDisplayHz = 0f
+        lastAppliedMpvDisplayFps = 0f
     }
 
     @Synchronized
@@ -225,18 +238,33 @@ internal class DisplayRefreshRateController(
         }
     }
 
-    @Synchronized
-    fun shouldSkipRedundantFps(fps: Double): Boolean =
-        lastAppliedFps > 0.0 && abs(lastAppliedFps - fps) < STRICT_FPS_TOLERANCE_HZ
+    fun isAppliedForVideo(vid: Int): Boolean =
+        lastAppliedFps > 0.0 && lastAppliedVid == vid
 
     @Synchronized
-    fun recordAppliedFps(fps: Double) {
+    fun shouldSkipRedundantFps(fps: Double, vid: Int): Boolean =
+        lastAppliedFps > 0.0 && lastAppliedVid == vid && abs(lastAppliedFps - fps) < STRICT_FPS_TOLERANCE_HZ
+
+    @Synchronized
+    fun recordAppliedFps(fps: Double, vid: Int) {
         lastAppliedFps = fps
+        lastAppliedVid = vid
     }
 
     @Synchronized
     fun clearAppliedFps() {
         lastAppliedFps = 0.0
+        lastAppliedVid = Int.MIN_VALUE
+    }
+
+    @Synchronized
+    fun shouldUpdateMpvDisplayFps(hz: Float): Boolean {
+        if (hz <= 0f) return false
+        if (lastAppliedMpvDisplayFps > 0f && abs(lastAppliedMpvDisplayFps - hz) <= TIE_EPSILON_HZ) {
+            return false
+        }
+        lastAppliedMpvDisplayFps = hz
+        return true
     }
 
     fun markModeSwitched(active: Boolean) {

@@ -125,6 +125,7 @@ private fun MPVActivity.performFirstShowSetup() {
     )
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()
+    if (filterTintsDirty) refreshAllFilterTints()
     if (statsFPS) {
         if (userIsOperatingSeekbar || pendingDpadSeekPreviewMs != null) {
             updateStats(force = true)

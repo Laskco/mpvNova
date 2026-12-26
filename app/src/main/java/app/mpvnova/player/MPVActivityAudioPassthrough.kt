@@ -5,8 +5,14 @@ import androidx.preference.PreferenceManager
 
 private const val AUDIO_PASSTHROUGH_HOTPLUG_DEBOUNCE_MS = 350L
 
-internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile() {
+internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile(fromHotplug: Boolean = false) {
     if (!activityIsForeground && !didResumeBackgroundPlayback) return
+    if (!fromHotplug && !applicationContext.audioPassthroughConfigured() && !audioPassthroughNeedsRuntimeReconcile()) {
+        return
+    }
+    if (fromHotplug) {
+        pendingPassthroughHotplugReload = true
+    }
     eventUiHandler.removeCallbacks(audioPassthroughRouteReconcileRunnable)
     eventUiHandler.postDelayed(
         audioPassthroughRouteReconcileRunnable,
@@ -14,58 +20,103 @@ internal fun MPVActivity.scheduleAudioPassthroughRouteReconcile() {
     )
 }
 
+private data class PassthroughRouteTarget(
+    val spdif: String,
+    val ao: String,
+)
+
 internal fun MPVActivity.reconcileAudioPassthroughRouteOrPreference(
     fromUserChange: Boolean = false,
 ) {
     if (activityIsDestroying || isFinishing || isDestroyed) return
     eventUiHandler.removeCallbacks(audioPassthroughRouteReconcileRunnable)
+    val fromHotplug = pendingPassthroughHotplugReload
+    pendingPassthroughHotplugReload = false
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val mode = audioPassthroughMode(prefs)
-    val targetSpdif: String
-    val targetAo: String
-    if (mode == AUDIO_PASSTHROUGH_OFF) {
-        targetSpdif = player.configuredAudioSpdif
-        targetAo = player.configuredAudioOutput
-    } else {
-        val codecs = applicationContext.audioPassthroughMpvCodecs(prefs)
-        targetSpdif = codecs.joinToString(",")
-        targetAo = if (codecs.isNotEmpty()) "audiotrack" else player.configuredAudioOutput
-    }
+    if (canSkipOffModePassthroughReconcile(mode, fromUserChange)) return
+
+    val target = resolvePassthroughRouteTarget(mode, prefs)
     val currentSpdif = mpvGetPropertyString("options/audio-spdif").orEmpty().trim()
     val currentAo = mpvGetPropertyString("options/ao").orEmpty().trim()
+    player.activeAudioSpdif = currentSpdif
     val hasAudio = hasSelectedAudioTrack()
-    if (targetSpdif == currentSpdif && targetAo == currentAo) {
-        if (!fromUserChange && playbackSession.playbackHasStarted && isAudioPassthroughActive() && hasAudio) {
+    if (target.spdif == currentSpdif && target.ao == currentAo) {
+        if (shouldReloadActivePassthroughOnHotplug(fromHotplug, fromUserChange, hasAudio)) {
             Log.i(MPV_ACTIVITY_TAG, "Audio passthrough hotplug reload on active bitstream")
             mpvCommand(arrayOf("ao-reload"))
         }
         return
     }
+    applyPassthroughRouteUpdate(target, currentAo, hasAudio, fromUserChange)
+}
 
+private fun MPVActivity.canSkipOffModePassthroughReconcile(
+    mode: String,
+    fromUserChange: Boolean,
+): Boolean = mode == AUDIO_PASSTHROUGH_OFF &&
+    !fromUserChange &&
+    !hasConfiguredAudioSpdifOption(player.configuredAudioSpdif) &&
+    !audioPassthroughNeedsRuntimeReconcile()
+
+private fun MPVActivity.resolvePassthroughRouteTarget(
+    mode: String,
+    prefs: android.content.SharedPreferences,
+): PassthroughRouteTarget {
+    if (mode == AUDIO_PASSTHROUGH_OFF) {
+        return PassthroughRouteTarget(
+            spdif = player.configuredAudioSpdif,
+            ao = player.configuredAudioOutput,
+        )
+    }
+    val codecs = applicationContext.audioPassthroughMpvCodecs(prefs)
+    return PassthroughRouteTarget(
+        spdif = codecs.joinToString(","),
+        ao = if (codecs.isNotEmpty()) "audiotrack" else player.configuredAudioOutput,
+    )
+}
+
+private fun MPVActivity.shouldReloadActivePassthroughOnHotplug(
+    fromHotplug: Boolean,
+    fromUserChange: Boolean,
+    hasAudio: Boolean,
+): Boolean = fromHotplug &&
+    !fromUserChange &&
+    playbackSession.playbackHasStarted &&
+    hasAudio &&
+    isAudioPassthroughActive()
+
+private fun MPVActivity.applyPassthroughRouteUpdate(
+    target: PassthroughRouteTarget,
+    currentAo: String,
+    hasAudio: Boolean,
+    fromUserChange: Boolean,
+) {
     Log.i(
         MPV_ACTIVITY_TAG,
-        "Audio passthrough live update (user=$fromUserChange): spdif='$targetSpdif' ao='$targetAo'",
+        "Audio passthrough live update (user=$fromUserChange): spdif='${target.spdif}' ao='${target.ao}'",
     )
     recordPlaybackDiagnostic(
-        "audio-passthrough-live user=$fromUserChange spdif=$targetSpdif ao=$targetAo",
+        "audio-passthrough-live user=$fromUserChange spdif=${target.spdif} ao=${target.ao}",
     )
-    setRuntimeOption("audio-spdif", targetSpdif)
-    setRuntimeOption("ao", targetAo)
+    player.activeAudioSpdif = target.spdif
+    setRuntimeOption("audio-spdif", target.spdif)
+    setRuntimeOption("ao", target.ao)
     if (hasAudio) {
-        if (hasConfiguredAudioSpdifOption(targetSpdif)) {
-            prepareAudioPassthroughForFileLoad()
+        if (hasConfiguredAudioSpdifOption(target.spdif)) {
+            prepareAudioPassthroughForFileLoad(forceReenter = true)
         } else {
             audioPassthroughBypass.clearPendingForLoad()
         }
         reinitActiveAudioTrackForPassthroughChange()
-        if (targetAo != currentAo) {
+        if (target.ao != currentAo) {
             mpvCommand(arrayOf("ao-reload"))
         }
     } else {
         audioPassthroughBypass.clearPendingForLoad()
         reconcileAudioPassthroughForCurrentTrack()
     }
-    refreshAllFilterTints()
+    refreshAllFilterTintsIfVisible()
     refreshDrawerRowsIfVisible(DrawerTab.AUDIO)
 }
 
@@ -83,22 +134,26 @@ internal fun MPVActivity.rejectAudioFilterWhilePassthrough(): Boolean {
  * pending, preserving the user's speed and video-sync/interpolation state.
  */
 internal fun MPVActivity.enterAudioPassthroughBypass() {
+    val currentSpeed = player.playbackSpeed ?: AUDIO_PASSTHROUGH_NORMAL_SPEED
+    val currentPitch = mpvGetPropertyDouble("pitch") ?: 1.0
+    val currentVideoSync = player.getOptionString("video-sync")
+    val currentInterpolation = player.getOptionString("interpolation")
     val entered = audioPassthroughBypass.enter(
-        playbackSpeed = player.playbackSpeed ?: AUDIO_PASSTHROUGH_NORMAL_SPEED,
-        playbackPitch = mpvGetPropertyDouble("pitch") ?: 1.0,
-        videoSync = player.getOptionString("video-sync").ifBlank { AUDIO_PASSTHROUGH_VIDEO_SYNC },
-        interpolation = player.getOptionString("interpolation").ifBlank { "no" },
+        playbackSpeed = currentSpeed,
+        playbackPitch = currentPitch,
+        videoSync = currentVideoSync.ifBlank { AUDIO_PASSTHROUGH_VIDEO_SYNC },
+        interpolation = currentInterpolation.ifBlank { "no" },
     )
-    if (player.playbackSpeed != AUDIO_PASSTHROUGH_NORMAL_SPEED) {
+    if (currentSpeed != AUDIO_PASSTHROUGH_NORMAL_SPEED) {
         mpvSetPropertyDouble("speed", AUDIO_PASSTHROUGH_NORMAL_SPEED)
     }
-    if ((mpvGetPropertyDouble("pitch") ?: 1.0) != 1.0) {
+    if (currentPitch != 1.0) {
         mpvSetPropertyDouble("pitch", 1.0)
     }
-    if (player.getOptionString("video-sync") != AUDIO_PASSTHROUGH_VIDEO_SYNC) {
+    if (currentVideoSync != AUDIO_PASSTHROUGH_VIDEO_SYNC) {
         setRuntimeOption("video-sync", AUDIO_PASSTHROUGH_VIDEO_SYNC)
     }
-    if (player.getOptionString("interpolation") != "no") {
+    if (currentInterpolation != "no") {
         setRuntimeOption("interpolation", "no")
     }
     if (entered) {
@@ -119,8 +174,11 @@ internal fun MPVActivity.restoreAudioPassthroughBypassIfNeeded() {
     )
 }
 
-internal fun MPVActivity.prepareAudioPassthroughForFileLoad(): Boolean {
+internal fun MPVActivity.prepareAudioPassthroughForFileLoad(forceReenter: Boolean = false): Boolean {
     if (!audioPassthroughMayBeActive()) return false
+    if (!forceReenter && audioPassthroughBypass.pendingForLoad && audioPassthroughBypass.active) {
+        return true
+    }
     // Filters (including mpv.conf af=), speed and resampling must be out of
     // the way before mpv picks ad_spdif for the next track. Keep bypass latched
     // until the new track's format, audio-reconfig, or playback-restart event arrives.
@@ -136,13 +194,14 @@ internal fun MPVActivity.prepareAudioPassthroughForTrackSwitch(targetTrackId: In
         audioPassthroughBypass.clearPendingForLoad()
         return
     }
-    prepareAudioPassthroughForFileLoad()
+    prepareAudioPassthroughForFileLoad(forceReenter = true)
 }
 
 internal fun MPVActivity.hasSelectedAudioTrack(): Boolean =
     mpvGetPropertyInt("current-tracks/audio/id") != null
 
 internal fun MPVActivity.clearPassthroughPendingIfSettled() {
+    if (!audioPassthroughBypass.pendingForLoad) return
     if (currentAudioDecoderFormat() != null || !hasSelectedAudioTrack()) {
         audioPassthroughBypass.clearPendingForLoad()
     }
@@ -178,10 +237,12 @@ internal fun MPVActivity.applyPassthroughAudioFilterBypass(force: Boolean = fals
 internal fun MPVActivity.reconcileAudioPassthroughForCurrentTrack() {
     if (!audioPassthroughNeedsRuntimeReconcile()) return
     rebuildAudioFilters()
-    eventUiHandler.post { refreshAllFilterTints() }
     val bypassed = isAudioProcessingBypassed()
+    if (bypassed != lastRefreshedAudioBypassed) {
+        eventUiHandler.post { refreshAllFilterTintsIfVisible() }
+    }
     recordPlaybackDiagnostic(
-        "audio-passthrough format=${currentAudioDecoderFormat() ?: "unknown"} " +
+        "audio-passthrough format=${player.observedAudioFormat ?: "unknown"} " +
             "bypass=$bypassed speed=${player.playbackSpeed ?: AUDIO_PASSTHROUGH_NORMAL_SPEED}"
     )
 }

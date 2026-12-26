@@ -44,14 +44,14 @@ internal fun MPVActivity.syncCachedVideoZoomPercent(): Int {
 internal fun MPVActivity.isVideoZoomActive(): Boolean =
     cachedVideoZoomPercent != VIDEO_ZOOM_DEFAULT_PERCENT
 
-internal fun MPVActivity.videoZoomDrawerValue(): String {
-    val percent = syncCachedVideoZoomPercent()
-    return when {
-        percent > 0 -> getString(R.string.video_zoom_value_positive, percent)
-        percent < 0 -> getString(R.string.video_zoom_value_negative, percent)
-        else -> getString(R.string.video_zoom_value_zero)
-    }
+private fun MPVActivity.formatVideoZoomPercent(percent: Int): String = when {
+    percent > 0 -> getString(R.string.video_zoom_value_positive, percent)
+    percent < 0 -> getString(R.string.video_zoom_value_negative, percent)
+    else -> getString(R.string.video_zoom_value_zero)
 }
+
+internal fun MPVActivity.videoZoomDrawerValue(): String =
+    formatVideoZoomPercent(syncCachedVideoZoomPercent())
 
 internal fun MPVActivity.applyRememberedVideoZoom() {
     val prefs = getDefaultSharedPreferences(applicationContext)
@@ -65,17 +65,21 @@ internal fun MPVActivity.applyRememberedVideoZoom() {
     cachedVideoZoomPercent = percent
 }
 
-private fun applyVideoZoomPercent(percent: Int) {
-    applyRawVideoZoom(videoZoomPercentToMpv(percent), stripWatchLater = true)
+private fun stripVideoZoomFromWatchLater() {
+    val resumeOptions = mpvGetPropertyString("options/watch-later-options")?.split(',')
+    if (resumeOptions != null && VIDEO_ZOOM_PROPERTY in resumeOptions) {
+        val remaining = resumeOptions.filterNot { it == VIDEO_ZOOM_PROPERTY }
+        mpvSetPropertyString("file-local-options/watch-later-options", remaining.joinToString(","))
+    }
+}
+
+private fun applyVideoZoomPercent(percent: Int, stripWatchLater: Boolean = true) {
+    applyRawVideoZoom(videoZoomPercentToMpv(percent), stripWatchLater = stripWatchLater)
 }
 
 private fun applyRawVideoZoom(rawZoom: Double, stripWatchLater: Boolean) {
     if (stripWatchLater) {
-        val resumeOptions = mpvGetPropertyString("options/watch-later-options")?.split(',')
-        if (resumeOptions != null && VIDEO_ZOOM_PROPERTY in resumeOptions) {
-            val remaining = resumeOptions.filterNot { it == VIDEO_ZOOM_PROPERTY }
-            mpvSetPropertyString("file-local-options/watch-later-options", remaining.joinToString(","))
-        }
+        stripVideoZoomFromWatchLater()
     }
     mpvSetPropertyDouble("file-local-options/$VIDEO_ZOOM_PROPERTY", rawZoom)
 }
@@ -97,6 +101,7 @@ internal fun MPVActivity.showVideoZoomDialog() {
     var currentPercent = previousPercent
     var remembered = prefs.getBoolean(PREF_REMEMBER_VIDEO_ZOOM, false)
     var touched = false
+    var watchLaterStripped = false
     var accepted = false
 
     controls.adjustmentTitle.setText(R.string.video_zoom_title)
@@ -107,22 +112,20 @@ internal fun MPVActivity.showVideoZoomDialog() {
     controls.rememberCheck.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     controls.adjustmentSeekBar.max = VIDEO_ZOOM_MAX_PERCENT - VIDEO_ZOOM_MIN_PERCENT
 
-    fun formatPercent(percent: Int): String = when {
-        percent > 0 -> getString(R.string.video_zoom_value_positive, percent)
-        percent < 0 -> getString(R.string.video_zoom_value_negative, percent)
-        else -> getString(R.string.video_zoom_value_zero)
-    }
-
     fun updateValue(percent: Int, preview: Boolean) {
-        currentPercent = percent.coerceIn(VIDEO_ZOOM_MIN_PERCENT, VIDEO_ZOOM_MAX_PERCENT)
-        controls.adjustmentValue.setTextIfChanged(formatPercent(currentPercent))
+        val clamped = percent.coerceIn(VIDEO_ZOOM_MIN_PERCENT, VIDEO_ZOOM_MAX_PERCENT)
+        val changed = clamped != currentPercent
+        currentPercent = clamped
+        controls.adjustmentValue.setTextIfChanged(formatVideoZoomPercent(currentPercent))
         val progress = currentPercent - VIDEO_ZOOM_MIN_PERCENT
         if (controls.adjustmentSeekBar.progress != progress) {
             controls.adjustmentSeekBar.progress = progress
         }
-        if (preview) {
+        if (preview && (changed || !touched)) {
             touched = true
-            applyVideoZoomPercent(currentPercent)
+            val shouldStrip = !watchLaterStripped
+            watchLaterStripped = true
+            applyVideoZoomPercent(currentPercent, stripWatchLater = shouldStrip)
             cachedVideoZoomPercent = currentPercent
         }
     }
@@ -169,7 +172,8 @@ internal fun MPVActivity.showVideoZoomDialog() {
     controls.okBtn.setOnClickListener {
         accepted = true
         if (touched || remembered) {
-            applyVideoZoomPercent(currentPercent)
+            applyVideoZoomPercent(currentPercent, stripWatchLater = !watchLaterStripped)
+            watchLaterStripped = true
         }
         cachedVideoZoomPercent = currentPercent
         prefs.saveVideoZoomChoice(remembered, currentPercent)

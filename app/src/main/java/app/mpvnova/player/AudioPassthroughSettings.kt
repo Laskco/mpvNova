@@ -72,13 +72,15 @@ internal fun Context.audioPassthroughConfigured(): Boolean {
 
 /** True once mpv has selected an ad_spdif wrapper for the current audio track. */
 internal fun MPVView.isAudioPassthroughActive(): Boolean =
-    isSpdifAudioFormat(currentAudioDecoderFormat())
+    isSpdifAudioFormat(observedAudioFormat)
 
 internal fun MPVView.isAudioProcessingBypassed(): Boolean =
     audioPassthroughBypass?.active == true || isAudioPassthroughActive()
 
 internal fun MPVView.currentAudioDecoderFormat(): String? =
-    mpvGetPropertyString("audio-params/format")?.takeIf { it.isNotBlank() }
+    mpvGetPropertyString("audio-params/format")?.takeIf { it.isNotBlank() }.also {
+        observedAudioFormat = it
+    }
 
 internal fun MPVActivity.isAudioPassthroughActive(): Boolean =
     player.isAudioPassthroughActive()
@@ -91,7 +93,7 @@ internal fun MPVActivity.isAudioProcessingBypassed(): Boolean =
 
 /** True when mpv currently has audio-spdif configured (app setting or mpv.conf). */
 internal fun MPVActivity.audioPassthroughMayBeActive(): Boolean =
-    hasConfiguredAudioSpdifOption(mpvGetPropertyString("options/audio-spdif"))
+    hasConfiguredAudioSpdifOption(player.activeAudioSpdif)
 
 internal fun MPVActivity.audioPassthroughNeedsRuntimeReconcile(): Boolean =
     audioPassthroughBypass.active || audioPassthroughMayBeActive() || isAudioPassthroughActive()
@@ -234,9 +236,10 @@ internal fun Context.audioPassthroughMpvCodecs(
         emptySet()
     }
     val selected = audioPassthroughSelectedCodecs(preferences)
+    val iecProbeCache = HashMap<IecProbeConfig, Boolean>(IEC_PROBE_CONFIGS.size)
     val codecs = resolveAudioPassthroughCodecs(mode, selected, hasHdmiRoute) { codec ->
         val config = IEC_PROBE_CONFIGS.getValue(codec)
-        val iecSupported = supportsIecPassthrough(config)
+        val iecSupported = iecProbeCache.getOrPut(config) { supportsIecPassthrough(config) }
         isAutoPassthroughCodecSupported(
             codec = codec,
             iecCarrierSupported = iecSupported,

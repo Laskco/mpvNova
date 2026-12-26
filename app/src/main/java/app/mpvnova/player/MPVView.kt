@@ -54,6 +54,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
     internal var audioPassthroughBypass: AudioPassthroughBypassState? = null
     internal var configuredAudioSpdif: String = ""
     internal var configuredAudioOutput: String = "audiotrack,opensles"
+    @Volatile
+    internal var activeAudioSpdif: String = ""
+    @Volatile
+    internal var observedAudioFormat: String? = null
     private val appliedManagedShaderPaths = linkedSetOf<String>()
     internal val heldMpvKeys = MpvHeldKeyTracker()
     internal val networkOptionSession = NetworkOptionSession()
@@ -171,10 +175,15 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
 
     private fun applyAudioPassthroughOptions(sharedPreferences: android.content.SharedPreferences) {
         val passthroughMode = audioPassthroughMode(sharedPreferences)
-        if (passthroughMode == AUDIO_PASSTHROUGH_OFF) return
+        if (passthroughMode == AUDIO_PASSTHROUGH_OFF) {
+            activeAudioSpdif = configuredAudioSpdif
+            return
+        }
         // Auto/Manual explicitly own audio-spdif after mpv.conf loads; Off leaves mpv.conf alone.
         val passthroughCodecs = context.audioPassthroughMpvCodecs(sharedPreferences)
-        mpvSetOptionString("audio-spdif", passthroughCodecs.joinToString(","))
+        val spdifValue = passthroughCodecs.joinToString(",")
+        activeAudioSpdif = spdifValue
+        mpvSetOptionString("audio-spdif", spdifValue)
         if (passthroughCodecs.isNotEmpty()) {
             // Passthrough only exists on AudioTrack; letting mpv fall back to
             // OpenSL ES would silently drop to PCM or leave playback stalled.
