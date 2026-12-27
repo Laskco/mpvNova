@@ -40,8 +40,9 @@ internal object PlayerTitleResolver {
             val primaryParts = candidates.firstOrNull()
             if (primaryParts == null) {
                 if (release != null && acceptsRelease(sourceTitle, release, fileName, sourceIsFilename)) {
-                    release.copy(episodeTitle = release.episodeTitle
-                        ?: embeddedEpisodeTitle(mediaTitle, release, sourceTitle, fileName))
+                    val cleanedRelease = cleanEpisodeTitle(release)
+                    cleanedRelease.copy(episodeTitle = cleanedRelease.episodeTitle
+                        ?: embeddedEpisodeTitle(mediaTitle, cleanedRelease, sourceTitle, fileName))
                 } else {
                     cleanTitleBrackets(fallbackTitle).takeIf { it.isNotBlank() }
                         ?.let { PlayerTitlePresentation(it) }
@@ -54,18 +55,42 @@ internal object PlayerTitleResolver {
                 val seriesTitle = matchingParts.firstOrNull { candidate ->
                     isExpandedEpisodeSeries(primaryParts.seriesTitle, candidate.seriesTitle)
                 }?.seriesTitle ?: reconcileAbsoluteEpisode(primaryParts, release)
-                val episodeTitle = matchingParts.firstNotNullOfOrNull { it.episodeTitle }
-                val presentation = PlayerTitlePresentation(
+                val basePresentation = PlayerTitlePresentation(
                     title = seriesTitle.ifBlank { fallbackTitle },
                     season = primaryParts.season,
                     episode = primaryParts.episode,
-                    episodeTitle = episodeTitle,
                 )
-                if (episodeTitle != null) presentation else presentation.copy(
-                    episodeTitle = embeddedEpisodeTitle(mediaTitle, presentation, sourceTitle, fileName),
-                )
+                // Clean each candidate before picking so a placeholder like "Episode 1"
+                // in sourceTitle cannot shadow a real episode title in the filename.
+                val episodeTitle = matchingParts.firstNotNullOfOrNull { candidate ->
+                    candidate.episodeTitle?.let {
+                        cleanEpisodeTitle(basePresentation.copy(episodeTitle = it)).episodeTitle
+                    }?.takeUnless(::isReleaseMetadata)
+                } ?: releaseEpisodeTitle(release, basePresentation)
+                if (episodeTitle != null) {
+                    basePresentation.copy(episodeTitle = episodeTitle)
+                } else {
+                    basePresentation.copy(
+                        episodeTitle = embeddedEpisodeTitle(mediaTitle, basePresentation, sourceTitle, fileName),
+                    )
+                }
             }
         }?.let(::cleanEpisodeTitle)
+    }
+
+    private fun releaseEpisodeTitle(
+        release: PlayerTitlePresentation?,
+        identity: PlayerTitlePresentation,
+    ): String? {
+        if (release == null || release.episode != identity.episode) return null
+        if (release.season != null && release.season != identity.season) return null
+        if (!compatibleEpisodeSeries(identity.title, release.title)) return null
+        val cleaned = release.episodeTitle?.let {
+            cleanEpisodeTitle(identity.copy(episodeTitle = it)).episodeTitle
+        } ?: return null
+        return cleaned.takeUnless {
+            isReleaseMetadata(it) || isReleaseGroupCredit(it) || sameSeriesTitle(it, identity.title)
+        }
     }
 
     @Suppress("ReturnCount") // Only an explicit, matching leading marker can identify an episode-only filename.

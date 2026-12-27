@@ -125,7 +125,14 @@ internal class TmdbTitleController(
     ): PlayerTitlePresentation {
         val retainYear = !query.isEpisode && local.title.trim().endsWith("(${query.year})")
         val title = if (retainYear) "${match.title} (${query.year})" else match.title
-        return cleanEpisodeTitle(local.copy(title = title, episodeTitle = match.episodeTitle ?: local.episodeTitle))
+        val base = local.copy(title = title, episodeTitle = null)
+        // Clean TMDB's episode name first so a generic placeholder like "Episode 1"
+        // does not wipe out a real episode title parsed from the filename or metadata.
+        val tmdbEpisodeTitle = match.episodeTitle
+            ?.let { cleanEpisodeTitle(base.copy(episodeTitle = it)).episodeTitle }
+        val localEpisodeTitle = cleanEpisodeTitle(local).episodeTitle
+            ?.let { cleanEpisodeTitle(base.copy(episodeTitle = it)).episodeTitle }
+        return base.copy(episodeTitle = tmdbEpisodeTitle ?: localEpisodeTitle)
     }
 
     private fun schedule(query: TmdbTitleQuery, token: String, tokenFingerprint: String) {
