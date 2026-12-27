@@ -186,8 +186,7 @@ private val STRING_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(
 private val BOOLEAN_UI_HANDLERS: Map<String, MPVActivity.(Boolean) -> Unit> = mapOf(
     // pause has value-dependent behavior (overlay auto-close on unpause).
     "pause" to { paused -> handlePauseUi(paused) },
-    "paused-for-cache" to { value ->
-        playbackSession.streamCacheLoading = value
+    "paused-for-cache" to { _ ->
         refreshLoadingOverlay()
     },
     "mute" to { _ -> updateAudioUI() },

@@ -79,14 +79,16 @@ internal fun MPVActivity.prepareStreamLoading(path: String?) {
 }
 
 internal fun MPVActivity.refreshLoadingOverlay() {
-    val visible = playbackSession.streamOpenLoading || playbackSession.streamCacheLoading
-    binding.loadingText.setText(
-        if (playbackSession.streamCacheLoading) R.string.player_buffering_stream
-        else R.string.player_loading_stream
-    )
-    refreshStreamLoadingCover()
+    val openLoading = playbackSession.streamOpenLoading
+    val cacheLoading = playbackSession.streamCacheLoading
+    val visible = openLoading || cacheLoading
+    refreshStreamLoadingCover(openLoading)
     binding.loadingOverlay.animate().cancel()
     if (visible) {
+        binding.loadingText.setText(
+            if (cacheLoading && !openLoading) R.string.player_buffering_stream
+            else R.string.player_loading_stream
+        )
         if (binding.loadingOverlay.visibility != View.VISIBLE) {
             binding.loadingOverlay.alpha = 0f
             binding.loadingOverlay.visibility = View.VISIBLE
@@ -113,10 +115,10 @@ internal fun MPVActivity.refreshLoadingOverlay() {
 // embedded cover-art still and the demuxer's far-offset network seeks happen behind black
 // and the user sees loading -> real video. Mid-playback rebuffering (streamCacheLoading)
 // deliberately keeps the paused frame visible, so the cover is not tied to it.
-private fun MPVActivity.refreshStreamLoadingCover() {
+private fun MPVActivity.refreshStreamLoadingCover(openLoading: Boolean) {
     val cover = binding.streamLoadingCover
     cover.animate().cancel()
-    if (playbackSession.streamOpenLoading) {
+    if (openLoading) {
         // Snap on (no fade-in) so no cover-art frame slips through before it's opaque.
         cover.visibility = View.VISIBLE
         cover.alpha = 1f

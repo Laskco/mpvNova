@@ -133,6 +133,7 @@ internal fun MPVActivity.refreshUi() {
     player.loadTracks()
     updateChapterMarkers()
     applyPlayerUiCustomization()
+    refreshLoadingOverlay()
 }
 
 // Hoisted to avoid re-allocating on every updateAudioUI() call. Prev/next

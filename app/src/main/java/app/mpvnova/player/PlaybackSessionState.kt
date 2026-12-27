@@ -95,7 +95,9 @@ internal class PlaybackSessionState(
     var jellyfinStoppedSent = false
 
     // Stream loading.
+    @Volatile
     var streamOpenLoading = false
+    @Volatile
     var streamCacheLoading = false
 
     // Generation-scoped chapter cache.

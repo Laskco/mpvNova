@@ -157,6 +157,13 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             "mute" -> updateAudioPresence()
             "eof-reached" -> onSleepTimerEofReached(value)
             "pause" -> if (!value) cancelRefreshRateAutoResume()
+            "paused-for-cache" -> {
+                if (!value) {
+                    playbackSession.streamCacheLoading = false
+                } else if (!playbackSession.suppressEndFileFinishForReplace && !playbackSession.streamOpenLoading) {
+                    playbackSession.streamCacheLoading = true
+                }
+            }
         }
         if (metaUpdated || property == "mute")
             handleAudioFocus()
