@@ -66,6 +66,8 @@ private fun MPVView.trackFromJsonEntry(entry: JSONObject): Pair<MPVView.Track, M
             val external = entry.optBoolean("external", false)
             val externalFilename = entry.opt("external-filename") as? String
             val selected = entry.optBoolean("selected", false)
+            val demuxChannelCount = entry.strictInt("demux-channel-count") ?: 0
+            val demuxChannels = (entry.opt("demux-channels") as? String).orEmpty()
             mpvId?.let {
                 val track = MPVView.Track(mpvId = it, name = formatTrackName(it, lang, title))
                 val meta = MPVView.TrackSnapshotEntry(
@@ -78,6 +80,8 @@ private fun MPVView.trackFromJsonEntry(entry: JSONObject): Pair<MPVView.Track, M
                     external = external,
                     externalFilename = externalFilename,
                     selected = selected,
+                    demuxChannelCount = demuxChannelCount,
+                    demuxChannels = demuxChannels,
                 )
                 track to meta
             }

@@ -332,6 +332,8 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         val external: Boolean,
         val externalFilename: String?,
         val selected: Boolean,
+        val demuxChannelCount: Int = 0,
+        val demuxChannels: String = "",
     )
     var tracks = mapOf<String, MutableList<Track>>(
             "audio" to arrayListOf(),

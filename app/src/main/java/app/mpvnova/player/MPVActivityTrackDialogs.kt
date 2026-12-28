@@ -11,7 +11,10 @@ import kotlin.math.roundToInt
 internal fun MPVActivity.cycleAudio() = trackSwitchNotification {
     recordPlaybackDiagnostic("audio-cycle-request")
     prepareAudioPassthroughForTrackSwitch()
-    player.cycleAudio(); TrackData(player.aid, "audio")
+    player.cycleAudio()
+    val aid = player.aid
+    psc.setAidOptimistic(aid)
+    TrackData(aid, "audio")
 }
 
 internal fun MPVActivity.cycleSub() = trackSwitchNotification {

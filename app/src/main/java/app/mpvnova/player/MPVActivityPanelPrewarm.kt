@@ -130,6 +130,7 @@ internal fun MPVActivity.schedulePlayerPanelPrewarm() {
 
 private fun MPVActivity.schedulePlayerPanelPrewarmOnUiThread() {
     if (activityIsDestroying || isFinishing || isDestroyed || !isBindingInitialized) return
+    SubtitleProviderSettings.prewarmAsync(applicationContext)
     if (dialogCache.panelsPrewarmScheduled || isLowRamDevice()) return
     dialogCache.panelsPrewarmScheduled = true
     val generation = dialogCache.panelsPrewarmGeneration

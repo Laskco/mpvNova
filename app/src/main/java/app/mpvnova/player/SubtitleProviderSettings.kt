@@ -12,6 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -42,6 +43,30 @@ internal object SubtitleProviderSettings {
     )
 
     private val cache = mutableMapOf<SubtitleProvider, CachedSecret>()
+    private val prewarmStarted = AtomicBoolean(false)
+
+    fun prewarmAsync(context: Context) {
+        if (!prewarmStarted.compareAndSet(false, true)) return
+        val appContext = context.applicationContext
+        Thread(
+            {
+                val ok = warmStep { OpenSubtitlesSettings.isAvailable(appContext) } and
+                    warmStep { isWyzieAvailable(appContext) } and
+                    warmStep { isSubDlAvailable(appContext) } and
+                    warmStep { loadSubtitleStylePresets(PreferenceManager.getDefaultSharedPreferences(appContext)) }
+                if (!ok) prewarmStarted.set(false)
+            },
+            "mpvNova-sub-prewarm",
+        ).apply { isDaemon = true }.start()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun warmStep(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
 
     fun validApiKey(value: String): Boolean = value.length in MIN_KEY_LENGTH..MAX_KEY_LENGTH &&
         value.all { it.code in FIRST_HEADER_CHARACTER..LAST_HEADER_CHARACTER }

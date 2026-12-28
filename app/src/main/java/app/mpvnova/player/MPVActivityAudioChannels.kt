@@ -20,18 +20,31 @@ internal fun MPVActivity.channelCountFromLayout(layout: String): Int {
     }
 }
 
-internal fun MPVActivity.selectedAudioTrackChannelCount(): Int? {
-    if (mpvGetPropertyInt("current-tracks/audio/id") != null) {
-        return audioTrackChannelCount("current-tracks/audio")
+private fun MPVActivity.cachedAudioTrackChannelCount(): Int? {
+    val activeAid = psc.aid
+    if (activeAid == -1) return null
+    val snapshotTrack = player.trackSnapshot.firstOrNull { track ->
+        track.type == "audio" && track.selected && track.id == activeAid
+    } ?: return null
+    return when {
+        snapshotTrack.demuxChannelCount > 0 -> snapshotTrack.demuxChannelCount
+        snapshotTrack.demuxChannels.isNotBlank() -> channelCountFromLayout(snapshotTrack.demuxChannels)
+        else -> null
     }
-    val trackCount = mpvGetPropertyInt("track-list/count") ?: return null
-    return (0 until trackCount)
-        .firstOrNull { index ->
-            mpvGetPropertyString("track-list/$index/type") == "audio" &&
-                mpvGetPropertyBoolean("track-list/$index/selected") == true
-        }
-        ?.let(::audioTrackChannelCount)
 }
+
+internal fun MPVActivity.selectedAudioTrackChannelCount(): Int? =
+    cachedAudioTrackChannelCount() ?: if (mpvGetPropertyInt("current-tracks/audio/id") != null) {
+        audioTrackChannelCount("current-tracks/audio")
+    } else {
+        val trackCount = mpvGetPropertyInt("track-list/count") ?: 0
+        (0 until trackCount)
+            .firstOrNull { index ->
+                mpvGetPropertyString("track-list/$index/type") == "audio" &&
+                    mpvGetPropertyBoolean("track-list/$index/selected") == true
+            }
+            ?.let(::audioTrackChannelCount)
+    }
 
 internal fun MPVActivity.audioTrackChannelCount(index: Int): Int? =
     audioTrackChannelCount("track-list/$index")
