@@ -29,12 +29,11 @@ internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
     }
     val shouldShow = shouldShowTimeInfoPanel()
     val wasVisible = binding.timeInfoPanel.visibility == View.VISIBLE
-    val alphaChanged = shouldShow && binding.timeInfoPanel.alpha < 1f
+    var alphaChanged = false
     if (shouldShow) {
-        if (alphaChanged) {
-            binding.timeInfoPanel.animate().cancel()
-            binding.timeInfoPanel.alpha = 1f
-        }
+        val timeAlphaChanged = cancelChromeFadeIfActive(binding.timeInfoPanel)
+        val surfaceAlphaChanged = playerTitleCombinedSurface()?.let(::cancelChromeFadeIfActive) == true
+        alphaChanged = timeAlphaChanged || surfaceAlphaChanged
         updateClockInfo(force = !wasVisible)
     }
     binding.timeInfoPanel.setVisibilityIfChanged(if (shouldShow) View.VISIBLE else View.GONE)

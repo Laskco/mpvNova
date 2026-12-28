@@ -86,25 +86,15 @@ internal fun MPVActivity.showControls(allowAutoPause: Boolean = true) {
 private fun MPVActivity.resetControlsAlphaIfNeeded() {
     // Only cancel animators on views that actually faded so untouched views do not
     // lazily allocate ViewPropertyAnimators on every bar open.
-    val controls = binding.controls
-    if (fadeRunnable.hasStarted || controls.alpha < 1f) {
-        controls.animate().setListener(null).cancel()
-        if (controls.alpha != 1f) controls.alpha = 1f
-    }
-    resetAlphaIfFaded(binding.topControls)
-    resetAlphaIfFaded(binding.updatePromptBtn)
-    resetAlphaIfFaded(binding.playerTitleOverlay)
-    resetAlphaIfFaded(binding.timeInfoPanel)
-    resetAlphaIfFaded(binding.controlsScrim)
-    resetAlphaIfFaded(binding.statsTextView)
+    cancelChromeFadeIfActive(binding.controls)
+    cancelChromeFadeIfActive(binding.topControls)
+    cancelChromeFadeIfActive(binding.updatePromptBtn)
+    cancelChromeFadeIfActive(binding.playerTitleOverlay)
+    cancelChromeFadeIfActive(binding.timeInfoPanel)
+    cancelChromeFadeIfActive(binding.controlsScrim)
+    cancelChromeFadeIfActive(binding.statsTextView)
+    playerTitleCombinedSurface()?.let(::cancelChromeFadeIfActive)
     fadeRunnable.hasStarted = false
-}
-
-private fun resetAlphaIfFaded(view: View) {
-    if (view.alpha < 1f) {
-        view.animate().setListener(null).cancel()
-        view.alpha = 1f
-    }
 }
 
 private fun MPVActivity.performFirstShowSetup(allowAutoPause: Boolean = true) {

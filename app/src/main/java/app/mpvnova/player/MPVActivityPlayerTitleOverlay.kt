@@ -21,8 +21,9 @@ internal fun MPVActivity.updatePlayerTitleOverlay() {
     if (contentChanged || styleChanged || binding.playerTitlePrimary.maxWidth == Int.MAX_VALUE) {
         updatePlayerTitleWidth()
     }
-    val alphaChanged = binding.playerTitleOverlay.alpha != 1f
-    if (alphaChanged) binding.playerTitleOverlay.alpha = 1f
+    val titleAlphaChanged = cancelChromeFadeIfActive(binding.playerTitleOverlay)
+    val surfaceAlphaChanged = playerTitleCombinedSurface()?.let(::cancelChromeFadeIfActive) == true
+    val alphaChanged = titleAlphaChanged || surfaceAlphaChanged
     binding.playerTitleOverlay.setVisibilityIfChanged(View.VISIBLE)
     syncPlayerTitleOverlayChrome(wasHidden, contentChanged, styleChanged, alphaChanged)
 }

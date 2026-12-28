@@ -15,51 +15,90 @@ internal fun MPVActivity.capturePlayerChrome() = PlayerChromeSnapshot(
     selectedControlId = selectedDpadView(dpadButtons())?.id,
 )
 
+internal fun MPVActivity.cancelChromeFadeIfActive(
+    view: View,
+    resetAlpha: Boolean = true,
+): Boolean {
+    val wasDialogFading = overlayChrome.fadingDialogChromeViews.remove(view)
+    val wasControlsFading = view === binding.controls && fadeRunnable.hasStarted
+    val alphaWasReduced = view.alpha < 1f
+    if (wasDialogFading || wasControlsFading || alphaWasReduced) {
+        view.animate().setListener(null).cancel()
+        if (wasControlsFading) fadeRunnable.hasStarted = false
+    }
+    val alphaChanged = resetAlpha && view.alpha != 1f
+    if (alphaChanged) view.alpha = 1f
+    return wasDialogFading || wasControlsFading || alphaChanged
+}
+
+private fun MPVActivity.hideDialogChromeView(view: View, animate: Boolean) {
+    if (animate && view !== binding.controlsScrim && view.visibility == View.VISIBLE) {
+        cancelChromeFadeIfActive(view, resetAlpha = false)
+        overlayChrome.fadingDialogChromeViews.add(view)
+        view.animate()
+            .alpha(0f)
+            .setDuration(PLAYER_CHROME_FADE_DURATION_MS)
+            .withLayer()
+            .withEndAction {
+                overlayChrome.fadingDialogChromeViews.remove(view)
+                if (activityIsDestroying) return@withEndAction
+                view.setVisibilityIfChanged(View.GONE)
+                view.alpha = 1f
+                if (view === binding.controls) {
+                    syncTimelineOverlayVisible()
+                    updateSubtitleControlsPosition()
+                }
+                if (view === binding.playerTitleOverlay || view === binding.timeInfoPanel) {
+                    syncPlayerTitleCombinedPanel()
+                }
+            }
+            .start()
+    } else {
+        cancelChromeFadeIfActive(view, resetAlpha = true)
+        view.setVisibilityIfChanged(View.GONE)
+        if (view === binding.controls) syncTimelineOverlayVisible()
+    }
+}
+
+internal fun MPVActivity.cancelAllDialogChromeFades() {
+    overlayChrome.fadingDialogChromeViews.toList().forEach(::cancelChromeFadeIfActive)
+    cancelChromeFadeIfActive(binding.controls)
+    cancelChromeFadeIfActive(binding.controlsScrim)
+    cancelChromeFadeIfActive(binding.topControls)
+    cancelChromeFadeIfActive(binding.playerTitleOverlay)
+    cancelChromeFadeIfActive(binding.timeInfoPanel)
+    cancelChromeFadeIfActive(binding.statsTextView)
+    cancelChromeFadeIfActive(binding.skipSegmentBtn)
+    cancelChromeFadeIfActive(binding.updatePromptBtn)
+    playerTitleCombinedSurface()?.let(::cancelChromeFadeIfActive)
+    overlayChrome.fadingDialogChromeViews.clear()
+}
+
 internal fun MPVActivity.applyPlayerDialogChrome(
     chrome: PlayerDialogChrome,
     animate: Boolean = false,
 ) {
     fadeHandler.removeCallbacks(fadeRunnable)
     cancelSkipButtonAutoHide()
-    val hiddenViews = buildList {
-        add(binding.topControls)
-        add(binding.statsTextView)
-        add(binding.skipSegmentBtn)
-        add(binding.updatePromptBtn)
-        if (chrome != PlayerDialogChrome.CONTROLS_PREVIEW) {
-            add(binding.controls)
-            add(binding.controlsScrim)
-        }
-        if (chrome != PlayerDialogChrome.TITLE_AND_CLOCK_PREVIEW) {
-            add(binding.playerTitleOverlay)
-            add(binding.timeInfoPanel)
-            playerTitleCombinedSurface()?.let(::add)
-        }
+    hideDialogChromeView(binding.topControls, animate)
+    hideDialogChromeView(binding.statsTextView, animate)
+    hideDialogChromeView(binding.skipSegmentBtn, animate)
+    hideDialogChromeView(binding.updatePromptBtn, animate)
+    if (chrome != PlayerDialogChrome.CONTROLS_PREVIEW) {
+        hideDialogChromeView(binding.controls, animate)
+        hideDialogChromeView(binding.controlsScrim, animate)
+    } else {
+        cancelChromeFadeIfActive(binding.controls)
+        cancelChromeFadeIfActive(binding.controlsScrim)
     }
-    hiddenViews.forEach { view ->
-        view.animate().setListener(null).cancel()
-        if (animate && view !== binding.controlsScrim && view.visibility == View.VISIBLE) {
-            view.animate()
-                .alpha(0f)
-                .setDuration(PLAYER_CHROME_FADE_DURATION_MS)
-                .withLayer()
-                .withEndAction {
-                    view.visibility = View.GONE
-                    view.alpha = 1f
-                    if (view === binding.controls) {
-                        syncTimelineOverlayVisible()
-                        updateSubtitleControlsPosition()
-                    }
-                    if (view === binding.playerTitleOverlay || view === binding.timeInfoPanel) {
-                        syncPlayerTitleCombinedPanel()
-                    }
-                }
-                .start()
-        } else {
-            view.visibility = View.GONE
-            view.alpha = 1f
-            if (view === binding.controls) syncTimelineOverlayVisible()
-        }
+    if (chrome != PlayerDialogChrome.TITLE_AND_CLOCK_PREVIEW) {
+        hideDialogChromeView(binding.playerTitleOverlay, animate)
+        hideDialogChromeView(binding.timeInfoPanel, animate)
+        playerTitleCombinedSurface()?.let { hideDialogChromeView(it, animate) }
+    } else {
+        cancelChromeFadeIfActive(binding.playerTitleOverlay)
+        cancelChromeFadeIfActive(binding.timeInfoPanel)
+        playerTitleCombinedSurface()?.let(::cancelChromeFadeIfActive)
     }
     syncPlayerTitleCombinedPanel()
     updateSubtitleControlsPosition()
@@ -112,35 +151,20 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: Dialog) {
 internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     val snapshot = overlayChrome.playerChromeSnapshot ?: return
     overlayChrome.playerChromeSnapshot = null
-    listOfNotNull(
-        binding.controls,
-        binding.controlsScrim,
-        binding.topControls,
-        binding.playerTitleOverlay,
-        binding.timeInfoPanel,
-        binding.statsTextView,
-        binding.skipSegmentBtn,
-        binding.updatePromptBtn,
-        playerTitleCombinedSurface(),
-    ).forEach { view ->
-        view.animate().setListener(null).cancel()
-        if (view.alpha != 1f) view.alpha = 1f
-    }
-    binding.controls.visibility = snapshot.controlsVisibility
+    cancelAllDialogChromeFades()
+    binding.controls.setVisibilityIfChanged(snapshot.controlsVisibility)
     syncTimelineOverlayVisible()
     if (filterTintsDirty && binding.controls.visibility == View.VISIBLE) {
         refreshAllFilterTints()
     }
-    binding.controlsScrim.visibility = snapshot.controlsScrimVisibility
-    binding.topControls.visibility = snapshot.topControlsVisibility
-    binding.playerTitleOverlay.visibility = snapshot.titleVisibility
-    binding.timeInfoPanel.visibility = snapshot.timeInfoVisibility
-    binding.statsTextView.visibility = snapshot.statsVisibility
-    binding.skipSegmentBtn.visibility = if (skipSegments.currentButtonSegment != null) {
-        snapshot.skipVisibility
-    } else {
-        View.GONE
-    }
+    binding.controlsScrim.setVisibilityIfChanged(snapshot.controlsScrimVisibility)
+    binding.topControls.setVisibilityIfChanged(snapshot.topControlsVisibility)
+    binding.playerTitleOverlay.setVisibilityIfChanged(snapshot.titleVisibility)
+    binding.timeInfoPanel.setVisibilityIfChanged(snapshot.timeInfoVisibility)
+    binding.statsTextView.setVisibilityIfChanged(snapshot.statsVisibility)
+    binding.skipSegmentBtn.setVisibilityIfChanged(
+        if (skipSegments.currentButtonSegment != null) snapshot.skipVisibility else View.GONE,
+    )
     applyPlayerControlOrderAndVisibility()
     parkPlayerFrameworkFocus()
     updateSubtitleControlsPosition()

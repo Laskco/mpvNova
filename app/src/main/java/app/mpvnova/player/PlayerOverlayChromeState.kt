@@ -12,6 +12,7 @@ internal class PlayerOverlayChromeState(
     var topPlayerDialog: Dialog? = null
     val playerDialogStack = mutableListOf<Dialog>()
     var playerChromeSnapshot: PlayerChromeSnapshot? = null
+    val fadingDialogChromeViews = mutableSetOf<View>()
 
     // Toasts.
     var overlayToastDialog: Dialog? = null
@@ -76,6 +77,12 @@ internal class PlayerOverlayChromeState(
         drawerReopenPending = false
         drawerReopenScheduled = false
         dismissOverlayToastDialog()
+        fadingDialogChromeViews.toList().forEach { view ->
+            view.animate().setListener(null).cancel()
+            if (view.alpha != 1f) view.alpha = 1f
+        }
+        fadingDialogChromeViews.clear()
+        playerChromeSnapshot = null
         playerToastHiding = false
         playerToastTargetX = null
         playerToastTargetY = null
@@ -89,6 +96,8 @@ internal class PlayerOverlayChromeState(
         overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
         overlayToastHideRunnable = null
         dismissOverlayToastDialog()
+        fadingDialogChromeViews.toList().forEach { it.animate().setListener(null).cancel() }
+        fadingDialogChromeViews.clear()
         playerToastState = null
         playerToastHiding = false
         playerToastTargetX = null
