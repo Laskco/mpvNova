@@ -237,6 +237,12 @@ For a transparent launcher icon, use [mpvnova-transparent-icon.png](assets/mpvno
 
 ---
 
+## Translations
+
+The remaining non-English UI translations and newly added languages were AI-translated. If your language needs corrections or you would like to add a new language, please open a pull request directly (no prior issue or maintainer approval is needed; see [CONTRIBUTING.md](CONTRIBUTING.md#translations)).
+
+---
+
 ## Privacy
 
 [Privacy policy](docs/privacy.html).

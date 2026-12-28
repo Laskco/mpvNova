@@ -4,7 +4,7 @@
 
 ## PR type
 
-<!-- Check exactly one. Features and larger changes need prior maintainer approval. -->
+<!-- Check exactly one. Features and larger changes need prior maintainer approval; translations and documentation corrections do not. -->
 - [ ] Bug fix
 - [ ] Approved feature or larger change
 - [ ] Small maintenance
@@ -13,7 +13,7 @@
 
 ## Issue or approval
 
-<!-- Bug fix: link the issue. Feature/larger change: link the issue AND the maintainer's approval comment. Otherwise explain why an issue is not needed. -->
+<!-- Bug fix: link the issue. Feature/larger change: link the issue AND the maintainer's approval comment. Translation or documentation: no issue or approval needed (write "None" if none). -->
 
 ## Reproduction
 

@@ -6,12 +6,16 @@ Keep pull requests focused on one problem. Read the [settings guide](docs/settin
 
 - Reproducible bug fixes with a linked issue.
 - Small maintenance changes with a clear reason.
-- Documentation corrections and translations.
+- Documentation corrections and translations (no prior issue or maintainer approval needed; open a PR directly).
 - Features and larger changes that have explicit maintainer approval first.
 
 New features, UI redesigns, behavior changes unrelated to a bug, dependency additions, and broad refactors need an approved issue before implementation. Link the maintainer's approval comment in the PR. An open issue, an enhancement label, or passing checks is not approval.
 
 Cosmetic-only changes and unrelated cleanup bundled into a fix will not be reviewed. Incomplete or out-of-scope PRs may be closed without review.
+
+## Translations
+
+The remaining strings for existing non-English languages and newly added languages were AI-translated. If your language needs corrections, more natural phrasing, or you want to add another language, please open a pull request directly (no prior issue or maintainer approval is needed).
 
 ## Bug fixes
 

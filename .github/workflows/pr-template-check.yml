@@ -36,15 +36,6 @@ jobs:
               sections.set(title, body.slice(heading.index + heading[0].length,
                 headings[i + 1]?.index ?? body.length).trim());
             }
-            const required = ['Summary', 'PR type', 'Issue or approval', 'Reproduction',
-              'UI changes', 'Testing', 'Screenshots / Video', 'Breaking changes', 'Checklist'];
-            for (const title of required) {
-              const text = sections.get(title) || '';
-              const allowsNone = ['Screenshots / Video', 'Breaking changes'].includes(title);
-              if (!text || (!allowsNone && /^(none|n\/?a|not applicable|todo|tbd)[.!]?$/i.test(text))) {
-                errors.push(`Complete the ${title} section.`);
-              }
-            }
             const checked = title => [...(sections.get(title) || '').matchAll(
               /^\s*[-*+]\s+\[[xX]\]\s+(.+)$/gm)].map(match => match[1].trim());
             const types = ['Bug fix', 'Approved feature or larger change', 'Small maintenance',
@@ -52,6 +43,18 @@ jobs:
             const selected = checked('PR type');
             if (selected.length !== 1 || !types.includes(selected[0])) {
               errors.push('Check exactly one PR type from the template.');
+            }
+            const isDocOrTranslation = selected.length === 1 &&
+              ['Documentation', 'Translation'].includes(selected[0]);
+            const required = ['Summary', 'PR type', 'Issue or approval', 'Reproduction',
+              'UI changes', 'Testing', 'Screenshots / Video', 'Breaking changes', 'Checklist'];
+            for (const title of required) {
+              const text = sections.get(title) || '';
+              const allowsNone = ['Screenshots / Video', 'Breaking changes'].includes(title) ||
+                (isDocOrTranslation && ['Issue or approval', 'Reproduction'].includes(title));
+              if (!text || (!allowsNone && /^(none|n\/?a|not applicable|todo|tbd)[.!]?$/i.test(text))) {
+                errors.push(`Complete the ${title} section.`);
+              }
             }
             const impact = checked('UI changes');
             if (impact.length !== 1 || !['No UI changes', 'UI changes included'].includes(impact[0])) {
