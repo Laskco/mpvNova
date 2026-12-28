@@ -55,22 +55,22 @@
 
     <!-- Strings related to Settings -->
     <string name="pref_header_general">一般</string>
-    <string name="pref_header_general_summary"></string>
+    <string name="pref_header_general_summary">語言、預設項目、背景播放與播放清單行為。</string>
 
     <string name="pref_header_video">影片</string>
-    <string name="pref_header_video_summary"></string>
+    <string name="pref_header_video_summary">縮放、內插、去色帶與解碼畫質。</string>
 
     <string name="pref_header_ui">使用者介面</string>
-    <string name="pref_header_ui_summary"></string>
+    <string name="pref_header_ui_summary">介面縮放、播放控制、標題、彈出視窗與遙控器行為。</string>
 
     <string name="pref_header_developer">開發人員</string>
-    <string name="pref_header_developer_summary"></string>
+    <string name="pref_header_developer_summary">統計資訊覆疊與圖形除錯工具。</string>
 
     <string name="pref_header_advanced">進階</string>
-    <string name="pref_header_advanced_summary"></string>
+    <string name="pref_header_advanced_summary">算繪器切換與設定檔直接存取。</string>
 
     <string name="pref_header_about_mpv">關於 mpvNova</string>
-    <string name="pref_header_about_mpv_summary"></string>
+    <string name="pref_header_about_mpv_summary">檢視建置詳細資料與內建播放核心功能。</string>
 
 
 
