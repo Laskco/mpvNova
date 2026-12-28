@@ -1,8 +1,11 @@
-# Optional TMDB title lookup
+# Optional online title lookup (TMDB & Cinemeta)
 
-In **Settings > Player UI > Title lookup > TMDB API Key**, enter your **API Key**
-from [your TMDB API settings](https://www.themoviedb.org/settings/api), then enable
-**Look up titles with TMDB**. This feature is off by default. Enter the
+In **Settings > Player UI > Title lookup**, **Look up titles online** is enabled
+by default (and can be disabled at any time). It works out of the box with
+**Cinemeta** (no API key required), or you can optionally enter your own
+**TMDB API Key** under **TMDB API Key (optional)** from
+[your TMDB API settings](https://www.themoviedb.org/settings/api) to use TMDB as
+the primary source (with Cinemeta as fallback if TMDB has no match). Enter the
 32-character hexadecimal API Key, not the API Read Access Token or your account
 password. API keys use TMDB's `api_key` authentication. Saving a nonempty key
 automatically checks it with TMDB's authentication endpoint, without starting
@@ -19,16 +22,17 @@ Existing read access tokens saved by an earlier test
 build remain usable internally, but the settings field now accepts API keys only.
 
 The player displays its locally resolved title immediately. In the background,
-TMDB receives the cleaned title, any known year, and the season/episode numbers.
-Stream URLs, file paths, and playback positions are not sent.
+TMDB (when configured) and/or Cinemeta receive the cleaned title, any known
+year, and the season/episode numbers. Stream URLs, file paths, and playback
+positions are not sent.
 
 For episodes, a unique matching show and episode number are required. When an
 explicit season number is present, mpvNova queries that season directly. When a
 release omits the season number (common for single-season anime), mpvNova looks up
 Season 1 only if the show has a single regular season, or falls back to TMDB's
 Absolute Order episode group when the episode number exceeds the regular season's
-episode count. For Season 0 specials that do not match a TMDB TV special (such as
-a TVDB-numbered special that TMDB lists as a movie), mpvNova can fall back to a
+episode count. For Season 0 specials that do not match a TV special (such as
+a TVDB-numbered special listed as a movie), mpvNova can fall back to a
 verified movie lookup using the release filename's movie title and year. A
 successful lookup can replace an incorrect embedded episode title.
 For movies, a known year is required. The year can come from a matching release
@@ -44,7 +48,7 @@ They include cleaned lookup titles and numeric metadata, but not credentials,
 request URLs, raw filenames, or response bodies.
 
 Filename parsing cannot determine whether a release uses the same episode order
-as TMDB. Even a matching show and episode number can describe different episodes
+as TMDB or Cinemeta. Even a matching show and episode number can describe different episodes
 when releases use alternate ordering. Disable lookup in that case.
 
 Lookup changes only the displayed title and episode title. It does not change the

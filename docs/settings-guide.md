@@ -193,14 +193,14 @@ Open **Settings > Player UI > Title lookup**.
 
 | Setting | Behavior |
 | --- | --- |
-| Look up titles with TMDB | Optional online title correction; default off. Uses cleaned titles with season/episode context, or a known movie year. |
-| TMDB API Key | Enter your TMDB API key. Saving it triggers a verification request. A rejected key and a network verification failure are different outcomes. |
+| Look up titles online | Online title correction; default on. Uses TMDB when an API key is set, or Cinemeta (no key needed) as fallback. Uses cleaned titles with season/episode context, or a known movie year. |
+| TMDB API Key (optional) | Optionally enter your TMDB API key to use TMDB as primary. Saving it triggers a verification request. When unset, Cinemeta is used automatically if title lookup is enabled. |
 
-Lookup uses your own credential, not an app-wide key. A matching episode can replace an incorrect local episode name. When an anime or single-season show has an episode number without a season, mpvNova can resolve single-season shows and TMDB Absolute Order episode groups automatically; if a Season 0 special does not match a TMDB TV special (such as a TVDB-numbered movie special), it can also fall back to a matching TMDB movie using the filename title and year. If no clear match is found, the local parsed title is retained. Episode ordering and season numbering can differ between a release and TMDB, so a lookup is not a guarantee of the correct episode.
+TMDB lookup uses your own credential (not an app-wide key); if no TMDB key is set, or if TMDB finds no match, mpvNova falls back to Cinemeta (which requires no API key). A matching episode can replace an incorrect local episode name. When an anime or single-season show has an episode number without a season, mpvNova can resolve single-season shows and TMDB Absolute Order episode groups automatically; if a Season 0 special does not match a TV special (such as a TVDB-numbered movie special), it can also fall back to a matching movie using the filename title and year. If no clear match is found, the local parsed title is retained. Episode ordering and season numbering can differ between a release and TMDB/Cinemeta, so a lookup is not a guarantee of the correct episode.
 
 Without lookup, filename cleanup and Anitomy-ng parsing still work locally. They remove recognized release information but cannot invent an episode name that is absent from the source. Title text shown by the app is not proof that an online lookup succeeded.
 
-TMDB lookup sends the cleaned title and available year/season/episode context to TMDB. The credential is stored on the device and excluded from mpvNova's full backups and support exports. Do not post it in screenshots or bug reports.
+Online title lookup sends the cleaned title and available year/season/episode context to TMDB (when configured) and/or Cinemeta. Any TMDB credential is stored on the device and excluded from mpvNova's full backups and support exports. Do not post it in screenshots or bug reports.
 
 ## Subtitles
 
