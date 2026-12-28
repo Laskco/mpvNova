@@ -63,9 +63,12 @@ internal fun MPVActivity.resolvedToastDuration(
     }
 }
 
+internal fun MPVActivity.hasActivePlayerToast(): Boolean =
+    overlayChrome.playerToastState != null && !overlayChrome.playerToastHiding
+
 internal fun MPVActivity.updatePlayerToastPlacement(animateMove: Boolean = true) {
     if (activityIsDestroying || isFinishing || isDestroyed || !isBindingInitialized) return
-    if (overlayChrome.playerToastState == null || overlayChrome.playerToastHiding) return
+    if (!hasActivePlayerToast()) return
     if (overlayChrome.overlayToastDialog?.isShowing == true) {
         repositionOverlayToast()
         return

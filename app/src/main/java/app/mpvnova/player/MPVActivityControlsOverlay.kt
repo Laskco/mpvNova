@@ -34,6 +34,7 @@ internal fun MPVActivity.createControlsFadeRunnable(): ControlsFadeRunnable = ob
         if (!shouldShowClockWhileControlsHidden()) binding.timeInfoPanel.visibility = View.GONE
         syncPlayerTitleCombinedPanel()
         binding.statsTextView.visibility = View.GONE
+        hasStarted = true
         binding.controls.animate()
             .alpha(0f)
             .setDuration(CONTROLS_FADE_DURATION)
@@ -59,13 +60,13 @@ private fun MPVActivity.controlsOverlayIsFullyVisible(): Boolean {
         !fadeRunnable.hasStarted
 }
 
-internal fun MPVActivity.showControls() {
+internal fun MPVActivity.showControls(allowAutoPause: Boolean = true) {
     if (overlayChrome.hasOpenDialog) return
     val overlayNeedsRestore = !controlsOverlayIsFullyVisible()
     fadeHandler.removeCallbacks(fadeRunnable)
-    resetControlsAlphaIfNeeded(overlayNeedsRestore)
+    resetControlsAlphaIfNeeded()
     if (overlayNeedsRestore) {
-        performFirstShowSetup()
+        performFirstShowSetup(allowAutoPause = allowAutoPause)
     } else {
         updateClockInfo(force = false)
     }
@@ -82,37 +83,35 @@ internal fun MPVActivity.showControls() {
         fadeHandler.postDelayed(fadeRunnable, controlsDisplayTimeoutMs)
 }
 
-private fun MPVActivity.resetControlsAlphaIfNeeded(overlayNeedsRestore: Boolean) {
-    val views = arrayOf(
-        binding.controls,
-        binding.topControls,
-        binding.updatePromptBtn,
-        binding.playerTitleOverlay,
-        binding.timeInfoPanel,
-        binding.statsTextView,
-    )
-    val scrimFading = playerControlsScrimEnabled() && binding.controlsScrim.alpha < 1f
-    if (!overlayNeedsRestore && !scrimFading && views.none { it.alpha < 1f }) return
-    // Cancel pending fade animators or they'll keep overwriting our alpha.
-    binding.controls.animate().setListener(null).cancel()
-    binding.topControls.animate().setListener(null).cancel()
-    binding.updatePromptBtn.animate().setListener(null).cancel()
-    binding.playerTitleOverlay.animate().setListener(null).cancel()
-    binding.timeInfoPanel.animate().setListener(null).cancel()
-    if (binding.controlsScrim.alpha < 1f) binding.controlsScrim.animate().cancel()
-    if (binding.statsTextView.alpha < 1f) binding.statsTextView.animate().cancel()
-    for (view in views) {
-        if (view.alpha != 1f) view.alpha = 1f
+private fun MPVActivity.resetControlsAlphaIfNeeded() {
+    // Only cancel animators on views that actually faded so untouched views do not
+    // lazily allocate ViewPropertyAnimators on every bar open.
+    val controls = binding.controls
+    if (fadeRunnable.hasStarted || controls.alpha < 1f) {
+        controls.animate().setListener(null).cancel()
+        if (controls.alpha != 1f) controls.alpha = 1f
     }
-    if (binding.controlsScrim.alpha != 1f) binding.controlsScrim.alpha = 1f
+    resetAlphaIfFaded(binding.topControls)
+    resetAlphaIfFaded(binding.updatePromptBtn)
+    resetAlphaIfFaded(binding.playerTitleOverlay)
+    resetAlphaIfFaded(binding.timeInfoPanel)
+    resetAlphaIfFaded(binding.controlsScrim)
+    resetAlphaIfFaded(binding.statsTextView)
     fadeRunnable.hasStarted = false
 }
 
-private fun MPVActivity.performFirstShowSetup() {
+private fun resetAlphaIfFaded(view: View) {
+    if (view.alpha < 1f) {
+        view.animate().setListener(null).cancel()
+        view.alpha = 1f
+    }
+}
+
+private fun MPVActivity.performFirstShowSetup(allowAutoPause: Boolean = true) {
     // hidden → visible. Autopause first so the decoder gets full CPU/GPU
     // for the overlay composition (Hi10p SW + alpha over SurfaceView drifts).
     hideMinimalSeekOverlay()
-    maybeAutoPauseForControlsOverlay()
+    if (allowAutoPause) maybeAutoPauseForControlsOverlay()
     binding.controls.setVisibilityIfChanged(View.VISIBLE)
     syncTimelineOverlayVisible()
     binding.topControls.setVisibilityIfChanged(
@@ -140,8 +139,10 @@ private fun MPVActivity.performFirstShowSetup() {
     }
     updatePlaybackTimeline(psc.position, forceTextUpdate = true)
     scheduleSubtitleControlsPositionUpdate()
-    updatePlayerToastPlacement()
-    binding.outside.post { updatePlayerToastPlacement() }
+    if (hasActivePlayerToast()) {
+        updatePlayerToastPlacement()
+        binding.outside.post { updatePlayerToastPlacement() }
+    }
     refreshSkipButtonVisibility()
     syncUpdatePromptVisibility()
     triggerSilentAppUpdateCheckNow()
@@ -153,7 +154,7 @@ internal fun MPVActivity.refreshVisibleControlsTimeout() {
         fadeHandler.postDelayed(fadeRunnable, controlsDisplayTimeoutMs)
 }
 
-internal fun MPVActivity.keepVisibleControlsFresh() {
+internal fun MPVActivity.keepVisibleControlsFresh(allowAutoPause: Boolean = true) {
     if (overlayChrome.hasOpenDialog) return
     val controlsAreOpaque =
         binding.controls.alpha >= 1f &&
@@ -163,7 +164,7 @@ internal fun MPVActivity.keepVisibleControlsFresh() {
     if (controlsOverlayIsFullyVisible() && controlsAreOpaque) {
         refreshVisibleControlsTimeout()
     } else {
-        showControls()
+        showControls(allowAutoPause = allowAutoPause)
     }
 }
 

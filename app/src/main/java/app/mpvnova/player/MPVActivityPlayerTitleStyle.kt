@@ -34,6 +34,7 @@ internal fun MPVActivity.openPlayerTitleStylePanel() {
         playerTextStylePreviewActive = false
         restorePlayback()
         updateMetadataDisplay()
+        updateClockInfo(force = true)
         refreshTimeInfoPanelVisibility()
         refreshVisibleControlsTimeout()
         reopenDrawerIfPending()

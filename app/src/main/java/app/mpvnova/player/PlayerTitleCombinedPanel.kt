@@ -26,7 +26,9 @@ internal fun MPVActivity.syncPlayerTitleCombinedPanel() {
     val root = binding.playerTitleOverlay.parent as? RelativeLayout ?: return
     val combined = root.getTag(R.id.player_title_combined_panel) as? PlayerTitleCombinedPanel ?: return
     combined.syncLayout()
-    combined.surface.post { updatePlayerToastPlacement() }
+    if (hasActivePlayerToast()) {
+        combined.surface.post { updatePlayerToastPlacement() }
+    }
 }
 
 internal fun MPVActivity.playerTitleCombinedSurface(): View? {

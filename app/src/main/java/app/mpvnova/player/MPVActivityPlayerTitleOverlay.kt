@@ -21,13 +21,24 @@ internal fun MPVActivity.updatePlayerTitleOverlay() {
     if (contentChanged || styleChanged || binding.playerTitlePrimary.maxWidth == Int.MAX_VALUE) {
         updatePlayerTitleWidth()
     }
-    binding.playerTitleOverlay.alpha = 1f
+    val alphaChanged = binding.playerTitleOverlay.alpha != 1f
+    if (alphaChanged) binding.playerTitleOverlay.alpha = 1f
     binding.playerTitleOverlay.setVisibilityIfChanged(View.VISIBLE)
-    syncPlayerTitleCombinedPanel()
-    if (wasHidden)
-        updatePlayerToastPlacement()
-    if (wasHidden || contentChanged)
-        schedulePlayerTitleToastPlacement()
+    syncPlayerTitleOverlayChrome(wasHidden, contentChanged, styleChanged, alphaChanged)
+}
+
+private fun MPVActivity.syncPlayerTitleOverlayChrome(
+    wasHidden: Boolean,
+    contentChanged: Boolean,
+    styleChanged: Boolean,
+    alphaChanged: Boolean,
+) {
+    if (wasHidden || contentChanged || styleChanged || alphaChanged) {
+        syncPlayerTitleCombinedPanel()
+    }
+    if (!hasActivePlayerToast()) return
+    if (wasHidden) updatePlayerToastPlacement()
+    if (wasHidden || contentChanged) schedulePlayerTitleToastPlacement()
 }
 
 private fun MPVActivity.shouldPrefetchPlayerTitle(title: String): Boolean =

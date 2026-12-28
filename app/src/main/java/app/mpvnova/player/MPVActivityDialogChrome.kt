@@ -146,6 +146,7 @@ internal fun MPVActivity.restorePlayerChromeSnapshotIfIdle() {
     updateSubtitleControlsPosition()
     refreshTimeInfoPanelVisibility()
     updatePlayerTitleOverlay()
+    syncPlayerTitleCombinedPanel()
     refreshSkipButtonVisibility()
     syncUpdatePromptVisibility()
     // Track updates can clear the selection while the controls are hidden by a panel.

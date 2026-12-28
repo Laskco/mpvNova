@@ -29,16 +29,19 @@ internal fun MPVActivity.refreshTimeInfoPanelVisibility() {
     }
     val shouldShow = shouldShowTimeInfoPanel()
     val wasVisible = binding.timeInfoPanel.visibility == View.VISIBLE
+    val alphaChanged = shouldShow && binding.timeInfoPanel.alpha < 1f
     if (shouldShow) {
-        if (binding.timeInfoPanel.alpha < 1f) {
+        if (alphaChanged) {
             binding.timeInfoPanel.animate().cancel()
             binding.timeInfoPanel.alpha = 1f
         }
-        updateClockInfo(force = true)
+        updateClockInfo(force = !wasVisible)
     }
     binding.timeInfoPanel.setVisibilityIfChanged(if (shouldShow) View.VISIBLE else View.GONE)
-    syncPlayerTitleCombinedPanel()
-    if (shouldShow != wasVisible) {
+    if (shouldShow != wasVisible || alphaChanged) {
+        syncPlayerTitleCombinedPanel()
+    }
+    if (shouldShow != wasVisible && hasActivePlayerToast()) {
         updatePlayerToastPlacement()
         if (shouldShow) {
             binding.timeInfoPanel.post { updatePlayerToastPlacement() }

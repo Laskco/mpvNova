@@ -42,9 +42,7 @@ private object OutlinedTextPainter {
 
         if (effects.outlineWidthDp > 0f && Color.alpha(effects.outlineColor) > 0) {
             view.setTextColor(outlineColors)
-            if (view.shadowRadius != 0f || view.shadowColor != Color.TRANSPARENT) {
-                view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-            }
+            paint.clearShadowLayer()
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = (density * effects.outlineWidthDp).coerceAtLeast(1f)
             paint.strokeJoin = Paint.Join.ROUND
@@ -54,18 +52,14 @@ private object OutlinedTextPainter {
         view.setTextColor(fillColors)
         val shadowRadius = density * effects.shadowRadiusDp
         val shadowDy = density * effects.shadowOffsetYDp
-        if (
-            view.shadowRadius != shadowRadius ||
-            view.shadowDx != 0f ||
-            view.shadowDy != shadowDy ||
-            view.shadowColor != effects.shadowColor
-        ) {
-            view.setShadowLayer(shadowRadius, 0f, shadowDy, effects.shadowColor)
+        if (shadowRadius > 0f && Color.alpha(effects.shadowColor) > 0) {
+            paint.setShadowLayer(shadowRadius, 0f, shadowDy, effects.shadowColor)
+        } else {
+            paint.clearShadowLayer()
         }
         paint.style = Paint.Style.FILL
         drawText()
 
-        view.setTextColor(fillColors)
         paint.style = originalStyle
         paint.strokeWidth = originalStrokeWidth
         paint.strokeJoin = originalStrokeJoin

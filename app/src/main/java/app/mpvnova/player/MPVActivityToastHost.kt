@@ -185,6 +185,9 @@ private fun MPVActivity.showToastInActivity(state: PlayerToastState, cancel: Boo
     binding.playerToastMessage.setTextIfChanged(state.detail)
     positionActivityToast(animateMove = wasVisible && !cancel)
     binding.playerToast.setVisibilityIfChanged(View.VISIBLE)
+    if (binding.outside.isLayoutRequested || !binding.outside.isLaidOut) {
+        binding.outside.post { updatePlayerToastPlacement(animateMove = false) }
+    }
 
     if (animate && binding.playerToast.alpha < 1f) {
         binding.playerToast.alpha = 0f

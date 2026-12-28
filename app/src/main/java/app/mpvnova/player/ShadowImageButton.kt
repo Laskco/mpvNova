@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.DrawableContainer
+import android.graphics.drawable.DrawableWrapper
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.widget.ImageView
 import androidx.appcompat.widget.AppCompatImageButton
@@ -80,8 +83,9 @@ private class OutlinedIconPainter(private val view: ImageView) {
     ): Bitmap? {
         val iconBounds = icon.bounds
         val iconLevel = icon.level
-        val iconState = icon.state
-        val iconStateHash = iconState.contentHashCode()
+        val tracksState = icon.tracksGeometricState()
+        val iconState = if (tracksState) icon.state else null
+        val iconStateHash = iconState?.contentHashCode() ?: 0
         view.imageMatrix.getValues(matrixValues)
         val matrixHash = matrixValues.contentHashCode()
         val constantState = icon.constantState
@@ -104,7 +108,7 @@ private class OutlinedIconPainter(private val view: ImageView) {
         val decoration = silhouetteFor(slot, icon, constantState) ?: return null
         if (decoration.bounds != iconBounds) decoration.bounds = iconBounds
         if (decoration.level != iconLevel) decoration.level = iconLevel
-        if (!decoration.state.contentEquals(iconState)) decoration.state = iconState
+        if (iconState != null && !decoration.state.contentEquals(iconState)) decoration.state = iconState
 
         val bitmap = obtainBitmap(slot, width, height)
         bitmap.eraseColor(Color.TRANSPARENT)
@@ -232,7 +236,7 @@ private class OutlinedIconPainter(private val view: ImageView) {
     }
 
     private companion object {
-        const val CACHE_SLOT_COUNT = 2
+        const val CACHE_SLOT_COUNT = 4
         const val FULL_ALPHA = 255
         const val MATRIX_VALUE_COUNT = 9
         const val OUTLINE_ALPHA = 0.52f
@@ -240,6 +244,13 @@ private class OutlinedIconPainter(private val view: ImageView) {
         const val OUTLINE_OFFSET_DP = 0.55f
         const val SHADOW_OFFSET_DP = 1.1f
     }
+}
+
+private fun Drawable.tracksGeometricState(): Boolean = when (this) {
+    is DrawableContainer -> true
+    is DrawableWrapper -> drawable?.tracksGeometricState() == true
+    is LayerDrawable -> (0 until numberOfLayers).any { getDrawable(it)?.tracksGeometricState() == true }
+    else -> false
 }
 
 /** Draws a cached icon silhouette without per-frame allocations. */

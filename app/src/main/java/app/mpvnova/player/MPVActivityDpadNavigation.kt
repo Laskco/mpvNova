@@ -189,18 +189,31 @@ internal fun MPVActivity.handleCenterDpad(
 
     return when (ev.action) {
         KeyEvent.ACTION_DOWN -> {
-            if (ev.repeatCount == 0)
-                scheduleDpadLongClick(selectedDpadView(controls))
-            keepVisibleControlsFresh()
+            if (ev.repeatCount == 0) {
+                val view = selectedDpadView(controls)
+                cancelPendingDpadLongClick()
+                if (view != null && !view.isLongClickable) {
+                    view.performClick()
+                    keepVisibleControlsFresh(allowAutoPause = view !== binding.playBtn)
+                } else {
+                    scheduleDpadLongClick(view)
+                    keepVisibleControlsFresh()
+                }
+            } else {
+                keepVisibleControlsFresh()
+            }
             true
         }
         KeyEvent.ACTION_UP -> {
-            val view = selectedDpadView(controls)
+            val pendingView = pendingDpadLongClickView
+            val wasLongClick = dpadLongClickPerformed
             cancelPendingDpadLongClick()
-            if (!dpadLongClickPerformed)
-                view?.performClick()
-            dpadLongClickPerformed = false
-            keepVisibleControlsFresh()
+            if (pendingView != null && !wasLongClick && pendingView === selectedDpadView(controls)) {
+                pendingView.performClick()
+                keepVisibleControlsFresh()
+            } else if (wasLongClick) {
+                keepVisibleControlsFresh()
+            }
             true
         }
         else -> true
@@ -209,7 +222,6 @@ internal fun MPVActivity.handleCenterDpad(
 
 private fun MPVActivity.scheduleDpadLongClick(view: View?) {
     cancelPendingDpadLongClick()
-    dpadLongClickPerformed = false
     if (view == null || !view.isLongClickable)
         return
 
@@ -234,4 +246,5 @@ internal fun MPVActivity.cancelPendingDpadLongClick() {
         view.removeCallbacks(runnable)
     pendingDpadLongClickView = null
     pendingDpadLongClickRunnable = null
+    dpadLongClickPerformed = false
 }
