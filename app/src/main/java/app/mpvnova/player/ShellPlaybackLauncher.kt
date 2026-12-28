@@ -253,7 +253,7 @@ internal fun buildNetworkPlaylistQueues(
     server: NetworkServer,
     selected: NetworkEntry,
     rawEntries: List<NetworkEntry>,
-    subtitleIndex: List<Pair<String, NetworkEntry>>,
+    subtitleIndex: List<NetworkRepository.SidecarSubtitleEntry>,
     filterMode: StorageFilterMode,
     sortMode: StorageSortMode,
     initialSidecarCount: Int,
@@ -313,7 +313,7 @@ private inline fun registerSiblingEntry(
     server: NetworkServer,
     entry: NetworkEntry,
     rawEntries: List<NetworkEntry>,
-    subtitleIndex: List<Pair<String, NetworkEntry>>,
+    subtitleIndex: List<NetworkRepository.SidecarSubtitleEntry>,
     currentBudget: Int,
     onConsumeBudget: (Int) -> Unit,
 ): String? {

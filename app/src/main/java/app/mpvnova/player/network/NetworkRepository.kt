@@ -8,7 +8,9 @@ import app.mpvnova.player.NetworkSetting
 import app.mpvnova.player.StorageFilterMode
 import app.mpvnova.player.StorageSortMode
 import app.mpvnova.player.Utils
+import app.mpvnova.player.matchingSubtitleRank
 import app.mpvnova.player.networkOverrides
+import app.mpvnova.player.subtitleBaseMatchesVideo
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -23,6 +25,7 @@ private const val DEFAULT_DLNA_PORT = 8200
 private const val DEFAULT_JELLYFIN_PORT = 8096
 private const val DEFAULT_JELLYFIN_HTTPS_PORT = 8920
 private const val MAX_VALID_PORT = 65_535
+private const val SIDECAR_INITIAL_CAPACITY = 4
 
 internal object NetworkRepository {
     private val ioExecutor = Executors.newCachedThreadPool { runnable ->
@@ -135,26 +138,76 @@ internal object NetworkRepository {
         mainHandler.post(block)
     }
 
-    fun buildSidecarSubtitleIndex(directoryEntries: List<NetworkEntry>): List<Pair<String, NetworkEntry>> =
+    internal data class SidecarSubtitleEntry(
+        val stem: String,
+        val lowerName: String,
+        val isLowPriorityExtension: Boolean,
+        val entry: NetworkEntry,
+    )
+
+    fun buildSidecarSubtitleIndex(directoryEntries: List<NetworkEntry>): List<SidecarSubtitleEntry> =
         directoryEntries.mapNotNull { candidate ->
-            if (candidate.isDirectory || candidate.extensionLower() !in SIDECAR_SUBTITLE_EXTS) {
+            val ext = if (candidate.isDirectory) "" else candidate.extensionLower()
+            if (ext !in SIDECAR_SUBTITLE_EXTS) {
                 null
             } else {
-                candidate.name.lowercase(Locale.ROOT) to candidate
+                val stem = sidecarSubtitleStem(candidate)
+                if (stem.isEmpty()) {
+                    null
+                } else {
+                    SidecarSubtitleEntry(
+                        stem = stem,
+                        lowerName = candidate.name.lowercase(Locale.ROOT),
+                        isLowPriorityExtension = ext == "txt",
+                        entry = candidate,
+                    )
+                }
             }
         }
 
+    @Suppress("ReturnCount")
     fun findMatchingSidecarSubtitles(
         videoEntry: NetworkEntry,
         directoryEntries: List<NetworkEntry>,
-        subtitleIndex: List<Pair<String, NetworkEntry>> = buildSidecarSubtitleIndex(directoryEntries),
+        subtitleIndex: List<SidecarSubtitleEntry> = buildSidecarSubtitleIndex(directoryEntries),
     ): List<NetworkEntry> {
-        val videoStem = videoEntry.name.substringBeforeLast('.', videoEntry.name).lowercase(Locale.ROOT)
+        val videoStem = videoEntryStem(videoEntry)
         if (videoStem.isEmpty() || subtitleIndex.isEmpty()) return emptyList()
-        val prefix = "$videoStem."
-        return subtitleIndex.mapNotNull { (candLower, candidate) ->
-            if (candidate.path != videoEntry.path && candLower.startsWith(prefix)) candidate else null
+        var first: SidecarSubtitleEntry? = null
+        var multiple: ArrayList<SidecarSubtitleEntry>? = null
+        for (item in subtitleIndex) {
+            if (item.entry.path == videoEntry.path || !subtitleBaseMatchesVideo(item.stem, videoStem)) {
+                continue
+            }
+            if (first == null) {
+                first = item
+            } else {
+                val list = multiple ?: ArrayList<SidecarSubtitleEntry>(SIDECAR_INITIAL_CAPACITY).also {
+                    it.add(first)
+                    multiple = it
+                }
+                list.add(item)
+            }
         }
+        val matches = multiple ?: return first?.let { listOf(it.entry) }.orEmpty()
+        matches.sortWith(
+            compareBy<SidecarSubtitleEntry> { it.isLowPriorityExtension }
+                .thenBy { matchingSubtitleRank(videoStem, it.stem) }
+                .thenBy { it.lowerName },
+        )
+        return matches.map { it.entry }
+    }
+
+    private fun videoEntryStem(videoEntry: NetworkEntry): String =
+        stripKnownExtension(videoEntry.name, Utils.MEDIA_EXTENSIONS)
+
+    private fun sidecarSubtitleStem(candidate: NetworkEntry): String =
+        stripKnownExtension(candidate.name, SIDECAR_SUBTITLE_EXTS)
+
+    private fun stripKnownExtension(name: String, extensions: Set<String>): String {
+        val dot = name.lastIndexOf('.')
+        val hasKnownExt = dot >= 0 && name.substring(dot + 1).lowercase(Locale.ROOT) in extensions
+        return if (hasKnownExt) name.substring(0, dot) else name
     }
 
     fun isPlayableMediaEntry(entry: NetworkEntry): Boolean =

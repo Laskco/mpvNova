@@ -192,6 +192,6 @@ internal fun subtitleBaseMatchesVideo(subtitleBase: String, videoBase: String): 
 
 private val AUTOMATIC_SUBTITLE_SEPARATORS = setOf('.', '-', '_', ' ', '[', '(')
 
-private fun matchingSubtitleRank(videoBase: String, subtitleBase: String): Int {
+internal fun matchingSubtitleRank(videoBase: String, subtitleBase: String): Int {
     return if (subtitleBase.equals(videoBase, ignoreCase = true)) 0 else 1
 }
