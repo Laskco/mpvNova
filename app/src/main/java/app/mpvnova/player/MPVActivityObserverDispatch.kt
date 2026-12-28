@@ -88,6 +88,8 @@ private fun MPVActivity.runTrackListUiUpdate() {
     player.invalidateHi10pH264Cache()
     player.loadTracks()
     refreshSubPickerAfterTrackChange(tracksChanged = true)
+    refreshDrawerRowsIfVisible(DrawerTab.SUBTITLES)
+    refreshDrawerRowsIfVisible(DrawerTab.AUDIO)
     if (playbackSession.initialFileLoadApplied) {
         refreshCompanionSubtitleStyle()
         refreshSubWidthAssOverrides()
@@ -123,6 +125,7 @@ private fun MPVActivity.handleSidPropertyUi() {
         refreshSubWidthAssOverrides()
     }
     refreshSubPickerAfterTrackChange()
+    refreshDrawerRowsIfVisible(DrawerTab.SUBTITLES)
 }
 
 private val METADATA_UI_HANDLERS: Map<String, MPVActivity.() -> Unit> = mapOf(

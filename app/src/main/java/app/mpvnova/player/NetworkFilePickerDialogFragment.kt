@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -11,13 +12,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.mpvnova.player.databinding.DialogNetworkFilePickerBinding
 import app.mpvnova.player.network.NetworkEntry
 import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkProtocol
 import app.mpvnova.player.network.NetworkRepository
 import app.mpvnova.player.network.NetworkServer
 import app.mpvnova.player.network.NetworkServerStore
@@ -43,15 +47,19 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
     private var rawEntries: List<NetworkEntry> = emptyList()
     private var showAllFiles: Boolean = false
     private var isLoading: Boolean = false
+    private var hasLoadedServers: Boolean = false
     private var lastError: String? = null
     private var loadGeneration: Int = 0
     private var resultDelivered: Boolean = false
     private val dirCache = LinkedHashMap<String, List<NetworkEntry>>()
     private val folderAnchors = HashMap<String, String>()
+    private val folderLabels = HashMap<String, String>()
     private var lastServerAnchorId: String? = null
 
     private val showLoadingRunnable = Runnable {
         if (_binding != null && isLoading) {
+            parkFocusInBody()
+            TvScrollbars.resetThumb(binding.networkPickerScrollbarThumb)
             binding.networkPickerLoading.isVisible = true
             binding.networkPickerList.isVisible = false
             binding.networkPickerStatusCard.isVisible = false
@@ -117,10 +125,17 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         UiFont.applyToViewTree(binding.root)
         AppearanceTheme.applyTextPaletteToViewTree(binding.root)
 
-        val initialServerId = savedInstanceState?.getString(STATE_SERVER_ID)
-            ?: arguments?.getString(ARG_INITIAL_SERVER_ID)
-        val initialPath = savedInstanceState?.getString(STATE_PATH)
-            ?: arguments?.getString(ARG_INITIAL_PATH).orEmpty()
+        val restoredAfterLoad = savedInstanceState?.getBoolean(STATE_HAS_LOADED, false) == true
+        val initialServerId = if (restoredAfterLoad) {
+            savedInstanceState.getString(STATE_SERVER_ID)
+        } else {
+            arguments?.getString(ARG_INITIAL_SERVER_ID)
+        }
+        val initialPath = if (restoredAfterLoad) {
+            savedInstanceState.getString(STATE_PATH).orEmpty()
+        } else {
+            arguments?.getString(ARG_INITIAL_PATH).orEmpty()
+        }
         loadSavedServers(initialServerId, initialPath)
     }
 
@@ -134,6 +149,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_HAS_LOADED, hasLoadedServers)
         outState.putString(STATE_SERVER_ID, activeServer?.id)
         outState.putString(STATE_PATH, currentPath)
         outState.putBoolean(STATE_SHOW_ALL, showAllFiles)
@@ -214,6 +230,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
             if (!isAdded || _binding == null || gen != loadGeneration) return@loadAllAsync
             binding.root.removeCallbacks(showLoadingRunnable)
             isLoading = false
+            hasLoadedServers = true
             savedServers = allServers.filter { it.protocol.supportsFileBrowsing() }
             val startServer = initialServerId?.let { id -> savedServers.firstOrNull { it.id == id } }
             if (startServer != null) {
@@ -235,6 +252,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         lastServerAnchorId = server.id
         dirCache.clear()
         folderAnchors.clear()
+        folderLabels.clear()
         loadDirectory(server, "")
     }
 
@@ -249,6 +267,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         lastError = null
         dirCache.clear()
         folderAnchors.clear()
+        folderLabels.clear()
         renderCurrentState(focusList = true)
     }
 
@@ -314,7 +333,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
             onError = { message ->
                 if (!isAdded || _binding == null || gen != loadGeneration) return@listDirectoryAsync
                 binding.root.removeCallbacks(showLoadingRunnable)
-                if (fallbackToRootOnError && normalized.isNotEmpty()) {
+                if (fallbackToRootOnError && normalized.isNotEmpty() && !isServerUnreachableError(message)) {
                     loadDirectory(server, "", forceRefresh = true, fallbackToRootOnError = false)
                     return@listDirectoryAsync
                 }
@@ -329,8 +348,10 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
     private fun onEntrySelected(entry: NetworkEntry) {
         val server = activeServer ?: return
         if (entry.isDirectory) {
+            val targetPath = NetworkModels.normalizeRelativePath(entry.path)
             folderAnchors[currentPath] = entry.path
-            loadDirectory(server, entry.path)
+            folderLabels[targetPath] = entry.name
+            loadDirectory(server, targetPath)
             return
         }
         val streamUrl = entry.directStreamUrl?.takeIf { it.isNotBlank() } ?: run {
@@ -354,10 +375,12 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         val canGoUp = currentPath.isNotEmpty()
         binding.upBtn.isVisible = canGoUp
         binding.allServersBtn.isVisible = savedServers.size > 1
-        binding.pickerLocation.text = if (currentPath.isEmpty()) {
-            server.displayTitle()
-        } else {
-            currentPath.substringAfterLast('/')
+        binding.pickerLocation.text = when {
+            currentPath.isEmpty() -> server.displayTitle()
+            folderLabels[currentPath] != null -> folderLabels.getValue(currentPath)
+            server.protocol == NetworkProtocol.NFS && server.share.isBlank() && '/' !in currentPath ->
+                Uri.decode(currentPath)
+            else -> currentPath.substringAfterLast('/')
         }
         updateFilterChip()
     }
@@ -460,6 +483,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
     }
 
     private fun showStatusCard(title: String, body: String, showRetry: Boolean, focusRetry: Boolean) {
+        TvScrollbars.resetThumb(binding.networkPickerScrollbarThumb)
         binding.networkPickerList.isVisible = false
         binding.networkPickerStatusCard.isVisible = true
         binding.networkPickerStatusTitle.text = title
@@ -486,17 +510,41 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         target.post { if (_binding != null) target.requestFocus() }
     }
 
+    private fun findRowFocusTarget(recycler: RecyclerView, position: Int): View? {
+        val itemView = recycler.findViewHolderForAdapterPosition(position)?.itemView
+            ?: if (position == 0) recycler.getChildAt(0) else null
+        return itemView?.findViewById<View>(R.id.networkServerPrimary) ?: itemView
+    }
+
     private fun focusListPosition(position: Int) {
         val recycler = binding.networkPickerList
-        (recycler.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, 0)
-        recycler.post {
-            val currentBinding = _binding ?: return@post
+        val count = adapter.itemCount
+        if (count <= 0) {
             releaseBodyFocus()
-            val holder = currentBinding.networkPickerList.findViewHolderForAdapterPosition(position)
-            val focusTarget = holder?.itemView?.findViewById<View>(R.id.networkServerPrimary)
-                ?: holder?.itemView
-            focusTarget?.requestFocus()
+            return
         }
+        val clamped = position.coerceIn(0, count - 1)
+        (recycler.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(clamped, 0)
+        recycler.doOnPreDraw {
+            val currentBinding = _binding ?: return@doOnPreDraw
+            val liveCount = adapter.itemCount
+            if (!isAdded || !currentBinding.networkPickerList.isVisible || liveCount == 0) {
+                return@doOnPreDraw
+            }
+            releaseBodyFocus()
+            val liveClamped = clamped.coerceIn(0, liveCount - 1)
+            val focusTarget = findRowFocusTarget(currentBinding.networkPickerList, liveClamped)
+            if (focusTarget != null) {
+                focusTarget.requestFocus()
+            } else {
+                currentBinding.networkPickerList.scrollToPosition(liveClamped)
+                currentBinding.networkPickerList.post {
+                    val liveBinding = _binding ?: return@post
+                    findRowFocusTarget(liveBinding.networkPickerList, liveClamped)?.requestFocus()
+                }
+            }
+        }
+        recycler.invalidate()
     }
 
     private fun handleNavigateBack(): Boolean {
@@ -561,6 +609,7 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
         private const val ARG_INITIAL_SERVER_ID = "initial_server_id"
         private const val ARG_INITIAL_PATH = "initial_path"
         private const val ARG_REQUEST_KEY = "request_key"
+        private const val STATE_HAS_LOADED = "state_has_loaded"
         private const val STATE_SERVER_ID = "state_server_id"
         private const val STATE_PATH = "state_path"
         private const val STATE_SHOW_ALL = "state_show_all"

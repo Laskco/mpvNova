@@ -58,7 +58,10 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
             if (requestId == MPV_FIRE_AND_FORGET_COMMAND_ID) return
             // Cache cleanup must survive the foreground UI queue being cleared on pause.
             runOnUiThread {
-                if (!activityIsDestroying) completeOpenSubtitlesAdd(requestId, value)
+                if (!activityIsDestroying) {
+                    completeOpenSubtitlesAdd(requestId, value)
+                    completeExternalTrackAdd(requestId, value)
+                }
             }
             return
         }

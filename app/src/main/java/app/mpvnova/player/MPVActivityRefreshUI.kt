@@ -41,6 +41,10 @@ internal fun MPVActivity.openFilePickerFor(
     } else {
         null
     }
+    if (supportFragmentManager.isStateSaved) {
+        callback(Activity.RESULT_CANCELED, null)
+        return
+    }
     val restore = keepPlaybackForDialog()
     val requestKey = FilePickerDialogFragment.DEFAULT_REQUEST_KEY
     supportFragmentManager.setFragmentResultListener(requestKey, this) { _, bundle ->
@@ -103,6 +107,10 @@ private fun MPVActivity.openNetworkFilePickerFor(
     initialRef: NetworkTargetRef?,
     callback: ActivityResultCallback,
 ) {
+    if (supportFragmentManager.isStateSaved) {
+        callback(Activity.RESULT_CANCELED, null)
+        return
+    }
     val restore = keepPlaybackForDialog()
     val requestKey = NetworkFilePickerDialogFragment.DEFAULT_REQUEST_KEY
     supportFragmentManager.setFragmentResultListener(requestKey, this) { _, bundle ->
