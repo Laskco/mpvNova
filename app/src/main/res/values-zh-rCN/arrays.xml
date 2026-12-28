@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="aspect_ratio_names">
+        <item>原始比例</item>
+        <item>裁切铺满</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD（含 Atmos）</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>关</item>
+        <item>自动（支持的 HDMI 格式）</item>
+        <item>手动选择编码</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>从不</item>
         <item>仅音频</item>
@@ -10,11 +30,41 @@
         <item>CPU</item>
         <item>GPU</item>
     </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 秒</item>
+        <item>5 秒</item>
+        <item>8 秒</item>
+        <item>10 秒</item>
+        <item>从不</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 秒</item>
+        <item>10 秒</item>
+        <item>15 秒</item>
+        <item>30 秒</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
     <string-array name="stats_entries">
         <item>无</item>
         <item>仅帧率</item>
         <item>stats.lua：常规</item>
         <item>stats.lua：计时</item>
         <item>stats.lua：缓存</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100%（默认）</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>自动</item>
+        <item>关</item>
+        <item>开 - 裁剪 8 像素</item>
+        <item>开 - 裁剪 16 像素</item>
+        <item>开 - 裁剪 24 像素</item>
+        <item>开 - 裁剪 32 像素</item>
     </string-array>
 </resources>

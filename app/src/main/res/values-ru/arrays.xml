@@ -8,6 +8,18 @@
         <item>4:3</item>
         <item>2.35:1</item>
     </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (вкл. Atmos)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>Выкл</item>
+        <item>Авто (поддерживаемые форматы HDMI)</item>
+        <item>Ручной выбор кодеков</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>Никогда</item>
         <item>Только аудиофайлы</item>
@@ -18,11 +30,41 @@
         <item>CPU</item>
         <item>GPU</item>
     </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 секунды</item>
+        <item>5 секунд</item>
+        <item>8 секунд</item>
+        <item>10 секунд</item>
+        <item>Никогда</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 секунд</item>
+        <item>10 секунд</item>
+        <item>15 секунд</item>
+        <item>30 секунд</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
     <string-array name="stats_entries">
         <item>Ничего</item>
         <item>FPS</item>
         <item>stats.lua: общая</item>
         <item>stats.lua: тайминг</item>
         <item>stats.lua: кэш</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (по умолчанию)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>Авто</item>
+        <item>Выкл</item>
+        <item>Вкл — обрезать 8 пикселей</item>
+        <item>Вкл — обрезать 16 пикселей</item>
+        <item>Вкл — обрезать 24 пикселя</item>
+        <item>Вкл — обрезать 32 пикселя</item>
     </string-array>
 </resources>

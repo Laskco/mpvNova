@@ -2,30 +2,69 @@
 <resources>
     <string-array name="aspect_ratio_names">
         <item>オリジナル</item>
-        <item>Panscan</item> <!-- TODO -->
+        <item>Panscan</item>
         <item>16:9</item>
         <item>16:10</item>
         <item>4:3</item>
         <item>2.35:1</item>
     </string-array>
-
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (Atmos 含む)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>オフ</item>
+        <item>自動 (対応している HDMI 形式)</item>
+        <item>手動でコーデックを選択</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>しない</item>
         <item>オーディオファイルのみ</item>
         <item>いつも(ビデオファイルも含む)</item>
     </string-array>
-
     <string-array name="deband_entries">
         <item>無効</item>
         <item>CPU</item>
         <item>GPU</item>
     </string-array>
-
+    <string-array name="player_controls_timeout_entries">
+        <item>3秒</item>
+        <item>5秒</item>
+        <item>8秒</item>
+        <item>10秒</item>
+        <item>非表示にしない</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5秒</item>
+        <item>10秒</item>
+        <item>15秒</item>
+        <item>30秒</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
     <string-array name="stats_entries">
         <item>しない</item>
         <item>FPS</item>
         <item>stats.lua:全般</item>
         <item>stats.lua:タイミング</item>
         <item>stats.lua:キャッシュ</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (デフォルト)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>自動</item>
+        <item>オフ</item>
+        <item>オン - 8ピクセル削除</item>
+        <item>オン - 16ピクセル削除</item>
+        <item>オン - 24ピクセル削除</item>
+        <item>オン - 32ピクセル削除</item>
     </string-array>
 </resources>

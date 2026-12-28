@@ -1,22 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="aspect_ratio_names">
+        <item>Original</item>
+        <item>Panscan</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (incl. Atmos)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>Desativado</item>
+        <item>Automático (formatos HDMI suportados)</item>
+        <item>Seleção manual de codecs</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>Nunca</item>
         <item>Somente arquivos de áudio</item>
         <item>Sempre (Arquivos de vídeo também)</item>
     </string-array>
-
     <string-array name="deband_entries">
         <item>Desativado</item>
         <item>CPU</item>
         <item>GPU</item>
     </string-array>
-
+    <string-array name="player_controls_timeout_entries">
+        <item>3 segundos</item>
+        <item>5 segundos</item>
+        <item>8 segundos</item>
+        <item>10 segundos</item>
+        <item>Nunca</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 segundos</item>
+        <item>10 segundos</item>
+        <item>15 segundos</item>
+        <item>30 segundos</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
     <string-array name="stats_entries">
         <item>Nenhum</item>
         <item>FPS</item>
         <item>stats.lua: Geral</item>
         <item>stats.lua: Timings</item>
         <item>stats.lua: Cache</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (padrão)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>Automático</item>
+        <item>Desativado</item>
+        <item>Ativado - cortar 8 pixels</item>
+        <item>Ativado - cortar 16 pixels</item>
+        <item>Ativado - cortar 24 pixels</item>
+        <item>Ativado - cortar 32 pixels</item>
     </string-array>
 </resources>

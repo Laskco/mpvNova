@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="aspect_ratio_names">
+        <item>원본</item>
+        <item>팬스캔</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (Atmos 포함)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>끔</item>
+        <item>자동 (지원되는 HDMI 형식)</item>
+        <item>수동 코덱 선택</item>
+    </string-array>
+    <string-array name="background_play_entries">
+        <item>사용 안 함</item>
+        <item>오디오 파일만</item>
+        <item>항상 (동영상 포함)</item>
+    </string-array>
+    <string-array name="deband_entries">
+        <item>비활성화</item>
+        <item>CPU</item>
+        <item>GPU</item>
+    </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3초</item>
+        <item>5초</item>
+        <item>8초</item>
+        <item>10초</item>
+        <item>사용 안 함</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5초</item>
+        <item>10초</item>
+        <item>15초</item>
+        <item>30초</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
+    <string-array name="stats_entries">
+        <item>없음</item>
+        <item>FPS 카운터</item>
+        <item>stats.lua: 일반</item>
+        <item>stats.lua: 타이밍</item>
+        <item>stats.lua: 캐시</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (기본값)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>자동</item>
+        <item>끔</item>
+        <item>켬 - 8픽셀 자르기</item>
+        <item>켬 - 16픽셀 자르기</item>
+        <item>켬 - 24픽셀 자르기</item>
+        <item>켬 - 32픽셀 자르기</item>
+    </string-array>
+</resources>

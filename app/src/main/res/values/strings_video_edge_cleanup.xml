@@ -10,7 +10,7 @@
         <item>On - trim 24 pixels</item>
         <item>On - trim 32 pixels</item>
     </string-array>
-    <string-array name="video_edge_cleanup_values">
+    <string-array name="video_edge_cleanup_values" translatable="false">
         <item>auto</item>
         <item>off</item>
         <item>8</item>

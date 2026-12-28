@@ -8,6 +8,18 @@
         <item>4:3</item>
         <item>2.35:1</item>
     </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (termasuk Atmos)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>Nonaktif</item>
+        <item>Otomatis (format HDMI yang didukung)</item>
+        <item>Pemilihan kodek manual</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>Jangan pernah</item>
         <item>Hanya file audio</item>
@@ -18,11 +30,41 @@
         <item>CPU</item>
         <item>GPU</item>
     </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 detik</item>
+        <item>5 detik</item>
+        <item>8 detik</item>
+        <item>10 detik</item>
+        <item>Tidak pernah</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 detik</item>
+        <item>10 detik</item>
+        <item>15 detik</item>
+        <item>30 detik</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
     <string-array name="stats_entries">
         <item>Tidak ada</item>
         <item>Penghitung FPS</item>
         <item>stats.lua: General</item>
         <item>stats.lua: Timings</item>
         <item>stats.lua: Cache</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (default)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>Otomatis</item>
+        <item>Nonaktif</item>
+        <item>Aktif - potong 8 piksel</item>
+        <item>Aktif - potong 16 piksel</item>
+        <item>Aktif - potong 24 piksel</item>
+        <item>Aktif - potong 32 piksel</item>
     </string-array>
 </resources>

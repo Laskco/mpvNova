@@ -1,13 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="aspect_ratio_names">
+        <item>Original</item>
+        <item>Panscan</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>4:3</item>
+        <item>2.35:1</item>
+    </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD (inkl. Atmos)</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>Av</item>
+        <item>Automatisk (støttede HDMI-formater)</item>
+        <item>Manuelt kodekvalg</item>
+    </string-array>
     <string-array name="background_play_entries">
         <item>Aldri</item>
-        <item>Bare med lydfiler</item>
-        <item>Alltid (Også videofiler)</item>
+        <item>Kun lydfiler</item>
+        <item>Alltid (også videofiler)</item>
     </string-array>
     <string-array name="deband_entries">
         <item>Deaktivert</item>
         <item>CPU</item>
         <item>GPU</item>
+    </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 sekunder</item>
+        <item>5 sekunder</item>
+        <item>8 sekunder</item>
+        <item>10 sekunder</item>
+        <item>Aldri</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 sekunder</item>
+        <item>10 sekunder</item>
+        <item>15 sekunder</item>
+        <item>30 sekunder</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
+    <string-array name="stats_entries">
+        <item>Ingen</item>
+        <item>FPS-teller</item>
+        <item>stats.lua: Generelt</item>
+        <item>stats.lua: Tider</item>
+        <item>stats.lua: Hurtigbuffer</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (standard)</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>Automatisk</item>
+        <item>Av</item>
+        <item>På - beskjær 8 piksler</item>
+        <item>På - beskjær 16 piksler</item>
+        <item>På - beskjær 24 piksler</item>
+        <item>På - beskjær 32 piksler</item>
     </string-array>
 </resources>
