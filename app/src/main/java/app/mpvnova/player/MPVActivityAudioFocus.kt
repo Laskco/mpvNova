@@ -11,15 +11,21 @@ import android.util.Log
  */
 internal fun MPVActivity.handleAudioFocus() {
     if (activityIsDestroying) return
-    if ((psc.pause && !psc.cachePause) || !isPlayingAudio) {
-        audioSession.setNoisyReceiverRegistered(this, register = false) { activityIsDestroying }
-    } else {
-        audioSession.setNoisyReceiverRegistered(this, register = true) { activityIsDestroying }
-        // Re-requests on every unpause — see discussion in #1066.
-        if (audioSession.requestAudioFocus(activityIsDestroying)) {
-            onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN, "request")
+    val shouldReleaseNoisy = (psc.pause && !psc.cachePause) || !isPlayingAudio
+    audioSession.enqueueAudioFocusWork(isDestroying = { activityIsDestroying }) { generation ->
+        if (shouldReleaseNoisy) {
+            audioSession.setNoisyReceiverRegistered(this, register = false) { activityIsDestroying }
         } else {
-            onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS, "request")
+            audioSession.setNoisyReceiverRegistered(this, register = true) { activityIsDestroying }
+            if (!audioSession.isAudioFocusGenerationCurrent(generation)) return@enqueueAudioFocusWork
+            // Re-requests on every unpause — see discussion in #1066.
+            val granted = audioSession.requestAudioFocus(activityIsDestroying)
+            if (!audioSession.isAudioFocusGenerationCurrent(generation)) return@enqueueAudioFocusWork
+            if (granted) {
+                onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN, "request")
+            } else {
+                onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS, "request")
+            }
         }
     }
 }
@@ -28,9 +34,19 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
     Log.v(MPV_ACTIVITY_TAG, "Audio focus changed: $type ($source)")
     if (activityIsDestroying || isFinishing)
         return
+    synchronized(audioSession.audioFocusStateLock) {
+        MPVRuntimeOwnership.withActiveRuntimeReadLock {
+            if (activityIsDestroying || isFinishing) return@withActiveRuntimeReadLock
+            applyAudioFocusChangeLocked(type)
+        }
+    }
+}
+
+private fun MPVActivity.applyAudioFocusChangeLocked(type: Int) {
     when (type) {
         AudioManager.AUDIOFOCUS_LOSS,
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+            audioSession.invalidatePendingAudioFocusRequests()
             cancelRefreshRateAutoResume()
             // Loss can occur on top of ducking — chain the old restore.
             val oldRestore = audioSession.audioFocusRestore
@@ -42,6 +58,7 @@ internal fun MPVActivity.onAudioFocusChange(type: Int, source: String) {
             }
         }
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+            audioSession.invalidatePendingAudioFocusRequests()
             if (isAudioProcessingBypassed()) {
                 cancelRefreshRateAutoResume()
                 // AVR bitstreams cannot be attenuated by mpv's PCM volume.

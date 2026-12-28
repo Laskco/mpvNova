@@ -12,6 +12,9 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import androidx.annotation.RequiresApi
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicLong
 
 internal class AudioFocusDelayState(
     onAudioFocusChange: (Int, String) -> Unit,
@@ -19,6 +22,14 @@ internal class AudioFocusDelayState(
     var audioManager: AudioManager? = null
     var audioFocusRequest: AudioFocusRequest? = null
     var bluetoothAudioDelayRouteCallback: AudioDeviceCallback? = null
+    val audioFocusStateLock = Any()
+    private val audioFocusLock = Any()
+    private val audioFocusGeneration = AtomicLong(0L)
+    @Volatile
+    private var audioFocusReleased = false
+    private val audioFocusExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "mpvNova-audio-focus").apply { isDaemon = true }
+    }
 
     var savedAudioDelayMs = 0L
     var savedSubDelayMs = 0L
@@ -69,8 +80,30 @@ internal class AudioFocusDelayState(
         setNoisyReceiverRegistered(context, register = false) { false }
     }
 
-    fun requestAudioFocus(isDestroying: Boolean): Boolean {
-        val manager = audioManager?.takeUnless { isDestroying } ?: return false
+    fun enqueueAudioFocusWork(isDestroying: () -> Boolean, work: (Long) -> Unit) {
+        if (audioFocusReleased || isDestroying()) return
+        val generation = audioFocusGeneration.incrementAndGet()
+        try {
+            audioFocusExecutor.execute {
+                if (!audioFocusReleased && !isDestroying() && audioFocusGeneration.get() == generation) {
+                    work(generation)
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Activity is already tearing down.
+        }
+    }
+
+    fun isAudioFocusGenerationCurrent(generation: Long): Boolean =
+        audioFocusGeneration.get() == generation
+
+    fun invalidatePendingAudioFocusRequests() {
+        audioFocusGeneration.incrementAndGet()
+    }
+
+    fun requestAudioFocus(isDestroying: Boolean): Boolean = synchronized(audioFocusLock) {
+        if (audioFocusReleased || isDestroying) return false
+        val manager = audioManager ?: return false
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             requestAudioFocusModern(manager)
         } else {
@@ -81,9 +114,13 @@ internal class AudioFocusDelayState(
 
     /** Release focus after the native event thread can no longer reacquire it. */
     fun releaseAudioFocus() {
-        audioManager?.let { manager -> abandonAudioFocus(manager) }
+        synchronized(audioFocusLock) {
+            audioFocusReleased = true
+            audioManager?.let { manager -> abandonAudioFocus(manager) }
+            audioFocusRequest = null
+        }
+        audioFocusExecutor.shutdown()
         unregisterBluetoothAudioDelayWatcher()
-        audioFocusRequest = null
     }
 
     fun registerBluetoothAudioDelayWatcher(
