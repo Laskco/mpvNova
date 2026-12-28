@@ -12,11 +12,21 @@ internal fun shouldPreserveCompanionSubtitleStyle(enabled: Boolean, track: Track
 
 internal fun MPVActivity.shouldPreserveSelectedSubtitleStyle(): Boolean {
     if (!subtitleState.preserveCompanionSubtitleStyle) return false
-    val sid = player.sid
+    val useCached = playbackSession.initialFileLoadApplied
+    val sid = if (useCached) psc.sid else player.sid
     if (sid == -1) return false
-    val track = selectedSubtitleTrackMeta(sid) ?: findTrackMeta("sub", sid)
+    val track = if (useCached) {
+        cachedSubtitleTrackMeta(sid) ?: selectedSubtitleTrackMeta(sid) ?: findTrackMeta("sub", sid)
+    } else {
+        selectedSubtitleTrackMeta(sid) ?: findTrackMeta("sub", sid)
+    }
     return shouldPreserveCompanionSubtitleStyle(true, track)
 }
+
+private fun MPVActivity.cachedSubtitleTrackMeta(sid: Int): TrackMeta? =
+    player.trackSnapshot.firstOrNull { it.type == "sub" && it.id == sid }?.let { entry ->
+        TrackMeta(entry.id, entry.title, entry.lang, entry.forced)
+    }
 
 private fun selectedSubtitleTrackMeta(sid: Int): TrackMeta? {
     val currentId = mpvGetPropertyInt("current-tracks/sub/id") ?: return null

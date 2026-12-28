@@ -304,6 +304,7 @@ private fun MPVActivity.handleMpvFileLoaded() {
         // Reconcile sub-pos after watch-later loads so a previously saved controls lift cannot stick.
         applySubPosProperty()
     }
+    psc.setSidOptimistic(player.sid)
     playbackSession.initialFileLoadApplied = true
     // Warm Hi10P detection off the UI thread so controls-overlay autopause never blocks UI.
     player.isHi10pH264Video()

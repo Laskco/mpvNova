@@ -15,7 +15,10 @@ internal fun MPVActivity.cycleAudio() = trackSwitchNotification {
 }
 
 internal fun MPVActivity.cycleSub() = trackSwitchNotification {
-    player.cycleSub(); TrackData(player.sid, "sub")
+    player.cycleSub()
+    val sid = player.sid
+    psc.setSidOptimistic(sid)
+    TrackData(sid, "sub")
 }
 
 internal fun MPVActivity.showWidePlayerDialog(
