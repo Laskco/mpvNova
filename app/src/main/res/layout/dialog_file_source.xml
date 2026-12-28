@@ -46,6 +46,15 @@
             android:text="@string/action_pick_file_old" />
 
         <Button
+            android:id="@+id/networkBtn"
+            style="@style/Mpv.SurfaceButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/shell_nav_network"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/urlBtn"
             style="@style/Mpv.SurfaceButton"
             android:layout_width="match_parent"

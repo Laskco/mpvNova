@@ -130,6 +130,28 @@ internal object NetworkRepository {
         return filtered.sortedWith(comparator)
     }
 
+    enum class PickerFilter {
+        SUBTITLES,
+        AUDIO,
+        ALL,
+    }
+
+    fun filterPickerEntries(
+        entries: List<NetworkEntry>,
+        filter: PickerFilter,
+    ): List<NetworkEntry> = entries
+        .filter { entry ->
+            entry.isDirectory || when (filter) {
+                PickerFilter.SUBTITLES -> entry.extensionLower() in NETWORK_SUBTITLE_EXTENSIONS
+                PickerFilter.AUDIO -> entry.extensionLower() in Utils.AUDIO_EXTENSIONS
+                PickerFilter.ALL -> true
+            }
+        }
+        .sortedWith(
+            compareBy<NetworkEntry> { !it.isDirectory }
+                .thenBy { it.name.lowercase(Locale.ROOT) },
+        )
+
     fun runBackground(block: () -> Unit) {
         ioExecutor.execute(block)
     }

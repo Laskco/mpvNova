@@ -224,7 +224,10 @@ private fun MPVActivity.handleStatsDrawerAction(
 private fun MPVActivity.openExternalAudioFromDrawer(dismiss: () -> Unit) {
     dismissDrawerExpectingReopen(dismiss)
     eventUiHandler.post {
-        openFilePickerFor(R.string.open_external_audio) { result, data ->
+        openFilePickerFor(
+            titleRes = R.string.open_external_audio,
+            networkPickerMode = NetworkFilePickerMode.AUDIO,
+        ) { result, data ->
             addExternalThing("audio-add", result, data)
             reopenDrawerIfPending()
         }
@@ -234,7 +237,10 @@ private fun MPVActivity.openExternalAudioFromDrawer(dismiss: () -> Unit) {
 private fun MPVActivity.openExternalSubFromDrawer(dismiss: () -> Unit) {
     dismissDrawerExpectingReopen(dismiss)
     eventUiHandler.post {
-        openFilePickerFor(R.string.open_external_sub) { result, data ->
+        openFilePickerFor(
+            titleRes = R.string.open_external_sub,
+            networkPickerMode = NetworkFilePickerMode.SUBTITLE,
+        ) { result, data ->
             addExternalThing("sub-add", result, data)
             reopenDrawerIfPending()
         }

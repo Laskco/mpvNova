@@ -22,8 +22,9 @@ private const val HEX_CHARS = "0123456789abcdef"
 private const val BYTE_MASK = 0xFF
 private const val HIGH_NIBBLE_SHIFT = 4
 private const val LOW_NIBBLE_MASK = 0x0F
-private val KNOWN_SUBTITLE_EXTENSIONS = setOf(
+internal val NETWORK_SUBTITLE_EXTENSIONS = setOf(
     "srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "lrc", "txt",
+    "mks", "sbv", "ttml", "dfxp", "stl",
 )
 
 enum class NetworkProtocol(
@@ -40,6 +41,8 @@ enum class NetworkProtocol(
     DLNA("dlna", "DLNA", DLNA_DEFAULT_PORT),
     JELLYFIN("jellyfin", "Jellyfin", JELLYFIN_DEFAULT_PORT),
     S3("s3", "S3", HTTPS_DEFAULT_PORT);
+
+    fun supportsFileBrowsing(): Boolean = this != DLNA && this != JELLYFIN
 
     companion object {
         fun fromWireValue(value: String?): NetworkProtocol =
@@ -176,7 +179,7 @@ data class NetworkEntry(
 ) {
     fun extensionLower(): String {
         val nameExt = extractFileExtension(name)
-        if (nameExt in Utils.MEDIA_EXTENSIONS || nameExt in KNOWN_SUBTITLE_EXTENSIONS) return nameExt
+        if (nameExt in Utils.MEDIA_EXTENSIONS || nameExt in NETWORK_SUBTITLE_EXTENSIONS) return nameExt
         val pathExt = extractFileExtension(path.substringAfterLast('/'))
         return pathExt.ifEmpty { nameExt }
     }

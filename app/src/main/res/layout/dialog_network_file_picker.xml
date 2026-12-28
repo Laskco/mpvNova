@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_tv_dialog_shell"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="18dp">
+
+    <LinearLayout
+        android:id="@+id/pickerServerHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="74dp"
+        android:orientation="vertical"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <TextView
+            style="@style/MpvTv.TextSmallCaps"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/shell_nav_network"
+            android:textColor="?attr/mpvAccentHot" />
+
+        <TextView
+            android:id="@+id/pickerTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/open_external_sub"
+            android:textColor="@color/tv_text"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/pickerSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/network_servers_back"
+            android:textColor="@color/tv_text_dim"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/pickerBrowserHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="74dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/pickerLocationRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:minHeight="24dp"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_network_folder"
+                app:tint="?attr/mpvAccentHot" />
+
+            <TextView
+                android:id="@+id/pickerLocation"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/mpvTextPrimary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="Movies" />
+
+            <TextView
+                android:id="@+id/pickerItemCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:textColor="@color/tv_text_mute"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="2 items"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/pickerToolbarRow"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/upBtn"
+                style="@style/NetworkToolbarButton"
+                android:layout_marginStart="0dp"
+                android:contentDescription="@string/network_folder_up"
+                app:srcCompat="@drawable/ic_network_corner_left_up"
+                tools:visibility="visible" />
+
+            <View
+                android:id="@+id/topDivider"
+                style="@style/NetworkToolbarDivider"
+                tools:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/topBtn"
+                style="@style/NetworkToolbarButton"
+                android:contentDescription="@string/network_jump_top"
+                app:srcCompat="@drawable/ic_network_arrow_up_to_line"
+                tools:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/bottomBtn"
+                style="@style/NetworkToolbarButton"
+                android:contentDescription="@string/network_jump_bottom"
+                app:srcCompat="@drawable/ic_network_arrow_down_to_line"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/actionLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:textColor="?attr/mpvTextDim"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/filterToggleBtn"
+                style="@style/NetworkToolbarValue"
+                android:contentDescription="@string/drawer_section_subtitles"
+                android:text="@string/drawer_section_subtitles"
+                android:visibility="visible"
+                app:drawableStartCompat="@drawable/ic_network_list_filter" />
+
+            <View
+                android:id="@+id/rightDivider"
+                style="@style/NetworkToolbarDivider"
+                android:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/allServersBtn"
+                style="@style/NetworkToolbarButton"
+                android:contentDescription="@string/network_servers_back"
+                app:srcCompat="@drawable/ic_network_server"
+                tools:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/refreshBtn"
+                style="@style/NetworkToolbarButton"
+                android:contentDescription="@string/network_refresh"
+                android:visibility="visible"
+                app:srcCompat="@drawable/ic_network_refresh_cw" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/networkPickerBody"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_tv_panel_card"
+        android:clipChildren="true"
+        android:clipToOutline="true"
+        android:minHeight="280dp"
+        android:padding="8dp"
+        tools:targetApi="s">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/networkPickerList"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="6dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="4dp"
+            android:scrollbars="none"
+            tools:listitem="@layout/shell_item_network_entry" />
+
+        <View
+            android:id="@+id/networkPickerScrollbarThumb"
+            android:layout_width="3dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="8dp"
+            android:alpha="0"
+            android:background="@drawable/bg_tv_scrollbar_thumb"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
+
+        <LinearLayout
+            android:id="@+id/networkPickerLoading"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:indeterminate="true" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/network_connecting"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/networkPickerStatusCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/networkPickerStatusTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="@color/tv_text"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="@string/network_folder_empty_title" />
+
+            <TextView
+                android:id="@+id/networkPickerStatusBody"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:maxWidth="460dp"
+                android:textColor="@color/tv_text_dim"
+                android:textSize="13sp"
+                tools:text="@string/network_folder_empty_body" />
+
+            <Button
+                android:id="@+id/networkPickerRetryBtn"
+                style="@style/Mpv.SurfaceButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/network_retry"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/cancelBtn"
+            style="@style/Mpv.SurfaceButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/dialog_cancel" />
+    </LinearLayout>
+
+</LinearLayout>

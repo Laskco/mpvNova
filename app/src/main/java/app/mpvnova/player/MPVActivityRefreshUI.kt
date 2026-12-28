@@ -11,6 +11,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
+import app.mpvnova.player.network.NetworkModels
+import app.mpvnova.player.network.NetworkProtocol
+import app.mpvnova.player.network.NetworkServerStore
+import app.mpvnova.player.network.NetworkStreamProxy
+import app.mpvnova.player.network.NetworkTargetRef
 import app.mpvnova.player.preferences.styleAsTvPanel
 import java.io.File
 
@@ -18,10 +24,11 @@ internal fun MPVActivity.openFilePickerFor(
     title: String,
     skip: Int?,
     useCurrentMediaPath: Boolean = true,
+    networkPickerMode: NetworkFilePickerMode? = null,
     callback: ActivityResultCallback,
 ) {
     if (skip == null) {
-        openFileSourceDialog(title, callback)
+        openFileSourceDialog(title, networkPickerMode, callback)
         return
     }
     if (skip == FilePickerDialogFragment.MODE_URL_DIALOG) {
@@ -71,19 +78,109 @@ internal fun MPVActivity.openUrlDialogForResult(callback: ActivityResultCallback
     dialog.styleAsTvPanel(applyDepth = true, registerAsStackedChild = false)
 }
 
-internal fun MPVActivity.openFilePickerFor(@StringRes titleRes: Int, callback: ActivityResultCallback) {
-    openFilePickerFor(getString(titleRes), null, callback = callback)
+internal fun MPVActivity.openFilePickerFor(
+    @StringRes titleRes: Int,
+    networkPickerMode: NetworkFilePickerMode? = null,
+    callback: ActivityResultCallback,
+) {
+    openFilePickerFor(
+        title = getString(titleRes),
+        skip = null,
+        networkPickerMode = networkPickerMode,
+        callback = callback,
+    )
 }
 
-private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityResultCallback) {
+private fun MPVActivity.currentNetworkMediaRef(): NetworkTargetRef? {
+    val activePath = currentMpvPath() ?: mpvGetPropertyString("path")
+    val meta = NetworkStreamProxy.lookupMetadataForProxyUrl(activePath) ?: return null
+    return NetworkModels.parseNetworkRef(meta.networkRef)
+}
+
+private fun MPVActivity.openNetworkFilePickerFor(
+    title: String,
+    mode: NetworkFilePickerMode,
+    initialRef: NetworkTargetRef?,
+    callback: ActivityResultCallback,
+) {
+    val restore = keepPlaybackForDialog()
+    val requestKey = NetworkFilePickerDialogFragment.DEFAULT_REQUEST_KEY
+    supportFragmentManager.setFragmentResultListener(requestKey, this) { _, bundle ->
+        supportFragmentManager.clearFragmentResultListener(requestKey)
+        restore()
+        val (resultCode, data) = NetworkFilePickerDialogFragment.toActivityResult(bundle)
+        callback(resultCode, data)
+    }
+    NetworkFilePickerDialogFragment.show(
+        fragmentManager = supportFragmentManager,
+        title = title,
+        mode = mode,
+        initialServerId = initialRef?.serverId,
+        initialPath = initialRef?.let { NetworkModels.parentRelativePath(it.path) },
+        requestKey = requestKey,
+    )
+}
+
+private fun MPVActivity.isBrowsableNetworkRef(ref: NetworkTargetRef): Boolean {
+    val encoded = NetworkModels.encodeNetworkRef(ref.serverId, ref.path)
+    return !NetworkStreamProxy.isProtocolForRef(encoded, NetworkProtocol.DLNA) &&
+        !NetworkStreamProxy.isProtocolForRef(encoded, NetworkProtocol.JELLYFIN)
+}
+
+private fun MPVActivity.bindNetworkSourceButton(
+    fileBtn: Button,
+    networkBtn: Button,
+    title: String,
+    mode: NetworkFilePickerMode,
+    dialogProvider: () -> AlertDialog,
+    onLaunched: () -> Unit,
+    callback: ActivityResultCallback,
+) {
+    val activeNetworkRef = currentNetworkMediaRef()
+    networkBtn.setOnClickListener {
+        onLaunched()
+        dialogProvider().dismiss()
+        openNetworkFilePickerFor(title, mode, activeNetworkRef, callback)
+    }
+    if (activeNetworkRef != null && isBrowsableNetworkRef(activeNetworkRef)) {
+        networkBtn.isVisible = true
+    }
+    NetworkServerStore.loadAllAsync(this) { servers ->
+        val dialog = dialogProvider()
+        if (isFinishing || isDestroyed || !dialog.isShowing) return@loadAllAsync
+        val hasBrowsable = servers.any { it.protocol.supportsFileBrowsing() }
+        val wasFocused = networkBtn.hasFocus()
+        networkBtn.isVisible = hasBrowsable
+        if (!hasBrowsable && wasFocused) fileBtn.requestFocus()
+    }
+}
+
+private fun MPVActivity.openFileSourceDialog(
+    title: String,
+    networkPickerMode: NetworkFilePickerMode?,
+    callback: ActivityResultCallback,
+) {
     lateinit var dialog: AlertDialog
     var launchedPicker = false
     val view = LayoutInflater.from(this).inflate(R.layout.dialog_file_source, null)
     view.findViewById<TextView>(R.id.sourceTitle).text = title
-    view.findViewById<Button>(R.id.fileBtn).setOnClickListener {
+    val fileBtn = view.findViewById<Button>(R.id.fileBtn)
+    fileBtn.setOnClickListener {
         launchedPicker = true
         dialog.dismiss()
         openFilePickerFor(title, FilePickerDialogFragment.MODE_ALL_FILES_PICKER, callback = callback)
+    }
+    val networkBtn = view.findViewById<Button>(R.id.networkBtn)
+    if (networkPickerMode != null) {
+        bindNetworkSourceButton(
+            fileBtn = fileBtn,
+            networkBtn = networkBtn,
+            title = title,
+            mode = networkPickerMode,
+            dialogProvider = { dialog },
+            onLaunched = { launchedPicker = true },
+            callback = callback,
+        )
     }
     view.findViewById<Button>(R.id.urlBtn).setOnClickListener {
         launchedPicker = true
@@ -93,30 +190,30 @@ private fun MPVActivity.openFileSourceDialog(title: String, callback: ActivityRe
     view.findViewById<Button>(R.id.docBtn).setOnClickListener {
         launchedPicker = true
         dialog.dismiss()
-        pendingActivityResultCallback = callback
-        try {
-            documentResultLauncher.launch(arrayOf("*/*"))
-        } catch (_: ActivityNotFoundException) {
-            pendingActivityResultCallback = null
-            Toast.makeText(this, R.string.storage_browser_unavailable, Toast.LENGTH_LONG).show()
-            callback(Activity.RESULT_CANCELED, null)
-        }
+        launchDocumentPicker(callback)
     }
     dialog = with(AlertDialog.Builder(this)) {
         setView(view)
         setOnDismissListener {
-            if (!launchedPicker)
-                callback(Activity.RESULT_CANCELED, null)
+            if (!launchedPicker) callback(Activity.RESULT_CANCELED, null)
         }
         create()
     }
-    showWidePlayerDialog(
-        dialog,
-        PlayerDialogLayout(
-            widthFraction = 0.56f,
-            maxWidthDp = 620f,
-        )
-    )
+    showWidePlayerDialog(dialog, PlayerDialogLayout(widthFraction = 0.56f, maxWidthDp = 620f))
+    if (networkBtn.isVisible) {
+        networkBtn.post { if (dialog.isShowing && networkBtn.isVisible) networkBtn.requestFocus() }
+    }
+}
+
+private fun MPVActivity.launchDocumentPicker(callback: ActivityResultCallback) {
+    pendingActivityResultCallback = callback
+    try {
+        documentResultLauncher.launch(arrayOf("*/*"))
+    } catch (_: ActivityNotFoundException) {
+        pendingActivityResultCallback = null
+        Toast.makeText(this, R.string.storage_browser_unavailable, Toast.LENGTH_LONG).show()
+        callback(Activity.RESULT_CANCELED, null)
+    }
 }
 
 internal fun MPVActivity.refreshUi() {
