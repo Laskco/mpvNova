@@ -12,7 +12,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private const val VIDEO_ZOOM_PROPERTY = "video-zoom"
+internal const val VIDEO_ZOOM_PROPERTY = "video-zoom"
 private const val PREF_REMEMBER_VIDEO_ZOOM = "remember_video_zoom"
 private const val PREF_VIDEO_ZOOM_PERCENT = "video_zoom_percent"
 private const val VIDEO_ZOOM_MIN_PERCENT = -25
@@ -35,10 +35,20 @@ internal fun mpvZoomToPercent(zoom: Double): Int {
         .coerceIn(VIDEO_ZOOM_MIN_PERCENT, VIDEO_ZOOM_MAX_PERCENT)
 }
 
-internal fun MPVActivity.syncCachedVideoZoomPercent(): Int {
-    val percent = mpvZoomToPercent(mpvGetPropertyDouble(VIDEO_ZOOM_PROPERTY) ?: 0.0)
-    cachedVideoZoomPercent = percent
-    return percent
+private fun MPVActivity.updateCachedVideoZoomPercent(nextPercent: Int) {
+    if (cachedVideoZoomPercent == nextPercent) return
+    cachedVideoZoomPercent = nextPercent
+    if (!activityIsForeground) return
+    eventUiHandler.post {
+        if (!activityIsForeground || activityIsDestroying) return@post
+        refreshAllFilterTintsIfVisible()
+        refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
+    }
+}
+
+internal fun MPVActivity.updateObservedVideoZoom(value: Double?) {
+    val nextPercent = if (value != null) mpvZoomToPercent(value) else VIDEO_ZOOM_DEFAULT_PERCENT
+    updateCachedVideoZoomPercent(nextPercent)
 }
 
 internal fun MPVActivity.isVideoZoomActive(): Boolean =
@@ -51,18 +61,18 @@ private fun MPVActivity.formatVideoZoomPercent(percent: Int): String = when {
 }
 
 internal fun MPVActivity.videoZoomDrawerValue(): String =
-    formatVideoZoomPercent(syncCachedVideoZoomPercent())
+    formatVideoZoomPercent(cachedVideoZoomPercent)
 
 internal fun MPVActivity.applyRememberedVideoZoom() {
     val prefs = getDefaultSharedPreferences(applicationContext)
     if (!prefs.getBoolean(PREF_REMEMBER_VIDEO_ZOOM, false)) {
-        cachedVideoZoomPercent = mpvZoomToPercent(mpvGetPropertyDouble(VIDEO_ZOOM_PROPERTY) ?: 0.0)
+        updateObservedVideoZoom(mpvGetPropertyDouble(VIDEO_ZOOM_PROPERTY))
         return
     }
     val percent = prefs.getInt(PREF_VIDEO_ZOOM_PERCENT, VIDEO_ZOOM_DEFAULT_PERCENT)
         .coerceIn(VIDEO_ZOOM_MIN_PERCENT, VIDEO_ZOOM_MAX_PERCENT)
+    updateCachedVideoZoomPercent(percent)
     applyVideoZoomPercent(percent)
-    cachedVideoZoomPercent = percent
 }
 
 private fun stripVideoZoomFromWatchLater() {
@@ -125,8 +135,8 @@ internal fun MPVActivity.showVideoZoomDialog() {
             touched = true
             val shouldStrip = !watchLaterStripped
             watchLaterStripped = true
-            applyVideoZoomPercent(currentPercent, stripWatchLater = shouldStrip)
             cachedVideoZoomPercent = currentPercent
+            applyVideoZoomPercent(currentPercent, stripWatchLater = shouldStrip)
         }
     }
 
@@ -159,8 +169,8 @@ internal fun MPVActivity.showVideoZoomDialog() {
         .setView(controls.root)
         .setOnDismissListener {
             if (!accepted && touched) {
-                applyRawVideoZoom(previousRawZoom, stripWatchLater = false)
                 cachedVideoZoomPercent = previousPercent
+                applyRawVideoZoom(previousRawZoom, stripWatchLater = false)
             }
             refreshAllFilterTints()
             refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
@@ -171,11 +181,11 @@ internal fun MPVActivity.showVideoZoomDialog() {
     controls.cancelBtn.setOnClickListener { dialog.cancel() }
     controls.okBtn.setOnClickListener {
         accepted = true
+        cachedVideoZoomPercent = currentPercent
         if (touched || remembered) {
             applyVideoZoomPercent(currentPercent, stripWatchLater = !watchLaterStripped)
             watchLaterStripped = true
         }
-        cachedVideoZoomPercent = currentPercent
         prefs.saveVideoZoomChoice(remembered, currentPercent)
         dialog.dismiss()
     }

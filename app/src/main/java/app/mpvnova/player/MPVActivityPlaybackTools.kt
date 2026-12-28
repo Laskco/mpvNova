@@ -2,6 +2,8 @@ package app.mpvnova.player
 
 import java.util.Locale
 
+internal const val AB_LOOP_A_PROPERTY = "ab-loop-a"
+internal const val AB_LOOP_B_PROPERTY = "ab-loop-b"
 private const val AB_LOOP_CHOICE_SET_A = "set_a"
 private const val AB_LOOP_CHOICE_SET_B = "set_b"
 private const val AB_LOOP_CHOICE_CLEAR = "clear"
@@ -27,13 +29,22 @@ internal class AbLoopState {
 
 internal fun MPVActivity.isAbLoopActive(): Boolean = abLoopState.isActive
 
-private fun MPVActivity.syncAbLoopStateFromMpv() {
-    abLoopState.pointASec = mpvGetPropertyDouble("ab-loop-a")?.takeIf { it.isFinite() && it >= 0.0 }
-    abLoopState.pointBSec = mpvGetPropertyDouble("ab-loop-b")?.takeIf { it.isFinite() && it >= 0.0 }
+internal fun MPVActivity.updateObservedAbLoopPoint(isPointA: Boolean, value: Double?) {
+    val normalized = value?.takeIf { it.isFinite() && it >= 0.0 }
+    val changed = if (isPointA) {
+        (abLoopState.pointASec != normalized).also { if (it) abLoopState.pointASec = normalized }
+    } else {
+        (abLoopState.pointBSec != normalized).also { if (it) abLoopState.pointBSec = normalized }
+    }
+    if (!changed || !activityIsForeground) return
+    eventUiHandler.post {
+        if (!activityIsForeground || activityIsDestroying) return@post
+        refreshAllFilterTintsIfVisible()
+        refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
+    }
 }
 
 internal fun MPVActivity.abLoopDrawerValue(): String {
-    syncAbLoopStateFromMpv()
     val a = abLoopState.pointASec
     val b = abLoopState.pointBSec
     return when {
@@ -43,14 +54,19 @@ internal fun MPVActivity.abLoopDrawerValue(): String {
     }
 }
 
+private fun isMpvAbLoopPropertySet(property: String): Boolean {
+    val raw = mpvGetPropertyString(property)
+    return !raw.isNullOrBlank() && !raw.equals("no", ignoreCase = true)
+}
+
 internal fun MPVActivity.resetAbLoopForFileLoad() {
     val hadMpvLoop = abLoopState.isActive ||
-        mpvGetPropertyDouble("ab-loop-a") != null ||
-        mpvGetPropertyDouble("ab-loop-b") != null
+        isMpvAbLoopPropertySet(AB_LOOP_A_PROPERTY) ||
+        isMpvAbLoopPropertySet(AB_LOOP_B_PROPERTY)
     if (!hadMpvLoop) return
     abLoopState.clear()
-    mpvSetPropertyString("ab-loop-a", "no")
-    mpvSetPropertyString("ab-loop-b", "no")
+    mpvSetPropertyString(AB_LOOP_A_PROPERTY, "no")
+    mpvSetPropertyString(AB_LOOP_B_PROPERTY, "no")
     eventUiHandler.post {
         refreshAllFilterTints()
         refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
@@ -58,7 +74,6 @@ internal fun MPVActivity.resetAbLoopForFileLoad() {
 }
 
 internal fun MPVActivity.cycleAbLoopFromButton() {
-    syncAbLoopStateFromMpv()
     val nowSec = currentAbLoopPositionSec() ?: return
     val a = abLoopState.pointASec
     val b = abLoopState.pointBSec
@@ -70,7 +85,6 @@ internal fun MPVActivity.cycleAbLoopFromButton() {
 }
 
 internal fun MPVActivity.openAbLoopDialog() {
-    syncAbLoopStateFromMpv()
     val a = abLoopState.pointASec
     val b = abLoopState.pointBSec
     val choices = buildList {
@@ -134,8 +148,8 @@ private fun MPVActivity.setAbLoopPointA(posSec: Double, preserveB: Boolean) {
     }
     abLoopState.pointASec = posSec
     abLoopState.pointBSec = null
-    mpvSetPropertyDouble("ab-loop-a", posSec)
-    mpvSetPropertyString("ab-loop-b", "no")
+    mpvSetPropertyDouble(AB_LOOP_A_PROPERTY, posSec)
+    mpvSetPropertyString(AB_LOOP_B_PROPERTY, "no")
     refreshAllFilterTints()
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
     showToast(
@@ -160,8 +174,8 @@ private fun MPVActivity.setAbLoopPointB(posSec: Double) {
 private fun MPVActivity.applyAbLoopRange(startSec: Double, endSec: Double) {
     abLoopState.pointASec = startSec
     abLoopState.pointBSec = endSec
-    mpvSetPropertyDouble("ab-loop-a", startSec)
-    mpvSetPropertyDouble("ab-loop-b", endSec)
+    mpvSetPropertyDouble(AB_LOOP_A_PROPERTY, startSec)
+    mpvSetPropertyDouble(AB_LOOP_B_PROPERTY, endSec)
     refreshAllFilterTints()
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
     showToast(
@@ -172,8 +186,8 @@ private fun MPVActivity.applyAbLoopRange(startSec: Double, endSec: Double) {
 
 private fun MPVActivity.clearAbLoop() {
     abLoopState.clear()
-    mpvSetPropertyString("ab-loop-a", "no")
-    mpvSetPropertyString("ab-loop-b", "no")
+    mpvSetPropertyString(AB_LOOP_A_PROPERTY, "no")
+    mpvSetPropertyString(AB_LOOP_B_PROPERTY, "no")
     refreshAllFilterTints()
     refreshDrawerRowsIfVisible(DrawerTab.PLAYBACK)
     showToast(getString(R.string.ab_loop_title), getString(R.string.status_off))

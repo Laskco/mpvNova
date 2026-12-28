@@ -455,6 +455,9 @@ internal object Utils {
         @Volatile
         var eofReached = false
             private set
+        @Volatile
+        var chapterCount = -1
+            private set
 
         /** playback position in seconds */
         val positionSec get() = (position / MILLIS_PER_SECOND).toInt()
@@ -498,6 +501,7 @@ internal object Utils {
                 "current-vo" -> currentVo = ""
                 "current-tracks/video/image" -> videoIsImage = null
                 "eof-reached" -> eofReached = false
+                CHAPTER_LIST_COUNT_PROPERTY -> chapterCount = -1
             }
             return meta.update(property)
         }
@@ -586,6 +590,10 @@ internal object Utils {
                     subMarginY = value.toInt()
                     false
                 }
+                CHAPTER_LIST_COUNT_PROPERTY -> {
+                    chapterCount = value.toInt().coerceAtLeast(0)
+                    false
+                }
                 else -> false
             }
         }
@@ -642,6 +650,7 @@ internal object Utils {
             duration = 0L
             bufferedPosition = 0L
             eofReached = false
+            chapterCount = -1
         }
 
         private val publishLock = Any()

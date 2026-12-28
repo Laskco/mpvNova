@@ -530,7 +530,7 @@ private fun MPVActivity.addPlaybackRows(rows: MutableList<PlayerDrawerRow>) {
         )
     }
     val hasChapters = playbackSession.cachedChapters.isNotEmpty() ||
-        (playbackSession.chapterCache.chapters == null && (mpvGetPropertyInt("chapter-list/count") ?: 0) > 0)
+        (playbackSession.chapterCache.chapters == null && psc.chapterCount > 0)
     if (hasChapters) {
         rows.addButton(PlayerDrawerAction.CHAPTER_PICKER, R.string.chapter_button)
         rows.addPair(

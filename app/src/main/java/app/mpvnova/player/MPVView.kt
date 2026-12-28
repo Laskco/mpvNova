@@ -283,6 +283,10 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
             Property("track-list"),
             // A chapter-list replacement can keep the same count.
             Property(CHAPTER_LIST_PROPERTY),
+            Property(CHAPTER_LIST_COUNT_PROPERTY, MPV_FORMAT_INT64),
+            Property(VIDEO_ZOOM_PROPERTY, MPV_FORMAT_DOUBLE),
+            Property(AB_LOOP_A_PROPERTY, MPV_FORMAT_DOUBLE),
+            Property(AB_LOOP_B_PROPERTY, MPV_FORMAT_DOUBLE),
             Property("sid", MPV_FORMAT_STRING),
             Property("secondary-sid", MPV_FORMAT_STRING),
             Property("aid", MPV_FORMAT_STRING),

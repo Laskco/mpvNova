@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 internal const val CHAPTER_LIST_PROPERTY = "chapter-list"
+internal const val CHAPTER_LIST_COUNT_PROPERTY = "chapter-list/count"
 
 internal fun MPVActivity.invalidateChapterSnapshot() {
     playbackSession.chapterCache.revision++
@@ -14,6 +15,7 @@ internal fun MPVActivity.invalidateChapterSnapshot() {
 
 internal fun MPVActivity.resetChapterCache() {
     playbackSession.resetChapterCache(eventUiHandler)
+    psc.update(CHAPTER_LIST_COUNT_PROPERTY)
 }
 
 private fun MPVActivity.readChapters(refresh: Boolean = false): List<MPVView.Chapter> {

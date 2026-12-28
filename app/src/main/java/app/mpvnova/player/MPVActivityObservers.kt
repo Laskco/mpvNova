@@ -28,11 +28,12 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
 
     override fun eventProperty(property: String): Unit = with(activity) {
         if (activityIsDestroying) return
-        if (property == "track-list") {
-            player.trackSnapshot = emptyList()
-        }
-        if (property == "audio-params/format") {
-            player.observedAudioFormat = null
+        when (property) {
+            "track-list" -> player.trackSnapshot = emptyList()
+            "audio-params/format" -> player.observedAudioFormat = null
+            VIDEO_ZOOM_PROPERTY -> updateObservedVideoZoom(null)
+            AB_LOOP_A_PROPERTY -> updateObservedAbLoopPoint(isPointA = true, value = null)
+            AB_LOOP_B_PROPERTY -> updateObservedAbLoopPoint(isPointA = false, value = null)
         }
         val metaUpdated = psc.update(property)
         if (metaUpdated) updateMediaSession()
@@ -84,6 +85,20 @@ internal class MpvActivityEventObserver(private val activity: MPVActivity) : Mpv
 
     override fun eventProperty(property: String, value: Double): Unit = with(activity) {
         if (activityIsDestroying) return
+        when (property) {
+            VIDEO_ZOOM_PROPERTY -> {
+                updateObservedVideoZoom(value)
+                return
+            }
+            AB_LOOP_A_PROPERTY -> {
+                updateObservedAbLoopPoint(isPointA = true, value = value)
+                return
+            }
+            AB_LOOP_B_PROPERTY -> {
+                updateObservedAbLoopPoint(isPointA = false, value = value)
+                return
+            }
+        }
         if (psc.update(property, value)) updateMediaSession()
         if (!activityIsForeground) return
         // time-pos/full fires at frame rate — coalesce to ~5 UI/sec and skip
