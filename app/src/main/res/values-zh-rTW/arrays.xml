@@ -30,4 +30,46 @@
         <item>stats.lua：計時</item>
         <item>stats.lua：快取</item>
     </string-array>
+    <string-array name="audio_passthrough_codec_entries">
+        <item>Dolby Digital (AC-3)</item>
+        <item>Dolby Digital Plus (E-AC-3 / Atmos)</item>
+        <item>Dolby TrueHD（含 Atmos）</item>
+        <item>DTS</item>
+        <item>DTS-HD Master Audio</item>
+    </string-array>
+    <string-array name="audio_passthrough_mode_entries">
+        <item>關</item>
+        <item>自動（支援的 HDMI 格式）</item>
+        <item>手動選擇編碼</item>
+    </string-array>
+    <string-array name="player_controls_timeout_entries">
+        <item>3 秒</item>
+        <item>5 秒</item>
+        <item>8 秒</item>
+        <item>10 秒</item>
+        <item>永不</item>
+    </string-array>
+    <string-array name="seek_step_entries">
+        <item>5 秒</item>
+        <item>10 秒</item>
+        <item>15 秒</item>
+        <item>30 秒</item>
+        <item>@string/pref_seek_step_custom_entry</item>
+    </string-array>
+    <string-array name="ui_scale_entries">
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100%（預設）</item>
+        <item>110%</item>
+        <item>125%</item>
+    </string-array>
+    <string-array name="video_edge_cleanup_entries">
+        <item>自動</item>
+        <item>關閉</item>
+        <item>開啟－裁掉 8 像素</item>
+        <item>開啟－裁掉 16 像素</item>
+        <item>開啟－裁掉 24 像素</item>
+        <item>開啟－裁掉 32 像素</item>
+    </string-array>
 </resources>
