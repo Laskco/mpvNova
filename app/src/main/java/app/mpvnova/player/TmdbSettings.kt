@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 internal object TmdbSettings {
     const val ENABLED = "tmdb_title_lookup"
+    const val DEFAULT_ENABLED = true
     const val TOKEN_ACTION = "tmdb_read_token"
     @Volatile
     private var cachedToken: String? = null

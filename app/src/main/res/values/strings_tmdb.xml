@@ -1,9 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="tmdb_category">Title lookup</string>
-    <string name="tmdb_lookup_title">Look up titles with TMDB</string>
-    <string name="tmdb_lookup_summary">Use TMDB titles for matching shows and episodes, or movies with a known year. Sends cleaned titles and season/episode numbers to TMDB. Keeps local titles when no clear match is found. Episode ordering can differ between releases and TMDB.</string>
-    <string name="tmdb_token_title">TMDB API Key</string>
-    <string name="tmdb_token_missing">Not set</string>
+    <string name="tmdb_lookup_title">Look up titles online</string>
+    <string name="tmdb_lookup_summary">Uses TMDB (with an API key) or Cinemeta (no key needed) as fallback. Sends cleaned titles and season/episode numbers, and keeps local titles if no clear match is found.</string>
+    <string name="tmdb_token_title">TMDB API Key (optional)</string>
+    <string name="tmdb_token_missing">Not set (Cinemeta used when lookup is enabled)</string>
     <string name="tmdb_token_saved">Key saved. Save again to verify with TMDB.</string>
     <string name="tmdb_key_checking">Key saved. Checking with TMDB\u2026</string>
     <string name="tmdb_key_verified">Last check: verified by TMDB</string>

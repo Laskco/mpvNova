@@ -46,7 +46,7 @@ internal class IntroDbController(
             cancelLocked()
             ++requestGeneration
         }
-        val tmdbEnabled = preferences.getBoolean(TmdbSettings.ENABLED, false)
+        val tmdbEnabled = preferences.getBoolean(TmdbSettings.ENABLED, TmdbSettings.DEFAULT_ENABLED)
         val future = worker.submit {
             val segments = executeLookup(request, tmdbEnabled)
             mainHandler.post { deliverIfCurrent(myGeneration, request, segments) }

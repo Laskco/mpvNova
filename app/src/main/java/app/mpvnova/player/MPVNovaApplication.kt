@@ -89,7 +89,7 @@ internal class MPVNovaApplication : Application() {
                 runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
                 createBackgroundPlaybackNotificationChannel(appContext)
                 runCatching {
-                    if (prefs.getBoolean(TmdbSettings.ENABLED, false)) {
+                    if (prefs.getBoolean(TmdbSettings.ENABLED, TmdbSettings.DEFAULT_ENABLED)) {
                         TmdbSettings.token(appContext)
                     }
                 }

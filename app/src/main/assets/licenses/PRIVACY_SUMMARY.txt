@@ -1,4 +1,4 @@
-mpvNova Privacy Summary (Effective December 14, 2026)
+mpvNova Privacy Summary (Effective December 27, 2026)
 
 mpvNova does not require an mpvNova account, contains no ads, and
 includes no analytics, telemetry, or automatic remote crash reporting.
@@ -30,11 +30,13 @@ mpvNova connects directly from your device to:
   LAN UDP broadcast (port 7359), and probes your local subnet for SMB
   (port 445) hosts; no scan results or server details leave your device.
 
-* Optional TMDB title lookup (disabled by default):
-  Saving a TMDB API key verifies it against api.themoviedb.org. When
-  title lookup is enabled, cleaned titles, known release year, and
-  season/episode numbers (not stream URLs, file paths, or playback
-  positions) are sent to api.themoviedb.org using your key.
+* Online title lookup (enabled by default; can be disabled in Settings > Player UI):
+  Saving an optional TMDB API key verifies it against
+  api.themoviedb.org. When title lookup is enabled, cleaned titles,
+  known release year, and season/episode numbers (not stream URLs,
+  file paths, or playback positions) are sent to api.themoviedb.org
+  (when a TMDB API key is set) and/or Cinemeta (v3-cinemeta.strem.io)
+  as a no-key fallback.
 
 * Optional OpenSubtitles.com search (disabled by default):
   Saving an OpenSubtitles.com API key verifies it against

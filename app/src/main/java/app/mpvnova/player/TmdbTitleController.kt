@@ -17,6 +17,7 @@ internal class TmdbTitleController(
     context: Context,
     private val cache: TmdbTitleCache = TmdbTitleCache.shared,
     private val lookup: TmdbTitleLookup = TmdbTitleLookup(cache = cache),
+    private val cinemetaLookup: CinemetaTitleLookup = CinemetaTitleLookup(),
     private val onChanged: () -> Unit,
 ) {
     private val context = context.applicationContext
@@ -29,6 +30,7 @@ internal class TmdbTitleController(
     private var generation = 0
     private var prepareGeneration = 0
     private var activeQuery: TmdbTitleQuery? = null
+    private var activeEnabled = false
     private var activeToken = ""
     private var activeTokenFingerprint = ""
     private var closed = false
@@ -44,7 +46,7 @@ internal class TmdbTitleController(
     ): PlayerTitlePresentation {
         if (closed) return titleCache.peek(inputs) ?: PlayerTitlePresentation(inputs.display)
         val parsed = titleCache.peek(inputs)
-        val enabled = preferences.getBoolean(TmdbSettings.ENABLED, false)
+        val enabled = preferences.getBoolean(TmdbSettings.ENABLED, TmdbSettings.DEFAULT_ENABLED)
         val cachedToken = if (enabled) TmdbSettings.peekToken() else ""
         if (parsed == null || cachedToken == null) {
             schedulePrepare(inputs, titleCache, enabled)
@@ -89,26 +91,40 @@ internal class TmdbTitleController(
         tokenOverride: String? = null,
     ): PlayerTitlePresentation {
         if (closed) return local
-        val enabled = enabledOverride ?: preferences.getBoolean(TmdbSettings.ENABLED, false)
-        val token = tokenOverride ?: if (enabled) TmdbSettings.peekToken() ?: return local else ""
-        val query = if (token.isNotBlank()) cachedQuery(local, filename) else null
-        logSkippedIdentity(local, filename, token.isNotBlank() && query == null)
-        if (query != activeQuery || token != activeToken) {
-            cancelPending()
-            if (token != activeToken) {
-                activeToken = token
-                activeTokenFingerprint = tmdbTokenFingerprint(token)
-            }
-            activeQuery = query
-        }
+        val enabled = enabledOverride ?: preferences.getBoolean(TmdbSettings.ENABLED, TmdbSettings.DEFAULT_ENABLED)
+        val token = resolveEffectiveToken(enabled, tokenOverride) ?: return local
+        val query = if (enabled) cachedQuery(local, filename) else null
+        logSkippedIdentity(local, filename, enabled && query == null)
+        syncLookupRequestState(enabled, token, query)
         if (query == null) return local
         val cached = cache.getMatch(activeTokenFingerprint, query)
         if (cached != null) {
-            val match = cached.match ?: return local
-            return applyMatch(local, query, match)
+            return cached.match?.let { applyMatch(local, query, it) } ?: local
         }
         if (pending == null) schedule(query, token, activeTokenFingerprint)
         return local
+    }
+
+    private fun resolveEffectiveToken(enabled: Boolean, tokenOverride: String?): String? = when {
+        tokenOverride != null -> tokenOverride
+        !enabled -> ""
+        else -> TmdbSettings.peekToken()
+    }
+
+    private fun syncLookupRequestState(enabled: Boolean, token: String, query: TmdbTitleQuery?) {
+        val configChanged = enabled != activeEnabled || token != activeToken
+        if (query == activeQuery && !configChanged) return
+        cancelPending()
+        if (configChanged) {
+            activeEnabled = enabled
+            activeToken = token
+            activeTokenFingerprint = when {
+                !enabled -> ""
+                token.isNotBlank() -> tmdbTokenFingerprint(token)
+                else -> CINEMETA_CACHE_SCOPE
+            }
+        }
+        activeQuery = query
     }
 
     private fun cachedQuery(local: PlayerTitlePresentation, filename: String?): TmdbTitleQuery? {
@@ -141,17 +157,10 @@ internal class TmdbTitleController(
         Log.i(LOG_TAG, "Lookup started: $description")
         pending = worker.submit {
             var outcome = "no unambiguous match"
-            val match = try {
-                lookup.lookup(query, token) { outcome = it }
-            } catch (error: TmdbHttpException) {
-                outcome = "HTTP ${error.status}"
-                null
-            } catch (_: IOException) {
-                outcome = "connection failed or cancelled"
-                null
-            } catch (_: JSONException) {
-                outcome = "invalid response"
-                null
+            val match = if (token.isNotBlank()) {
+                runTmdbWithCinemetaFallback(query, token) { outcome = it }
+            } else {
+                runCinemetaLookup(query) { outcome = "Cinemeta: $it" }
             }
             handler.post {
                 if (!closed && requestGeneration == generation) {
@@ -162,6 +171,59 @@ internal class TmdbTitleController(
                     onChanged()
                 }
             }
+        }
+    }
+
+    private fun runTmdbWithCinemetaFallback(
+        query: TmdbTitleQuery,
+        token: String,
+        report: (String) -> Unit,
+    ): TmdbTitleMatch? {
+        var tmdbOutcome = "no unambiguous match"
+        val tmdbMatch = try {
+            lookup.lookup(query, token) { tmdbOutcome = it }
+        } catch (error: TmdbHttpException) {
+            tmdbOutcome = "HTTP ${error.status}"
+            null
+        } catch (_: IOException) {
+            tmdbOutcome = "connection failed or cancelled"
+            null
+        } catch (_: JSONException) {
+            tmdbOutcome = "invalid response"
+            null
+        }
+        if (tmdbMatch != null) {
+            report(tmdbOutcome)
+            return tmdbMatch
+        }
+        if (Thread.currentThread().isInterrupted) {
+            report(tmdbOutcome)
+            return null
+        }
+        var cinemetaOutcome = "no unambiguous match"
+        val cinemetaMatch = runCinemetaLookup(query) { cinemetaOutcome = it }
+        report("TMDB: $tmdbOutcome; Cinemeta: $cinemetaOutcome")
+        return cinemetaMatch
+    }
+
+    private fun runCinemetaLookup(
+        query: TmdbTitleQuery,
+        report: (String) -> Unit,
+    ): TmdbTitleMatch? {
+        var outcome = "no unambiguous match"
+        return try {
+            cinemetaLookup.lookup(query) { outcome = it }
+        } catch (error: CinemetaHttpException) {
+            outcome = "HTTP ${error.status}"
+            null
+        } catch (_: IOException) {
+            outcome = "connection failed or cancelled"
+            null
+        } catch (_: JSONException) {
+            outcome = "invalid response"
+            null
+        } finally {
+            report(outcome)
         }
     }
 
@@ -204,6 +266,7 @@ internal class TmdbTitleController(
 
     companion object {
         private const val LOG_TAG = "mpv-tmdb"
+        private const val CINEMETA_CACHE_SCOPE = "cinemeta"
         private const val FAILURE_CACHE_MS = 5 * 60 * 1000L
         private const val SUCCESS_CACHE_MS = 24 * 60 * 60 * 1000L
     }

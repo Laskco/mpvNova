@@ -473,7 +473,7 @@ internal class MultiProviderSubtitleService(
 
     private fun resolveImdbIdForQuery(query: OpenSubtitlesQuery): String? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val tmdbEnabled = prefs.getBoolean(TmdbSettings.ENABLED, false)
+        val tmdbEnabled = prefs.getBoolean(TmdbSettings.ENABLED, TmdbSettings.DEFAULT_ENABLED)
         val tmdbToken = if (tmdbEnabled) TmdbSettings.token(context).trim() else ""
         return introDb.resolveImdbIdForSubtitleSearch(
             title = query.title,
