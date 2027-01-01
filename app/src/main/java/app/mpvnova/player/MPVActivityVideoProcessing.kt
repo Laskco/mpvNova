@@ -237,7 +237,9 @@ internal fun MPVActivity.openPlayerChoicePanel(
     chrome: PlayerDialogChrome = PlayerDialogChrome.HIDE_ALL,
     dismissOnSelection: Boolean = false,
     refreshFontOnChange: Boolean = false,
+    initialFocusValue: String? = null,
     suppressDrawerReopenFor: (String) -> Boolean = { false },
+    onDismissReturn: (() -> Unit)? = null,
     onSelected: (String) -> Unit,
 ) {
     val restore = keepPlaybackForDialog()
@@ -261,18 +263,7 @@ internal fun MPVActivity.openPlayerChoicePanel(
         onSelected = { value ->
             if (dismissOnSelection) {
                 suppressDrawerReopen = suppressDrawerReopenFor(value)
-                if (suppressDrawerReopen) {
-                    overlayChrome.trackPanelChildTransition = true
-                }
-                try {
-                    dialog.dismiss()
-                    StackedDialogManager.onDialogDismissed(this, dialog)
-                    onSelected(value)
-                } finally {
-                    if (suppressDrawerReopen) {
-                        overlayChrome.trackPanelChildTransition = false
-                    }
-                }
+                dismissChoicePanelForSelection(dialog, suppressDrawerReopen) { onSelected(value) }
             } else {
                 onSelected(value)
             }
@@ -282,14 +273,70 @@ internal fun MPVActivity.openPlayerChoicePanel(
 
     dialog = AlertDialog.Builder(this).setView(binding.root).create()
     dialog.setOnDismissListener {
+        handleChoicePanelDismiss(dialog, restore, suppressDrawerReopen, onDismissReturn)
+    }
+    binding.videoProcessingDoneBtn.setOnClickListener { dialog.dismiss() }
+    if (onDismissReturn != null) {
+        overlayChrome.choicePanelReturnActive = true
+    }
+    showWidePlayerDialog(dialog, VIDEO_PROCESSING_DIALOG_LAYOUT, chrome)
+    focusInitialChoiceRow(binding.videoProcessingList, choices, initialFocusValue ?: selectedValue)
+}
+
+private fun MPVActivity.dismissChoicePanelForSelection(
+    dialog: AlertDialog,
+    suppressDrawerReopen: Boolean,
+    onSelected: () -> Unit,
+) {
+    if (suppressDrawerReopen) {
+        overlayChrome.trackPanelChildTransition = true
+    }
+    try {
+        dialog.dismiss()
+        StackedDialogManager.onDialogDismissed(this, dialog)
+        onSelected()
+    } finally {
+        if (suppressDrawerReopen) {
+            overlayChrome.trackPanelChildTransition = false
+        }
+    }
+}
+
+private fun MPVActivity.canReturnFromChoicePanel(): Boolean {
+    val activityAlive = !activityIsDestroying && !isFinishing && !isDestroyed
+    return activityAlive && !screensaver.active && !playbackSession.playbackEnded
+}
+
+private fun MPVActivity.handleChoicePanelDismiss(
+    dialog: AlertDialog,
+    restore: StateRestoreCallback,
+    suppressDrawerReopen: Boolean,
+    onDismissReturn: (() -> Unit)?,
+) {
+    if (!suppressDrawerReopen && onDismissReturn != null) {
+        var returnedToParent = false
+        try {
+            StackedDialogManager.onDialogDismissed(this, dialog)
+            if (canReturnFromChoicePanel()) {
+                onDismissReturn()
+                returnedToParent = true
+            }
+        } finally {
+            overlayChrome.choicePanelReturnActive = false
+            restore()
+            if (!returnedToParent && !overlayChrome.hasOpenDialog && !screensaver.active) {
+                restorePlayerChromeSnapshotIfIdle()
+            }
+        }
+    } else {
+        if (onDismissReturn != null) {
+            overlayChrome.choicePanelReturnActive = false
+        }
         restore()
         if (!suppressDrawerReopen) {
             reopenDrawerIfPending()
         }
     }
-    binding.videoProcessingDoneBtn.setOnClickListener { dialog.dismiss() }
-    showWidePlayerDialog(dialog, VIDEO_PROCESSING_DIALOG_LAYOUT, chrome)
-    focusInitialChoiceRow(binding.videoProcessingList, choices, selectedValue)
 }
 
 private fun focusInitialChoiceRow(

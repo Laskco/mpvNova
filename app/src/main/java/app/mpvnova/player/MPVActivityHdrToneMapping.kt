@@ -17,7 +17,7 @@ internal fun MPVActivity.isHdrToneMappingCustomized(): Boolean {
     return prefs.hasCustomHdrToneMapping()
 }
 
-internal fun MPVActivity.openHdrToneMappingPanel() {
+internal fun MPVActivity.openHdrToneMappingPanel(initialFocusValue: String = "") {
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val algo = prefs.hdrToneMappingAlgorithm()
     val peak = prefs.hdrTargetPeak()
@@ -61,13 +61,17 @@ internal fun MPVActivity.openHdrToneMappingPanel() {
         choices = choices,
         selectedValue = "",
         dismissOnSelection = true,
-        suppressDrawerReopenFor = { it != HDR_HUB_RESET },
+        initialFocusValue = initialFocusValue,
+        suppressDrawerReopenFor = { true },
     ) { value ->
         when (value) {
             HDR_HUB_ALGORITHM -> pickHdrToneMappingAlgorithm()
             HDR_HUB_TARGET_PEAK -> pickHdrTargetPeak()
             HDR_HUB_COMPUTE_PEAK -> pickHdrComputePeak()
-            HDR_HUB_RESET -> resetHdrToneMappingToDefault()
+            HDR_HUB_RESET -> {
+                resetHdrToneMappingToDefault()
+                openHdrToneMappingPanel(HDR_HUB_ALGORITHM)
+            }
         }
     }
 }
@@ -94,7 +98,7 @@ private fun MPVActivity.pickHdrToneMappingAlgorithm() {
         summaryRes = R.string.hdr_tone_mapping_algorithm_summary,
         choices = choices,
         selectedValue = selected.prefValue,
-        dismissOnSelection = true,
+        onDismissReturn = { openHdrToneMappingPanel(HDR_HUB_ALGORITHM) },
     ) { value ->
         setHdrToneMappingAlgorithm(value)
     }
@@ -121,7 +125,7 @@ private fun MPVActivity.pickHdrTargetPeak() {
         summaryRes = R.string.hdr_target_peak_summary,
         choices = choices,
         selectedValue = selected,
-        dismissOnSelection = true,
+        onDismissReturn = { openHdrToneMappingPanel(HDR_HUB_TARGET_PEAK) },
     ) { value ->
         setHdrTargetPeak(value)
     }
@@ -143,7 +147,7 @@ private fun MPVActivity.pickHdrComputePeak() {
         summaryRes = R.string.hdr_compute_peak_summary,
         choices = choices,
         selectedValue = selected.prefValue,
-        dismissOnSelection = true,
+        onDismissReturn = { openHdrToneMappingPanel(HDR_HUB_COMPUTE_PEAK) },
     ) { value ->
         setHdrComputePeak(value)
     }

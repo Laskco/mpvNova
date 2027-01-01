@@ -40,6 +40,7 @@ internal class PlayerOverlayChromeState(
     var drawerReopenScheduled = false
     var currentDrawerDialog: AlertDialog? = null
     var trackPanelChildTransition = false
+    var choicePanelReturnActive = false
     var subtitleStyleReturnAction: (() -> Unit)? = null
     var subtitleStyleNavigationPending = false
 
@@ -76,6 +77,8 @@ internal class PlayerOverlayChromeState(
     fun dismissAllForScreensaver() {
         drawerReopenPending = false
         drawerReopenScheduled = false
+        trackPanelChildTransition = false
+        choicePanelReturnActive = false
         dismissOverlayToastDialog()
         fadingDialogChromeViews.toList().forEach { view ->
             view.animate().setListener(null).cancel()
@@ -92,6 +95,8 @@ internal class PlayerOverlayChromeState(
     }
 
     fun onDestroy(fadeHandler: Handler) {
+        trackPanelChildTransition = false
+        choicePanelReturnActive = false
         fadeHandler.removeCallbacks(playerToastHideRunnable)
         overlayToastHideRunnable?.let(fadeHandler::removeCallbacks)
         overlayToastHideRunnable = null

@@ -41,8 +41,17 @@ internal fun Fragment.showSettingsChoiceDialog(
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
     eyebrow: CharSequence? = null,
+    onCancel: (() -> Unit)? = null,
 ) {
-    showSettingsChoiceDialog(requireActivity(), layoutInflater, title, items, message = message, eyebrow = eyebrow)
+    showSettingsChoiceDialog(
+        requireActivity(),
+        layoutInflater,
+        title,
+        items,
+        message = message,
+        eyebrow = eyebrow,
+        onCancel = onCancel,
+    )
 }
 
 internal fun Context.showSettingsChoiceDialog(
@@ -50,8 +59,9 @@ internal fun Context.showSettingsChoiceDialog(
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
     eyebrow: CharSequence? = null,
+    onCancel: (() -> Unit)? = null,
 ) {
-    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message, eyebrow)
+    showSettingsChoiceDialog(this, LayoutInflater.from(this), title, items, message, eyebrow, onCancel)
 }
 
 @Suppress("LongParameterList")
@@ -62,6 +72,7 @@ private fun showSettingsChoiceDialog(
     items: List<SettingsChoiceItem>,
     message: CharSequence? = null,
     eyebrow: CharSequence? = null,
+    onCancel: (() -> Unit)? = null,
 ) {
     val binding = DialogSettingsChoiceBinding.inflate(inflater)
     binding.choiceEyebrow.text = eyebrow
@@ -74,6 +85,7 @@ private fun showSettingsChoiceDialog(
         TypedValue.COMPLEX_UNIT_DIP, CHOICE_LIST_MAX_HEIGHT_DP, context.resources.displayMetrics
     ).toInt()
     val dialog = AlertDialog.Builder(context).setView(binding.root).create()
+    var itemSelected = false
     var selectedRow: View? = null
     for (item in items) {
         val row = inflater.inflate(R.layout.dialog_setting_option_item, binding.choiceRows, false)
@@ -88,6 +100,7 @@ private fun showSettingsChoiceDialog(
         row.alpha = if (item.enabled) 1f else DISABLED_CHOICE_ALPHA
         if (item.enabled) {
             row.setOnClickListener {
+                itemSelected = true
                 dialog.dismiss()
                 StackedDialogManager.onDialogDismissed(context, dialog)
                 item.onClick()
@@ -96,6 +109,9 @@ private fun showSettingsChoiceDialog(
         binding.choiceRows.addView(row)
     }
     binding.choiceCancelBtn.setOnClickListener { dialog.dismiss() }
+    if (onCancel != null) {
+        attachChoiceDialogCancelListener(context, dialog, { itemSelected }, onCancel)
+    }
     dialog.show()
     dialog.styleAsTvPanel()
     val focusRow = selectedRow?.takeIf { it.isEnabled } ?: (0 until binding.choiceRows.childCount)
@@ -104,6 +120,22 @@ private fun showSettingsChoiceDialog(
     focusRow?.post {
         if (!focusRow.requestFocus() && focusRow === selectedRow) {
             focusRow.requestRectangleOnScreen(Rect(0, 0, focusRow.width, focusRow.height), true)
+        }
+    }
+}
+
+private fun attachChoiceDialogCancelListener(
+    context: Context,
+    dialog: AlertDialog,
+    wasItemSelected: () -> Boolean,
+    onCancel: () -> Unit,
+) {
+    dialog.setOnDismissListener {
+        if (!wasItemSelected()) {
+            val host = StackedDialogManager.findHostActivity(context)
+            if (host == null || (!host.isFinishing && !host.isDestroyed)) {
+                onCancel()
+            }
         }
     }
 }

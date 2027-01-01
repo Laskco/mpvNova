@@ -135,7 +135,8 @@ internal fun MPVActivity.onPlayerDialogDetached(dialog: Dialog) {
     overlayChrome.pruneDismissedDialogs()
     if (overlayChrome.hasOpenDialog ||
         overlayChrome.drawerReopenPending ||
-        overlayChrome.trackPanelChildTransition
+        overlayChrome.trackPanelChildTransition ||
+        overlayChrome.choicePanelReturnActive
     ) {
         if (overlayChrome.hasOpenDialog) {
             syncStackedPlayerDialogVisibility()

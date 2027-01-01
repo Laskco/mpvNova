@@ -361,6 +361,7 @@ private fun showHdrToneMappingSettingsHub(
                         .remove(PREF_HDR_COMPUTE_PEAK)
                         .apply()
                     onUpdated()
+                    if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated)
                 },
             )
         }
@@ -383,6 +384,7 @@ private fun showHdrAlgorithmSettingsPicker(
     fragment.showSettingsChoiceDialog(
         title = fragment.getString(R.string.hdr_tone_mapping_algorithm_title),
         message = fragment.getString(R.string.hdr_tone_mapping_algorithm_summary),
+        onCancel = { if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated) },
         items = HdrToneMappingAlgorithm.entries
             .filter { !it.gpuNextOnly || usingGpuNext || it == selected }
             .map { algo ->
@@ -396,6 +398,7 @@ private fun showHdrAlgorithmSettingsPicker(
                         else putString(PREF_HDR_TONE_MAPPING, algo.prefValue)
                     }.apply()
                     onUpdated()
+                    if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated)
                 }
             },
     )
@@ -411,6 +414,7 @@ private fun showHdrTargetPeakSettingsPicker(
     fragment.showSettingsChoiceDialog(
         title = fragment.getString(R.string.hdr_target_peak_title),
         message = fragment.getString(R.string.hdr_target_peak_summary),
+        onCancel = { if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated) },
         items = HDR_TARGET_PEAK_VALUES.map { peak ->
             val detail = when (peak) {
                 "" -> fragment.getString(R.string.hdr_target_peak_default_detail)
@@ -426,6 +430,7 @@ private fun showHdrTargetPeakSettingsPicker(
                     if (peak.isEmpty()) remove(PREF_HDR_TARGET_PEAK) else putString(PREF_HDR_TARGET_PEAK, peak)
                 }.apply()
                 onUpdated()
+                if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated)
             }
         },
     )
@@ -440,6 +445,7 @@ private fun showHdrComputePeakSettingsPicker(
     fragment.showSettingsChoiceDialog(
         title = fragment.getString(R.string.hdr_compute_peak_title),
         message = fragment.getString(R.string.hdr_compute_peak_summary),
+        onCancel = { if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated) },
         items = HdrComputePeakMode.entries.map { mode ->
             SettingsChoiceItem(
                 title = fragment.getString(mode.titleRes),
@@ -451,6 +457,7 @@ private fun showHdrComputePeakSettingsPicker(
                     else putString(PREF_HDR_COMPUTE_PEAK, mode.prefValue)
                 }.apply()
                 onUpdated()
+                if (fragment.isAdded) showHdrToneMappingSettingsHub(fragment, prefs, onUpdated)
             }
         },
     )
