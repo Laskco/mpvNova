@@ -95,6 +95,10 @@ internal object DirectHttpStreamRegistry {
 
     fun lookup(hash: String): DirectHttpEntry? = synchronized(lock) { entries[hash] }
 
+    fun prewarm(hash: String) {
+        lookup(hash)?.prewarmAsync()
+    }
+
     fun closeIdle(nowMs: Long, minIdleMs: Long) {
         val toClose = ArrayList<DirectHttpEntry>()
         synchronized(lock) {
@@ -171,6 +175,13 @@ internal object DirectHttpStreamRegistry {
 
         fun isIdleFor(nowMs: Long, minIdleMs: Long): Boolean =
             activeReaders.get() <= 0 && (nowMs - lastAccessAtMs.get()) >= minIdleMs
+
+        fun prewarmAsync() {
+            if (!isClosed) {
+                touch()
+                session.prewarmAsync()
+            }
+        }
 
         fun serve(
             method: String,
