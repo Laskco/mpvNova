@@ -34,7 +34,13 @@ internal fun Context.httpAccelerationLabel(value: String): String = when (value)
 }
 
 internal fun Context.networkNumberLabel(setting: NetworkSetting, value: String): String {
-    if (value == NETWORK_DEFAULT) return getString(R.string.network_default)
+    if (value == NETWORK_DEFAULT) {
+        return if (setting == NetworkSetting.PARALLEL_CHUNK) {
+            getString(R.string.network_parallel_chunk_auto, defaultParallelChunkMiB())
+        } else {
+            getString(R.string.network_default)
+        }
+    }
     return when (setting.unit) {
         NetworkUnit.MIB -> getString(R.string.network_mib_value, value)
         NetworkUnit.KIB -> getString(R.string.network_kib_value, value)
@@ -57,9 +63,19 @@ internal fun Activity.showNetworkSetting(setting: NetworkSetting, onChanged: () 
     val values = networkOverrides()
     val budget = networkMemoryBudgetMiB(this)
     val current = values[setting] ?: NETWORK_DEFAULT
+    val isParallelChunk = setting == NetworkSetting.PARALLEL_CHUNK
+    val autoChunkMiB = defaultParallelChunkMiB(budget)
     val items = mutableListOf(SettingsChoiceItem(
-        title = getString(R.string.network_default),
-        detail = getString(R.string.network_option_default_summary),
+        title = if (isParallelChunk) {
+            getString(R.string.network_parallel_chunk_auto, autoChunkMiB)
+        } else {
+            getString(R.string.network_default)
+        },
+        detail = if (isParallelChunk) {
+            getString(R.string.network_parallel_chunk_auto_summary, autoChunkMiB)
+        } else {
+            getString(R.string.network_option_default_summary)
+        },
         checked = current == NETWORK_DEFAULT,
     ) { saveNetworkValue(setting, NETWORK_DEFAULT, onChanged) })
     val choices = if (setting.unit == NetworkUnit.TOGGLE) listOf("yes", "no") else setting.choices.map(Int::toString)

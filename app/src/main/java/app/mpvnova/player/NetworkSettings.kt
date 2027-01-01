@@ -142,6 +142,13 @@ internal fun writeNetworkPreset(prefs: SharedPreferences, preset: NetworkPreset)
     editor.apply()
 }
 
+internal fun Context.defaultParallelChunkMiB(budgetMiB: Int = networkMemoryBudgetMiB(this)): Int =
+    if (budgetMiB >= HTTP_ACCEL_HIGH_RAM_BUDGET_MIB) {
+        HTTP_ACCEL_DEFAULT_CHUNK_HIGH_MIB
+    } else {
+        HTTP_ACCEL_DEFAULT_CHUNK_LOW_MIB
+    }
+
 internal fun Context.currentHttpAcceleratorConfig(
     values: Map<NetworkSetting, String> = networkOverrides(),
 ): HttpAcceleratorRuntimeConfig {
@@ -153,14 +160,9 @@ internal fun Context.currentHttpAcceleratorConfig(
         HTTP_ACCEL_SINGLE -> 1
         else -> rawAccel.toIntOrNull()?.coerceIn(2, HTTP_ACCEL_MAX_CONNECTIONS) ?: 1
     }
-    val defaultChunkMiB = if (budgetMiB >= HTTP_ACCEL_HIGH_RAM_BUDGET_MIB) {
-        HTTP_ACCEL_DEFAULT_CHUNK_HIGH_MIB
-    } else {
-        HTTP_ACCEL_DEFAULT_CHUNK_LOW_MIB
-    }
     val chunkMiB = values[NetworkSetting.PARALLEL_CHUNK]?.toIntOrNull()
         ?.coerceIn(NetworkSetting.PARALLEL_CHUNK.minimum, NetworkSetting.PARALLEL_CHUNK.maximum)
-        ?: defaultChunkMiB
+        ?: defaultParallelChunkMiB(budgetMiB)
     return HttpAcceleratorRuntimeConfig(
         enabled = enabled,
         parallelConnections = connections,
