@@ -143,6 +143,7 @@ internal object NetworkStreamProxy {
         originalUrl: String,
         headers: Map<String, String>,
         fileName: String,
+        prewarm: Boolean = false,
     ): String? {
         if (!httpAcceleratorConfig.enabled || !DirectHttpStreamRegistry.isEligibleForHttpAcceleration(originalUrl)) {
             return null
@@ -151,8 +152,37 @@ internal object NetworkStreamProxy {
         val safeName = fileName.trim().ifEmpty { "stream" }
         val hash = DirectHttpStreamRegistry.register(originalUrl, headers, safeName)
         hasRegisteredHttpSessions = true
+        if (prewarm) {
+            DirectHttpStreamRegistry.prewarm(hash)
+        }
         val encodedName = NetworkModels.percentEncodeSegment(safeName)
         return "http://127.0.0.1:$port/h/$sessionToken/$hash/$encodedName"
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    fun prewarmAcceleratedStreamAsync(proxyUrl: String?) {
+        if (!httpAcceleratorConfig.enabled || proxyUrl.isNullOrBlank()) return
+        lookupDirectHttpEntryForProxyUrl(proxyUrl)?.let { entry ->
+            entry.prewarmAsync()
+            return
+        }
+        val stream = lookupStreamForProxyUrl(proxyUrl) ?: return
+        if (isRandomAccessProtocol(stream.server.protocol)) return
+        hasRegisteredHttpSessions = true
+        HttpParallelExecutor.pool.execute {
+            try {
+                val session = stream.getOrCreateHttpSession {
+                    createAcceleratedSessionForNetworkStream(stream)
+                        ?: throw IOException("Stream not eligible for HTTP acceleration")
+                }
+                session.prewarmAsync()
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.d(PROXY_TAG, "Network stream prewarm interrupted (${interrupted.javaClass.simpleName})")
+            } catch (error: Exception) {
+                Log.d(PROXY_TAG, "Skipped network stream prewarm (${error.javaClass.simpleName})")
+            }
+        }
     }
 
     fun lookupMetadataForProxyUrl(proxyUrl: String?): RegisteredStreamMetadata? {
@@ -441,21 +471,14 @@ internal object NetworkStreamProxy {
         output: OutputStream,
     ) {
         val remoteUrl = NetworkHttpSupport.buildTargetUrl(stream.server, stream.relativePath, isDirectory = false)
-        val initialAuthHeaders = NetworkHttpSupport.buildInitialAuthHeaders(stream.server)
-        val canAccelerate = httpAcceleratorConfig.enabled &&
-            !stream.requiresDigestFallback.get() &&
-            (stream.server.guest || stream.server.username.isBlank() || initialAuthHeaders.isNotEmpty())
-        if (canAccelerate) {
+        if (httpAcceleratorConfig.enabled && canAccelerateHttpBackedStream(stream)) {
             val handled = serveStreamWithAccelerator(stream, req, output) {
-                HttpAcceleratedStreamSession(
-                    initialUrl = remoteUrl,
-                    initialHeaders = initialAuthHeaders,
-                    fileName = stream.fileName,
-                    onDigestAuthDetected = { stream.requiresDigestFallback.set(true) },
-                    onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
-                )
+                createAcceleratedSessionForNetworkStream(stream)
+                    ?: throw IOException("HTTP/WebDAV stream requires Digest fallback")
             }
             if (handled) return
+            stream.closeHttpSession()
+        } else if (stream.requiresDigestFallback.get()) {
             stream.closeHttpSession()
         }
         serveHttpBackedLegacy(stream, remoteUrl, req, output)
@@ -468,13 +491,7 @@ internal object NetworkStreamProxy {
     ) {
         if (httpAcceleratorConfig.enabled) {
             serveStreamWithAccelerator(stream, req, output) {
-                val targetUrl = DlnaClient.resolveStreamUrl(stream.server, stream.relativePath)
-                HttpAcceleratedStreamSession(
-                    initialUrl = targetUrl,
-                    initialHeaders = emptyMap(),
-                    fileName = stream.fileName,
-                    onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
-                )
+                requireNotNull(createAcceleratedSessionForNetworkStream(stream))
             }
             return
         }
@@ -495,18 +512,7 @@ internal object NetworkStreamProxy {
     ) {
         if (httpAcceleratorConfig.enabled) {
             serveStreamWithAccelerator(stream, req, output) {
-                val jfReq = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
-                HttpAcceleratedStreamSession(
-                    initialUrl = jfReq.url,
-                    initialHeaders = jfReq.headers,
-                    fileName = stream.fileName,
-                    onUnauthorizedRetry = {
-                        JellyfinClient.invalidateServer(stream.server.id)
-                        val refreshed = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
-                        refreshed.url to refreshed.headers
-                    },
-                    onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
-                )
+                requireNotNull(createAcceleratedSessionForNetworkStream(stream))
             }
             return
         }
@@ -538,17 +544,7 @@ internal object NetworkStreamProxy {
     ) {
         if (httpAcceleratorConfig.enabled) {
             serveStreamWithAccelerator(stream, req, output) {
-                val initialReq = S3Client.buildStreamRequest(stream.server, stream.relativePath, req.method)
-                HttpAcceleratedStreamSession(
-                    initialUrl = initialReq.url,
-                    initialHeaders = initialReq.headers,
-                    fileName = stream.fileName,
-                    requestSigner = { method ->
-                        val signed = S3Client.buildStreamRequest(stream.server, stream.relativePath, method)
-                        signed.url to signed.headers
-                    },
-                    onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
-                )
+                requireNotNull(createAcceleratedSessionForNetworkStream(stream))
             }
             return
         }
@@ -580,6 +576,7 @@ internal object NetworkStreamProxy {
                 hasRegisteredHttpSessions = true
                 stream.getOrCreateHttpSession(factory)
             } catch (e: IOException) {
+                if (stream.requiresDigestFallback.get()) return false
                 val err = "Failed initializing ${stream.server.protocol} HTTP session: ${e.javaClass.simpleName}"
                 Log.w(PROXY_TAG, err)
                 writeProxyErrorResponse(output, HTTP_BAD_GATEWAY, "Bad Gateway")

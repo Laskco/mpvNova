@@ -326,6 +326,72 @@ private fun isSameOrigin(origin: java.net.URI?, targetUrl: String): Boolean {
     return oPort == tPort
 }
 
+internal fun canAccelerateHttpBackedStream(stream: ProxyRegisteredStream): Boolean {
+    if (stream.requiresDigestFallback.get()) return false
+    if (stream.server.guest || stream.server.username.isBlank()) return true
+    return NetworkHttpSupport.buildInitialAuthHeaders(stream.server).isNotEmpty()
+}
+
+internal fun createAcceleratedSessionForNetworkStream(
+    stream: ProxyRegisteredStream,
+): HttpAcceleratedStreamSession? = when (stream.server.protocol) {
+    NetworkProtocol.WEBDAV, NetworkProtocol.HTTP -> {
+        if (!canAccelerateHttpBackedStream(stream)) {
+            null
+        } else {
+            val remoteUrl = NetworkHttpSupport.buildTargetUrl(stream.server, stream.relativePath, isDirectory = false)
+            HttpAcceleratedStreamSession(
+                initialUrl = remoteUrl,
+                initialHeaders = NetworkHttpSupport.buildInitialAuthHeaders(stream.server),
+                fileName = stream.fileName,
+                onDigestAuthDetected = { stream.requiresDigestFallback.set(true) },
+                onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
+            )
+        }
+    }
+    NetworkProtocol.DLNA -> {
+        val targetUrl = DlnaClient.resolveStreamUrl(stream.server, stream.relativePath)
+        HttpAcceleratedStreamSession(
+            initialUrl = targetUrl,
+            initialHeaders = emptyMap(),
+            fileName = stream.fileName,
+            onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
+        )
+    }
+    NetworkProtocol.JELLYFIN -> {
+        val jfReq = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
+        HttpAcceleratedStreamSession(
+            initialUrl = jfReq.url,
+            initialHeaders = jfReq.headers,
+            fileName = stream.fileName,
+            onUnauthorizedRetry = {
+                JellyfinClient.invalidateServer(stream.server.id)
+                val refreshed = JellyfinClient.buildStreamRequest(stream.server, stream.relativePath)
+                refreshed.url to refreshed.headers
+            },
+            onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
+        )
+    }
+    NetworkProtocol.S3 -> {
+        val initialReq = S3Client.buildStreamRequest(stream.server, stream.relativePath, "GET")
+        HttpAcceleratedStreamSession(
+            initialUrl = initialReq.url,
+            initialHeaders = initialReq.headers,
+            fileName = stream.fileName,
+            requestSigner = { method ->
+                val signed = S3Client.buildStreamRequest(stream.server, stream.relativePath, method)
+                signed.url to signed.headers
+            },
+            onHeaderPrefixCaptured = stream::recordHeaderPrefixIfLonger,
+        )
+    }
+    NetworkProtocol.SMB,
+    NetworkProtocol.FTP,
+    NetworkProtocol.SFTP,
+    NetworkProtocol.NFS,
+    -> null
+}
+
 private fun isSensitiveAuthHeader(name: String): Boolean {
     val lower = name.lowercase(Locale.US)
     return lower == "authorization" || lower == "x-emby-authorization" || lower == "x-emby-token"

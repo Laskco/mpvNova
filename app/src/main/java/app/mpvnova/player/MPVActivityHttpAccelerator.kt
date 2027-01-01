@@ -11,9 +11,33 @@ private const val HTTP_HEADER_ASCII_MIN = 0x20
 private const val HTTP_HEADER_ASCII_DEL = 0x7F
 private val HEADER_LINE_REGEX = Regex("""^[!#$%&'*+\-.^_`|~0-9A-Za-z]+:\s*\S.*$""")
 
+internal fun MPVActivity.prewarmPlaybackPathBeforeInit(
+    sourceIntent: Intent?,
+    filepath: String,
+) {
+    val config = applicationContext.currentHttpAcceleratorConfig()
+    NetworkStreamProxy.setHttpAcceleratorConfig(config)
+    if (!config.enabled) return
+    if (DirectHttpStreamRegistry.isEligibleForHttpAcceleration(filepath)) {
+        val intentHeaders = parseIntentHttpHeaders(sourceIntent)
+        val fileName = pendingFileName
+            ?: MediaTitleResolver.fileNameFromPathLike(filepath)
+            ?: "stream"
+        NetworkStreamProxy.registerAcceleratedHttpUrl(
+            originalUrl = filepath,
+            headers = intentHeaders,
+            fileName = fileName,
+            prewarm = true,
+        )
+        return
+    }
+    NetworkStreamProxy.prewarmAcceleratedStreamAsync(filepath)
+}
+
 internal fun MPVActivity.resolvePlaybackPathWithHttpAccelerator(
     sourceIntent: Intent?,
     filepath: String,
+    prewarm: Boolean = true,
 ): String {
     val config = applicationContext.currentHttpAcceleratorConfig()
     NetworkStreamProxy.setHttpAcceleratorConfig(config)
@@ -27,6 +51,7 @@ internal fun MPVActivity.resolvePlaybackPathWithHttpAccelerator(
             originalUrl = filepath,
             headers = intentHeaders,
             fileName = fileName,
+            prewarm = prewarm,
         )
         if (proxyUrl != null) {
             Log.d(
@@ -35,6 +60,9 @@ internal fun MPVActivity.resolvePlaybackPathWithHttpAccelerator(
             )
             return proxyUrl
         }
+    }
+    if (config.enabled && prewarm) {
+        NetworkStreamProxy.prewarmAcceleratedStreamAsync(filepath)
     }
 
     applyFallbackIntentHeadersToMpv(intentHeaders)

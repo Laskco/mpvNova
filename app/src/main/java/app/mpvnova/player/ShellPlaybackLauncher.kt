@@ -109,6 +109,7 @@ internal object ShellPlaybackLauncher {
             fileName = entry.name,
             sidecarSubUrls = sidecarUrls,
         )
+        NetworkStreamProxy.prewarmAcceleratedStreamAsync(proxyUrl)
         val networkRef = NetworkModels.encodeNetworkRef(server.id, entry.path)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(proxyUrl)).apply {
             setClass(context, MPVActivity::class.java)

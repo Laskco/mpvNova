@@ -40,6 +40,8 @@ internal fun MPVActivity.setupImmersiveWindow() {
 }
 
 internal fun MPVActivity.startPlayerForFile(filepath: String) {
+    // Begin DNS/TLS/redirect + 256 KiB header pre-warm in parallel with asset copy and libmpv init.
+    prewarmPlaybackPathBeforeInit(intent, filepath)
     // Wait for background asset prefetch if still running before libmpv reads fonts/cacert/scripts.
     Utils.copyAssets(this)
     val initialized = player.initialize(filesDir.path, cacheDir.path) {
@@ -214,7 +216,7 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
             showToast(getString(R.string.notice_file_play))
         } else {
             prepareLocalAutoNext(filepath, appending = true)
-            val effectivePath = resolvePlaybackPathWithHttpAccelerator(intent, filepath)
+            val effectivePath = resolvePlaybackPathWithHttpAccelerator(intent, filepath, prewarm = false)
             mpvCommand(arrayOf("loadfile", effectivePath, "append"))
             showToast(getString(R.string.notice_file_appended))
         }
