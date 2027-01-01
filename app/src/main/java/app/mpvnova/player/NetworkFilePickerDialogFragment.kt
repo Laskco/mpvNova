@@ -355,8 +355,12 @@ class NetworkFilePickerDialogFragment : DialogFragment() {
             return
         }
         val streamUrl = entry.directStreamUrl?.takeIf { it.isNotBlank() } ?: run {
+            val networkValues = requireContext().networkOverrides()
             NetworkStreamProxy.setStreamTimeoutSeconds(
-                requireContext().networkOverrides()[NetworkSetting.TIMEOUT]?.toIntOrNull(),
+                networkValues[NetworkSetting.TIMEOUT]?.toIntOrNull(),
+            )
+            NetworkStreamProxy.setHttpAcceleratorConfig(
+                requireContext().currentHttpAcceleratorConfig(networkValues),
             )
             NetworkStreamProxy.registerFile(server, entry.path, entry.name)
         }

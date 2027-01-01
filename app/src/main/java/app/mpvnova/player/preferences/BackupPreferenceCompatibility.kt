@@ -126,8 +126,10 @@ internal object BackupPreferenceCompatibility {
         listOf("video_scale", "video_downscale", "video_tscale").forEach {
             keys(Type.STRING, it, "${it}_param1", "${it}_param2")
         }
-        listOf("preset", "forward", "backward", "target", "pause", "wait", "readahead", "stream", "timeout")
-            .forEach { put("network_$it", Type.STRING) }
+        listOf(
+            "preset", "forward", "backward", "target", "pause", "wait",
+            "readahead", "stream", "timeout", "http_acceleration", "parallel_chunk",
+        ).forEach { put("network_$it", Type.STRING) }
         keys(Type.STRING,
             "sub_style_text_color", "sub_style_border_color", "sub_style_shadow_color", "sub_style_justify",
             "sub_style_bg_color", "sub_style_edge", "sub_style_font_family",

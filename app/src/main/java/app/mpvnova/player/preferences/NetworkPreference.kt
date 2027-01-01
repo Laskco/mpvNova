@@ -26,7 +26,12 @@ class NetworkPreference : StyledPreferenceFragment(R.xml.pref_network) {
             }
             val group = when (setting) {
                 NetworkSetting.PAUSE, NetworkSetting.WAIT -> stalls
-                NetworkSetting.READAHEAD, NetworkSetting.STREAM, NetworkSetting.TIMEOUT -> advanced
+                NetworkSetting.READAHEAD,
+                NetworkSetting.STREAM,
+                NetworkSetting.TIMEOUT,
+                NetworkSetting.HTTP_ACCELERATION,
+                NetworkSetting.PARALLEL_CHUNK,
+                -> advanced
                 else -> buffering
             }
             group.addPreference(preference)

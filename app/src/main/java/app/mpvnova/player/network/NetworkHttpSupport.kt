@@ -93,6 +93,11 @@ internal object NetworkHttpSupport {
         return initial
     }
 
+    fun buildInitialAuthHeaders(server: NetworkServer): Map<String, String> {
+        val auth = buildInitialBasicAuthHeader(server) ?: return emptyMap()
+        return mapOf("Authorization" to auth)
+    }
+
     fun buildTargetUrl(server: NetworkServer, relativePath: String, isDirectory: Boolean = false): String {
         val base = server.buildHttpBaseUrl()
         val clean = NetworkModels.normalizeRelativePath(relativePath)

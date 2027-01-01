@@ -6,13 +6,21 @@ import android.content.SharedPreferences
 import android.os.Process
 import android.util.Log
 import androidx.preference.PreferenceManager
+import app.mpvnova.player.network.HttpAcceleratorRuntimeConfig
 import app.mpvnova.player.network.NetworkStreamProxy
 
 internal const val NETWORK_DEFAULT = "default"
+internal const val HTTP_ACCEL_OFF = "off"
+internal const val HTTP_ACCEL_SINGLE = "single"
+private const val HTTP_ACCEL_MAX_CONNECTIONS = 4
+private const val HTTP_ACCEL_HIGH_RAM_BUDGET_MIB = 256
+private const val HTTP_ACCEL_DEFAULT_CHUNK_LOW_MIB = 4
+private const val HTTP_ACCEL_DEFAULT_CHUNK_HIGH_MIB = 8
+private val HTTP_ACCEL_VALID_VALUES = setOf(HTTP_ACCEL_OFF, HTTP_ACCEL_SINGLE, "2", "3", "4")
 private const val NETWORK_MIB = 1024L * 1024L
 @Volatile private var cachedNetworkBudgetMiB: Int? = null
 
-internal enum class NetworkUnit { MIB, KIB, SECONDS, TOGGLE, PRESET }
+internal enum class NetworkUnit { MIB, KIB, SECONDS, TOGGLE, PRESET, HTTP_ACCEL }
 
 @Suppress("MagicNumber") // User-facing option ranges and quick choices.
 internal enum class NetworkSetting(
@@ -40,7 +48,11 @@ internal enum class NetworkSetting(
     STREAM("stream-buffer-size", R.string.network_stream, R.string.network_stream_summary,
         NetworkUnit.KIB, 4, 4096, listOf(64, 128, 256, 512, 1024, 4096), nextStream = true),
     TIMEOUT("network-timeout", R.string.network_timeout, R.string.network_timeout_summary,
-        NetworkUnit.SECONDS, 5, 300, listOf(10, 20, 30, 60, 120, 300), nextStream = true);
+        NetworkUnit.SECONDS, 5, 300, listOf(10, 20, 30, 60, 120, 300), nextStream = true),
+    HTTP_ACCELERATION("", R.string.network_http_acceleration, R.string.network_http_acceleration_summary,
+        NetworkUnit.HTTP_ACCEL, nextStream = true),
+    PARALLEL_CHUNK("", R.string.network_parallel_chunk, R.string.network_parallel_chunk_summary,
+        NetworkUnit.MIB, 2, 16, listOf(2, 4, 8, 16), nextStream = true);
 
     val key: String get() = "network_${name.lowercase(java.util.Locale.ROOT)}"
 
@@ -52,9 +64,13 @@ internal enum class NetworkSetting(
 
     fun valid(value: String): Boolean = when (unit) {
         NetworkUnit.TOGGLE -> value == "yes" || value == "no"
+        NetworkUnit.HTTP_ACCEL -> value in HTTP_ACCEL_VALID_VALUES
         NetworkUnit.PRESET -> false
         else -> value.toIntOrNull()?.let { it in minimum..maximum } == true
     }
+
+    val isBufferingPresetMember: Boolean
+        get() = this != PRESET && this != HTTP_ACCELERATION && this != PARALLEL_CHUNK
 }
 
 @Suppress("MagicNumber") // Deliberate preset values, in MiB and seconds.
@@ -121,9 +137,36 @@ internal fun networkValueFits(values: Map<NetworkSetting, String>, budgetMiB: In
 
 internal fun writeNetworkPreset(prefs: SharedPreferences, preset: NetworkPreset) {
     val editor = prefs.edit()
-    NetworkSetting.entries.forEach { editor.remove(it.key) }
+    NetworkSetting.entries.filter { it.isBufferingPresetMember }.forEach { editor.remove(it.key) }
     preset.values.forEach { (setting, value) -> editor.putString(setting.key, value) }
     editor.apply()
+}
+
+internal fun Context.currentHttpAcceleratorConfig(
+    values: Map<NetworkSetting, String> = networkOverrides(),
+): HttpAcceleratorRuntimeConfig {
+    val budgetMiB = networkMemoryBudgetMiB(this)
+    val rawAccel = values[NetworkSetting.HTTP_ACCELERATION] ?: HTTP_ACCEL_SINGLE
+    val enabled = rawAccel != HTTP_ACCEL_OFF
+    val connections = when (rawAccel) {
+        HTTP_ACCEL_OFF -> 0
+        HTTP_ACCEL_SINGLE -> 1
+        else -> rawAccel.toIntOrNull()?.coerceIn(2, HTTP_ACCEL_MAX_CONNECTIONS) ?: 1
+    }
+    val defaultChunkMiB = if (budgetMiB >= HTTP_ACCEL_HIGH_RAM_BUDGET_MIB) {
+        HTTP_ACCEL_DEFAULT_CHUNK_HIGH_MIB
+    } else {
+        HTTP_ACCEL_DEFAULT_CHUNK_LOW_MIB
+    }
+    val chunkMiB = values[NetworkSetting.PARALLEL_CHUNK]?.toIntOrNull()
+        ?.coerceIn(NetworkSetting.PARALLEL_CHUNK.minimum, NetworkSetting.PARALLEL_CHUNK.maximum)
+        ?: defaultChunkMiB
+    return HttpAcceleratorRuntimeConfig(
+        enabled = enabled,
+        parallelConnections = connections,
+        chunkSizeMiB = chunkMiB,
+        maxRamBudgetMiB = budgetMiB,
+    )
 }
 
 /** Holds the user's mpv.conf defaults so resetting a live override restores them, not guessed values. */
@@ -151,25 +194,26 @@ internal class NetworkOptionSession {
     }
 
     fun apply(values: Map<NetworkSetting, String>, write: (String, String) -> Unit) {
-        if (applied == values) {
+        val mpvValues = values.filterKeys { it.option.isNotEmpty() }
+        if (applied == mpvValues) {
             val priorOrder = applied.keys.iterator()
             // Preserve tie-breaking order for a future update even when the same values are reordered.
-            if (!values.keys.all { it == priorOrder.next() }) applied = values.toMap()
+            if (!mpvValues.keys.all { it == priorOrder.next() }) applied = mpvValues.toMap()
             return
         }
         ensureOriginalsCaptured()
-        val changed = (applied.keys + values.keys).filter { applied[it] != values[it] }
+        val changed = (applied.keys + mpvValues.keys).filter { applied[it] != mpvValues[it] }
         // Release memory before increasing another cap during a preset switch.
         val ordered = changed.sortedBy { setting ->
-            val next = values[setting]?.let(setting::mpvValue) ?: original[setting]
+            val next = mpvValues[setting]?.let(setting::mpvValue) ?: original[setting]
             val previous = applied[setting]?.let(setting::mpvValue) ?: original[setting]
             if ((next?.toLongOrNull() ?: Long.MAX_VALUE) < (previous?.toLongOrNull() ?: 0L)) 0 else 1
         }
         ordered.forEach { setting ->
-            val value = values[setting]?.let(setting::mpvValue) ?: original[setting]
+            val value = mpvValues[setting]?.let(setting::mpvValue) ?: original[setting]
             if (value != null) write(setting.option, value)
         }
-        applied = values.toMap()
+        applied = mpvValues.toMap()
     }
 
     fun verify(read: (String) -> String?): List<String> {
@@ -197,10 +241,12 @@ internal class NetworkOptionSession {
 internal fun MPVView.applyNetworkSettings(verify: Boolean = false) = synchronized(networkOptionSession) {
     val values = context.networkOverrides()
     NetworkStreamProxy.setStreamTimeoutSeconds(values[NetworkSetting.TIMEOUT]?.toIntOrNull())
+    NetworkStreamProxy.setHttpAcceleratorConfig(context.currentHttpAcceleratorConfig(values))
     if (!MPVRuntimeOwnership.isOwnedBy(this)) return@synchronized
     networkOptionSession.apply(values, ::mpvSetPropertyString)
     if (verify) {
-        val preset = NetworkPreset.entries.firstOrNull { it.values == values }?.name ?: "CUSTOM"
+        val bufferingValues = values.filterKeys { it.isBufferingPresetMember }
+        val preset = NetworkPreset.entries.firstOrNull { it.values == bufferingValues }?.name ?: "CUSTOM"
         Log.i("mpv-network", "Read-back for preset=$preset")
         networkOptionSession.verify(::getOptionString).forEach { Log.i("mpv-network", it) }
     }

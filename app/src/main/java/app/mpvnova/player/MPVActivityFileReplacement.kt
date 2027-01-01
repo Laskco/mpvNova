@@ -23,8 +23,9 @@ internal fun MPVActivity.loadReplacementFile(sourceIntent: Intent, filepath: Str
         player.clearPendingPlayFile()
         prepareLocalAutoNext(filepath)
         applyPreLoadResumePlaybackPolicy()
+        val effectivePath = resolvePlaybackPathWithHttpAccelerator(sourceIntent, filepath)
         // Read the command result atomically, before redirects can change the playlist.
-        playbackSession.pendingReplacementEntryId = mpvLoadReplacementFile(filepath)
+        playbackSession.pendingReplacementEntryId = mpvLoadReplacementFile(effectivePath)
         appendNetworkAutoNextQueue(sourceIntent)
     }
 

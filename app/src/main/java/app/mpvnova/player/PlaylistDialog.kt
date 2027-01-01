@@ -184,7 +184,7 @@ internal class PlaylistDialog(private val player: MPVView) {
         }
 
     private fun resolveDisplayName(filename: String): String {
-        val proxyName = NetworkStreamProxy.lookupMetadataForProxyUrl(filename)?.fileName
+        val proxyName = NetworkStreamProxy.lookupDisplayFileNameForProxyUrl(filename)
             ?.takeIf { it.isNotBlank() }
         val contentName = if (proxyName == null && filename.startsWith("content://", ignoreCase = true)) {
             runCatching { Uri.parse(filename).lastPathSegment }.getOrNull()

@@ -60,9 +60,10 @@ internal fun MPVActivity.startPlayerForFile(filepath: String) {
     prepareStreamLoading(filepath)
     prepareDecoderForFileLoad(filepath)
     applyPreLoadResumePlaybackPolicy()
+    val effectivePath = resolvePlaybackPathWithHttpAccelerator(intent, filepath)
     val queuedPrevUrls = validatedNetworkPlaylistUrls(intent, EXTRA_NETWORK_AUTO_PREV_URLS)
     val queuedNextUrls = validatedNetworkPlaylistUrls(intent, EXTRA_NETWORK_AUTO_NEXT_URLS)
-    player.playFile(filepath, followingPaths = queuedNextUrls, precedingPaths = queuedPrevUrls)
+    player.playFile(effectivePath, followingPaths = queuedNextUrls, precedingPaths = queuedPrevUrls)
     mediaSession = initMediaSession()
     with(BackgroundPlaybackService) {
         mediaToken = mediaSession?.sessionToken
@@ -213,7 +214,8 @@ internal fun MPVActivity.handleNewIntent(intent: Intent) {
             showToast(getString(R.string.notice_file_play))
         } else {
             prepareLocalAutoNext(filepath, appending = true)
-            mpvCommand(arrayOf("loadfile", filepath, "append"))
+            val effectivePath = resolvePlaybackPathWithHttpAccelerator(intent, filepath)
+            mpvCommand(arrayOf("loadfile", effectivePath, "append"))
             showToast(getString(R.string.notice_file_appended))
         }
         moveTaskToBack(true)

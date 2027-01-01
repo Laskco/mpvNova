@@ -17,10 +17,20 @@ internal fun Context.networkValueLabel(
     setting: NetworkSetting, values: Map<NetworkSetting, String> = networkOverrides(),
 ): String {
     if (setting == NetworkSetting.PRESET) {
-        val preset = NetworkPreset.entries.firstOrNull { it.values == values }
+        val bufferingValues = values.filterKeys { it.isBufferingPresetMember }
+        val preset = NetworkPreset.entries.firstOrNull { it.values == bufferingValues }
         return getString(preset?.titleRes ?: R.string.network_custom)
     }
+    if (setting == NetworkSetting.HTTP_ACCELERATION) {
+        return httpAccelerationLabel(values[setting] ?: HTTP_ACCEL_SINGLE)
+    }
     return networkNumberLabel(setting, values[setting] ?: NETWORK_DEFAULT)
+}
+
+internal fun Context.httpAccelerationLabel(value: String): String = when (value) {
+    HTTP_ACCEL_OFF -> getString(R.string.network_http_accel_off)
+    HTTP_ACCEL_SINGLE, NETWORK_DEFAULT -> getString(R.string.network_http_accel_single)
+    else -> getString(R.string.network_http_accel_parallel, value)
 }
 
 internal fun Context.networkNumberLabel(setting: NetworkSetting, value: String): String {
@@ -30,6 +40,7 @@ internal fun Context.networkNumberLabel(setting: NetworkSetting, value: String):
         NetworkUnit.KIB -> getString(R.string.network_kib_value, value)
         NetworkUnit.SECONDS -> getString(R.string.network_seconds_value, value)
         NetworkUnit.TOGGLE -> getString(if (value == "yes") R.string.status_on else R.string.status_off)
+        NetworkUnit.HTTP_ACCEL -> httpAccelerationLabel(value)
         NetworkUnit.PRESET -> value
     }
 }
@@ -37,6 +48,10 @@ internal fun Context.networkNumberLabel(setting: NetworkSetting, value: String):
 internal fun Activity.showNetworkSetting(setting: NetworkSetting, onChanged: () -> Unit) {
     if (setting == NetworkSetting.PRESET) {
         showNetworkPresets(onChanged)
+        return
+    }
+    if (setting == NetworkSetting.HTTP_ACCELERATION) {
+        showHttpAccelerationChoices(onChanged)
         return
     }
     val values = networkOverrides()
@@ -49,7 +64,7 @@ internal fun Activity.showNetworkSetting(setting: NetworkSetting, onChanged: () 
     ) { saveNetworkValue(setting, NETWORK_DEFAULT, onChanged) })
     val choices = if (setting.unit == NetworkUnit.TOGGLE) listOf("yes", "no") else setting.choices.map(Int::toString)
     choices.forEach { value ->
-        val fits = networkValueFits(values + (setting to value), budget)
+        val fits = setting == NetworkSetting.PARALLEL_CHUNK || networkValueFits(values + (setting to value), budget)
         items += SettingsChoiceItem(
             title = networkNumberLabel(setting, value),
             detail = if (fits) null else getString(R.string.network_memory_limit, budget),
@@ -57,7 +72,7 @@ internal fun Activity.showNetworkSetting(setting: NetworkSetting, onChanged: () 
             enabled = fits,
         ) { saveNetworkValue(setting, value, onChanged) }
     }
-    if (setting.unit != NetworkUnit.TOGGLE) {
+    if (setting.unit != NetworkUnit.TOGGLE && setting != NetworkSetting.PARALLEL_CHUNK) {
         items += SettingsChoiceItem(title = getString(R.string.network_custom_value)) {
             showNetworkCustomValue(setting, current, onChanged)
         }
@@ -65,8 +80,44 @@ internal fun Activity.showNetworkSetting(setting: NetworkSetting, onChanged: () 
     showSettingsChoiceDialog(getString(setting.titleRes), items, getString(setting.summaryRes))
 }
 
+private fun Activity.showHttpAccelerationChoices(onChanged: () -> Unit) {
+    val current = networkOverrides()[NetworkSetting.HTTP_ACCELERATION] ?: HTTP_ACCEL_SINGLE
+    val items = listOf(
+        SettingsChoiceItem(
+            title = getString(R.string.network_http_accel_single),
+            detail = getString(R.string.network_http_accel_single_summary),
+            checked = current == HTTP_ACCEL_SINGLE,
+        ) { saveNetworkValue(NetworkSetting.HTTP_ACCELERATION, NETWORK_DEFAULT, onChanged) },
+        SettingsChoiceItem(
+            title = getString(R.string.network_http_accel_off),
+            detail = getString(R.string.network_http_accel_off_summary),
+            checked = current == HTTP_ACCEL_OFF,
+        ) { saveNetworkValue(NetworkSetting.HTTP_ACCELERATION, HTTP_ACCEL_OFF, onChanged) },
+        SettingsChoiceItem(
+            title = getString(R.string.network_http_accel_parallel, "2"),
+            detail = getString(R.string.network_http_accel_parallel_summary, "2"),
+            checked = current == "2",
+        ) { saveNetworkValue(NetworkSetting.HTTP_ACCELERATION, "2", onChanged) },
+        SettingsChoiceItem(
+            title = getString(R.string.network_http_accel_parallel, "3"),
+            detail = getString(R.string.network_http_accel_parallel_summary, "3"),
+            checked = current == "3",
+        ) { saveNetworkValue(NetworkSetting.HTTP_ACCELERATION, "3", onChanged) },
+        SettingsChoiceItem(
+            title = getString(R.string.network_http_accel_parallel, "4"),
+            detail = getString(R.string.network_http_accel_parallel_summary, "4"),
+            checked = current == "4",
+        ) { saveNetworkValue(NetworkSetting.HTTP_ACCELERATION, "4", onChanged) },
+    )
+    showSettingsChoiceDialog(
+        getString(R.string.network_http_acceleration),
+        items,
+        getString(R.string.network_http_acceleration_summary),
+    )
+}
+
 private fun Activity.showNetworkPresets(onChanged: () -> Unit) {
-    val current = networkOverrides()
+    val current = networkOverrides().filterKeys { it.isBufferingPresetMember }
     val budget = networkMemoryBudgetMiB(this)
     val items = NetworkPreset.entries.map { preset ->
         val fits = networkValueFits(preset.values, budget)
@@ -117,6 +168,7 @@ private fun Activity.saveNetworkChange(onChanged: () -> Unit, save: () -> Unit) 
     save()
     val updated = networkOverrides()
     NetworkStreamProxy.setStreamTimeoutSeconds(updated[NetworkSetting.TIMEOUT]?.toIntOrNull())
+    NetworkStreamProxy.setHttpAcceleratorConfig(currentHttpAcceleratorConfig(updated))
     if (this is MPVActivity) {
         player.applyNetworkSettings(verify = true)
         if (NetworkSetting.entries.any { it.nextStream && before[it] != updated[it] }) {

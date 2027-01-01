@@ -359,8 +359,12 @@ open class MPVActivity : AppCompatActivity() {
         cancelAllScheduledWork()
         releaseMediaSession()
         stopServiceRunnable.run()
+        val ownedRuntime = MPVRuntimeOwnership.isOwnedBy(player)
         player.destroy()
         app.mpvnova.player.network.NetworkStreamProxy.closeIdleSmbHandlesAsync()
+        if (ownedRuntime && !MPVRuntimeOwnership.hasOwner()) {
+            app.mpvnova.player.network.NetworkStreamProxy.releaseHttpAcceleratorSessionsAsync()
+        }
         audioSession.unregisterBecomingNoisyReceiver(this)
         audioSession.releaseAudioFocus()
         // destroy joins the native event thread; it can no longer enqueue UI work.
