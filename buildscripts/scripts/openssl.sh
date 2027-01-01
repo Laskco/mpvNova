@@ -11,7 +11,7 @@ else
 	exit 255
 fi
 
-CFLAGS+=" -Os"
+CFLAGS+=" -O3"
 export CFLAGS
 
 mkdir -p _build$ndk_suffix
