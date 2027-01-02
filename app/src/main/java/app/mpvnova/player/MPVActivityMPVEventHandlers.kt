@@ -152,10 +152,7 @@ private fun MPVActivity.handleMpvStartFile() {
     controlsOverlayAutoPaused = false
     resetPlaybackSeekState()
     resetAbLoopForFileLoad()
-    if (isRefreshRateControllerInitialized) {
-        refreshRateController.cancelPendingWork()
-        refreshRateController.clearAppliedFps()
-    }
+    resetRefreshRateForStartFile()
     clearFireTvVideoEdgeCrop()
     consumePendingStartFileTitles(path)
     playbackSession.streamOpenLoading = isNetworkStreamPath(path)

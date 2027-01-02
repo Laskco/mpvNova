@@ -7,6 +7,7 @@ import androidx.preference.PreferenceManager
 import java.util.Locale
 
 private const val AFR_SETTLE_DEBOUNCE_MS = 180L
+private const val AFR_ACTUAL_RATE_SYNC_DELAY_MS = 1500L
 private const val AFR_TOAST_DURATION_MS = 2200L
 private const val AFR_MIN_FPS = 15.0
 private const val AFR_MAX_FPS = 120.5
@@ -56,9 +57,13 @@ internal fun MPVActivity.pickAutoRefreshRateMode() {
         }
         prefs.edit().putString(PREF_AUTO_REFRESH_RATE_MODE, value).apply()
         val updated = prefs.autoRefreshRateMode()
-        if (updated == AutoRefreshRateMode.OFF) {
-            restoreDisplayRefreshRate(updateMpvOverride = true)
-        } else {
+        if (updated != current) {
+            restoreDisplayRefreshRate(
+                updateMpvOverride = updated == AutoRefreshRateMode.OFF,
+                resumeIfPausedForSwitch = true,
+            )
+        }
+        if (updated != AutoRefreshRateMode.OFF) {
             refreshRateController.clearAppliedFps()
             scheduleAutoRefreshRateMatch(immediate = true)
         }
@@ -100,15 +105,18 @@ internal fun MPVActivity.pickAutoRefreshRateDelay() {
     }
 }
 
+private fun MPVActivity.canApplyAutoRefreshRate(): Boolean =
+    !activityIsDestroying && !isFinishing && activityIsForeground && !inPictureInPicture()
+
 internal fun MPVActivity.shouldScheduleAutoRefreshRateForEvent(): Boolean {
-    if (activityIsDestroying || !activityIsForeground) return false
+    if (!canApplyAutoRefreshRate()) return false
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     if (prefs.autoRefreshRateMode() == AutoRefreshRateMode.OFF) return false
     return !isRefreshRateControllerInitialized || !refreshRateController.isStableForVideo(psc.vid)
 }
 
 internal fun MPVActivity.scheduleAutoRefreshRateMatch(immediate: Boolean = false) {
-    if (activityIsDestroying || !activityIsForeground) return
+    if (!canApplyAutoRefreshRate()) return
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     if (prefs.autoRefreshRateMode() == AutoRefreshRateMode.OFF) return
     val delay = if (immediate) 0L else AFR_SETTLE_DEBOUNCE_MS
@@ -123,14 +131,26 @@ internal fun MPVActivity.cancelRefreshRateAutoResume() {
     }
 }
 
+internal fun MPVActivity.resetRefreshRateForStartFile() {
+    if (!isRefreshRateControllerInitialized) return
+    refreshRateController.cancelPendingWork(
+        resumeIfPaused = if (!activityIsDestroying && !isFinishing && activityIsForeground) {
+            { mpvSetPropertyBoolean("pause", false) }
+        } else {
+            null
+        },
+    )
+    refreshRateController.clearAppliedFps()
+}
+
 internal fun MPVActivity.applyAutoRefreshRateForCurrentVideo() {
-    if (activityIsDestroying || isFinishing || !activityIsForeground) return
+    if (!canApplyAutoRefreshRate()) return
     val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
     val mode = prefs.autoRefreshRateMode()
     if (mode == AutoRefreshRateMode.OFF) return
     val vid = psc.vid
     if (vid == -1 || isPlayingAudioOnly()) {
-        restoreDisplayRefreshRate(updateMpvOverride = true)
+        restoreDisplayRefreshRate(updateMpvOverride = true, resumeIfPausedForSwitch = true)
         return
     }
     val resolved = resolveVideoContentFps() ?: return
@@ -138,12 +158,18 @@ internal fun MPVActivity.applyAutoRefreshRateForCurrentVideo() {
 
     val display = runCatching { ContextCompat.getDisplayOrDefault(this) }.getOrNull() ?: return
     refreshRateController.registerListener(display.displayId, display.mode.refreshRate)
-    refreshRateController.recordAppliedFps(resolved.fps, vid, resolved.fromContainerFps)
 
     if (mode == AutoRefreshRateMode.SEAMLESS) {
-        refreshRateController.applySurfaceFrameRate(player.holder?.surface, resolved.fps.toFloat(), seamlessOnly = true)
+        if (refreshRateController.applySeamlessSurfaceFrameRate(player.holder?.surface, resolved.fps.toFloat())) {
+            refreshRateController.recordAppliedFps(resolved.fps, vid, resolved.fromContainerFps)
+            updateMpvDisplayFpsOverride(display.mode.refreshRate)
+            refreshRateController.scheduleSyncActualDisplayRate(AFR_ACTUAL_RATE_SYNC_DELAY_MS) {
+                syncMpvDisplayFpsFromActiveDisplay()
+            }
+        }
         return
     }
+    refreshRateController.recordAppliedFps(resolved.fps, vid, resolved.fromContainerFps)
     switchDisplayModeForVideo(display, resolved.fps, prefs.autoRefreshRateDelayMs())
 }
 
@@ -152,6 +178,7 @@ private fun MPVActivity.switchDisplayModeForVideo(
     contentFps: Double,
     switchDelayMs: Int,
 ) {
+    refreshRateController.clearSurfaceFrameRate(player.holder?.surface)
     val currentMode = display.mode
     val targetMode = selectBestDisplayMode(currentMode, display.supportedModes, contentFps)
     if (targetMode == null || targetMode.modeId == currentMode.modeId) {
@@ -166,18 +193,19 @@ private fun MPVActivity.switchDisplayModeForVideo(
     )
     pauseBrieflyForDisplaySwitchIfNeeded(switchDelayMs)
 
+    // Use only preferredDisplayModeId here: calling Surface.setFrameRate on mpv's active
+    // EGL/Vulkan SurfaceView alongside a mode switch causes double pacing/glitches on Android 11 TVs.
     val attrs = window.attributes
     attrs.preferredDisplayModeId = targetMode.modeId
     window.attributes = attrs
-    refreshRateController.markModeSwitched(true)
-    refreshRateController.applySurfaceFrameRate(player.holder?.surface, targetMode.refreshRate, seamlessOnly = false)
-    updateMpvDisplayFpsOverride(targetMode.refreshRate)
-    showToast(
-        getString(R.string.afr_switched_toast_title),
-        formatRefreshRateHz(targetMode.refreshRate),
-        cancel = true,
-        durationMs = AFR_TOAST_DURATION_MS,
-    )
+    refreshRateController.isModeSwitched = true
+    refreshRateController.switchToastPending = true
+    // Wait for onDisplayChanged to confirm the real HDMI refresh rate before updating mpv's
+    // display-fps-override, with a delayed fallback read in case the driver omits the callback.
+    val fallbackDelayMs = maxOf(AFR_ACTUAL_RATE_SYNC_DELAY_MS, switchDelayMs.toLong())
+    refreshRateController.scheduleSyncActualDisplayRate(fallbackDelayMs) {
+        syncMpvDisplayFpsFromActiveDisplay()
+    }
     refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
 }
 
@@ -219,27 +247,52 @@ internal fun MPVActivity.restoreDisplayRefreshRate(
         },
     )
     refreshRateController.clearAppliedFps()
-    refreshRateController.clearSurfaceFrameRate(player.holder?.surface)
+    val clearedSurfaceRate = refreshRateController.clearSurfaceFrameRate(player.holder?.surface)
+    var modeRestored = false
     if (refreshRateController.isModeSwitched || window.attributes.preferredDisplayModeId != 0) {
         val attrs = window.attributes
         if (attrs.preferredDisplayModeId != 0) {
             attrs.preferredDisplayModeId = 0
             window.attributes = attrs
         }
-        refreshRateController.markModeSwitched(false)
-        if (updateMpvOverride && !activityIsDestroying) {
-            val hz = runCatching { ContextCompat.getDisplayOrDefault(this).mode.refreshRate }.getOrNull()
-            if (hz != null && hz > 0f) {
-                updateMpvDisplayFpsOverride(hz)
-            }
+        refreshRateController.isModeSwitched = false
+        modeRestored = true
+    }
+    if ((modeRestored || clearedSurfaceRate) && updateMpvOverride && !activityIsDestroying) {
+        refreshRateController.scheduleSyncActualDisplayRate(AFR_ACTUAL_RATE_SYNC_DELAY_MS) {
+            syncMpvDisplayFpsFromActiveDisplay()
         }
     }
 }
 
 internal fun MPVActivity.onDisplayRefreshRateChanged(hz: Float) {
     if (activityIsDestroying || isFinishing || !activityIsForeground) return
+    refreshRateController.cancelSyncActualDisplayRate()
     updateMpvDisplayFpsOverride(hz)
+    maybeShowConfirmedRefreshRateToast(hz)
     refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
+}
+
+private fun MPVActivity.syncMpvDisplayFpsFromActiveDisplay() {
+    if (activityIsDestroying || isFinishing || !activityIsForeground) return
+    val hz = runCatching { ContextCompat.getDisplayOrDefault(this).mode.refreshRate }.getOrNull()
+    if (hz != null && hz > 0f) {
+        updateMpvDisplayFpsOverride(hz)
+        maybeShowConfirmedRefreshRateToast(hz)
+        refreshDrawerRowsIfVisible(DrawerTab.VIDEO)
+    }
+}
+
+private fun MPVActivity.maybeShowConfirmedRefreshRateToast(hz: Float) {
+    if (!refreshRateController.switchToastPending) return
+    refreshRateController.switchToastPending = false
+    if (inPictureInPicture()) return
+    showToast(
+        getString(R.string.afr_switched_toast_title),
+        formatRefreshRateHz(hz),
+        cancel = true,
+        durationMs = AFR_TOAST_DURATION_MS,
+    )
 }
 
 private fun MPVActivity.updateMpvDisplayFpsOverride(hz: Float) {

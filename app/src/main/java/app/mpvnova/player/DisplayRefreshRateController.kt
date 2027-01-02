@@ -156,8 +156,11 @@ internal class DisplayRefreshRateController(
 
     private var listenerRegistered = false
     private var watchedDisplayId = Display.DEFAULT_DISPLAY
-    private var switchedModeActive = false
     private var surfaceFrameRateApplied = false
+    @Volatile
+    var isModeSwitched: Boolean = false
+    @Volatile
+    var switchToastPending: Boolean = false
     @Volatile
     private var pausedForModeSwitch = false
     @Volatile
@@ -172,9 +175,7 @@ internal class DisplayRefreshRateController(
     private var lastAppliedMpvDisplayFps = 0f
     private var pendingSwitchRunnable: Runnable? = null
     private var pendingResumeRunnable: Runnable? = null
-
-    val isModeSwitched: Boolean
-        get() = switchedModeActive
+    private var pendingSyncRateRunnable: Runnable? = null
 
     val isPausedForModeSwitch: Boolean
         get() = pausedForModeSwitch
@@ -196,10 +197,10 @@ internal class DisplayRefreshRateController(
 
     fun registerListener(displayId: Int, currentHz: Float = 0f) {
         watchedDisplayId = displayId
+        if (listenerRegistered) return
         if (currentHz > 0f) {
             lastReportedDisplayHz = currentHz
         }
-        if (listenerRegistered) return
         displayManager?.registerDisplayListener(displayListener, handler)
         listenerRegistered = true
     }
@@ -228,11 +229,31 @@ internal class DisplayRefreshRateController(
     }
 
     @Synchronized
+    fun scheduleSyncActualDisplayRate(delayMs: Long, action: () -> Unit) {
+        pendingSyncRateRunnable?.let(handler::removeCallbacks)
+        val task = Runnable {
+            synchronized(this) { pendingSyncRateRunnable = null }
+            action()
+        }
+        pendingSyncRateRunnable = task
+        handler.postDelayed(task, delayMs)
+    }
+
+    @Synchronized
+    fun cancelSyncActualDisplayRate() {
+        pendingSyncRateRunnable?.let(handler::removeCallbacks)
+        pendingSyncRateRunnable = null
+    }
+
+    @Synchronized
     fun cancelPendingWork(resumeIfPaused: (() -> Unit)? = null) {
         pendingSwitchRunnable?.let(handler::removeCallbacks)
         pendingSwitchRunnable = null
         pendingResumeRunnable?.let(handler::removeCallbacks)
         pendingResumeRunnable = null
+        pendingSyncRateRunnable?.let(handler::removeCallbacks)
+        pendingSyncRateRunnable = null
+        switchToastPending = false
         val wasPaused = pausedForModeSwitch
         pausedForModeSwitch = false
         if (wasPaused) {
@@ -279,51 +300,42 @@ internal class DisplayRefreshRateController(
         return true
     }
 
-    fun markModeSwitched(active: Boolean) {
-        switchedModeActive = active
-    }
-
-    fun applySurfaceFrameRate(surface: Surface?, fps: Float, seamlessOnly: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        if (surface == null || !surface.isValid) return
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val strategy = if (seamlessOnly) {
-                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-                } else {
-                    Surface.CHANGE_FRAME_RATE_ALWAYS
-                }
-                surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, strategy)
-            } else {
-                surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
-            }
+    fun applySeamlessSurfaceFrameRate(surface: Surface?, fps: Float): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        if (surface == null || !surface.isValid) return false
+        return try {
+            surface.setFrameRate(
+                fps,
+                Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+            )
             surfaceFrameRateApplied = fps > 0f
+            surfaceFrameRateApplied
         } catch (error: IllegalArgumentException) {
             Log.w(AFR_LOG_TAG, "Surface.setFrameRate($fps) rejected", error)
+            false
         } catch (error: IllegalStateException) {
             Log.w(AFR_LOG_TAG, "Surface.setFrameRate($fps) invalid state", error)
+            false
         }
     }
 
-    fun clearSurfaceFrameRate(surface: Surface?) {
-        if (!surfaceFrameRateApplied || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+    fun clearSurfaceFrameRate(surface: Surface?): Boolean {
+        if (!surfaceFrameRateApplied || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         surfaceFrameRateApplied = false
-        if (surface == null || !surface.isValid) return
+        if (surface == null || !surface.isValid) return true
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                surface.setFrameRate(
-                    0f,
-                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
-                )
-            } else {
-                surface.setFrameRate(0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
-            }
+            surface.setFrameRate(
+                0f,
+                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+            )
         } catch (error: IllegalArgumentException) {
             Log.w(AFR_LOG_TAG, "Failed to clear Surface frame rate", error)
         } catch (error: IllegalStateException) {
             Log.w(AFR_LOG_TAG, "Surface invalid while clearing frame rate", error)
         }
+        return true
     }
 
     @Synchronized
