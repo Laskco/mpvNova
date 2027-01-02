@@ -16,18 +16,27 @@
         android:textStyle="bold" />
 
 
-    <com.google.android.material.materialswitch.MaterialSwitch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/switch1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="@string/interpolation_switch" />
-
+        android:background="@drawable/bg_tv_track_row"
+        android:focusable="true"
+        android:minHeight="54dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/interpolation_switch"
+        android:textColor="@color/tv_text"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:thumbTint="@color/appearance_switch_thumb"
+        app:trackTint="@color/appearance_switch_track" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:labelFor="@+id/video_sync"
         android:text="@string/interpolation_video_sync"
         android:textColor="@color/tv_text_dim" />
